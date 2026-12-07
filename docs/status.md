@@ -19,10 +19,10 @@ Last updated: 2026-12-07 (v0.1.0 released).
   0.1-11, repository checks and CI (`tools/checks/check_repo.py`, `.github/workflows/ci.yml`),
   green on `main` ([first run](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/47940378708)); MIT `LICENSE` (D-17).
 - **v0.1.0 released 2026-12-07** ([release notes](releases/v0.1.0.md), tag `v0.1.0`).
-- **v0.2.0 design proposed** ([10-iac-design.md](10-iac-design.md), ADR 0009): decisions A-13 to
-  A-18 open in [05-approvals.md](05-approvals.md); nothing implemented until approved. Finding:
+- **v0.2.0 design approved** 2026-12-07 ([10-iac-design.md](10-iac-design.md), D-20 to D-25,
+  ADR 0009 accepted); implementation in progress. Finding:
   conftest on a mocked plan JSON (ADR 0007) is infeasible, since `terraform test` cannot export a
-  plan; replaced by `terraform test` assertions (ADR 0009, proposed).
+  plan; replaced by `terraform test` assertions (ADR 0009).
 
 ## Results of the review package (summary given to the reviewer)
 

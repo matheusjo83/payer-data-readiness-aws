@@ -1,6 +1,6 @@
 # ADR 0009 — Offline policy tests with `terraform test` and mocks, not conftest on plan JSON
 
-Status: proposed · Date: 2026-12-07 · Release: AWS v0.2.0 · Supersedes: the "policy tests
+Status: **accepted** (approved 2026-12-07, D-21 in docs/05-approvals.md) · Date: 2026-12-07 · Release: AWS v0.2.0 · Supersedes: the "policy tests
 (OPA/conftest) on a plan produced with mocked providers" clause of
 [ADR 0007](0007-infrastructure-as-code.md); the rest of ADR 0007 stands.
 

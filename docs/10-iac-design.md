@@ -1,11 +1,11 @@
 # AWS v0.2.0 — Infrastructure as Code: design for approval
 
-Status: **proposed, for approval** (2026-12-07). Upstream baseline v3.5.0. Scope: backlog items
+Status: **approved** 2026-12-07 (D-20 to D-25 in [05-approvals.md](05-approvals.md)). Upstream baseline v3.5.0. Scope: backlog items
 0.2-01 to 0.2-14 in [04-release-plan.md](04-release-plan.md), implementing
 [ADR 0007](adr/0007-infrastructure-as-code.md) and the network, storage, encryption and lifecycle
 decisions (ADRs 0004–0006, 0008). **AWS spend USD 0.00:** no `terraform apply`, no `terraform
-plan` against a real account, no AWS credentials anywhere, locally or in CI. Nothing here is
-implemented before the decisions in section 6 are approved.
+plan` against a real account, no AWS credentials anywhere, locally or in CI. The decisions in
+section 6 were approved as recommended.
 
 ## 1. What v0.2.0 must prove, and what it cannot
 
