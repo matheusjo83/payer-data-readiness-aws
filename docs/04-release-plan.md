@@ -1,6 +1,6 @@
 # Release plan and prioritized backlog
 
-Status: **for approval** (AWS v0.1.0). Authorized now: AWS v0.1.0 to v0.4.0, all local or on free
+Status: **approved** with AWS v0.1.0 (2026-12-07). Authorized now: AWS v0.1.0 to v0.4.0, all local or on free
 CI, **USD 0.00 of AWS spend**, no `terraform apply`, no AWS resource, no paid API call. Every later
 release is **blocked** (gates in [`release-gates.json`](../release-gates.json)).
 
@@ -8,7 +8,7 @@ release is **blocked** (gates in [`release-gates.json`](../release-gates.json)).
 
 | AWS release | Upstream | Content | Status | AWS spend |
 |---|---|---|---|---|
-| v0.1.0 | v3.5.0 | Architecture and FinOps foundation | in progress (this document) | 0 |
+| v0.1.0 | v3.5.0 | Architecture and FinOps foundation | **released 2026-12-07** ([notes](releases/v0.1.0.md)) | 0 |
 | v0.2.0 | v3.5.0 | Infrastructure as Code, offline validation | authorized, not started | 0 |
 | v0.3.0 | v3.5.0 | Runtime and data platform adapters, local execution | authorized, not started | 0 |
 | v0.4.0 | v3.5.0 | DevSecOps, FinOps and lifecycle controls, local simulations | authorized, not started | 0 |
@@ -55,7 +55,7 @@ runners. Rollback for every item is reverting its pull request; no item has clou
 | 0.1-09 | Experimental methodology | S | done (draft) |
 | 0.1-10 | Risk register, approvals list | S | done (draft) |
 | 0.1-11 | Local checks in CI (JSON parses, links resolve, cost model reproduces, no account IDs in the tree) | S | done 2026-12-07; [CI run](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/47940378708) green |
-| 0.1-12 | Architecture review and approval record | S | decisions approved 2026-12-07 (D-08 to D-19); closes with the release notes and the v0.1.0 tag |
+| 0.1-12 | Architecture review and approval record | S | done 2026-12-07: decisions D-08 to D-19, [release notes](releases/v0.1.0.md), tag v0.1.0 |
 
 Details of the items still open:
 

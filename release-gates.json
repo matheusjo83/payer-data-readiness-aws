@@ -10,7 +10,8 @@
     {
       "version": "v0.1.0",
       "title": "Architecture and FinOps foundation",
-      "status": "in_progress",
+      "status": "released",
+      "released_on": "2026-12-07",
       "required_upstream": {"version": "v3.5.0", "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"},
       "required_previous_release": null,
       "required_tests": ["cost-model-reproducible", "json-files-parse", "markdown-links-resolve"],

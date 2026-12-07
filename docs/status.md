@@ -1,10 +1,10 @@
 # Project status
 
-Last updated: 2026-12-07 (end of the first working session).
+Last updated: 2026-12-07 (v0.1.0 released).
 
 ## Where the project stands
 
-- **AWS v0.1.0 (architecture and FinOps foundation): drafted, under review.** Nothing deployed;
+- **AWS v0.1.0 (architecture and FinOps foundation): released 2026-12-07.** Nothing deployed;
   no AWS account call made; upstream not modified. Authorized AWS spend through v0.7.0: USD 0.00.
 - **Approved:** architecture **B**, the serverless hybrid (ECS Fargate, RDS PostgreSQL 16, S3,
   Step Functions), ADR 0001 accepted (D-08 in [05-approvals.md](05-approvals.md)).
@@ -18,8 +18,9 @@ Last updated: 2026-12-07 (end of the first working session).
 - **Done:** 0.1-05, what-if overrides in the cost simulator (`--set`), with unit tests in `tests/`;
   0.1-11, repository checks and CI (`tools/checks/check_repo.py`, `.github/workflows/ci.yml`),
   green on `main` ([first run](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/47940378708)); MIT `LICENSE` (D-17).
-- **Remaining v0.1.0 item:** 0.1-12, release notes and the v0.1.0 tag. Then v0.2.0 (Terraform,
-  validated offline only).
+- **v0.1.0 released 2026-12-07** ([release notes](releases/v0.1.0.md), tag `v0.1.0`).
+- **Next: v0.2.0** (Terraform, validated offline only: `fmt`, `validate`, `terraform test` with
+  mock providers; no `terraform apply`, USD 0.00). Design first, per the release plan.
 
 ## Results of the review package (summary given to the reviewer)
 
