@@ -10,7 +10,7 @@ resource "aws_security_group" "tasks" {
   description = "ECS tasks: no inbound, HTTPS and PostgreSQL outbound"
   vpc_id      = var.vpc_id
   tags        = { Name = "${var.name_prefix}-tasks" }
-  # checkov:skip=CKV2_AWS_5: attached by the ECS task definitions, 0.2-08; remove this waiver once that module lands
+  # checkov:skip=CKV2_AWS_5: attached by the ECS task definitions, 0.2-08, through a module output, which Checkov does not follow across module boundaries
 }
 
 resource "aws_security_group" "lambda" {
@@ -18,7 +18,7 @@ resource "aws_security_group" "lambda" {
   description = "Lambda functions: no inbound, HTTPS and PostgreSQL outbound"
   vpc_id      = var.vpc_id
   tags        = { Name = "${var.name_prefix}-lambda" }
-  # checkov:skip=CKV2_AWS_5: attached by the Lambda functions, 0.2-12; remove this waiver once that module lands
+  # checkov:skip=CKV2_AWS_5: attached by the Lambda functions, 0.2-12, through a module output, which Checkov does not follow across module boundaries
 }
 
 resource "aws_security_group" "db" {
@@ -26,7 +26,7 @@ resource "aws_security_group" "db" {
   description = "RDS PostgreSQL: inbound 5432 from tasks and lambda only"
   vpc_id      = var.vpc_id
   tags        = { Name = "${var.name_prefix}-db" }
-  # checkov:skip=CKV2_AWS_5: attached by the RDS instances, 0.2-07; remove this waiver once that module lands
+  # checkov:skip=CKV2_AWS_5: attached by the RDS instances, 0.2-07, through a module output, which Checkov does not follow across module boundaries
 }
 
 locals {

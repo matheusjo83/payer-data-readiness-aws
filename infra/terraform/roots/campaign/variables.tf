@@ -67,3 +67,21 @@ variable "enable_nat" {
   type        = bool
   default     = false
 }
+
+variable "db_instance_class" {
+  description = "Class of both databases (allowlist in modules/rds; db.m7g.large for the benchmark, D-11)."
+  type        = string
+  default     = "db.t4g.small"
+}
+
+variable "db_storage_gb" {
+  description = "gp3 storage of each database."
+  type        = number
+  default     = 20
+}
+
+variable "db_multi_az" {
+  description = "Multi-AZ databases (ha profile only)."
+  type        = bool
+  default     = false
+}

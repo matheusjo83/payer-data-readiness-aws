@@ -56,5 +56,19 @@ module "iam" {
   region                   = var.region
   bucket_arns              = module.s3.bucket_arns
   repository_arns          = module.ecr.repository_arns
+  db_secret_arns           = module.rds.secret_arns
   permissions_boundary_arn = "arn:aws:iam::${var.account_id}:policy/pdr/pdr-boundary" # created by the guardrails root
+}
+
+module "rds" {
+  source = "../../modules/rds"
+
+  name_prefix       = module.context.name_prefix
+  subnet_ids        = module.network.private_subnet_ids
+  security_group_id = module.security_groups.db_security_group_id
+  multi_az          = var.db_multi_az
+  instances = {
+    legacy  = { instance_class = var.db_instance_class, storage_gb = var.db_storage_gb }
+    catalog = { instance_class = var.db_instance_class, storage_gb = var.db_storage_gb }
+  }
 }
