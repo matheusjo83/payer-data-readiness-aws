@@ -32,6 +32,19 @@ Nothing open is acted on.
 
 None. Items A-02 to A-12 were approved as recommended on 2026-12-07 and are now D-09 to D-19.
 
+## Open: AWS v0.2.0 design (needed before implementation)
+
+Proposed in [10-iac-design.md](10-iac-design.md), with alternatives and reasons.
+
+| ID | Proposal | Alternatives | Recommendation | Reference |
+|---|---|---|---|---|
+| A-13 | Own thin Terraform modules | Community registry modules | Own modules | 10-iac-design.md §4.1 |
+| A-14 | Policy tests as `terraform test` assertions with mocks, Python for JSON artifacts; conftest on mocked plan JSON dropped (infeasible) | Plan JSON with fake credentials + conftest; emulator | Accept, ADR 0009 | §2, §4.2 |
+| A-15 | TFLint (AWS ruleset) + Checkov, findings fixed or waived with a reason | Trivy; Checkov only | Accept | §4.3 |
+| A-16 | Profiles as `.tfvars.json`, cross-checked against the cost model | HCL `.tfvars` | Accept | §4.4 |
+| A-17 | Toolchain pinned (Terraform 1.17.3, AWS provider 6.75, TFLint 0.66.0, Checkov 3.4.14); local tools in git-ignored `.tools/` with checksum verification | System-wide install; CI only | Accept | §3 |
+| A-18 | Deployment guards in the repository checks (no apply or plan outside tests, no OIDC token, no AWS credential action, partial backend, placeholder account IDs only) | — | Accept | §4.5 |
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |
