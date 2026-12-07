@@ -35,7 +35,7 @@ Gates per release: [`release-gates.json`](release-gates.json). Per-area view:
 | [07 Lifecycle policy](docs/07-lifecycle-policy.md) | Lifetime, teardown, residual audit |
 | [08 Security requirements](docs/08-security-requirements.md) | Requirements and differences from a regulated deployment |
 | [09 Experimental methodology](docs/09-experimental-methodology.md) | Stages, measures, analysis, evidence |
-| [ADRs](docs/adr/README.md) | Eight proposed decisions |
+| [ADRs](docs/adr/README.md) | Eight accepted decisions |
 
 ## Reproduce the cost estimate
 

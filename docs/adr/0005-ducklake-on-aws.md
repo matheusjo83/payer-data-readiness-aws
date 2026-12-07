@@ -1,6 +1,6 @@
 # ADR 0005 — DuckLake catalog on RDS; data path measured; Athena publication separate and later
 
-Status: proposed · Date: 2026-12-07 · Release: AWS v0.1.0 (designed), v0.3.0 (adapter)
+Status: **accepted** (approved 2026-12-07, D-09 in docs/05-approvals.md) · Date: 2026-12-07 · Release: AWS v0.1.0 (designed), v0.3.0 (adapter)
 
 ## Context
 

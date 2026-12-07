@@ -1,6 +1,6 @@
 # ADR 0004 — Experiment networking without a NAT gateway; inputs pre-staged
 
-Status: proposed · Date: 2026-12-07 · Release: AWS v0.1.0 (designed), v0.2.0 (modules)
+Status: **accepted** (approved 2026-12-07, D-09 in docs/05-approvals.md) · Date: 2026-12-07 · Release: AWS v0.1.0 (designed), v0.2.0 (modules)
 
 ## Context
 
@@ -33,4 +33,4 @@ NAT gateway (USD 1.08 per day plus data, more for two AZs); interface endpoints 
 
 Tasks have public addresses: the security groups (no inbound rule) are the control, and the
 residual audit checks them. A security reviewer may prefer private subnets: that is the M-profile
-design and an approval item (A-06).
+design and an approval item (A-06, approved as D-13).

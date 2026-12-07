@@ -1,6 +1,6 @@
 # ADR 0002 — Upstream consumed only as pinned releases; machine-readable release gates
 
-Status: proposed · Date: 2026-12-07 · Release: AWS v0.1.0
+Status: **accepted** (approved 2026-12-07, D-09 in docs/05-approvals.md) · Date: 2026-12-07 · Release: AWS v0.1.0
 
 ## Context
 

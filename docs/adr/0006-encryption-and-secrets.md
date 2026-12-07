@@ -1,6 +1,6 @@
 # ADR 0006 — SSE-S3, AWS managed keys and RDS-managed secrets for experiments
 
-Status: proposed · Date: 2026-12-07 · Release: AWS v0.1.0
+Status: **accepted** (approved 2026-12-07, D-09 in docs/05-approvals.md) · Date: 2026-12-07 · Release: AWS v0.1.0
 
 ## Context
 

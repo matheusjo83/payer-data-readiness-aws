@@ -189,8 +189,8 @@ VM, not the cloud-native architecture the project is for, and its teardown is a 
 managed resources whose lifecycle must be proven. C and D exceed the benchmark allocation and C,
 taken to its end, would change the engine under the tests. Both stay documented as later options.
 
-Decisions behind B are recorded as **proposed** ADRs in [`docs/adr/`](adr/README.md), to be
-accepted or changed at the architecture review.
+Decisions behind B are recorded as ADRs in [`docs/adr/`](adr/README.md), accepted at the
+architecture review on 2026-12-07 (D-08, D-09 in [05-approvals.md](05-approvals.md)).
 
 ## Services evaluated and excluded
 

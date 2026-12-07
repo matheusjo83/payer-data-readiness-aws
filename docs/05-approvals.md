@@ -1,7 +1,7 @@
 # Assumptions and decisions requiring approval
 
-Status: AWS v0.1.0 review, 2026-12-07. Each item is either **decided** (by the version-gated plan
-or another explicit instruction, with its source) or **open** (a proposal waiting for a decision).
+Status: AWS v0.1.0 decisions closed, 2026-12-07. Each item is either **decided** (by the
+version-gated plan or another explicit instruction, with its source) or **open** (a proposal waiting for a decision).
 Nothing open is acted on.
 
 ## Decided
@@ -16,22 +16,21 @@ Nothing open is acted on.
 | D-06 | No promotional credits assumed; free tier never assumed | Both briefs |
 | D-07 | Upstream repository not modified | Both briefs |
 | D-08 | **Primary architecture B** (serverless hybrid: ECS Fargate, RDS PostgreSQL, S3, Step Functions), ADR 0001 accepted | Approved by Matheus Julio de Oliveira, 2026-12-07 (former A-01) |
+| D-09 | ADRs **0002–0008 accepted** as written (former A-02) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-10 | A **dedicated AWS account** for experiments, holding no unrelated resources (former A-03, R-09) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-11 | Benchmark database class **db.m7g.large** (non-burstable), not t4g (former A-04, R-20) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-12 | Lakehouse data path on **S3**, with a 1x task-storage comparison (former A-05, ADR 0005) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-13 | Experiment networking **without NAT**: tasks in a public subnet with no inbound rule (former A-06, ADR 0004, R-16) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-14 | **SSE-S3** and AWS managed keys in experiments; CMKs only in production-like projections (former A-07, ADR 0006) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-15 | Authorization amounts are **gross USD before taxes**; the account owner confirms the billing currency and tax treatment before v0.8.0 (former A-08, R-21) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-16 | Upstream quality history, archive and dashboard **stay in GitHub**; AWS runs emit snapshots and evidence in the same format (former A-09) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-17 | Repository **public, MIT license**, conditional on D-18 (former A-10, R-14) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-18 | Evidence publication policy accepted: no account IDs, ARNs with account IDs, endpoints or credentials; reviewed before any publication (former A-11, 08-security-requirements.md) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-19 | The GitHub repository `payer-data-readiness-aws` will be created **under the upstream owner**, with GitHub-hosted runners for CI; the creation itself is done only on a separate explicit instruction (former A-12) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 
 ## Open: architecture review (needed to close v0.1.0)
 
-| ID | Proposal | Alternatives | Recommendation | Reference |
-|---|---|---|---|---|
-| A-02 | Accept ADRs 0002–0008 as written, or with changes | — | Accept | `docs/adr/` |
-| A-03 | Use a **dedicated AWS account** for experiments (no unrelated resources at all, the strongest guard for the cleanup) | Existing account with tag scoping only | Dedicated account | R-09 |
-| A-04 | Benchmark database class **db.m7g.large** (non-burstable) instead of t4g | t4g.medium (cheaper, CPU-credit variance) | m7g.large | R-20, 02-cost-estimate.md |
-| A-05 | Lakehouse data path **S3**, with a 1x task-storage comparison | Task storage only | S3 + comparison | ADR 0005 |
-| A-06 | Experiment networking **without NAT**: tasks in a public subnet with no inbound rule | Private subnets + NAT or endpoints (adds about USD 1–2 per campaign) | Without NAT | ADR 0004, R-16 |
-| A-07 | **SSE-S3** and AWS managed keys in experiments; CMKs only in production-like projections | SSE-KMS with CMK | SSE-S3 | ADR 0006 |
-| A-08 | Authorization amounts are **gross USD before taxes**; the account owner confirms the billing currency and tax treatment before v0.8.0 | Net amounts including taxes | Confirm with the account owner | R-21 |
-| A-09 | Upstream quality history, archive and dashboard stay in GitHub; AWS runs emit snapshots and evidence in the same format | Move them to AWS | Stay in GitHub | Assessment §6 |
-| A-10 | The AWS repository's visibility (public or private) and license (upstream is MIT) | — | Public, MIT, if the evidence policy below is accepted | R-14 |
-| A-11 | Evidence publication policy: no account IDs, ARNs with account IDs, endpoints, credentials; reviewed before any publication | — | Accept | 08-security-requirements.md |
-| A-12 | Where the GitHub repository `payer-data-readiness-aws` is created (it exists only locally now) and whether GitHub-hosted runners are used for CI | Local only | Create under the upstream owner, when approved | — |
+None. Items A-02 to A-12 were approved as recommended on 2026-12-07 and are now D-09 to D-19.
 
 ## Open: later decisions (not needed for v0.1.0)
 

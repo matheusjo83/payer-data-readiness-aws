@@ -55,7 +55,7 @@ runners. Rollback for every item is reverting its pull request; no item has clou
 | 0.1-09 | Experimental methodology | S | done (draft) |
 | 0.1-10 | Risk register, approvals list | S | done (draft) |
 | 0.1-11 | Local checks in CI (JSON parses, links resolve, cost model reproduces, no account IDs in the tree) | S | to do |
-| 0.1-12 | Architecture review and approval record | S | architecture B approved 2026-12-07; ADRs 0002–0008 and A-02–A-12 open |
+| 0.1-12 | Architecture review and approval record | S | decisions approved 2026-12-07 (D-08 to D-19); closes with the v0.1.0 tag after 0.1-05 and 0.1-11 |
 
 Details of the items still open:
 

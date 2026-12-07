@@ -8,13 +8,16 @@ Last updated: 2026-12-07 (end of the first working session).
   no AWS account call made; upstream not modified. Authorized AWS spend through v0.7.0: USD 0.00.
 - **Approved:** architecture **B**, the serverless hybrid (ECS Fargate, RDS PostgreSQL 16, S3,
   Step Functions), ADR 0001 accepted (D-08 in [05-approvals.md](05-approvals.md)).
-- **Still open for v0.1.0:** ADRs 0002–0008 (A-02) and decisions A-03 to A-12 in
-  [05-approvals.md](05-approvals.md): dedicated AWS account, db.m7g.large for the benchmark,
-  S3 data path, networking without NAT, SSE-S3, gross-USD authorization amounts, quality history
-  staying in GitHub, repository visibility and license, evidence publication policy, creating the
-  GitHub repository.
+- **Approved 2026-12-07 as recommended (D-09 to D-19):** ADRs 0002–0008 accepted; dedicated AWS
+  account; db.m7g.large for the benchmark; S3 data path; networking without NAT; SSE-S3;
+  gross-USD authorization amounts (billing currency and taxes confirmed before v0.8.0); quality
+  history stays in GitHub; public repository under MIT, subject to the evidence publication policy;
+  GitHub repository under the upstream owner with GitHub-hosted runners. **The GitHub repository
+  is not created yet:** that waits for a separate explicit instruction.
+- **No open decisions for v0.1.0.** Later decisions L-01 to L-05 are needed from v0.7.0.
 - **Remaining v0.1.0 items:** 0.1-05 (what-if overrides for the cost simulator), 0.1-11 (local
-  checks in CI), 0.1-12 (close the review). Then v0.2.0 (Terraform, validated offline only).
+  checks in CI), then the v0.1.0 tag and release notes (0.1-12); a LICENSE file (MIT, D-17) before
+  the repository is published. Then v0.2.0 (Terraform, validated offline only).
 
 ## Results of the review package (summary given to the reviewer)
 
