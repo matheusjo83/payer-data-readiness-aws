@@ -30,7 +30,10 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 SENSITIVE = {
     "12-digit number (possible AWS account ID)": re.compile(
         r"(?<![0-9A-Za-z])(?!1{12}(?![0-9])|2{12}(?![0-9]))[0-9]{12}(?![0-9A-Za-z])"),
-    "ARN": re.compile(r"arn:aws[a-z-]*:"),
+    # ARNs whose account field is a literal: empty (S3), interpolated (${...}) and the two
+    # documented placeholders are allowed (D-18 forbids ARNs carrying account IDs).
+    "ARN with an account ID": re.compile(
+        r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:(?!(?:1{12}|2{12})?:|\$\{)[^:\s\"']+:"),
     "AWS access key ID": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
     "secret access key assignment": re.compile(r"aws_secret_access_key\s*[=:]", re.IGNORECASE),
     "resource endpoint": re.compile(

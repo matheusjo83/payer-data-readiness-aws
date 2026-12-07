@@ -12,3 +12,10 @@ module "context" {
   expires_at    = "2099-12-31T00:00:00Z"
   owner         = var.owner
 }
+
+module "iam" {
+  source = "../../modules/iam-guardrails"
+
+  account_id = var.account_id
+  region     = var.region
+}

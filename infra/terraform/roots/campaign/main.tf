@@ -47,3 +47,14 @@ module "ecr" {
 
   name_prefix = module.context.name_prefix
 }
+
+module "iam" {
+  source = "../../modules/iam-campaign"
+
+  name_prefix              = module.context.name_prefix
+  account_id               = var.account_id
+  region                   = var.region
+  bucket_arns              = module.s3.bucket_arns
+  repository_arns          = module.ecr.repository_arns
+  permissions_boundary_arn = "arn:aws:iam::${var.account_id}:policy/pdr/pdr-boundary" # created by the guardrails root
+}

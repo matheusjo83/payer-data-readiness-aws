@@ -31,7 +31,8 @@ class SensitiveTest(unittest.TestCase):
     def test_planted_values_found(self):
         planted = {
             "account": "account " + "1234" * 3,
-            "arn": "arn:" + "aws:iam::role/x",
+            "arn": "arn:" + "aws:iam::" + "123456789" + "012:role/x",
+            "arn-literal": "arn:" + "aws:ecs:us-east-1:" + "acct:cluster/x",
             "key": "AKIA" + "ABCDEFGHIJKLMNOP",
             "secret": "aws_secret_access_key" + " = x",
             "rds": "db1.abc123." + "us-east-1.rds.amazonaws.com",
@@ -39,7 +40,17 @@ class SensitiveTest(unittest.TestCase):
         }
         for name, line in planted.items():
             with self.subTest(name=name):
-                self.assertEqual(len(check_repo.sensitive_findings("f.md", line)), 1, line)
+                found = check_repo.sensitive_findings("f.md", line)
+                if name.startswith("arn"):
+                    self.assertTrue(any("ARN" in f for f in found), line)
+                else:
+                    self.assertEqual(len(found), 1, line)
+
+    def test_arn_templates_pass(self):
+        for line in ('"arn:aws:s3:::pdr-*"', '"arn:aws:iam::${var.account_id}:policy/pdr/x"',
+                     '"arn:aws:iam::' + "1" * 12 + ':role/pdr/x"', '"arn:${local.p}:ecs:us-east-1:x:y"'):
+            with self.subTest(line=line):
+                self.assertEqual(check_repo.sensitive_findings("f.tf", line), [])
 
     def test_ordinary_text_passes(self):
         text = ("Price 0.04048 per vCPU-hour; SKU 8VCNEHQMSCQS4P39; 1234567890123 is 13 digits; "
