@@ -11,8 +11,8 @@ variable "experiment_id" {
   description = "Experiment identifier, lowercase letters, digits and hyphens (for example c1-smoke)."
   type        = string
   validation {
-    condition     = can(regex("^[a-z0-9][a-z0-9-]{0,19}$", var.experiment_id))
-    error_message = "experiment_id must be 1-20 characters of a-z, 0-9 and hyphens, starting with a letter or digit."
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{0,15}$", var.experiment_id))
+    error_message = "experiment_id must be 1-16 characters of a-z, 0-9 and hyphens, starting with a letter or digit."
   }
 }
 

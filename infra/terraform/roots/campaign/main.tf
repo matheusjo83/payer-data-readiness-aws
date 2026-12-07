@@ -35,3 +35,15 @@ module "security_groups" {
   name_prefix = module.context.name_prefix
   vpc_id      = module.network.vpc_id
 }
+
+module "s3" {
+  source = "../../modules/s3"
+
+  name_prefix = module.context.name_prefix
+}
+
+module "ecr" {
+  source = "../../modules/ecr"
+
+  name_prefix = module.context.name_prefix
+}
