@@ -46,6 +46,8 @@ python tools/pricing/extract_prices.py download --dir .cache/pricing   # public 
 python tools/pricing/extract_prices.py extract  --dir .cache/pricing   # writes cost/prices.us-east-1.json
 python cost/estimate.py --json cost/estimate.json                       # campaigns, alternatives, monthly projections
 python cost/estimate.py --lines C2-benchmark                            # priced lines of one scenario
+python cost/estimate.py --set M2-continuous-api.hapi_tasks=4            # what-if: override one parameter
+python -m unittest discover -s tests                                    # unit tests
 ```
 
 The committed snapshot was taken on 2026-12-07 (offer files published 2026-11-25 to 2026-12-07);

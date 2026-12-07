@@ -90,9 +90,13 @@ infrastructure window, and the class is kept for the reconciliation.
 
 Observations: in M1 the NAT gateway (needed once the tasks run in private subnets around the
 clock) costs more than the compute; continuous API operation is dominated by always-on tasks and
-the databases, not by request volume. The monthly simulator is the same script: change the
-parameters in `cost-model.json` and run it again (AWS v0.1.0 backlog item 0.1-05 adds a
-parameter override flag for what-if runs).
+the databases, not by request volume. The monthly simulator is the same script. For a what-if run,
+override any scenario parameter without editing the model, for example
+`python cost/estimate.py --set M2-continuous-api.hapi_tasks=4` (repeatable; the value may be an
+expression over the scenario's committed parameters, such as `infra_hours*1.5`). The output lists
+every override, and an overridden run is never written over `cost/estimate.json`. Example
+(estimate): M2 with four HAPI tasks instead of two is USD 476.08 per month with contingency,
+against 365.50.
 
 ## 4. Excluded from the figures
 

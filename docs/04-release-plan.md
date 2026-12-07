@@ -48,7 +48,7 @@ runners. Rollback for every item is reverting its pull request; no item has clou
 | 0.1-02 | Upstream assessment, component inventory, known limitations | M | done (draft) |
 | 0.1-03 | Architecture alternatives, diagrams, decision matrix, ADRs | M | done (draft) |
 | 0.1-04 | Compatibility matrix | S | done (draft) |
-| 0.1-05 | Pricing snapshot, cost model, campaign estimates, monthly simulator | M | done (draft); override flag pending |
+| 0.1-05 | Pricing snapshot, cost model, campaign estimates, monthly simulator | M | done (draft); `--set` what-if overrides with unit tests, 2026-12-07 |
 | 0.1-06 | Resource lifecycle policy | S | done (draft) |
 | 0.1-07 | Multicloud workload contract | M | done (draft) |
 | 0.1-08 | Security requirements | S | done (draft) |
@@ -59,7 +59,7 @@ runners. Rollback for every item is reverting its pull request; no item has clou
 
 Details of the items still open:
 
-- **0.1-05 (remainder).** Objective: what-if runs of the monthly simulator. Approach: `--set
+- **0.1-05 (remainder, done 2026-12-07).** Objective: what-if runs of the monthly simulator. Approach: `--set
   M2-continuous-api.hapi_tasks=4` style overrides in `cost/estimate.py`. Acceptance: overrides
   change only the named parameter; output records them. Tests: unit tests of the expression
   evaluator (operators allowed, names unknown, anything else refused). Evidence: `cost/estimate.json`

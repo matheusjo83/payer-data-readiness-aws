@@ -15,8 +15,8 @@ Last updated: 2026-12-07 (end of the first working session).
   GitHub repository under the upstream owner with GitHub-hosted runners. **The GitHub repository
   is not created yet:** that waits for a separate explicit instruction.
 - **No open decisions for v0.1.0.** Later decisions L-01 to L-05 are needed from v0.7.0.
-- **Remaining v0.1.0 items:** 0.1-05 (what-if overrides for the cost simulator), 0.1-11 (local
-  checks in CI), then the v0.1.0 tag and release notes (0.1-12); a LICENSE file (MIT, D-17) before
+- **Done:** 0.1-05, what-if overrides in the cost simulator (`--set`), with unit tests in `tests/`.
+- **Remaining v0.1.0 items:** 0.1-11 (local checks in CI), then the v0.1.0 tag and release notes (0.1-12); a LICENSE file (MIT, D-17) before
   the repository is published. Then v0.2.0 (Terraform, validated offline only).
 
 ## Results of the review package (summary given to the reviewer)

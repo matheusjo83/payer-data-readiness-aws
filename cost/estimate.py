@@ -3,11 +3,19 @@
 
     python cost/estimate.py                    # print the Markdown tables
     python cost/estimate.py --json cost/estimate.json
+    python cost/estimate.py --set M2-continuous-api.hapi_tasks=4   # what-if run
 
 For each campaign and monthly projection: every line's quantity (an arithmetic
 expression over the scenario's parameters) times its unit price from the pricing
 snapshot, the totals by category and by cost class, the 30% contingency, and the
 check against the campaign budget. Standard library only.
+
+What-if runs: `--set SCENARIO.PARAM=EXPR` (repeatable) replaces one existing
+parameter of one scenario. EXPR uses the same evaluator as the quantities
+(numbers, parameter names of that scenario as committed, + - * / and
+parentheses), so `--set C2-benchmark.infra_hours=infra_hours*1.5` works. Every
+override is recorded in the output, and an overridden run is never written over
+the committed `cost/estimate.json`.
 
 Every figure is a gross public list price estimate. It is not a measurement and
 not a bill: free tier, credits and taxes are not applied (see `excluded` in the
@@ -18,7 +26,9 @@ from __future__ import annotations
 
 import argparse
 import ast
+import copy
 import json
+import math
 import operator
 import sys
 from pathlib import Path
@@ -35,7 +45,7 @@ def evaluate(expr: str, params: dict[str, float]) -> float:
     def ev(node: ast.AST) -> float:
         if isinstance(node, ast.Expression):
             return ev(node.body)
-        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
             return float(node.value)
         if isinstance(node, ast.Name):
             if node.id not in params:
@@ -70,8 +80,56 @@ def price_scenario(scn: dict, prices: dict, contingency: float) -> dict:
             "total_with_contingency_usd": round(subtotal * (1 + contingency), 4)}
 
 
-def run(model_path: Path) -> dict:
+SCENARIO_GROUPS = ("campaigns", "alternative_campaigns", "monthly_projections")
+
+
+def parse_override(text: str) -> tuple[str, str, str]:
+    """Split 'SCENARIO.PARAM=EXPR' into its three parts."""
+    target, sep, expr = text.partition("=")
+    scenario, dot, param = target.strip().rpartition(".")
+    if not sep or not dot or not scenario or not param or not expr.strip():
+        raise ValueError(f"override {text!r} is not of the form SCENARIO.PARAM=EXPR")
+    return scenario, param.strip(), expr.strip()
+
+
+def _scenarios(model: dict) -> list[dict]:
+    found = [s for g in SCENARIO_GROUPS for s in model.get(g, [])]
+    return found + ([model["guardrails"]] if "guardrails" in model else [])
+
+
+def apply_overrides(model: dict, overrides: list[str]) -> tuple[dict, list[dict]]:
+    """Return a copy of the model with the overrides applied, and the record of each one.
+
+    Only an existing parameter of an existing scenario can be overridden, at most once per run;
+    the expression is evaluated over that scenario's committed parameters.
+    """
+    model = copy.deepcopy(model)
+    by_id = {s["id"]: s for s in _scenarios(model)}
+    original = {sid: dict(s.get("params", {})) for sid, s in by_id.items()}
+    records, seen = [], set()
+    for text in overrides:
+        sid, param, expr = parse_override(text)
+        if sid not in by_id:
+            raise KeyError(f"override {text!r}: unknown scenario {sid!r}")
+        if param not in original[sid]:
+            raise KeyError(f"override {text!r}: scenario {sid!r} has no parameter {param!r}")
+        if (sid, param) in seen:
+            raise ValueError(f"override {text!r}: {sid}.{param} is overridden more than once")
+        seen.add((sid, param))
+        value = evaluate(expr, original[sid])
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f"override {text!r}: value {value} is not a finite non-negative number")
+        by_id[sid]["params"][param] = value
+        records.append({"scenario": sid, "param": param, "expr": expr,
+                        "from": original[sid][param], "to": value})
+    return model, records
+
+
+def run(model_path: Path, overrides: list[str] | None = None) -> dict:
     model = json.loads(model_path.read_text())
+    applied: list[dict] = []
+    if overrides:
+        model, applied = apply_overrides(model, overrides)
     snap = json.loads((ROOT / model["pricing_snapshot"]).read_text())
     prices, c = snap["prices"], model["contingency"]
     budget = model["budget"]
@@ -93,13 +151,25 @@ def run(model_path: Path) -> dict:
     guard = price_scenario(model["guardrails"], prices, c)
     monthly = [price_scenario(m, prices, c) for m in model["monthly_projections"]]
     offers = {k: v["publicationDate"] for k, v in snap["offers"].items()}
-    return {"region": model["region"], "contingency": c, "budget": budget,
-            "pricing_publication_dates": offers, "campaigns": campaigns,
-            "alternative_campaigns": alternatives, "guardrails_monthly": guard, "monthly_projections": monthly, "excluded": model["excluded"]}
+    est = {"region": model["region"], "contingency": c, "budget": budget,
+           "pricing_publication_dates": offers, "campaigns": campaigns,
+           "alternative_campaigns": alternatives, "guardrails_monthly": guard, "monthly_projections": monthly, "excluded": model["excluded"]}
+    if applied:
+        est["overrides"] = applied
+    return est
 
 
 def usd(x: float) -> str:
     return f"{x:,.2f}"
+
+
+def overrides_markdown(est: dict) -> str:
+    if not est.get("overrides"):
+        return ""
+    out = ["**What-if run, not the committed estimate.** Overrides:", ""]
+    for o in est["overrides"]:
+        out.append(f"- `{o['scenario']}.{o['param']}`: {o['from']:g} -> {o['to']:g} (`{o['expr']}`)")
+    return "\n".join(out) + "\n\n"
 
 
 def markdown(est: dict) -> str:
@@ -158,11 +228,20 @@ def main() -> int:
     ap.add_argument("--model", type=Path, default=ROOT / "cost" / "cost-model.json")
     ap.add_argument("--json", type=Path, help="write the full estimate as JSON")
     ap.add_argument("--lines", help="print the priced lines of one campaign or projection")
+    ap.add_argument("--set", dest="overrides", action="append", default=[], metavar="SCENARIO.PARAM=EXPR",
+                    help="what-if: override one scenario parameter (repeatable)")
     args = ap.parse_args()
-    est = run(args.model)
+    if args.overrides and args.json and args.json.resolve() == (ROOT / "cost" / "estimate.json").resolve():
+        print("refusing to write a what-if run over the committed cost/estimate.json", file=sys.stderr)
+        return 2
+    try:
+        est = run(args.model, args.overrides)
+    except (KeyError, ValueError, ZeroDivisionError, SyntaxError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     if args.json:
         args.json.write_text(json.dumps(est, indent=2) + "\n")
-    print(lines_markdown(est, args.lines) if args.lines else markdown(est))
+    print(overrides_markdown(est) + (lines_markdown(est, args.lines) if args.lines else markdown(est)))
     over = [c["id"] for c in est["campaigns"] if not c["sensitivity"] and (not (c["within_max_usd"] and c["within_lifetime"]) or c["within_allocation"] is False)]
     if over:
         print(f"\nOVER BUDGET OR LIFETIME: {over}", file=sys.stderr)
