@@ -1,0 +1,25 @@
+# payer-data-readiness-aws
+
+AWS reference implementation of https://github.com/matheusjo83/payer-data-readiness.
+Current status and open decisions: `docs/status.md` (read it first), `docs/05-approvals.md`.
+
+## Rules (from the approved version-gated plan)
+
+- Authorized now: AWS releases v0.1.0–v0.4.0 only, local or free CI. **AWS spend USD 0.00**:
+  no `terraform apply`, no AWS resources (console or API), no paid or account API calls.
+  Releases v0.5.0+ are blocked (`release-gates.json`).
+- Upstream pinned to v3.5.0 (`upstream.lock`). Never consume upstream `main`; never modify the
+  upstream repository; never upgrade upstream without an impact assessment and approval.
+- Do not re-implement upstream work planned for v3.6.0–v3.8.0; do not change Splink thresholds,
+  quality gates, FHIR authorization or interoperability semantics.
+- Never assume free tier or credits; estimates are gross list prices. Do not claim HIPAA, CMS or
+  production readiness.
+- Design first: alternatives and a recommendation, approved before implementation; decisions as
+  ADRs in `docs/adr/`. Keep negative results; label figures measured, estimate or hypothesis.
+- Everything in the repository (code, docs, ADRs, commit messages) in professional English.
+- Do not publish account IDs, ARNs, endpoints or credentials.
+
+## Commands
+
+- `python cost/estimate.py` — campaign and monthly estimates (non-zero exit if over allocation).
+- `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.

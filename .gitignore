@@ -1,0 +1,17 @@
+# Local caches (AWS price list offer files are large; regenerate with tools/pricing)
+.cache/
+pricing-cache/
+__pycache__/
+*.pyc
+.venv/
+# Terraform (from v0.2.0)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+# Never commit credentials or local overrides
+.env
+*.pem
+*.key
+terraform.tfvars

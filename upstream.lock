@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/matheusjo83/payer-data-readiness",
+  "policy": [
+    "Read-only: no branch, tag, issue or file of the upstream repository is changed from this project without explicit approval.",
+    "Only released tags are consumed, pinned by commit SHA; main is never an unversioned dependency.",
+    "Upgrades are never automatic: a new upstream release gets an impact assessment and an approval before this file changes."
+  ],
+  "pinned": {
+    "version": "v3.5.0",
+    "tag": "v3.5.0",
+    "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8",
+    "release_published_at": "2026-11-16T00:34:31Z",
+    "verified_on": "2026-12-07",
+    "verified_how": "gh release list (v3.5.0 marked Latest); git rev-list -n1 v3.5.0",
+    "container_images": {
+      "status": "digests not yet recorded: resolved and pinned in AWS v0.3.0 (container build strategy)",
+      "by_tag": {
+        "hapiproject/hapi": "v8.12.0-2 (published for amd64 and arm64, checked 2026-12-07)",
+        "postgres": "16 (moving tag upstream; to be pinned by digest here)",
+        "python": "3.12-slim (moving tag upstream; to be pinned by digest here)",
+        "apache/airflow": "3.3.2-python3.12 (not used on AWS: replaced by Step Functions)"
+      }
+    },
+    "tool_versions": {
+      "duckdb": "1.5.6", "dbt-core": "1.12.5", "dbt-duckdb": "1.11.0", "splink": "5.0.0",
+      "psycopg": "3.3.6", "synthea": "v4.0.0 (SHA-256 pinned upstream)", "hl7_validator": "6.10.4",
+      "sql_on_fhir_tests": "sql-on-fhir.js commit 0821b67"
+    }
+  },
+  "observed_not_consumed": {
+    "main_head": "ada45e014694b725cc4ce59df18a9d497a9af881",
+    "observed_on": "2026-12-07",
+    "commits_after_pinned_release": 43,
+    "note": "Read for the assessment only (upstream Phase 8 work toward v3.6.0). Nothing from it is consumed."
+  },
+  "upstream_roadmap_as_verified": {
+    "v3.5.0": "released 2026-11-16",
+    "v3.6.0": "planned (upstream Phase 8, data quality at scale): partially merged on main, not released",
+    "v3.7.0": "planned (upstream Phase 9, API reliability and performance): not started",
+    "v3.8.0": "planned (upstream Phase 10, security and conformance): not started"
+  }
+}

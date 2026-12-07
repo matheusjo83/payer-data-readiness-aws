@@ -1,0 +1,36 @@
+# Project status
+
+Last updated: 2026-12-07 (end of the first working session).
+
+## Where the project stands
+
+- **AWS v0.1.0 (architecture and FinOps foundation): drafted, under review.** Nothing deployed;
+  no AWS account call made; upstream not modified. Authorized AWS spend through v0.7.0: USD 0.00.
+- **Approved:** architecture **B**, the serverless hybrid (ECS Fargate, RDS PostgreSQL 16, S3,
+  Step Functions), ADR 0001 accepted (D-08 in [05-approvals.md](05-approvals.md)).
+- **Still open for v0.1.0:** ADRs 0002–0008 (A-02) and decisions A-03 to A-12 in
+  [05-approvals.md](05-approvals.md): dedicated AWS account, db.m7g.large for the benchmark,
+  S3 data path, networking without NAT, SSE-S3, gross-USD authorization amounts, quality history
+  staying in GitHub, repository visibility and license, evidence publication policy, creating the
+  GitHub repository.
+- **Remaining v0.1.0 items:** 0.1-05 (what-if overrides for the cost simulator), 0.1-11 (local
+  checks in CI), 0.1-12 (close the review). Then v0.2.0 (Terraform, validated offline only).
+
+## Results of the review package (summary given to the reviewer)
+
+- Upstream baseline v3.5.0 (`fb4d005`), verified against the official releases on 2026-12-07;
+  v3.6.0–v3.8.0 exist only as upstream backlog plans. The 43 commits on upstream `main` after
+  v3.5.0 were read but are not consumed.
+- Alternative A (one EC2 host with the Compose stack) is cheaper for the benchmark (USD 3.65
+  against 10.48) and more faithful; B was chosen for ephemerality, the managed private database
+  and the cloud-native demonstration. A's topology survives as a 1x sidecar control.
+- Campaign estimates (us-east-1 list prices of 2026-12-07, 30% contingency included): smoke 2.12
+  (allocation 3), benchmark 10.48 (12), reliability and load 8.64 (10), ARM64 and Spot 9.50 (10);
+  total 30.74 against 35 allocated, USD 15 reserve untouched.
+- Budget risk: with v3.5.0's measured run times the benchmark costs 14.21 and exceeds its
+  allocation; the speedup that brings it to 10.48 (upstream item 8.2) is unreleased. Re-price in v0.7.0.
+- RDS is 34–53% of every campaign; the infrastructure window is the main cost lever.
+- Verifiable only on AWS: wal2json on RDS PostgreSQL 16 (R-01), the slot drill without a superuser
+  (R-02), DuckDB reading the Fargate task role (R-03).
+- Monthly projections: daily batch at 10x about USD 94; continuous API about 366; high
+  availability about 1,582.

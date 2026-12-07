@@ -1,0 +1,163 @@
+# Release plan and prioritized backlog
+
+Status: **for approval** (AWS v0.1.0). Authorized now: AWS v0.1.0 to v0.4.0, all local or on free
+CI, **USD 0.00 of AWS spend**, no `terraform apply`, no AWS resource, no paid API call. Every later
+release is **blocked** (gates in [`release-gates.json`](../release-gates.json)).
+
+## Release map
+
+| AWS release | Upstream | Content | Status | AWS spend |
+|---|---|---|---|---|
+| v0.1.0 | v3.5.0 | Architecture and FinOps foundation | in progress (this document) | 0 |
+| v0.2.0 | v3.5.0 | Infrastructure as Code, offline validation | authorized, not started | 0 |
+| v0.3.0 | v3.5.0 | Runtime and data platform adapters, local execution | authorized, not started | 0 |
+| v0.4.0 | v3.5.0 | DevSecOps, FinOps and lifecycle controls, local simulations | authorized, not started | 0 |
+| v0.5.0 | v3.6.0 | Upstream v3.6.0 integration | **blocked**: v3.6.0 not released | 0 |
+| v0.6.0 | v3.7.0 | Upstream v3.7.0 integration | **blocked**: v3.7.0 not released | 0 |
+| v0.7.0 | v3.8.0 | Upstream v3.8.0 integration, final plan for approval | **blocked**: v3.8.0 not released | 0 |
+| v0.8.0 | v3.8.0 | First cloud campaign: smoke, then 1x/10x/30x | **blocked** | by authorization (plan: 3 + 12 + 10) |
+| v0.9.0 | v3.8.0 | Optimization and evidence | **blocked** | by authorization (plan: 10) |
+| v1.0.0 | v3.8.0 | Consolidated release | **blocked** | 0 |
+
+The phases of the first brief map onto releases: Phase 0–1 → v0.1.0; Phase 2 → v0.2.0; Phase 3 →
+v0.3.0–v0.4.0; Phase 4 → v0.8.0 (smoke); Phases 5–7 → v0.8.0; Phase 8 → v0.9.0; Phases 9–10 → v0.9.0–v1.0.0.
+
+## What can be done independently of upstream v3.6.0–v3.8.0
+
+Everything in v0.1.0–v0.4.0 is built against v3.5.0 and designed so later upstream releases
+change the workload image, not the infrastructure: the IaC modules, the adapters' interfaces
+(storage, database, execution, secrets, metrics), the lifecycle and teardown, the cost model, the
+release gates and CI. What **depends** on upstream and is therefore deferred: the evidence package
+format (upstream ADR 0002, on main, reused when released), the benchmark run times and sizing
+(v3.6.0), API persistence and load testing (v3.7.0), the authorization server design (v3.8.0).
+
+## Item template
+
+Every item states: objective · dependencies · approach · acceptance criteria · tests · expected
+cost · upstream compatibility · risks and limitations · evidence. Complexity S/M/L. All items in
+v0.1.0–v0.4.0 have an expected AWS cost of **USD 0.00**; any free CI use is on GitHub-hosted
+runners. Rollback for every item is reverting its pull request; no item has cloud state to undo.
+
+---
+
+## AWS v0.1.0 — Architecture and FinOps foundation (upstream v3.5.0)
+
+| ID | Item | Size | Status |
+|---|---|---|---|
+| 0.1-01 | Repository structure, upstream pin, release gates | S | done (draft) |
+| 0.1-02 | Upstream assessment, component inventory, known limitations | M | done (draft) |
+| 0.1-03 | Architecture alternatives, diagrams, decision matrix, ADRs | M | done (draft) |
+| 0.1-04 | Compatibility matrix | S | done (draft) |
+| 0.1-05 | Pricing snapshot, cost model, campaign estimates, monthly simulator | M | done (draft); override flag pending |
+| 0.1-06 | Resource lifecycle policy | S | done (draft) |
+| 0.1-07 | Multicloud workload contract | M | done (draft) |
+| 0.1-08 | Security requirements | S | done (draft) |
+| 0.1-09 | Experimental methodology | S | done (draft) |
+| 0.1-10 | Risk register, approvals list | S | done (draft) |
+| 0.1-11 | Local checks in CI (JSON parses, links resolve, cost model reproduces, no account IDs in the tree) | S | to do |
+| 0.1-12 | Architecture review and approval record | S | architecture B approved 2026-12-07; ADRs 0002–0008 and A-02–A-12 open |
+
+Details of the items still open:
+
+- **0.1-05 (remainder).** Objective: what-if runs of the monthly simulator. Approach: `--set
+  M2-continuous-api.hapi_tasks=4` style overrides in `cost/estimate.py`. Acceptance: overrides
+  change only the named parameter; output records them. Tests: unit tests of the expression
+  evaluator (operators allowed, names unknown, anything else refused). Evidence: `cost/estimate.json`
+  regenerated identically from the committed snapshot.
+- **0.1-11.** Objective: keep the documentation honest automatically. Approach: a GitHub Actions
+  workflow running `python cost/estimate.py` (fails on a campaign over its allocation), JSON
+  validation, a link checker, and a grep for 12-digit numbers and ARNs. Acceptance: green on the
+  default branch. Risks: none. Evidence: workflow run.
+- **0.1-12.** Acceptance criteria of v0.1.0 (from the plan): architecture reviewed and approved;
+  cost model reproducible; every assumption documented ([05-approvals.md](05-approvals.md)); no AWS
+  resources provisioned; no upstream changes. Evidence: the approval recorded in 05-approvals.md
+  and in the release notes, the v0.1.0 tag.
+
+## AWS v0.2.0 — Infrastructure as Code (upstream v3.5.0)
+
+| ID | Item | Objective | Approach | Acceptance | Tests | Size |
+|---|---|---|---|---|---|---|
+| 0.2-01 | Terraform skeleton | Two roots (`guardrails`, `campaign`), pinned versions, provider `default_tags`, account and region validation | ADR 0007 | `fmt -check`, `validate` pass; wrong account or region fails at plan with mocks | `terraform test` with `mock_provider` | S |
+| 0.2-02 | Network module | VPC, one public and two private subnets, S3 gateway endpoint, no NAT by default; NAT optional (M profiles) | ADR 0004 | Private subnets have no internet route; NAT absent unless the profile asks | Plan assertions; Checkov | M |
+| 0.2-03 | Security groups | Tasks: no inbound, egress 443 and 5432 to DB SG; DB: 5432 from task and Lambda SGs only | — | Policy test: no `0.0.0.0/0` inbound anywhere | conftest on plan JSON | S |
+| 0.2-04 | IAM module | Task execution role, one task role per family, Step Functions role, Lambda roles, GitHub OIDC role (repo + environment `sub`), watchdog role with tag conditions | Least privilege; no `*` actions on `*` resources except where AWS requires | Policy tests: no wildcard admin, OIDC `sub` pinned, deletes conditioned on `pdr:project` | conftest; offline policy linting (parliament or Checkov) | M |
+| 0.2-05 | S3 module | Input (versioned), lakehouse, evidence (versioned) buckets; BPA, SSE-S3, TLS-only policy, lifecycle expiry, `force_destroy` in experiment profiles | ADR 0006 | Policies pass; destroy plan empties buckets | Plan assertions | S |
+| 0.2-06 | ECR module | Repositories per image, immutable tags, scan on push, lifecycle policy, `force_delete` in experiment profiles | — | As above | Plan assertions | S |
+| 0.2-07 | RDS module | Two PostgreSQL 16 instances, parameter groups (`rds.logical_replication=1`, `max_slot_wal_keep_size=1GB`, `rds.force_ssl=1`), managed master secret, no public access, `skip_final_snapshot`, `delete_automated_backups`, backup retention 0–1 in experiments, class from an allowlist | ADR 0005 | Allowlist enforced by variable validation; policies pass | `terraform test` | M |
+| 0.2-08 | ECS module | Cluster, task definitions (pipeline, API stack, utility, load), sizes from an allowlist, `stopTimeout`, log configuration, arm64/x86 selectable, Spot capacity provider optional | — | Size outside allowlist fails validation | `terraform test` | M |
+| 0.2-09 | Observability module | Log groups with 1-day retention (experiments), alarms optional, SNS topic | — | Retention set on every group | Plan assertions | S |
+| 0.2-10 | Step Functions + EventBridge modules | State machines from JSON definitions (built in v0.3.0) with timeouts; schedules disabled by default | ADR 0003 | Every task state has `TimeoutSeconds`; schedules `DISABLED` unless the profile enables them | conftest on definitions | M |
+| 0.2-11 | Optional ALB module | For M profiles only; off in every experiment profile | — | Absent from experiment plans | Plan assertions | S |
+| 0.2-12 | Budget and guardrails module | Budget with 5/10/20/35 notifications, SNS, watchdog Lambda and schedule (code in v0.4.0) | ADR 0008 | Present only in `guardrails` root | `terraform test` | M |
+| 0.2-13 | Deployment profiles | `local`, `smoke`, `standard`, `benchmark`, `ha` variable files | — | Each profile plans with mocks; each has a cost estimate (`cost/estimate.py` profile mapping) | CI matrix | S |
+| 0.2-14 | Static validation in CI | fmt, validate, tflint, Checkov or Trivy config, conftest | — | Green; findings either fixed or waived with a reason | CI | S |
+
+Upstream compatibility: the modules take image digests, sizes and environment as inputs; nothing
+upstream-specific is hardcoded. Not verifiable offline (listed in the release notes): IAM
+evaluation, service quotas, RDS parameter acceptance per engine version, wal2json availability,
+real resource creation order. Evidence: test and scan reports, plan JSON from mocked runs, cost
+per profile.
+
+## AWS v0.3.0 — Runtime and data platform adapters (upstream v3.5.0)
+
+| ID | Item | Objective | Approach | Acceptance | Tests | Size |
+|---|---|---|---|---|---|---|
+| 0.3-01 | Container build strategy | Pipeline image (Python 3.12, pinned requirements, Java 17 for Synthea and the validator, DuckDB extensions pre-installed), API images; multi-stage; non-root | Upstream checked out at the pinned SHA in the build, not vendored | Images build for amd64 and arm64; digests and SBOMs recorded in `upstream.lock` | `docker buildx` in CI; import smoke test per arch | M |
+| 0.3-02 | Input staging | Download, verify and record every external input (Synthea, validator, FHIR packages, CMS, FDA NDC, sql-on-fhir) into a local directory that mirrors the input bucket | ADR 0004 | Same SHA-256 on two runs (NDC: recorded per snapshot) | Unit tests; CI | S |
+| 0.3-03 | Storage adapter | Lakehouse data path on local disk or S3, chosen by environment; DuckDB secret creation | ADR 0005 | 1x pipeline passes with an S3 emulator (MinIO or LocalStack) and with local disk | Local integration test | M |
+| 0.3-04 | Database adapter | DSNs from environment or Secrets Manager (stubbed locally), TLS options, a non-superuser role like RDS's | — | Upstream CDC, cdc-check and reconciliation pass as a non-superuser locally | Local integration test | M |
+| 0.3-05 | Slot drill adapter | Drill without `pg_switch_wal()`/`CHECKPOINT` | R-02 | Same alerts, loss and recovery as upstream's drill, locally | Local test, both variants | S |
+| 0.3-06 | Batch execution contract | One entry point per step (`seed`, `ingest`, `dbt`, …) with exit codes, timeouts, structured result JSON | 06-workload-contract.md | Every Makefile step of the Quickstart callable through it | Unit + local | M |
+| 0.3-07 | Step Functions definitions + local harness | ASL for the three DAGs and the benchmark; run locally against Compose | ADR 0003 | Order, retries, advisory lock and timeouts behave as specified | Local harness tests | M |
+| 0.3-08 | Logging and metrics interfaces | JSON logs to stdout; resource sampling from cgroup v2 (replacing `docker stats`); CPU model recorded | — | Same metrics names as the upstream benchmark where measurable; new ones namespaced | Unit tests | S |
+| 0.3-09 | Benchmark execution framework | Upstream `scale_benchmark.py` driven through adapters (reset by database drop/recreate, sampling by cgroup) without changing its steps | — | Local 1x run equals upstream local run (dbt tests, EXCEPT ALL on gold, dataset fingerprint) | Local equivalence report | L |
+| 0.3-10 | Checks adapter | `docker exec/stop/start/restart` in the API checks mapped to an execution backend (Compose locally, ECS later) | — | Upstream API, security and prior-auth checks pass locally through the adapter | Local integration | M |
+| 0.3-11 | Arch compatibility | arm64 and x86 at 1x locally (emulated arm64 if no arm host) | R-18 | Same outputs on both | Local | S |
+
+Constraints from the plan, kept: no upstream performance or identity change re-implemented; no
+Splink threshold or quality gate modified; FHIR authorization not redesigned; no new
+interoperability semantics. Evidence: local equivalence report, image digests, the list of AWS
+behaviors not verifiable locally.
+
+## AWS v0.4.0 — DevSecOps, FinOps and lifecycle controls (upstream v3.5.0)
+
+| ID | Item | Objective | Acceptance | Tests | Size |
+|---|---|---|---|---|---|
+| 0.4-01 | CI workflows | Lint, tests, builds, scans on every pull request | Green | CI | S |
+| 0.4-02 | OIDC templates | Trust policy and role templates, not applied | Policy tests pass | conftest | S |
+| 0.4-03 | Dependency scanning | pip-audit (or OSV-Scanner) on pinned requirements; Dependabot | No unwaived high findings | CI | S |
+| 0.4-04 | Container scanning | Trivy or Grype on each image; SBOM (Syft) | No unwaived critical findings | CI | S |
+| 0.4-05 | IaC security scanning | Checkov/Trivy config, tflint, conftest policies | Green | CI | S |
+| 0.4-06 | Preflight | Release gate, account and region inputs, estimate within authorization, inputs verified, no active campaign | Each failing condition blocks with a clear message | Unit + simulation | M |
+| 0.4-07 | Approval and cost gates | GitHub environment with required reviewers; cost gate from `cost/estimate.py`; **deploy job disabled by default** | Deploy unreachable without the gate's authorization flag and an approval | Simulation | S |
+| 0.4-08 | Release gate check | CI reads `release-gates.json` and refuses a release tag whose requirements are unmet | Negative tests: missing evidence, wrong upstream SHA, spend > 0 before v0.8.0 | Unit tests | S |
+| 0.4-09 | Lifecycle workflow (simulated) | Preflight → Deploy → Smoke → Benchmark → Export → Destroy → Audit → Reconcile with a fake cloud backend | Success, failure, cancellation and timeout paths each reach Export and Destroy | Local simulation tests | L |
+| 0.4-10 | Evidence export and reconciliation schema | AWS facts added to the upstream package format; reconciliation record schema (02-cost-estimate.md §6) | Package verifies; reconciliation validates against schema | Unit tests | M |
+| 0.4-11 | Watchdog | Lambda code with dry-run; tag + registry + expiry rule | Never selects an untagged, foreign or unexpired resource in tests | Unit tests with a fake inventory (moto) | M |
+| 0.4-12 | Destroy and residual audit | Terraform destroy wrapper, tag-scoped sweep, per-service listing | Simulation finds planted leftovers; never lists foreign resources | moto-based tests | M |
+| 0.4-13 | Cost meter | Estimated spend from running resources × snapshot; restricted at 20, shutdown at 35 | Thresholds trigger in simulation | Unit tests | S |
+| 0.4-14 | Sanitizer | Account IDs, ARNs, endpoints, tokens removed from logs and evidence | Planted values removed and counted | Unit tests | S |
+
+Not verifiable before an authorized campaign (stated in the release notes): real IAM permissions,
+OIDC federation, resource creation and destruction, billing data, the watchdog against real APIs.
+
+---
+
+## Blocked releases (summary)
+
+- **v0.5.0 (upstream v3.6.0).** Review release notes against the compatibility matrix; adopt the
+  released evidence format, change batch, terminology and compiler changes and identity changes
+  as they are; rerun the local equivalence; update sizing and the benchmark price from the
+  released evidence. No duplication, no paid benchmark.
+- **v0.6.0 (upstream v3.7.0).** Persistent API state, Bulk Export, database persistence (HAPI),
+  consent, load testing: validate networking, persistence and orchestration against what was
+  actually released; local regression and failure-recovery tests.
+- **v0.7.0 (upstream v3.8.0).** Authorization server per the upstream ADR (neither Keycloak nor the
+  custom server chosen here in advance); freeze the upstream commit; final profiles; new pricing
+  snapshot; final execution plan submitted for approval.
+- **v0.8.0.** Smoke test first (C1), destroy and audit, then the benchmark (C2) and reliability
+  (C3) under explicit authorization, same datasets, seeds, gates and workloads; ≤ 24 hours each.
+- **v0.9.0.** ARM64 vs x86, Spot vs On-Demand, right-sizing, storage, API throughput, recovery
+  (C4); baseline results preserved; thresholds unchanged.
+- **v1.0.0.** Consolidated deliverables, with production-like validation distinguished from
+  regulated production readiness.

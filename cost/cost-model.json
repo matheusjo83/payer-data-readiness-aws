@@ -1,0 +1,2565 @@
+{
+  "schema_version": 1,
+  "description": "Machine-readable cost model of the AWS reference implementation (Phase 1 estimate). Each line is quantity x unit price; quantities are expressions over the scenario's parameters; prices come from the pricing snapshot by key. Nothing here is measured yet: every quantity is an estimate to be reconciled with AWS billing data after each campaign.",
+  "pricing_snapshot": "cost/prices.us-east-1.json",
+  "region": "us-east-1",
+  "currency": "USD",
+  "price_basis": "gross public On-Demand list price; free tier, credits, discounts and taxes excluded (reported separately)",
+  "contingency": 0.3,
+  "budget": {
+    "campaign_max_usd": 50,
+    "initial_campaign_target_usd": 10,
+    "max_lifetime_hours": 24,
+    "alert_thresholds_usd": [
+      5,
+      10,
+      20,
+      35
+    ],
+    "suspend_optional_at_usd": 20,
+    "preventive_shutdown_at_estimated_usd": 35,
+    "allocations_usd": {
+      "smoke_test": 3,
+      "main_benchmark": 12,
+      "optimization": 10,
+      "reliability_load": 10,
+      "contingency": 15,
+      "total": 50
+    },
+    "authorized_usd_v0_1_to_v0_7": 0,
+    "note": "Allocations are planning estimates from the version-gated plan, not prices. Each campaign's estimate (with 30% contingency) is checked against its allocation; the USD 15 contingency allocation is not pre-spent."
+  },
+  "hours_per_month": 730,
+  "categories": [
+    "compute",
+    "database",
+    "storage",
+    "network",
+    "observability",
+    "orchestration",
+    "security",
+    "one_time"
+  ],
+  "cost_classes": [
+    "fixed",
+    "variable",
+    "storage",
+    "network",
+    "observability",
+    "one_time"
+  ],
+  "campaigns": [
+    {
+      "id": "C1-smoke",
+      "release": "v0.8.0",
+      "allocation": "smoke_test",
+      "title": "Minimal smoke test and cleanup validation",
+      "description": "Two complete lifecycles (preflight, deploy, 1x smoke pipeline, evidence export, destroy, residual audit), proving idempotent deployment and destruction with real IAM, networking, RDS, ECS and Step Functions. Databases on db.t4g.small.",
+      "params": {
+        "task_vcpu": 4,
+        "task_gb": 16,
+        "utility_vcpu": 1,
+        "utility_gb": 2,
+        "rds_instances": 2,
+        "rds_vcpu": 2,
+        "secrets": 3,
+        "sm_requests": 2000,
+        "kms_requests": 2000,
+        "lambda_requests": 3000,
+        "lambda_gb_seconds": 3000,
+        "schedule_invocations": 100,
+        "infra_hours": 6,
+        "busy_db_hours": 2,
+        "pipeline_task_hours": 1.0,
+        "utility_task_hours": 1.0,
+        "task_ephemeral_gb": 60,
+        "rds_gb_each": 20,
+        "images_gb": 5,
+        "lakehouse_gb": 1,
+        "s3_put": 20000,
+        "s3_get": 200000,
+        "log_gb": 0.3,
+        "sfn_transitions": 600,
+        "egress_gb": 0.2
+      },
+      "lines": [
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.t4g.small.single-az.hour",
+          "qty": "rds_instances * infra_hours",
+          "basis": "two lifecycles of up to 3 hours; legacy source and DuckLake catalog"
+        },
+        {
+          "category": "database",
+          "class": "variable",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.t4g.cpu_credit.vcpu_hour",
+          "qty": "rds_instances * rds_vcpu * busy_db_hours * 0.8",
+          "basis": "worst case: busy hours at 100% CPU, 80 points above the 20% baseline (unlimited mode)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.single_az.gb_month",
+          "qty": "rds_instances * rds_gb_each * infra_hours / 730",
+          "basis": "gp3, prorated"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "pipeline_task_hours * task_vcpu + utility_task_hours * utility_vcpu",
+          "basis": ""
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.gb_hour",
+          "qty": "pipeline_task_hours * task_gb + utility_task_hours * utility_gb",
+          "basis": ""
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "ECS Fargate",
+          "price": "fargate.ephemeral_storage.gb_hour",
+          "qty": "(task_ephemeral_gb - 20) * (pipeline_task_hours)",
+          "basis": "above the 20 GB included; DuckDB spill"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "(pipeline_task_hours) + utility_task_hours",
+          "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "lakehouse_gb * infra_hours / 730",
+          "basis": "SSE-S3; prorated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "s3_put",
+          "basis": "estimated; measured through the bucket's cost allocation tag"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "s3_get",
+          "basis": "estimated: DuckDB range reads"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "ECR",
+          "price": "ecr.storage.gb_month",
+          "qty": "images_gb * infra_hours / 730",
+          "basis": "prorated"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "log_gb",
+          "basis": "1-day retention"
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "secrets * infra_hours / 730",
+          "basis": "RDS-managed master secrets, prorated"
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.api.request",
+          "qty": "sm_requests",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "KMS (AWS managed keys)",
+          "price": "kms.request",
+          "qty": "kms_requests",
+          "basis": "RDS and Secrets Manager only; S3 uses SSE-S3 (ADR 0006)"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "sfn_transitions",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.requests",
+          "qty": "lambda_requests",
+          "basis": "slot monitor, cost meter, watchdog"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.arm.gb_second",
+          "qty": "lambda_gb_seconds",
+          "basis": "arm64"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "EventBridge Scheduler",
+          "price": "eventbridge.scheduler.invocation",
+          "qty": "schedule_invocations",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "egress_gb",
+          "basis": "evidence download"
+        }
+      ]
+    },
+    {
+      "id": "C2-benchmark",
+      "release": "v0.8.0",
+      "allocation": "main_benchmark",
+      "title": "Consolidated benchmark: 1x, 10x, 30x, three runs each (x86, On-Demand)",
+      "description": "Nine sequential scale benchmark runs on the same databases (reset between runs; the upstream runs each factor from empty), plus three 1x control runs with Postgres as sidecar containers in the task (the upstream topology), to measure the effect of the managed database. Run times assume the upstream main figures after item 8.2 (medians 96 s, 284 s and 737 s on a 4-CPU runner) with a 2.5-5x allowance for task start, data generation and network latency to RDS and S3. Includes the 1x functional pipeline checks.",
+      "params": {
+        "task_vcpu": 4,
+        "task_gb": 16,
+        "utility_vcpu": 1,
+        "utility_gb": 2,
+        "rds_instances": 2,
+        "rds_vcpu": 2,
+        "secrets": 3,
+        "sm_requests": 5000,
+        "kms_requests": 5000,
+        "lambda_requests": 5000,
+        "lambda_gb_seconds": 5000,
+        "schedule_invocations": 300,
+        "infra_hours": 11,
+        "run_hours_1x": 0.25,
+        "run_hours_10x": 0.5,
+        "run_hours_30x": 1.0,
+        "repetitions": 3,
+        "control_runs": 3,
+        "task_ephemeral_gb": 100,
+        "utility_task_hours": 1.5,
+        "rds_gb_each": 50,
+        "images_gb": 5,
+        "lakehouse_gb": 25,
+        "s3_put": 150000,
+        "s3_get": 1500000,
+        "log_gb": 2.0,
+        "sfn_transitions": 2000,
+        "egress_gb": 1.0
+      },
+      "lines": [
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.m7g.large.single-az.hour",
+          "qty": "rds_instances * infra_hours",
+          "basis": "non-burstable 2 vCPU / 8 GiB, so CPU credits add no variance; legacy source and DuckLake catalog"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.single_az.gb_month",
+          "qty": "rds_instances * rds_gb_each * infra_hours / 730",
+          "basis": "gp3, prorated"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "task_vcpu * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_vcpu",
+          "basis": "4 vCPU / 16 GB, the upstream runner's shape"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.gb_hour",
+          "qty": "task_gb * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_gb",
+          "basis": "4 vCPU / 16 GB, the upstream runner's shape"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "ECS Fargate",
+          "price": "fargate.ephemeral_storage.gb_hour",
+          "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x)",
+          "basis": "above the 20 GB included; DuckDB spill"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours",
+          "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "lakehouse_gb * infra_hours / 730",
+          "basis": "SSE-S3; prorated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "s3_put",
+          "basis": "estimated; measured through the bucket's cost allocation tag"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "s3_get",
+          "basis": "estimated: DuckDB range reads"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "ECR",
+          "price": "ecr.storage.gb_month",
+          "qty": "images_gb * infra_hours / 730",
+          "basis": "prorated"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "log_gb",
+          "basis": "1-day retention"
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "secrets * infra_hours / 730",
+          "basis": "RDS-managed master secrets, prorated"
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.api.request",
+          "qty": "sm_requests",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "KMS (AWS managed keys)",
+          "price": "kms.request",
+          "qty": "kms_requests",
+          "basis": "RDS and Secrets Manager only; S3 uses SSE-S3 (ADR 0006)"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "sfn_transitions",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.requests",
+          "qty": "lambda_requests",
+          "basis": "slot monitor, cost meter, watchdog"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.arm.gb_second",
+          "qty": "lambda_gb_seconds",
+          "basis": "arm64"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "EventBridge Scheduler",
+          "price": "eventbridge.scheduler.invocation",
+          "qty": "schedule_invocations",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "egress_gb",
+          "basis": "evidence download"
+        }
+      ]
+    },
+    {
+      "id": "C2-benchmark-v350-timings",
+      "release": "v0.8.0",
+      "allocation": "main_benchmark",
+      "title": "Sensitivity: the same benchmark if the integrated upstream keeps v3.5.0 performance",
+      "description": "Same plan as C2-benchmark with run times from the v3.5.0 rerun baseline (medians 318 s, 1,948 s and 5,704 s), in case the terminology join fix (upstream item 8.2, merged on main, unreleased) is not in the integrated release. Not a campaign: a sensitivity line.",
+      "params": {
+        "task_vcpu": 4,
+        "task_gb": 16,
+        "utility_vcpu": 1,
+        "utility_gb": 2,
+        "rds_instances": 2,
+        "rds_vcpu": 2,
+        "secrets": 3,
+        "sm_requests": 5000,
+        "kms_requests": 5000,
+        "lambda_requests": 5000,
+        "lambda_gb_seconds": 5000,
+        "schedule_invocations": 300,
+        "infra_hours": 15,
+        "run_hours_1x": 0.35,
+        "run_hours_10x": 1.0,
+        "run_hours_30x": 2.25,
+        "repetitions": 3,
+        "control_runs": 3,
+        "task_ephemeral_gb": 100,
+        "utility_task_hours": 1.5,
+        "rds_gb_each": 50,
+        "images_gb": 5,
+        "lakehouse_gb": 25,
+        "s3_put": 150000,
+        "s3_get": 1500000,
+        "log_gb": 2.0,
+        "sfn_transitions": 2000,
+        "egress_gb": 1.0
+      },
+      "lines": [
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.m7g.large.single-az.hour",
+          "qty": "rds_instances * infra_hours",
+          "basis": "non-burstable 2 vCPU / 8 GiB, so CPU credits add no variance; legacy source and DuckLake catalog"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.single_az.gb_month",
+          "qty": "rds_instances * rds_gb_each * infra_hours / 730",
+          "basis": "gp3, prorated"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "task_vcpu * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_vcpu",
+          "basis": "4 vCPU / 16 GB, the upstream runner's shape"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.gb_hour",
+          "qty": "task_gb * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_gb",
+          "basis": "4 vCPU / 16 GB, the upstream runner's shape"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "ECS Fargate",
+          "price": "fargate.ephemeral_storage.gb_hour",
+          "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x)",
+          "basis": "above the 20 GB included; DuckDB spill"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours",
+          "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "lakehouse_gb * infra_hours / 730",
+          "basis": "SSE-S3; prorated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "s3_put",
+          "basis": "estimated; measured through the bucket's cost allocation tag"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "s3_get",
+          "basis": "estimated: DuckDB range reads"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "ECR",
+          "price": "ecr.storage.gb_month",
+          "qty": "images_gb * infra_hours / 730",
+          "basis": "prorated"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "log_gb",
+          "basis": "1-day retention"
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "secrets * infra_hours / 730",
+          "basis": "RDS-managed master secrets, prorated"
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.api.request",
+          "qty": "sm_requests",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "KMS (AWS managed keys)",
+          "price": "kms.request",
+          "qty": "kms_requests",
+          "basis": "RDS and Secrets Manager only; S3 uses SSE-S3 (ADR 0006)"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "sfn_transitions",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.requests",
+          "qty": "lambda_requests",
+          "basis": "slot monitor, cost meter, watchdog"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.arm.gb_second",
+          "qty": "lambda_gb_seconds",
+          "basis": "arm64"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "EventBridge Scheduler",
+          "price": "eventbridge.scheduler.invocation",
+          "qty": "schedule_invocations",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "egress_gb",
+          "basis": "evidence download"
+        }
+      ],
+      "sensitivity": true
+    },
+    {
+      "id": "C3-reliability",
+      "release": "v0.8.0/v0.9.0",
+      "allocation": "reliability_load",
+      "title": "Pipeline, FHIR APIs, authorization, reliability and load at 1x",
+      "description": "The upstream Quickstart path (seed, PBM, Synthea, ingest, slot drill, dbt, cdc-check, continuous CDC, the Step Functions schedules) and the API stack (both HAPI servers, the SMART server and the three gateways as one ECS task), the API, security and prior authorization checks, HL7 validation, a k6 load test from inside the VPC, and failure drills (task stop, Spot interruption, database failover simulation by reboot). No load balancer: no client outside the VPC.",
+      "params": {
+        "task_vcpu": 4,
+        "task_gb": 16,
+        "utility_vcpu": 1,
+        "utility_gb": 2,
+        "rds_instances": 2,
+        "rds_vcpu": 2,
+        "secrets": 4,
+        "sm_requests": 5000,
+        "kms_requests": 5000,
+        "lambda_requests": 6000,
+        "lambda_gb_seconds": 6000,
+        "schedule_invocations": 300,
+        "infra_hours": 10,
+        "busy_db_hours": 4,
+        "pipeline_task_hours": 3.5,
+        "api_task_hours": 5,
+        "api_vcpu": 4,
+        "api_gb": 16,
+        "load_task_hours": 1.5,
+        "load_vcpu": 1,
+        "load_gb": 2,
+        "utility_task_hours": 1.0,
+        "task_ephemeral_gb": 60,
+        "rds_gb_each": 20,
+        "images_gb": 6,
+        "lakehouse_gb": 3,
+        "s3_put": 60000,
+        "s3_get": 600000,
+        "log_gb": 2.5,
+        "sfn_transitions": 3500,
+        "egress_gb": 1.0
+      },
+      "lines": [
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.t4g.medium.single-az.hour",
+          "qty": "rds_instances * infra_hours",
+          "basis": "legacy source (also the PAS outbox) and DuckLake catalog"
+        },
+        {
+          "category": "database",
+          "class": "variable",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.t4g.cpu_credit.vcpu_hour",
+          "qty": "rds_instances * rds_vcpu * busy_db_hours * 0.8",
+          "basis": "worst case: busy hours at 100% CPU, 80 points above the 20% baseline (unlimited mode)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.single_az.gb_month",
+          "qty": "rds_instances * rds_gb_each * infra_hours / 730",
+          "basis": "gp3, prorated"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "api_task_hours * api_vcpu + pipeline_task_hours * task_vcpu + load_task_hours * load_vcpu + utility_task_hours * utility_vcpu",
+          "basis": ""
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.gb_hour",
+          "qty": "api_task_hours * api_gb + pipeline_task_hours * task_gb + load_task_hours * load_gb + utility_task_hours * utility_gb",
+          "basis": ""
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "ECS Fargate",
+          "price": "fargate.ephemeral_storage.gb_hour",
+          "qty": "(task_ephemeral_gb - 20) * (api_task_hours + pipeline_task_hours + load_task_hours)",
+          "basis": "above the 20 GB included; DuckDB spill"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "(api_task_hours + pipeline_task_hours + load_task_hours) + utility_task_hours",
+          "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "lakehouse_gb * infra_hours / 730",
+          "basis": "SSE-S3; prorated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "s3_put",
+          "basis": "estimated; measured through the bucket's cost allocation tag"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "s3_get",
+          "basis": "estimated: DuckDB range reads"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "ECR",
+          "price": "ecr.storage.gb_month",
+          "qty": "images_gb * infra_hours / 730",
+          "basis": "prorated"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "log_gb",
+          "basis": "1-day retention"
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "secrets * infra_hours / 730",
+          "basis": "RDS-managed master secrets, prorated"
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.api.request",
+          "qty": "sm_requests",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "KMS (AWS managed keys)",
+          "price": "kms.request",
+          "qty": "kms_requests",
+          "basis": "RDS and Secrets Manager only; S3 uses SSE-S3 (ADR 0006)"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "sfn_transitions",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.requests",
+          "qty": "lambda_requests",
+          "basis": "slot monitor, cost meter, watchdog"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.arm.gb_second",
+          "qty": "lambda_gb_seconds",
+          "basis": "arm64"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "EventBridge Scheduler",
+          "price": "eventbridge.scheduler.invocation",
+          "qty": "schedule_invocations",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "egress_gb",
+          "basis": "evidence download"
+        }
+      ]
+    },
+    {
+      "id": "C4-optimization",
+      "release": "v0.9.0",
+      "allocation": "optimization",
+      "title": "ARM64 and Spot experiments",
+      "description": "Graviton (arm64) at 1x, 10x and 30x, three runs each, against the x86 runs of C2; Fargate Spot at 10x, three runs, one with a forced interruption and recovery (priced at On-Demand, the upper bound: Spot prices are not in the Price List). DuckDB memory/thread variants are deferred to a later approval (see the backlog).",
+      "params": {
+        "task_vcpu": 4,
+        "task_gb": 16,
+        "utility_vcpu": 1,
+        "utility_gb": 2,
+        "rds_instances": 2,
+        "rds_vcpu": 2,
+        "secrets": 3,
+        "sm_requests": 5000,
+        "kms_requests": 5000,
+        "lambda_requests": 5000,
+        "lambda_gb_seconds": 5000,
+        "schedule_invocations": 300,
+        "infra_hours": 10,
+        "run_hours_1x": 0.25,
+        "run_hours_10x": 0.5,
+        "run_hours_30x": 1.0,
+        "repetitions": 3,
+        "spot_runs_10x": 3,
+        "utility_task_hours": 1.5,
+        "task_ephemeral_gb": 100,
+        "rds_gb_each": 50,
+        "images_gb": 8,
+        "lakehouse_gb": 20,
+        "s3_put": 120000,
+        "s3_get": 1200000,
+        "log_gb": 1.5,
+        "sfn_transitions": 1500,
+        "egress_gb": 1.0
+      },
+      "lines": [
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.m7g.large.single-az.hour",
+          "qty": "rds_instances * infra_hours",
+          "basis": "same database class as C2, so only the compute changes"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.single_az.gb_month",
+          "qty": "rds_instances * rds_gb_each * infra_hours / 730",
+          "basis": "gp3, prorated"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate arm64",
+          "price": "fargate.arm.vcpu_hour",
+          "qty": "task_vcpu * repetitions * (run_hours_1x + run_hours_10x + run_hours_30x)",
+          "basis": "Graviton runs"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate arm64",
+          "price": "fargate.arm.gb_hour",
+          "qty": "task_gb * repetitions * (run_hours_1x + run_hours_10x + run_hours_30x)",
+          "basis": "Graviton runs"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate Spot x86 (priced at On-Demand)",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "task_vcpu * spot_runs_10x * run_hours_10x * 1.5 + utility_task_hours * utility_vcpu",
+          "basis": "x1.5 for the interrupted run's retry"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate Spot x86 (priced at On-Demand)",
+          "price": "fargate.x86.gb_hour",
+          "qty": "task_gb * spot_runs_10x * run_hours_10x * 1.5 + utility_task_hours * utility_gb",
+          "basis": "x1.5 for the interrupted run's retry"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "ECS Fargate",
+          "price": "fargate.ephemeral_storage.gb_hour",
+          "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + spot_runs_10x * run_hours_10x * 1.5)",
+          "basis": "above the 20 GB included; DuckDB spill"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + spot_runs_10x * run_hours_10x * 1.5) + utility_task_hours",
+          "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "lakehouse_gb * infra_hours / 730",
+          "basis": "SSE-S3; prorated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "s3_put",
+          "basis": "estimated; measured through the bucket's cost allocation tag"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "s3_get",
+          "basis": "estimated: DuckDB range reads"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "ECR",
+          "price": "ecr.storage.gb_month",
+          "qty": "images_gb * infra_hours / 730",
+          "basis": "prorated"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "log_gb",
+          "basis": "1-day retention"
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "secrets * infra_hours / 730",
+          "basis": "RDS-managed master secrets, prorated"
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.api.request",
+          "qty": "sm_requests",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "KMS (AWS managed keys)",
+          "price": "kms.request",
+          "qty": "kms_requests",
+          "basis": "RDS and Secrets Manager only; S3 uses SSE-S3 (ADR 0006)"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "sfn_transitions",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.requests",
+          "qty": "lambda_requests",
+          "basis": "slot monitor, cost meter, watchdog"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.arm.gb_second",
+          "qty": "lambda_gb_seconds",
+          "basis": "arm64"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "EventBridge Scheduler",
+          "price": "eventbridge.scheduler.invocation",
+          "qty": "schedule_invocations",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "egress_gb",
+          "basis": "evidence download"
+        }
+      ]
+    }
+  ],
+  "guardrails": {
+    "id": "G0-guardrails",
+    "title": "Persistent guardrail stack (between campaigns)",
+    "description": "What stays deployed between campaigns: the Terraform state bucket, the GitHub OIDC role, the budget, and the independent watchdog (an hourly scheduled Lambda). Per month.",
+    "params": {
+      "state_gb": 0.01,
+      "watchdog_invocations": 730,
+      "watchdog_gb_seconds": 730,
+      "log_gb": 0.05
+    },
+    "lines": [
+      {
+        "category": "storage",
+        "class": "storage",
+        "service": "S3 Standard",
+        "price": "s3.standard.gb_month_first_50tb",
+        "qty": "state_gb",
+        "basis": "Terraform state (native S3 locking, no DynamoDB table)"
+      },
+      {
+        "category": "orchestration",
+        "class": "fixed",
+        "service": "EventBridge Scheduler",
+        "price": "eventbridge.scheduler.invocation",
+        "qty": "watchdog_invocations",
+        "basis": "hourly watchdog"
+      },
+      {
+        "category": "orchestration",
+        "class": "fixed",
+        "service": "Lambda",
+        "price": "lambda.requests",
+        "qty": "watchdog_invocations",
+        "basis": ""
+      },
+      {
+        "category": "orchestration",
+        "class": "fixed",
+        "service": "Lambda",
+        "price": "lambda.arm.gb_second",
+        "qty": "watchdog_gb_seconds",
+        "basis": ""
+      },
+      {
+        "category": "observability",
+        "class": "observability",
+        "service": "CloudWatch Logs",
+        "price": "cloudwatch.logs.ingest.gb",
+        "qty": "log_gb",
+        "basis": ""
+      }
+    ],
+    "release": "v0.8.0 (deployed with the first authorized campaign)"
+  },
+  "monthly_projections": [
+    {
+      "id": "M1-daily-batch",
+      "title": "Daily batch operation (10x volume)",
+      "description": "One pipeline execution a day at 10x (CDC sync, loads, full dbt build), Graviton Fargate; the DuckLake catalog on RDS around the clock; the slot monitor every 5 minutes; lakehouse on S3 with 30 days of snapshots. The legacy source is the payer's own system and is not counted. No API serving.",
+      "params": {
+        "runs": 30,
+        "run_hours": 0.5,
+        "vcpu": 4,
+        "gb": 16,
+        "lakehouse_gb": 20,
+        "log_gb": 3,
+        "s3_put": 300000,
+        "s3_get": 3000000,
+        "slot_checks": 8640,
+        "sfn_transitions": 20000
+      },
+      "lines": [
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate arm64",
+          "price": "fargate.arm.vcpu_hour",
+          "qty": "runs * run_hours * vcpu",
+          "basis": ""
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate arm64",
+          "price": "fargate.arm.gb_hour",
+          "qty": "runs * run_hours * gb",
+          "basis": ""
+        },
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.t4g.small.single-az.hour",
+          "qty": "730",
+          "basis": "DuckLake catalog"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.single_az.gb_month",
+          "qty": "20",
+          "basis": ""
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "lakehouse_gb",
+          "basis": ""
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "s3_put",
+          "basis": "estimated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "s3_get",
+          "basis": "estimated"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway (one AZ)",
+          "price": "vpc.nat_gateway.hour",
+          "qty": "730",
+          "basis": "private subnets in operation; code system downloads and ECR API"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway (one AZ)",
+          "price": "vpc.nat_gateway.gb",
+          "qty": "20",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "730",
+          "basis": "the NAT gateway's address"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "log_gb",
+          "basis": ""
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch alarms",
+          "price": "cloudwatch.alarm.standard.month",
+          "qty": "5",
+          "basis": "slot lag, failed runs, catalog CPU and storage"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "sfn_transitions",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.requests",
+          "qty": "slot_checks",
+          "basis": "slot monitor every 5 minutes"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.arm.gb_second",
+          "qty": "slot_checks * 0.5",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "2",
+          "basis": ""
+        }
+      ]
+    },
+    {
+      "id": "M2-continuous-api",
+      "title": "Continuous API operation (1x data, low traffic)",
+      "description": "Patient Access, Provider Access and Payer-to-Payer APIs around the clock: two HAPI tasks (on RDS PostgreSQL instead of embedded H2, the change upstream item 9.0 investigates), the authorization server and gateways, behind an Application Load Balancer; daily batch at 1x to refresh the data. Single AZ: not highly available.",
+      "params": {
+        "hapi_tasks": 2,
+        "hapi_vcpu": 1,
+        "hapi_gb": 4,
+        "edge_vcpu": 0.5,
+        "edge_gb": 1,
+        "edge_tasks": 2,
+        "lcu": 1,
+        "batch_hours": 6
+      },
+      "lines": [
+        {
+          "category": "compute",
+          "class": "fixed",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "730 * (hapi_tasks * hapi_vcpu + edge_tasks * edge_vcpu) + batch_hours * 4",
+          "basis": "x86 until arm64 is benchmarked (hapiproject/hapi:v8.12.0-2 is published for amd64 and arm64)"
+        },
+        {
+          "category": "compute",
+          "class": "fixed",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.gb_hour",
+          "qty": "730 * (hapi_tasks * hapi_gb + edge_tasks * edge_gb) + batch_hours * 16",
+          "basis": ""
+        },
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.t4g.medium.single-az.hour",
+          "qty": "730",
+          "basis": "HAPI persistence and the PAS outbox"
+        },
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.t4g.small.single-az.hour",
+          "qty": "730",
+          "basis": "DuckLake catalog"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.single_az.gb_month",
+          "qty": "60",
+          "basis": ""
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "10",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "fixed",
+          "service": "Application Load Balancer",
+          "price": "elb.alb.hour",
+          "qty": "730",
+          "basis": "TLS termination; required once clients are outside the VPC"
+        },
+        {
+          "category": "network",
+          "class": "variable",
+          "service": "Application Load Balancer",
+          "price": "elb.alb.lcu_hour",
+          "qty": "730 * lcu",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "730 * 3",
+          "basis": "ALB nodes (2) and the NAT gateway"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway (one AZ)",
+          "price": "vpc.nat_gateway.hour",
+          "qty": "730",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway (one AZ)",
+          "price": "vpc.nat_gateway.gb",
+          "qty": "30",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "20",
+          "basis": "API responses and bulk exports"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "15",
+          "basis": ""
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch alarms",
+          "price": "cloudwatch.alarm.standard.month",
+          "qty": "10",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "5",
+          "basis": "database credentials, signing key"
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "KMS customer managed key",
+          "price": "kms.key.month",
+          "qty": "1",
+          "basis": "persistent token signing key (upstream item 10.1)"
+        }
+      ]
+    },
+    {
+      "id": "M3-medium-scale",
+      "title": "Medium-scale operation (30x volume, daily batch and API)",
+      "description": "M1 at 30x with hourly incremental CDC refreshes, plus M2's API serving with larger HAPI tasks.",
+      "params": {
+        "daily_full_hours": 1.0,
+        "incremental_runs": 720,
+        "incremental_hours": 0.1,
+        "hapi_tasks": 2,
+        "hapi_vcpu": 2,
+        "hapi_gb": 8,
+        "edge_tasks": 2,
+        "edge_vcpu": 0.5,
+        "edge_gb": 1
+      },
+      "lines": [
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate arm64",
+          "price": "fargate.arm.vcpu_hour",
+          "qty": "30 * daily_full_hours * 4 + incremental_runs * incremental_hours * 2",
+          "basis": "pipeline"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate arm64",
+          "price": "fargate.arm.gb_hour",
+          "qty": "30 * daily_full_hours * 16 + incremental_runs * incremental_hours * 8",
+          "basis": ""
+        },
+        {
+          "category": "compute",
+          "class": "fixed",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "730 * (hapi_tasks * hapi_vcpu + edge_tasks * edge_vcpu)",
+          "basis": "API"
+        },
+        {
+          "category": "compute",
+          "class": "fixed",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.gb_hour",
+          "qty": "730 * (hapi_tasks * hapi_gb + edge_tasks * edge_gb)",
+          "basis": ""
+        },
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.m7g.large.single-az.hour",
+          "qty": "730 * 2",
+          "basis": "HAPI and catalog, non-burstable"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.single_az.gb_month",
+          "qty": "200",
+          "basis": ""
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "100",
+          "basis": ""
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "2000000",
+          "basis": "estimated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "20000000",
+          "basis": "estimated"
+        },
+        {
+          "category": "network",
+          "class": "fixed",
+          "service": "Application Load Balancer",
+          "price": "elb.alb.hour",
+          "qty": "730",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "variable",
+          "service": "Application Load Balancer",
+          "price": "elb.alb.lcu_hour",
+          "qty": "730 * 3",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "730 * 3",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway (one AZ)",
+          "price": "vpc.nat_gateway.hour",
+          "qty": "730",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway (one AZ)",
+          "price": "vpc.nat_gateway.gb",
+          "qty": "100",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "200",
+          "basis": ""
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "50",
+          "basis": ""
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch alarms",
+          "price": "cloudwatch.alarm.standard.month",
+          "qty": "15",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "6",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "KMS customer managed key",
+          "price": "kms.key.month",
+          "qty": "2",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "100000",
+          "basis": ""
+        }
+      ]
+    },
+    {
+      "id": "M4-high-availability",
+      "title": "High-availability production-like profile (30x)",
+      "description": "M3 across two Availability Zones: Multi-AZ RDS, two tasks per API service, one NAT gateway per AZ, 7-day backups, cross-AZ traffic. Not a regulated production deployment.",
+      "params": {
+        "hapi_tasks": 4,
+        "hapi_vcpu": 2,
+        "hapi_gb": 8,
+        "edge_tasks": 4,
+        "edge_vcpu": 0.5,
+        "edge_gb": 1
+      },
+      "lines": [
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate arm64",
+          "price": "fargate.arm.vcpu_hour",
+          "qty": "30 * 1.0 * 4 + 720 * 0.1 * 2",
+          "basis": "pipeline as M3"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate arm64",
+          "price": "fargate.arm.gb_hour",
+          "qty": "30 * 1.0 * 16 + 720 * 0.1 * 8",
+          "basis": ""
+        },
+        {
+          "category": "compute",
+          "class": "fixed",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "730 * (hapi_tasks * hapi_vcpu + edge_tasks * edge_vcpu)",
+          "basis": "two per service across AZs"
+        },
+        {
+          "category": "compute",
+          "class": "fixed",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.gb_hour",
+          "qty": "730 * (hapi_tasks * hapi_gb + edge_tasks * edge_gb)",
+          "basis": ""
+        },
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.m7g.large.multi-az.hour",
+          "qty": "730 * 2",
+          "basis": "Multi-AZ HAPI and catalog"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.multi_az.gb_month",
+          "qty": "200",
+          "basis": ""
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS backups",
+          "price": "rds.backup.gb_month",
+          "qty": "100",
+          "basis": "7-day retention beyond the free allocation (estimated)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "150",
+          "basis": "with versioning"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "2000000",
+          "basis": "estimated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "20000000",
+          "basis": "estimated"
+        },
+        {
+          "category": "network",
+          "class": "fixed",
+          "service": "Application Load Balancer",
+          "price": "elb.alb.hour",
+          "qty": "730",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "variable",
+          "service": "Application Load Balancer",
+          "price": "elb.alb.lcu_hour",
+          "qty": "730 * 5",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "730 * 4",
+          "basis": "ALB nodes and two NAT gateways"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway (two AZs)",
+          "price": "vpc.nat_gateway.hour",
+          "qty": "730 * 2",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway (two AZs)",
+          "price": "vpc.nat_gateway.gb",
+          "qty": "150",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Inter-AZ transfer",
+          "price": "transfer.inter_az.gb_each_direction",
+          "qty": "2 * 300",
+          "basis": "replication and cross-AZ calls, both directions"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "300",
+          "basis": ""
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "80",
+          "basis": ""
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs storage",
+          "price": "cloudwatch.logs.storage.gb_month",
+          "qty": "200",
+          "basis": "90-day retention"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch alarms",
+          "price": "cloudwatch.alarm.standard.month",
+          "qty": "30",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "8",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "KMS customer managed key",
+          "price": "kms.key.month",
+          "qty": "3",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "100000",
+          "basis": ""
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    "Taxes (depend on the billing entity and the country of the account; applied after the estimate, never assumed zero)",
+    "Currency conversion and card or bank fees when the account is billed in another currency",
+    "AWS Support plans",
+    "Free tier and credits: not assumed; any discount appears only in the reconciliation, apart from the gross cost",
+    "GitHub Actions minutes (public repository: standard runners free at the time of writing, to be confirmed)",
+    "Engineering time"
+  ],
+  "alternative_campaigns": [
+    {
+      "id": "A-C2",
+      "alternative": "A",
+      "title": "Benchmark on alternative A: one EC2 host running the upstream Compose stack",
+      "description": "m7i.xlarge (4 vCPU, 16 GiB, x86, the upstream runner's shape) with Docker Compose, Postgres as containers, Parquet on EBS gp3; evidence to S3. Same 12-hour window and run plan as C4.",
+      "params": {
+        "infra_hours": 11,
+        "ebs_gb": 150,
+        "s3_put": 2000,
+        "s3_get": 2000,
+        "log_gb": 0.5,
+        "egress_gb": 1.0,
+        "lakehouse_gb": 1
+      },
+      "lines": [
+        {
+          "category": "compute",
+          "class": "fixed",
+          "service": "EC2 m7i.xlarge",
+          "price": "ec2.m7i.xlarge.hour",
+          "qty": "infra_hours",
+          "basis": "runs all containers, as the GitHub runner does"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "EBS gp3",
+          "price": "ebs.gp3.gb_month",
+          "qty": "ebs_gb * infra_hours / 730",
+          "basis": "root, Docker volumes, Parquet, spill"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "infra_hours",
+          "basis": "egress without NAT; no inbound (SSM, no SSH)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "lakehouse_gb * infra_hours / 730",
+          "basis": "evidence only"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "s3_put",
+          "basis": "estimated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "s3_get",
+          "basis": "estimated"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "log_gb",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "egress_gb",
+          "basis": "evidence packages"
+        }
+      ]
+    },
+    {
+      "id": "B-C2",
+      "alternative": "B",
+      "title": "Benchmark on alternative B (recommended): same as C2-benchmark",
+      "description": "Reference line: identical to campaign C4.",
+      "params": {
+        "task_vcpu": 4,
+        "task_gb": 16,
+        "utility_vcpu": 1,
+        "utility_gb": 2,
+        "rds_instances": 2,
+        "rds_vcpu": 2,
+        "secrets": 3,
+        "sm_requests": 5000,
+        "kms_requests": 5000,
+        "lambda_requests": 5000,
+        "lambda_gb_seconds": 5000,
+        "schedule_invocations": 300,
+        "infra_hours": 11,
+        "run_hours_1x": 0.25,
+        "run_hours_10x": 0.5,
+        "run_hours_30x": 1.0,
+        "repetitions": 3,
+        "control_runs": 3,
+        "task_ephemeral_gb": 100,
+        "utility_task_hours": 1.5,
+        "rds_gb_each": 50,
+        "images_gb": 5,
+        "lakehouse_gb": 25,
+        "s3_put": 150000,
+        "s3_get": 1500000,
+        "log_gb": 2.0,
+        "sfn_transitions": 2000,
+        "egress_gb": 1.0
+      },
+      "lines": [
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.m7g.large.single-az.hour",
+          "qty": "rds_instances * infra_hours",
+          "basis": "non-burstable 2 vCPU / 8 GiB, so CPU credits add no variance; legacy source and DuckLake catalog"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.single_az.gb_month",
+          "qty": "rds_instances * rds_gb_each * infra_hours / 730",
+          "basis": "gp3, prorated"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "task_vcpu * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_vcpu",
+          "basis": "4 vCPU / 16 GB, the upstream runner's shape"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.gb_hour",
+          "qty": "task_gb * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_gb",
+          "basis": "4 vCPU / 16 GB, the upstream runner's shape"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "ECS Fargate",
+          "price": "fargate.ephemeral_storage.gb_hour",
+          "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x)",
+          "basis": "above the 20 GB included; DuckDB spill"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours",
+          "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "lakehouse_gb * infra_hours / 730",
+          "basis": "SSE-S3; prorated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "s3_put",
+          "basis": "estimated; measured through the bucket's cost allocation tag"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "s3_get",
+          "basis": "estimated: DuckDB range reads"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "ECR",
+          "price": "ecr.storage.gb_month",
+          "qty": "images_gb * infra_hours / 730",
+          "basis": "prorated"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "log_gb",
+          "basis": "1-day retention"
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "secrets * infra_hours / 730",
+          "basis": "RDS-managed master secrets, prorated"
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.api.request",
+          "qty": "sm_requests",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "KMS (AWS managed keys)",
+          "price": "kms.request",
+          "qty": "kms_requests",
+          "basis": "RDS and Secrets Manager only; S3 uses SSE-S3 (ADR 0006)"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "sfn_transitions",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.requests",
+          "qty": "lambda_requests",
+          "basis": "slot monitor, cost meter, watchdog"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.arm.gb_second",
+          "qty": "lambda_gb_seconds",
+          "basis": "arm64"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "EventBridge Scheduler",
+          "price": "eventbridge.scheduler.invocation",
+          "qty": "schedule_invocations",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "egress_gb",
+          "basis": "evidence download"
+        }
+      ]
+    },
+    {
+      "id": "C-C2",
+      "alternative": "C",
+      "title": "Benchmark on alternative C: extended AWS-managed services",
+      "description": "B plus private subnets with a NAT gateway and five interface endpoints, an ALB in front of the APIs, a customer managed KMS key, Glue Data Catalog and Athena over a published Parquet copy, and more CloudWatch metrics and alarms. Same run plan.",
+      "params": {
+        "task_vcpu": 4,
+        "task_gb": 16,
+        "utility_vcpu": 1,
+        "utility_gb": 2,
+        "rds_instances": 2,
+        "rds_vcpu": 2,
+        "secrets": 3,
+        "sm_requests": 5000,
+        "kms_requests": 5000,
+        "lambda_requests": 5000,
+        "lambda_gb_seconds": 5000,
+        "schedule_invocations": 300,
+        "infra_hours": 11,
+        "run_hours_1x": 0.25,
+        "run_hours_10x": 0.5,
+        "run_hours_30x": 1.0,
+        "repetitions": 3,
+        "control_runs": 3,
+        "task_ephemeral_gb": 100,
+        "utility_task_hours": 1.5,
+        "rds_gb_each": 50,
+        "images_gb": 5,
+        "lakehouse_gb": 25,
+        "s3_put": 150000,
+        "s3_get": 1500000,
+        "log_gb": 2.0,
+        "sfn_transitions": 2000,
+        "egress_gb": 1.0,
+        "endpoints": 5,
+        "nat_gb": 30,
+        "athena_tb": 0.1,
+        "glue_objects": 2000,
+        "glue_requests": 100000,
+        "metrics": 60,
+        "alarms": 10
+      },
+      "lines": [
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.db.m7g.large.single-az.hour",
+          "qty": "rds_instances * infra_hours",
+          "basis": "non-burstable 2 vCPU / 8 GiB, so CPU credits add no variance; legacy source and DuckLake catalog"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL",
+          "price": "rds.pg.gp3.single_az.gb_month",
+          "qty": "rds_instances * rds_gb_each * infra_hours / 730",
+          "basis": "gp3, prorated"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "task_vcpu * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_vcpu",
+          "basis": "4 vCPU / 16 GB, the upstream runner's shape"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.gb_hour",
+          "qty": "task_gb * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_gb",
+          "basis": "4 vCPU / 16 GB, the upstream runner's shape"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "ECS Fargate",
+          "price": "fargate.ephemeral_storage.gb_hour",
+          "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x)",
+          "basis": "above the 20 GB included; DuckDB spill"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours",
+          "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "lakehouse_gb * infra_hours / 730",
+          "basis": "SSE-S3; prorated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "s3_put",
+          "basis": "estimated; measured through the bucket's cost allocation tag"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "s3_get",
+          "basis": "estimated: DuckDB range reads"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "ECR",
+          "price": "ecr.storage.gb_month",
+          "qty": "images_gb * infra_hours / 730",
+          "basis": "prorated"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "log_gb",
+          "basis": "1-day retention"
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "secrets * infra_hours / 730",
+          "basis": "RDS-managed master secrets, prorated"
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.api.request",
+          "qty": "sm_requests",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "KMS (AWS managed keys)",
+          "price": "kms.request",
+          "qty": "kms_requests",
+          "basis": "RDS and Secrets Manager only; S3 uses SSE-S3 (ADR 0006)"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "sfn_transitions",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.requests",
+          "qty": "lambda_requests",
+          "basis": "slot monitor, cost meter, watchdog"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.arm.gb_second",
+          "qty": "lambda_gb_seconds",
+          "basis": "arm64"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "EventBridge Scheduler",
+          "price": "eventbridge.scheduler.invocation",
+          "qty": "schedule_invocations",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "egress_gb",
+          "basis": "evidence download"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway",
+          "price": "vpc.nat_gateway.hour",
+          "qty": "infra_hours",
+          "basis": "one AZ"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway",
+          "price": "vpc.nat_gateway.gb",
+          "qty": "nat_gb",
+          "basis": "tx.fhir.org, code systems, packages"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC interface endpoints",
+          "price": "vpc.interface_endpoint.hour",
+          "qty": "endpoints * infra_hours",
+          "basis": "ecr.api, ecr.dkr, logs, secretsmanager, sts in one AZ"
+        },
+        {
+          "category": "network",
+          "class": "fixed",
+          "service": "Application Load Balancer",
+          "price": "elb.alb.hour",
+          "qty": "infra_hours",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "KMS customer managed key",
+          "price": "kms.key.month",
+          "qty": "1",
+          "basis": "a key version is billed monthly, prorated hourly by AWS; counted as one month to be conservative"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "Athena",
+          "price": "athena.tb_scanned",
+          "qty": "athena_tb",
+          "basis": "interoperable Parquet queries"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "Glue Data Catalog",
+          "price": "glue.catalog.request",
+          "qty": "glue_requests",
+          "basis": ""
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "Glue Data Catalog",
+          "price": "glue.catalog.object_month",
+          "qty": "glue_objects",
+          "basis": "first million objects free for eligible accounts; counted gross"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch metrics",
+          "price": "cloudwatch.metric.month",
+          "qty": "metrics * infra_hours / 730",
+          "basis": "Container Insights style metrics, prorated"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch alarms",
+          "price": "cloudwatch.alarm.standard.month",
+          "qty": "alarms * infra_hours / 730",
+          "basis": ""
+        }
+      ]
+    },
+    {
+      "id": "D-C2",
+      "alternative": "D",
+      "title": "Benchmark on alternative D: high-availability profile",
+      "description": "C plus Multi-AZ RDS, NAT gateway and endpoints in two AZs, and cross-AZ traffic between tasks and the database primary. Same run plan.",
+      "params": {
+        "task_vcpu": 4,
+        "task_gb": 16,
+        "utility_vcpu": 1,
+        "utility_gb": 2,
+        "rds_instances": 2,
+        "rds_vcpu": 2,
+        "secrets": 3,
+        "sm_requests": 5000,
+        "kms_requests": 5000,
+        "lambda_requests": 5000,
+        "lambda_gb_seconds": 5000,
+        "schedule_invocations": 300,
+        "infra_hours": 11,
+        "run_hours_1x": 0.25,
+        "run_hours_10x": 0.5,
+        "run_hours_30x": 1.0,
+        "repetitions": 3,
+        "control_runs": 3,
+        "task_ephemeral_gb": 100,
+        "utility_task_hours": 1.5,
+        "rds_gb_each": 50,
+        "images_gb": 5,
+        "lakehouse_gb": 25,
+        "s3_put": 150000,
+        "s3_get": 1500000,
+        "log_gb": 2.0,
+        "sfn_transitions": 2000,
+        "egress_gb": 1.0,
+        "endpoints": 5,
+        "nat_gb": 30,
+        "cross_az_gb": 40
+      },
+      "lines": [
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.vcpu_hour",
+          "qty": "task_vcpu * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_vcpu",
+          "basis": "4 vCPU / 16 GB, the upstream runner's shape"
+        },
+        {
+          "category": "compute",
+          "class": "variable",
+          "service": "ECS Fargate x86",
+          "price": "fargate.x86.gb_hour",
+          "qty": "task_gb * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_gb",
+          "basis": "4 vCPU / 16 GB, the upstream runner's shape"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "ECS Fargate",
+          "price": "fargate.ephemeral_storage.gb_hour",
+          "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x)",
+          "basis": "above the 20 GB included; DuckDB spill"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC public IPv4",
+          "price": "vpc.public_ipv4.in_use.hour",
+          "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours",
+          "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "S3 Standard",
+          "price": "s3.standard.gb_month_first_50tb",
+          "qty": "lakehouse_gb * infra_hours / 730",
+          "basis": "SSE-S3; prorated"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.put_copy_post_list",
+          "qty": "s3_put",
+          "basis": "estimated; measured through the bucket's cost allocation tag"
+        },
+        {
+          "category": "storage",
+          "class": "variable",
+          "service": "S3 requests",
+          "price": "s3.request.get_and_other",
+          "qty": "s3_get",
+          "basis": "estimated: DuckDB range reads"
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "ECR",
+          "price": "ecr.storage.gb_month",
+          "qty": "images_gb * infra_hours / 730",
+          "basis": "prorated"
+        },
+        {
+          "category": "observability",
+          "class": "observability",
+          "service": "CloudWatch Logs",
+          "price": "cloudwatch.logs.ingest.gb",
+          "qty": "log_gb",
+          "basis": "1-day retention"
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.secret.month",
+          "qty": "secrets * infra_hours / 730",
+          "basis": "RDS-managed master secrets, prorated"
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "Secrets Manager",
+          "price": "secretsmanager.api.request",
+          "qty": "sm_requests",
+          "basis": ""
+        },
+        {
+          "category": "security",
+          "class": "variable",
+          "service": "KMS (AWS managed keys)",
+          "price": "kms.request",
+          "qty": "kms_requests",
+          "basis": "RDS and Secrets Manager only; S3 uses SSE-S3 (ADR 0006)"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Step Functions Standard",
+          "price": "sfn.standard.state_transition",
+          "qty": "sfn_transitions",
+          "basis": ""
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.requests",
+          "qty": "lambda_requests",
+          "basis": "slot monitor, cost meter, watchdog"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "Lambda",
+          "price": "lambda.arm.gb_second",
+          "qty": "lambda_gb_seconds",
+          "basis": "arm64"
+        },
+        {
+          "category": "orchestration",
+          "class": "variable",
+          "service": "EventBridge Scheduler",
+          "price": "eventbridge.scheduler.invocation",
+          "qty": "schedule_invocations",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Data transfer out",
+          "price": "transfer.internet_out.gb_first_10tb",
+          "qty": "egress_gb",
+          "basis": "evidence download"
+        },
+        {
+          "category": "database",
+          "class": "fixed",
+          "service": "RDS PostgreSQL Multi-AZ",
+          "price": "rds.pg.db.m7g.large.multi-az.hour",
+          "qty": "rds_instances * infra_hours",
+          "basis": ""
+        },
+        {
+          "category": "storage",
+          "class": "storage",
+          "service": "RDS PostgreSQL Multi-AZ",
+          "price": "rds.pg.gp3.multi_az.gb_month",
+          "qty": "rds_instances * rds_gb_each * infra_hours / 730",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway",
+          "price": "vpc.nat_gateway.hour",
+          "qty": "2 * infra_hours",
+          "basis": "two AZs"
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC NAT gateway",
+          "price": "vpc.nat_gateway.gb",
+          "qty": "nat_gb",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "VPC interface endpoints",
+          "price": "vpc.interface_endpoint.hour",
+          "qty": "2 * endpoints * infra_hours",
+          "basis": "two AZs"
+        },
+        {
+          "category": "network",
+          "class": "fixed",
+          "service": "Application Load Balancer",
+          "price": "elb.alb.hour",
+          "qty": "infra_hours",
+          "basis": ""
+        },
+        {
+          "category": "network",
+          "class": "network",
+          "service": "Inter-AZ transfer",
+          "price": "transfer.inter_az.gb_each_direction",
+          "qty": "2 * cross_az_gb",
+          "basis": "both directions"
+        },
+        {
+          "category": "security",
+          "class": "fixed",
+          "service": "KMS customer managed key",
+          "price": "kms.key.month",
+          "qty": "1",
+          "basis": "conservative: one month"
+        }
+      ]
+    }
+  ]
+}

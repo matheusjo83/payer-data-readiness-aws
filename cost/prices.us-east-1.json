@@ -1,0 +1,844 @@
+{
+  "currency": "USD",
+  "location": "US East (N. Virginia)",
+  "offers": {
+    "AWSDataTransfer": {
+      "publicationDate": "2026-11-19T10:58:41Z",
+      "sha256": "9aa0b3a20d90efca1001ca17bb08b7fec950a618e8819d769eafa6d62c34845e",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/current/us-east-1/index.json"
+    },
+    "AWSELB": {
+      "publicationDate": "2026-11-25T18:58:32Z",
+      "sha256": "95d812a0bc836af32d10db9df144705915fd34705695f35e4a9edc7d137b4606",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/current/us-east-1/index.json"
+    },
+    "AWSEvents": {
+      "publicationDate": "2026-11-25T15:01:23Z",
+      "sha256": "906cc9ffd30e7caed8ecae2b630b4bf8b27eeae8c242bd441e2ded7a7cf0b100",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSEvents/current/us-east-1/index.json"
+    },
+    "AWSGlue": {
+      "publicationDate": "2026-12-01T09:47:12Z",
+      "sha256": "7cfe96850ece2b0eadf79fa571afab787b194678df73b0cee3c83ca7eae0147a",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/current/us-east-1/index.json"
+    },
+    "AWSLambda": {
+      "publicationDate": "2026-11-25T20:57:55Z",
+      "sha256": "01f6182498840a20eadaff176c24120e778a32bb2bbf6a237f7bcbdfdabf6b78",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/us-east-1/index.json"
+    },
+    "AWSQueueService": {
+      "publicationDate": "2026-11-25T15:01:23Z",
+      "sha256": "f142041c20579dccf03c03bf805265a02eccc6f8ad3cfbe1eb81b21296029d83",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSQueueService/current/us-east-1/index.json"
+    },
+    "AWSSecretsManager": {
+      "publicationDate": "2026-11-25T15:01:45Z",
+      "sha256": "cb01bd148c3f955a7c5c14b5bbc721bf97aedbd2ff010186ffc47de4d7cc95e7",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSecretsManager/current/us-east-1/index.json"
+    },
+    "AmazonAthena": {
+      "publicationDate": "2026-12-01T16:03:06Z",
+      "sha256": "31bd4eb22dbbcbb1245003782360b6311934cbe76190bb27669bac748d9c5992",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonAthena/current/us-east-1/index.json"
+    },
+    "AmazonCloudWatch": {
+      "publicationDate": "2026-11-25T15:02:40Z",
+      "sha256": "7b508ad5e86b337e5d3c8acf40740187289abdeff9c3822c96f4ea0d9ca5f18c",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/us-east-1/index.json"
+    },
+    "AmazonEC2": {
+      "publicationDate": "2026-12-07T19:42:34Z",
+      "sha256": "d74b9521a390d7a8a894e17f33f7934bb730e906a569bbdf87fb2f4302008bf5",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.json"
+    },
+    "AmazonECR": {
+      "publicationDate": "2026-12-03T14:42:04Z",
+      "sha256": "75791d17761a1c728114a61d7e92f5ed93dc5e70f250afd846757778d211dee2",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECR/current/us-east-1/index.json"
+    },
+    "AmazonECS": {
+      "publicationDate": "2026-11-25T15:02:50Z",
+      "sha256": "649e321229f1cc2fe2d95b70c55a6b1415637f6420422d83b3dcd98bef0b7536",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECS/current/us-east-1/index.json"
+    },
+    "AmazonRDS": {
+      "publicationDate": "2026-12-02T14:22:57Z",
+      "sha256": "4bf6c3696ba06c6639b4dec65c1b31b834aa90b58a9e377a6a58b78759eb9948",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/us-east-1/index.json"
+    },
+    "AmazonS3": {
+      "publicationDate": "2026-11-29T21:33:00Z",
+      "sha256": "4bd6b3828692922fdbc8fc6fc90af5e00ca8bc2598bd73c350bc3fbece14cb43",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-1/index.json"
+    },
+    "AmazonSNS": {
+      "publicationDate": "2026-11-25T15:02:42Z",
+      "sha256": "9bf6a44f2bcf52ccbbb4e74c3daac83e563de36c69be9e8ddc5bc1ce49557121",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSNS/current/us-east-1/index.json"
+    },
+    "AmazonStates": {
+      "publicationDate": "2026-11-25T15:01:30Z",
+      "sha256": "e81b854b55e2e8c08a64d9880531008a9807b31826bac5fc0d71ea99d48fc918",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonStates/current/us-east-1/index.json"
+    },
+    "AmazonVPC": {
+      "publicationDate": "2026-12-04T19:25:21Z",
+      "sha256": "d232bda5591bedbcb9bf768ded37dc3c6b5add1f386de2ba24b9a90f2a327d09",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/current/us-east-1/index.json"
+    },
+    "awskms": {
+      "publicationDate": "2026-11-25T15:02:14Z",
+      "sha256": "b25f6e320fc315a2367975dae83cf9e4ca56ffd534b313bf6822ce0b818a9c84",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awskms/current/us-east-1/index.json"
+    }
+  },
+  "price_type": "public On-Demand list price, before free tier, credits, discounts and taxes",
+  "prices": {
+    "athena.tb_scanned": {
+      "description": "5.00 USD per Terabytes for DataScannedInTB in US East (N. Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "B6WHE3FUNCDQVVX4"
+      ],
+      "offer": "AmazonAthena",
+      "sku": "B6WHE3FUNCDQVVX4",
+      "unit": "Terabytes",
+      "usagetype": "USE1-DataScannedInTB",
+      "usd": 5.0
+    },
+    "cloudwatch.alarm.standard.month": {
+      "description": "$0.10 per alarm metric month (standard resolution) - US East (Northern Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "EVETVUGEN3MUTMXM"
+      ],
+      "offer": "AmazonCloudWatch",
+      "sku": "EVETVUGEN3MUTMXM",
+      "unit": "Alarms",
+      "usagetype": "CW:AlarmMonitorUsage",
+      "usd": 0.1
+    },
+    "cloudwatch.logs.ingest.gb": {
+      "description": "$0.50 per GB custom log data ingested in Standard log class - US East (Northern Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "S8QGXX5R2BKKMDSJ"
+      ],
+      "offer": "AmazonCloudWatch",
+      "sku": "S8QGXX5R2BKKMDSJ",
+      "unit": "GB",
+      "usagetype": "USE1-DataProcessing-Bytes",
+      "usd": 0.5
+    },
+    "cloudwatch.logs.storage.gb_month": {
+      "description": "$0.03 per GB-mo of log storage - US East (Northern Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "6K9ADYQAHV5KX9KZ"
+      ],
+      "offer": "AmazonCloudWatch",
+      "sku": "6K9ADYQAHV5KX9KZ",
+      "unit": "GB-Mo",
+      "usagetype": "USE1-TimedStorage-ByteHrs",
+      "usd": 0.03
+    },
+    "cloudwatch.metric.month": {
+      "description": "$0.30 per metric-month for the first 10,000 metrics - US East (Northern Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "KG586CTNGQ4VRZKZ"
+      ],
+      "offer": "AmazonCloudWatch",
+      "sku": "KG586CTNGQ4VRZKZ",
+      "unit": "Metrics",
+      "usagetype": "CW:MetricMonitorUsage",
+      "usd": 0.3
+    },
+    "ebs.gp3.gb_month": {
+      "description": "$0.08 per GB-month of General Purpose (gp3) provisioned storage - US East (N. Virginia)",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "JG3KUJMBRGHV3N8G"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "JG3KUJMBRGHV3N8G",
+      "unit": "GB-Mo",
+      "usagetype": "EBS:VolumeUsage.gp3",
+      "usd": 0.08
+    },
+    "ebs.snapshot.gb_month": {
+      "description": "$0.05 per GB-Month of snapshot data stored - US East (Northern Virginia)",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "7U7TWP44UP36AT3R"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "7U7TWP44UP36AT3R",
+      "unit": "GB-Mo",
+      "usagetype": "EBS:SnapshotUsage",
+      "usd": 0.05
+    },
+    "ec2.c7g.xlarge.hour": {
+      "description": "$0.145 per On Demand Linux c7g.xlarge Instance Hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "R367PJ3B3KCXQF5R"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "R367PJ3B3KCXQF5R",
+      "unit": "Hrs",
+      "usagetype": "BoxUsage:c7g.xlarge",
+      "usd": 0.145
+    },
+    "ec2.m7g.2xlarge.hour": {
+      "description": "$0.3264 per On Demand Linux m7g.2xlarge Instance Hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "99CC4R2S7FWPBV2Y"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "99CC4R2S7FWPBV2Y",
+      "unit": "Hrs",
+      "usagetype": "BoxUsage:m7g.2xlarge",
+      "usd": 0.3264
+    },
+    "ec2.m7g.xlarge.hour": {
+      "description": "$0.1632 per On Demand Linux m7g.xlarge Instance Hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "Y7X6HJY9G859NU23"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "Y7X6HJY9G859NU23",
+      "unit": "Hrs",
+      "usagetype": "BoxUsage:m7g.xlarge",
+      "usd": 0.1632
+    },
+    "ec2.m7i.xlarge.hour": {
+      "description": "$0.2016 per On Demand Linux m7i.xlarge Instance Hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "W8MD4QK5G3J3QYWR"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "W8MD4QK5G3J3QYWR",
+      "unit": "Hrs",
+      "usagetype": "BoxUsage:m7i.xlarge",
+      "usd": 0.2016
+    },
+    "ec2.r7g.xlarge.hour": {
+      "description": "$0.2142 per On Demand Linux r7g.xlarge Instance Hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "4JC5TDVR4MFWANVE"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "4JC5TDVR4MFWANVE",
+      "unit": "Hrs",
+      "usagetype": "BoxUsage:r7g.xlarge",
+      "usd": 0.2142
+    },
+    "ec2.r7i.xlarge.hour": {
+      "description": "$0.2646 per On Demand Linux r7i.xlarge Instance Hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "PRGSWU6294SJ3Z93"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "PRGSWU6294SJ3Z93",
+      "unit": "Hrs",
+      "usagetype": "BoxUsage:r7i.xlarge",
+      "usd": 0.2646
+    },
+    "ec2.t4g.medium.hour": {
+      "description": "$0.0336 per On Demand Linux t4g.medium Instance Hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "E2KFUE6DHVS3HDJM"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "E2KFUE6DHVS3HDJM",
+      "unit": "Hrs",
+      "usagetype": "BoxUsage:t4g.medium",
+      "usd": 0.0336
+    },
+    "ec2.t4g.small.hour": {
+      "description": "$0.0168 per On Demand Linux t4g.small Instance Hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "9GWX7R3VJUG9P8Y8"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "9GWX7R3VJUG9P8Y8",
+      "unit": "Hrs",
+      "usagetype": "BoxUsage:t4g.small",
+      "usd": 0.0168
+    },
+    "ecr.storage.gb_month": {
+      "description": "$0.10 per GB-month of data storage",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "KJC988R4J65BDMTQ"
+      ],
+      "offer": "AmazonECR",
+      "sku": "KJC988R4J65BDMTQ",
+      "unit": "GB-Mo",
+      "usagetype": "TimedStorage-ByteHrs",
+      "usd": 0.1
+    },
+    "elb.alb.hour": {
+      "description": "$0.0225 per Application LoadBalancer-hour (or partial hour)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "37CUWUT8GSNQEPUV"
+      ],
+      "offer": "AWSELB",
+      "sku": "37CUWUT8GSNQEPUV",
+      "unit": "Hrs",
+      "usagetype": "LoadBalancerUsage",
+      "usd": 0.0225
+    },
+    "elb.alb.lcu_hour": {
+      "description": "$0.008 per used Application load balancer capacity unit-hour (or partial hour)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "P2XGEJ8N3KU52WA8"
+      ],
+      "offer": "AWSELB",
+      "sku": "P2XGEJ8N3KU52WA8",
+      "unit": "LCU-Hrs",
+      "usagetype": "LCUUsage",
+      "usd": 0.008
+    },
+    "eventbridge.scheduler.invocation": {
+      "description": "$1.00 per million scheduled invocations in US East (N. Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "UYXR5PNB8BYSVPGV"
+      ],
+      "offer": "AWSEvents",
+      "sku": "UYXR5PNB8BYSVPGV",
+      "unit": "Invocations",
+      "usagetype": "USE1-ScheduledInvocation",
+      "usd": 1e-06
+    },
+    "fargate.arm.gb_hour": {
+      "description": "AWS Fargate - ARM - Memory - US East (N. Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "UNH9KPQP7W7C66C9"
+      ],
+      "offer": "AmazonECS",
+      "sku": "UNH9KPQP7W7C66C9",
+      "unit": "hours",
+      "usagetype": "USE1-Fargate-ARM-GB-Hours",
+      "usd": 0.00356
+    },
+    "fargate.arm.vcpu_hour": {
+      "description": "AWS Fargate - ARM - vCPU - US East (N. Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "XSZATS4VYMDC9CYN"
+      ],
+      "offer": "AmazonECS",
+      "sku": "XSZATS4VYMDC9CYN",
+      "unit": "hours",
+      "usagetype": "USE1-Fargate-ARM-vCPU-Hours:perCPU",
+      "usd": 0.03238
+    },
+    "fargate.ephemeral_storage.gb_hour": {
+      "description": "AWS Fargate - Ephemeral Storage - US East (N. Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "7KPDPTDSCT4J3Z64"
+      ],
+      "offer": "AmazonECS",
+      "sku": "7KPDPTDSCT4J3Z64",
+      "unit": "GB-Hours",
+      "usagetype": "USE1-Fargate-EphemeralStorage-GB-Hours",
+      "usd": 0.000111
+    },
+    "fargate.x86.gb_hour": {
+      "description": "AWS Fargate - Memory  - US East (N.Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "PBZNQUSEXZUC34C9"
+      ],
+      "offer": "AmazonECS",
+      "sku": "PBZNQUSEXZUC34C9",
+      "unit": "hours",
+      "usagetype": "USE1-Fargate-GB-Hours",
+      "usd": 0.004445
+    },
+    "fargate.x86.vcpu_hour": {
+      "description": "AWS Fargate - vCPU - US East (N.Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "8CESGAFWKAJ98PME"
+      ],
+      "offer": "AmazonECS",
+      "sku": "8CESGAFWKAJ98PME",
+      "unit": "hours",
+      "usagetype": "USE1-Fargate-vCPU-Hours:perCPU",
+      "usd": 0.04048
+    },
+    "glue.catalog.object_month": {
+      "description": "$1 per 100,000 objects per month for AWS Glue Data Catalog storage",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "QKD9TPUADWXWA4F5"
+      ],
+      "offer": "AWSGlue",
+      "sku": "QKD9TPUADWXWA4F5",
+      "unit": "Obj-Month",
+      "usagetype": "USE1-Catalog-Storage",
+      "usd": 1e-05
+    },
+    "glue.catalog.request": {
+      "description": "$1 per 1,000,000 requests for AWS Glue Data Catalog request",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "XUYP7NN729GFEEB7"
+      ],
+      "offer": "AWSGlue",
+      "sku": "XUYP7NN729GFEEB7",
+      "unit": "Request",
+      "usagetype": "USE1-Catalog-Request",
+      "usd": 1e-06
+    },
+    "kms.key.month": {
+      "description": "$1 per customer managed KMS key version in US East (N. Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "U553K98XGDXCYHWS"
+      ],
+      "offer": "awskms",
+      "sku": "U553K98XGDXCYHWS",
+      "unit": "Keys",
+      "usagetype": "us-east-1-KMS-Keys",
+      "usd": 1.0
+    },
+    "kms.request": {
+      "description": "$0.03 per 10000 KMS requests in US East (N. Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "MFEBZPX8NHM5FY7Z"
+      ],
+      "offer": "awskms",
+      "sku": "MFEBZPX8NHM5FY7Z",
+      "unit": "Requests",
+      "usagetype": "us-east-1-KMS-Requests",
+      "usd": 3e-06
+    },
+    "lambda.arm.gb_second": {
+      "description": "AWS Lambda - Total Compute for ARM - US East (Northern Virginia)-Tier-1",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "72SBSFWPMDTH8S3J"
+      ],
+      "offer": "AWSLambda",
+      "sku": "72SBSFWPMDTH8S3J",
+      "unit": "Lambda-GB-Second",
+      "usagetype": "Lambda-GB-Second-ARM",
+      "usd": 1.33334e-05
+    },
+    "lambda.requests": {
+      "description": "AWS Lambda - Total Requests - US East (Northern Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "GU2ZS9HVP6QTQ7KE"
+      ],
+      "offer": "AWSLambda",
+      "sku": "GU2ZS9HVP6QTQ7KE",
+      "unit": "Requests",
+      "usagetype": "Request",
+      "usd": 2e-07
+    },
+    "lambda.x86.gb_second": {
+      "description": "AWS Lambda - Total Compute - US East (Northern Virginia)-Tier-1",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "TG3M4CAGBA3NYQBH"
+      ],
+      "offer": "AWSLambda",
+      "sku": "TG3M4CAGBA3NYQBH",
+      "unit": "Lambda-GB-Second",
+      "usagetype": "Lambda-GB-Second",
+      "usd": 1.66667e-05
+    },
+    "rds.backup.gb_month": {
+      "description": "$0.095 per additional GB-month of backup storage exceeding free allocation running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "6W8ECRFVDATCER7J"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "6W8ECRFVDATCER7J",
+      "unit": "GB-Mo",
+      "usagetype": "RDS:ChargedBackupUsage",
+      "usd": 0.095
+    },
+    "rds.pg.db.m7g.large.multi-az.hour": {
+      "description": "$ 0.337 per RDS db.m7g.large Multi-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "Z8HB5KU2V54F7ATT"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "Z8HB5KU2V54F7ATT",
+      "unit": "Hrs",
+      "usagetype": "Multi-AZUsage:db.m7g.large",
+      "usd": 0.337
+    },
+    "rds.pg.db.m7g.large.single-az.hour": {
+      "description": "$ 0.168 per RDS db.m7g.large Single-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "SHZU9RWDC2H76ATX"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "SHZU9RWDC2H76ATX",
+      "unit": "Hrs",
+      "usagetype": "InstanceUsage:db.m7g.large",
+      "usd": 0.168
+    },
+    "rds.pg.db.r7g.large.multi-az.hour": {
+      "description": "$ 0.478 per RDS db.r7g.large Multi-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "QPKXCKEKNV5DW3QA"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "QPKXCKEKNV5DW3QA",
+      "unit": "Hrs",
+      "usagetype": "Multi-AZUsage:db.r7g.large",
+      "usd": 0.478
+    },
+    "rds.pg.db.r7g.large.single-az.hour": {
+      "description": "$ 0.239 per RDS db.r7g.large Single-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "7WFFXKTD43Q8CUSV"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "7WFFXKTD43Q8CUSV",
+      "unit": "Hrs",
+      "usagetype": "InstanceUsage:db.r7g.large",
+      "usd": 0.239
+    },
+    "rds.pg.db.t4g.large.multi-az.hour": {
+      "description": "$ 0.258 per RDS db.t4g.large Multi-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "WAV579ZKB6G2CDRY"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "WAV579ZKB6G2CDRY",
+      "unit": "Hrs",
+      "usagetype": "Multi-AZUsage:db.t4g.large",
+      "usd": 0.258
+    },
+    "rds.pg.db.t4g.large.single-az.hour": {
+      "description": "$ 0.129 per RDS db.t4g.large Single-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "4PGJSRCJ7V3KWVEN"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "4PGJSRCJ7V3KWVEN",
+      "unit": "Hrs",
+      "usagetype": "InstanceUsage:db.t4g.large",
+      "usd": 0.129
+    },
+    "rds.pg.db.t4g.medium.multi-az.hour": {
+      "description": "$ 0.129 per RDS db.t4g.medium Multi-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "SCBZU9XX357QUA4D"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "SCBZU9XX357QUA4D",
+      "unit": "Hrs",
+      "usagetype": "Multi-AZUsage:db.t4g.medium",
+      "usd": 0.129
+    },
+    "rds.pg.db.t4g.medium.single-az.hour": {
+      "description": "$ 0.065 per RDS db.t4g.medium Single-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "6T9XP2QUFF4B5P26"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "6T9XP2QUFF4B5P26",
+      "unit": "Hrs",
+      "usagetype": "InstanceUsage:db.t4g.medium",
+      "usd": 0.065
+    },
+    "rds.pg.db.t4g.micro.multi-az.hour": {
+      "description": "$ 0.032 per RDS db.t4g.micro Multi-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "RGZ43Q28J3F87JYA"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "RGZ43Q28J3F87JYA",
+      "unit": "Hrs",
+      "usagetype": "Multi-AZUsage:db.t4g.micro",
+      "usd": 0.032
+    },
+    "rds.pg.db.t4g.micro.single-az.hour": {
+      "description": "$ 0.016 per RDS db.t4g.micro Single-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "9HPEGXQTDDGH53C9"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "9HPEGXQTDDGH53C9",
+      "unit": "Hrs",
+      "usagetype": "InstanceUsage:db.t4g.micro",
+      "usd": 0.016
+    },
+    "rds.pg.db.t4g.small.multi-az.hour": {
+      "description": "$ 0.065 per RDS db.t4g.small Multi-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "5SY529FVXY3EARD8"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "5SY529FVXY3EARD8",
+      "unit": "Hrs",
+      "usagetype": "Multi-AZUsage:db.t4g.small",
+      "usd": 0.065
+    },
+    "rds.pg.db.t4g.small.single-az.hour": {
+      "description": "$ 0.032 per RDS db.t4g.small Single-AZ instance hour (or partial hour) running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "S9H3AXMBHSKRFJTA"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "S9H3AXMBHSKRFJTA",
+      "unit": "Hrs",
+      "usagetype": "InstanceUsage:db.t4g.small",
+      "usd": 0.032
+    },
+    "rds.pg.gp3.multi_az.gb_month": {
+      "description": "$0.23 per GB-month of provisioned GP3 storage for Multi-AZ deployments running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "J7S7KD4WFDNQWKNX"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "J7S7KD4WFDNQWKNX",
+      "unit": "GB-Mo",
+      "usagetype": "RDS:Multi-AZ-GP3-Storage",
+      "usd": 0.23
+    },
+    "rds.pg.gp3.single_az.gb_month": {
+      "description": "$0.115 per GB-month of provisioned GP3 storage running PostgreSQL",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "KYVYY29G957PKY3B"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "KYVYY29G957PKY3B",
+      "unit": "GB-Mo",
+      "usagetype": "RDS:GP3-Storage",
+      "usd": 0.115
+    },
+    "rds.pg.t4g.cpu_credit.vcpu_hour": {
+      "description": "USD 0.075 per vCPU-Hour of T4g CPU Credits",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "DXW9ERDR4STYT9D7"
+      ],
+      "offer": "AmazonRDS",
+      "sku": "DXW9ERDR4STYT9D7",
+      "unit": "vCPU-Hours",
+      "usagetype": "CPUCredits:db.t4g",
+      "usd": 0.075
+    },
+    "s3.request.get_and_other": {
+      "description": "$0.004 per 10,000 GET and all other requests",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "ZWQ6Q48CRJXX4FXE"
+      ],
+      "offer": "AmazonS3",
+      "sku": "ZWQ6Q48CRJXX4FXE",
+      "unit": "Requests",
+      "usagetype": "Requests-Tier2",
+      "usd": 4e-07
+    },
+    "s3.request.put_copy_post_list": {
+      "description": "$0.005 per 1,000 PUT, COPY, POST, or LIST requests",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "E9YHNFENF4XQBZR6"
+      ],
+      "offer": "AmazonS3",
+      "sku": "E9YHNFENF4XQBZR6",
+      "unit": "Requests",
+      "usagetype": "Requests-Tier1",
+      "usd": 5e-06
+    },
+    "s3.standard.gb_month_first_50tb": {
+      "description": "$0.023 per GB - first 50 TB / month of storage used",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "WP9ANXZGBYYSGJEA"
+      ],
+      "offer": "AmazonS3",
+      "sku": "WP9ANXZGBYYSGJEA",
+      "unit": "GB-Mo",
+      "usagetype": "TimedStorage-ByteHrs",
+      "usd": 0.023
+    },
+    "secretsmanager.api.request": {
+      "description": "$0.05 per 10000 API Requests",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "4MDZ5VNEJPMUTG9B"
+      ],
+      "offer": "AWSSecretsManager",
+      "sku": "4MDZ5VNEJPMUTG9B",
+      "unit": "API Requests",
+      "usagetype": "USE1-AWSSecretsManagerAPIRequest",
+      "usd": 5e-06
+    },
+    "secretsmanager.secret.month": {
+      "description": "$0.40 per Secret",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "BJ3PQ9BYGU6P632F"
+      ],
+      "offer": "AWSSecretsManager",
+      "sku": "BJ3PQ9BYGU6P632F",
+      "unit": "Secrets",
+      "usagetype": "USE1-AWSSecretsManager-Secrets",
+      "usd": 0.4
+    },
+    "sfn.standard.state_transition": {
+      "description": "$0.000025 per state transition",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "5NX6NBD43SV57CH3"
+      ],
+      "offer": "AmazonStates",
+      "sku": "5NX6NBD43SV57CH3",
+      "unit": "StateTransitions",
+      "usagetype": "USE1-StateTransition",
+      "usd": 2.5e-05
+    },
+    "sns.request": {
+      "description": "$0.50 per 1,000,000 Amazon SNS API Requests per month thereafter",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "QDX8G2WMY9NPXXPG"
+      ],
+      "offer": "AmazonSNS",
+      "sku": "QDX8G2WMY9NPXXPG",
+      "unit": "Requests",
+      "usagetype": "Requests-Tier1",
+      "usd": 5e-07
+    },
+    "sqs.standard.request": {
+      "description": "$0.40 per million Amazon SQS standard requests in Tier1 in US East (N Virginia)",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "8RN6B8U4MERHRXP3"
+      ],
+      "offer": "AWSQueueService",
+      "sku": "8RN6B8U4MERHRXP3",
+      "unit": "Requests",
+      "usagetype": "Requests-RBP",
+      "usd": 4e-07
+    },
+    "transfer.inter_az.gb_each_direction": {
+      "description": "$0.010 per GB - regional data transfer - in/out/between EC2 AZs or using elastic IPs or ELB",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "PNUBVW4CPC8XA46W"
+      ],
+      "offer": "AWSDataTransfer",
+      "sku": "PNUBVW4CPC8XA46W",
+      "unit": "GB",
+      "usagetype": "DataTransfer-Regional-Bytes",
+      "usd": 0.01
+    },
+    "transfer.internet_out.gb_first_10tb": {
+      "description": "$0.090 per GB - first 10 TB / month data transfer out beyond the global free tier",
+      "effectiveDate": "2026-11-01T00:00:00Z",
+      "matching_skus": [
+        "HQEH3ZWJVT46JHRG"
+      ],
+      "offer": "AWSDataTransfer",
+      "sku": "HQEH3ZWJVT46JHRG",
+      "unit": "GB",
+      "usagetype": "DataTransfer-Out-Bytes",
+      "usd": 0.09
+    },
+    "vpc.interface_endpoint.gb": {
+      "description": "$0.01 per GB for upto 1 PB monthly data processed by VPC Endpoints",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "DQYYEZBCWSW5XS2R"
+      ],
+      "offer": "AmazonVPC",
+      "sku": "DQYYEZBCWSW5XS2R",
+      "unit": "GB",
+      "usagetype": "USE1-VpcEndpoint-Bytes",
+      "usd": 0.01
+    },
+    "vpc.interface_endpoint.hour": {
+      "description": "$0.01 per VPC Endpoint Hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "EN2N5TATXE673A3B"
+      ],
+      "offer": "AmazonVPC",
+      "sku": "EN2N5TATXE673A3B",
+      "unit": "Hrs",
+      "usagetype": "USE1-VpcEndpoint-Hours",
+      "usd": 0.01
+    },
+    "vpc.nat_gateway.gb": {
+      "description": "$0.045 per GB Data Processed by NAT Gateways",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "59S5R83GFPUAGVR5"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "59S5R83GFPUAGVR5",
+      "unit": "GB",
+      "usagetype": "NatGateway-Bytes",
+      "usd": 0.045
+    },
+    "vpc.nat_gateway.hour": {
+      "description": "$0.045 per NAT Gateway Hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "M2YSHUBETB3JX4M4"
+      ],
+      "offer": "AmazonEC2",
+      "sku": "M2YSHUBETB3JX4M4",
+      "unit": "Hrs",
+      "usagetype": "NatGateway-Hours",
+      "usd": 0.045
+    },
+    "vpc.public_ipv4.in_use.hour": {
+      "description": "$0.005 per In-use public IPv4 address per hour",
+      "effectiveDate": "2026-12-01T00:00:00Z",
+      "matching_skus": [
+        "4GQUNXTFWVSGPUZK"
+      ],
+      "offer": "AmazonVPC",
+      "sku": "4GQUNXTFWVSGPUZK",
+      "unit": "Hrs",
+      "usagetype": "USE1-PublicIPv4:InUseAddress",
+      "usd": 0.005
+    }
+  },
+  "region": "us-east-1"
+}
