@@ -30,6 +30,10 @@ run "valid_plan" {
     condition     = module.context.name_prefix == "pdr-smoke-c1-smoke"
     error_message = "unexpected name prefix"
   }
+  assert {
+    condition     = module.network.nat_enabled == false
+    error_message = "campaigns run without NAT by default (D-13)"
+  }
 }
 
 run "wrong_account_fails" {

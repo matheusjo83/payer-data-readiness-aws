@@ -61,3 +61,9 @@ variable "max_lifetime_hours" {
     error_message = "max_lifetime_hours must be in (0, 24] (D-05)."
   }
 }
+
+variable "enable_nat" {
+  description = "NAT gateway for private subnets; false in every experiment profile (D-13)."
+  type        = bool
+  default     = false
+}

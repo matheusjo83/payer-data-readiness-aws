@@ -21,3 +21,17 @@ resource "terraform_data" "lifetime_guard" {
     }
   }
 }
+
+module "network" {
+  source = "../../modules/network"
+
+  name_prefix = module.context.name_prefix
+  enable_nat  = var.enable_nat
+}
+
+module "security_groups" {
+  source = "../../modules/security-groups"
+
+  name_prefix = module.context.name_prefix
+  vpc_id      = module.network.vpc_id
+}
