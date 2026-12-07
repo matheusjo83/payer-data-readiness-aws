@@ -104,3 +104,24 @@ variable "enable_spot" {
   type        = bool
   default     = false
 }
+
+variable "state_machines" {
+  description = "States Language definitions by name (ADR 0003); empty until v0.3.0 builds them."
+  type        = map(string)
+  default     = {}
+}
+
+variable "schedules" {
+  description = "Schedules by name: the state machine (a key of state_machines) and a rate expression."
+  type = map(object({
+    state_machine = string
+    expression    = string
+  }))
+  default = {}
+}
+
+variable "schedules_enabled" {
+  description = "Enable the schedules for this campaign window (disabled by default, ADR 0003)."
+  type        = bool
+  default     = false
+}

@@ -1,0 +1,23 @@
+{
+  "Comment": "Test fixture only: the shape of a campaign state machine (definitions arrive in v0.3.0).",
+  "StartAt": "CdcSync",
+  "TimeoutSeconds": 3600,
+  "States": {
+    "CdcSync": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "TimeoutSeconds": 900,
+      "Parameters": {"Cluster": "pdr-smoke-c1", "TaskDefinition": "pdr-smoke-c1-pipeline", "LaunchType": "FARGATE"},
+      "Retry": [{"ErrorEquals": ["States.TaskFailed"], "MaxAttempts": 2, "IntervalSeconds": 30, "BackoffRate": 2.0}],
+      "Next": "DbtBuild"
+    },
+    "DbtBuild": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "TimeoutSeconds": 1800,
+      "Parameters": {"Cluster": "pdr-smoke-c1", "TaskDefinition": "pdr-smoke-c1-pipeline", "LaunchType": "FARGATE"},
+      "Retry": [{"ErrorEquals": ["States.TaskFailed"], "MaxAttempts": 2, "IntervalSeconds": 60, "BackoffRate": 2.0}],
+      "End": true
+    }
+  }
+}

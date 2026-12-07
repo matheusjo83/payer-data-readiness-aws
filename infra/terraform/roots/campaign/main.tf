@@ -90,3 +90,27 @@ module "ecs" {
   log_group_names    = module.observability.log_group_names
   enable_spot        = var.enable_spot
 }
+
+module "step_functions" {
+  source = "../../modules/step-functions"
+
+  name_prefix   = module.context.name_prefix
+  role_arn      = module.iam.role_arns["states"]
+  log_group_arn = module.observability.log_group_arns["states"]
+  definitions   = var.state_machines
+}
+
+module "scheduler" {
+  source = "../../modules/scheduler"
+
+  name_prefix = module.context.name_prefix
+  role_arn    = module.iam.role_arns["scheduler"]
+  enabled     = var.schedules_enabled
+  expires_at  = var.expires_at
+  schedules = {
+    for k, s in var.schedules : k => {
+      state_machine_arn = module.step_functions.state_machine_arns[s.state_machine]
+      expression        = s.expression
+    }
+  }
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 
@@ -85,6 +86,44 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(len(check_repo.backend_findings("v.tf", bad)), 1)
         good = 'terraform {\n  backend "s3" {\n    use_lockfile = true\n    encrypt      = true\n  }\n}'
         self.assertEqual(check_repo.backend_findings("v.tf", good), [])
+
+
+class AslTest(unittest.TestCase):
+    @staticmethod
+    def doc(**over):
+        base = {"StartAt": "A", "TimeoutSeconds": 600, "States": {
+            "A": {"Type": "Task", "Resource": "arn:aws:states:::ecs:runTask.sync", "TimeoutSeconds": 60,
+                  "Retry": [{"ErrorEquals": ["States.ALL"], "MaxAttempts": 2}], "Next": "B"},
+            "B": {"Type": "Succeed"}}}
+        base.update(over)
+        return json.dumps(base)
+
+    def test_valid_definition(self):
+        self.assertEqual(check_repo.asl_findings("m.asl.json", self.doc()), [])
+
+    def test_fixture_is_valid(self):
+        fixture = ROOT / "infra/terraform/modules/step-functions/tests/fixtures/example.asl.json"
+        self.assertEqual(check_repo.asl_findings("fixture", fixture.read_text()), [])
+
+    def test_missing_global_timeout(self):
+        d = json.loads(self.doc()); del d["TimeoutSeconds"]
+        self.assertEqual(len(check_repo.asl_findings("m", json.dumps(d))), 1)
+
+    def test_nested_task_without_timeout(self):
+        nested = {"Type": "Parallel", "End": True, "Branches": [{"StartAt": "X", "States": {
+            "X": {"Type": "Task", "Resource": "arn:aws:states:::lambda:invoke", "End": True}}}]}
+        d = json.loads(self.doc()); d["States"]["B"] = nested
+        found = check_repo.asl_findings("m", json.dumps(d))
+        self.assertEqual(len(found), 1)
+        self.assertIn("branch0/X", found[0])
+
+    def test_default_retry_attempts_are_three(self):
+        d = json.loads(self.doc()); d["States"]["A"]["Retry"] = [{"ErrorEquals": ["States.ALL"]}]
+        self.assertEqual(len(check_repo.asl_findings("m", json.dumps(d))), 1)
+
+    def test_unknown_transition(self):
+        d = json.loads(self.doc()); d["States"]["A"]["Next"] = "Nowhere"
+        self.assertEqual(len(check_repo.asl_findings("m", json.dumps(d))), 1)
 
 
 class TreeTest(unittest.TestCase):

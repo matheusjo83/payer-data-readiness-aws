@@ -1,5 +1,5 @@
 output "role_arns" {
-  description = "Role ARNs by purpose: execution, states, lambda, task-<family>."
+  description = "Role ARNs by purpose: execution, states, lambda, scheduler, task-<family>."
   value       = local.role_arns
 }
 

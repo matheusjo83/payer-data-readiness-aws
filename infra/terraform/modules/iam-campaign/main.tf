@@ -37,7 +37,7 @@ locals {
   secret_families = toset(["pipeline", "api", "utility"])
 
   role_names = merge(
-    { execution = "${var.name_prefix}-task-exec", states = "${var.name_prefix}-states", lambda = "${var.name_prefix}-lambda" },
+    { execution = "${var.name_prefix}-task-exec", states = "${var.name_prefix}-states", lambda = "${var.name_prefix}-lambda", scheduler = "${var.name_prefix}-scheduler" },
     { for f in local.families : "task-${f}" => "${var.name_prefix}-task-${f}" },
   )
   role_arns = { for k, n in local.role_names : k => "${local.role_arn}/${n}" }
@@ -61,6 +61,15 @@ locals {
       Statement = [{
         Effect    = "Allow"
         Principal = { Service = "states.amazonaws.com" }
+        Action    = "sts:AssumeRole"
+        Condition = local.source_account
+      }]
+    })
+    scheduler = jsonencode({
+      Version = "2012-10-17"
+      Statement = [{
+        Effect    = "Allow"
+        Principal = { Service = "scheduler.amazonaws.com" }
         Action    = "sts:AssumeRole"
         Condition = local.source_account
       }]
@@ -149,6 +158,16 @@ locals {
         ]
       }
 
+      scheduler = {
+        Version = "2012-10-17"
+        Statement = [{
+          Sid      = "StartCampaignStateMachines"
+          Effect   = "Allow"
+          Action   = ["states:StartExecution"]
+          Resource = ["arn:${local.partition}:states:${var.region}:${var.account_id}:stateMachine:${var.name_prefix}-*"]
+        }]
+      }
+
       lambda = {
         Version = "2012-10-17"
         Statement = concat([
@@ -195,7 +214,7 @@ locals {
   )
 
   role_trust = merge(
-    { execution = "ecs", states = "states", lambda = "lambda" },
+    { execution = "ecs", states = "states", lambda = "lambda", scheduler = "scheduler" },
     { for f in local.families : "task-${f}" => "ecs" },
   )
 }

@@ -8,7 +8,10 @@
 3. No AWS account identifiers, ARNs, access keys or resource endpoints appear in the tree
    (evidence publication policy, D-18 in docs/05-approvals.md). The only 12-digit values allowed
    are the two documented test placeholders (twelve ones and twelve twos, D-25).
-4. Deployment guards (D-25): no workflow runs `terraform plan` or `terraform apply`, requests an
+4. Every Amazon States Language definition (`*.asl.json`) has a global timeout of at most 24 hours,
+   a timeout on every Task state (nested Parallel and Map states included), at most two retry
+   attempts per retrier (ADR 0003), and only transitions to states that exist.
+5. Deployment guards (D-25): no workflow runs `terraform plan` or `terraform apply`, requests an
    OIDC token or configures AWS credentials; no Terraform backend block names a bucket, key or
    region.
 
@@ -108,6 +111,43 @@ def check_sensitive(files: list[str]) -> list[str]:
     return errors
 
 
+def _asl_states(states: dict, where: str):
+    """Yield (path, name, state) for every state, descending into Parallel branches and Map."""
+    for name, state in states.items():
+        yield where, name, state, states
+        for i, branch in enumerate(state.get("Branches", [])):
+            yield from _asl_states(branch.get("States", {}), f"{where}/{name}/branch{i}")
+        inner = state.get("ItemProcessor") or state.get("Iterator")
+        if inner:
+            yield from _asl_states(inner.get("States", {}), f"{where}/{name}/map")
+
+
+def asl_findings(path: str, text: str) -> list[str]:
+    try:
+        doc = json.loads(text)
+    except ValueError as exc:
+        return [f"{path}: invalid JSON: {exc}"]
+    found = []
+    timeout = doc.get("TimeoutSeconds")
+    if not isinstance(timeout, int) or not 0 < timeout <= 86400:
+        found.append(f"{path}: global TimeoutSeconds missing or outside 1..86400")
+    if doc.get("StartAt") not in doc.get("States", {}):
+        found.append(f"{path}: StartAt names no state")
+    for where, name, state, siblings in _asl_states(doc.get("States", {}), ""):
+        label = f"{path}:{where}/{name}"
+        if state.get("Type") == "Task" and "TimeoutSeconds" not in state and "TimeoutSecondsPath" not in state:
+            found.append(f"{label}: Task state without TimeoutSeconds")
+        for retrier in state.get("Retry", []):
+            if retrier.get("MaxAttempts", 3) > 2:  # States Language default is 3
+                found.append(f"{label}: retrier allows more than 2 attempts")
+        targets = [state.get("Next"), state.get("Default")] + [c.get("Next") for c in state.get("Choices", [])] \
+            + [c.get("Next") for c in state.get("Catch", [])]
+        for t in targets:
+            if t is not None and t not in siblings:
+                found.append(f"{label}: transition to unknown state {t!r}")
+    return found
+
+
 WORKFLOW_FORBIDDEN = {
     "terraform plan or apply": re.compile(r"\bterraform\b[^\n#]*\s(?:plan|apply)\b"),
     "OIDC token permission": re.compile(r"id-token\s*:\s*write"),
@@ -143,6 +183,8 @@ def check_guards(files: list[str]) -> list[str]:
             errors += workflow_findings(f, (ROOT / f).read_text())
         elif f.endswith(".tf"):
             errors += backend_findings(f, (ROOT / f).read_text())
+        elif f.endswith(".asl.json"):
+            errors += asl_findings(f, (ROOT / f).read_text())
     return errors
 
 

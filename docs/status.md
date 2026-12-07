@@ -23,7 +23,7 @@ Last updated: 2026-12-07 (v0.1.0 released).
   ADR 0009 accepted); implementation in progress. Done: 0.2-01 (pinned toolchain in `.tools/`,
   `context` module, `campaign` and `guardrails` roots with account, region and 24-hour expiry
   guards, offline checks in CI, deployment guards in `tools/checks/check_repo.py`), 0.2-02 to
-  0.2-09; progress and waivers in [releases/v0.2.0.md](releases/v0.2.0.md) (draft). Finding:
+  0.2-10; progress and waivers in [releases/v0.2.0.md](releases/v0.2.0.md) (draft). Finding:
   conftest on a mocked plan JSON (ADR 0007) is infeasible, since `terraform test` cannot export a
   plan; replaced by `terraform test` assertions (ADR 0009).
 
