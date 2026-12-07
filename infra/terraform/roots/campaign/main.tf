@@ -72,3 +72,21 @@ module "rds" {
     catalog = { instance_class = var.db_instance_class, storage_gb = var.db_storage_gb }
   }
 }
+
+module "observability" {
+  source = "../../modules/observability"
+
+  name_prefix = module.context.name_prefix
+}
+
+module "ecs" {
+  source = "../../modules/ecs"
+
+  name_prefix        = module.context.name_prefix
+  region             = var.region
+  families           = var.task_families
+  execution_role_arn = module.iam.role_arns["execution"]
+  task_role_arns     = module.iam.role_arns
+  log_group_names    = module.observability.log_group_names
+  enable_spot        = var.enable_spot
+}

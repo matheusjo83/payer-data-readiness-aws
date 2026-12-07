@@ -85,3 +85,22 @@ variable "db_multi_az" {
   type        = bool
   default     = false
 }
+
+variable "task_families" {
+  description = "Task definitions by family (see modules/ecs); empty until the images of v0.3.0 exist."
+  type = map(object({
+    image            = string
+    cpu              = number
+    memory           = number
+    ephemeral_gb     = optional(number, 21)
+    read_only_root   = optional(bool, true)
+    cpu_architecture = optional(string, "X86_64")
+  }))
+  default = {}
+}
+
+variable "enable_spot" {
+  description = "Register FARGATE_SPOT (campaign C4)."
+  type        = bool
+  default     = false
+}

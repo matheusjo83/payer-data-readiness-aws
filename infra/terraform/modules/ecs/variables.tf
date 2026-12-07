@@ -1,0 +1,68 @@
+variable "name_prefix" {
+  description = "Prefix of resource names (modules/context); also the cluster name."
+  type        = string
+}
+
+variable "region" {
+  description = "Region, for the log configuration."
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "families" {
+  description = <<-EOT
+    Task definitions by family (pipeline, api, utility, load). Only families listed here are
+    registered; images arrive with the adapters in v0.3.0. Images must be pinned by digest.
+  EOT
+  type = map(object({
+    image            = string
+    cpu              = number
+    memory           = number
+    ephemeral_gb     = optional(number, 21)
+    read_only_root   = optional(bool, true)
+    cpu_architecture = optional(string, "X86_64")
+  }))
+  default = {}
+  validation {
+    condition     = alltrue([for k in keys(var.families) : contains(["pipeline", "api", "utility", "load"], k)])
+    error_message = "families must be among pipeline, api, utility, load."
+  }
+  validation {
+    condition     = alltrue([for f in values(var.families) : can(regex("^[^@\\s]+@sha256:[0-9a-f]{64}$", f.image))])
+    error_message = "images must be pinned by digest (name@sha256:<64 hex>)."
+  }
+  validation {
+    condition = alltrue([for f in values(var.families) : contains(
+    ["512:1024", "1024:2048", "1024:4096", "2048:8192", "4096:16384"], "${f.cpu}:${f.memory}")])
+    error_message = "cpu:memory must be one of 512:1024, 1024:2048, 1024:4096, 2048:8192, 4096:16384 (sizes priced in the cost model)."
+  }
+  validation {
+    condition     = alltrue([for f in values(var.families) : f.ephemeral_gb >= 21 && f.ephemeral_gb <= 200])
+    error_message = "ephemeral_gb must be between 21 and 200."
+  }
+  validation {
+    condition     = alltrue([for f in values(var.families) : contains(["X86_64", "ARM64"], f.cpu_architecture)])
+    error_message = "cpu_architecture must be X86_64 or ARM64."
+  }
+}
+
+variable "execution_role_arn" {
+  description = "Task execution role (modules/iam-campaign)."
+  type        = string
+}
+
+variable "task_role_arns" {
+  description = "Task roles by family (modules/iam-campaign, keys task-<family>)."
+  type        = map(string)
+}
+
+variable "log_group_names" {
+  description = "Log group names by family (modules/observability)."
+  type        = map(string)
+}
+
+variable "enable_spot" {
+  description = "Register FARGATE_SPOT as a capacity provider (campaign C4); the default strategy stays on-demand."
+  type        = bool
+  default     = false
+}
