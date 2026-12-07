@@ -12,12 +12,14 @@ Last updated: 2026-12-07 (end of the first working session).
   account; db.m7g.large for the benchmark; S3 data path; networking without NAT; SSE-S3;
   gross-USD authorization amounts (billing currency and taxes confirmed before v0.8.0); quality
   history stays in GitHub; public repository under MIT, subject to the evidence publication policy;
-  GitHub repository under the upstream owner with GitHub-hosted runners. **The GitHub repository
-  is not created yet:** that waits for a separate explicit instruction.
+  GitHub repository under the upstream owner with GitHub-hosted runners. The public repository
+  was created on 2026-12-07 on the owner's instruction: https://github.com/matheusjo83/payer-data-readiness-aws.
 - **No open decisions for v0.1.0.** Later decisions L-01 to L-05 are needed from v0.7.0.
-- **Done:** 0.1-05, what-if overrides in the cost simulator (`--set`), with unit tests in `tests/`.
-- **Remaining v0.1.0 items:** 0.1-11 (local checks in CI), then the v0.1.0 tag and release notes (0.1-12); a LICENSE file (MIT, D-17) before
-  the repository is published. Then v0.2.0 (Terraform, validated offline only).
+- **Done:** 0.1-05, what-if overrides in the cost simulator (`--set`), with unit tests in `tests/`;
+  0.1-11, repository checks and CI (`tools/checks/check_repo.py`, `.github/workflows/ci.yml`),
+  green on `main` ([first run](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/47940378708)); MIT `LICENSE` (D-17).
+- **Remaining v0.1.0 item:** 0.1-12, release notes and the v0.1.0 tag. Then v0.2.0 (Terraform,
+  validated offline only).
 
 ## Results of the review package (summary given to the reviewer)
 

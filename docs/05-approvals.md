@@ -26,7 +26,7 @@ Nothing open is acted on.
 | D-16 | Upstream quality history, archive and dashboard **stay in GitHub**; AWS runs emit snapshots and evidence in the same format (former A-09) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 | D-17 | Repository **public, MIT license**, conditional on D-18 (former A-10, R-14) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 | D-18 | Evidence publication policy accepted: no account IDs, ARNs with account IDs, endpoints or credentials; reviewed before any publication (former A-11, 08-security-requirements.md) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
-| D-19 | The GitHub repository `payer-data-readiness-aws` will be created **under the upstream owner**, with GitHub-hosted runners for CI; the creation itself is done only on a separate explicit instruction (former A-12) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-19 | The GitHub repository `payer-data-readiness-aws` will be created **under the upstream owner**, with GitHub-hosted runners for CI; the creation itself is done only on a separate explicit instruction (former A-12); **created 2026-12-07** on that instruction | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 
 ## Open: architecture review (needed to close v0.1.0)
 
