@@ -34,6 +34,10 @@ run "valid_plan" {
     condition     = module.network.nat_enabled == false
     error_message = "campaigns run without NAT by default (D-13)"
   }
+  assert {
+    condition     = length(module.alb.target_group_arn[*]) == 0
+    error_message = "no load balancer in experiment campaigns"
+  }
 }
 
 run "wrong_account_fails" {

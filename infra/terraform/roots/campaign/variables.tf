@@ -125,3 +125,21 @@ variable "schedules_enabled" {
   type        = bool
   default     = false
 }
+
+variable "enable_alb" {
+  description = "Internal ALB for the monthly API projections; false in every experiment profile."
+  type        = bool
+  default     = false
+}
+
+variable "alb_certificate_arn" {
+  description = "ACM certificate for the ALB (deploy-time input, never committed)."
+  type        = string
+  default     = null
+}
+
+variable "alb_allowed_cidrs" {
+  description = "Client networks allowed to reach the internal ALB."
+  type        = list(string)
+  default     = []
+}

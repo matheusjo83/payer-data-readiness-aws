@@ -114,3 +114,15 @@ module "scheduler" {
     }
   }
 }
+
+module "alb" {
+  source = "../../modules/alb"
+
+  name_prefix             = module.context.name_prefix
+  enabled                 = var.enable_alb
+  vpc_id                  = module.network.vpc_id
+  subnet_ids              = module.network.private_subnet_ids
+  tasks_security_group_id = module.security_groups.tasks_security_group_id
+  certificate_arn         = var.alb_certificate_arn
+  allowed_cidrs           = var.alb_allowed_cidrs
+}
