@@ -25,4 +25,7 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
   `--set SCENARIO.PARAM=EXPR` for what-if runs.
 - `python -m unittest discover -s tests` — unit tests (standard library only).
 - `python tools/checks/check_repo.py` — JSON parses, links resolve, no account IDs/ARNs/keys/endpoints.
+- `tools/terraform/install.sh` — pinned IaC toolchain into `.tools/` (checksum-verified).
+- `tools/terraform/check.sh` — offline fmt, validate, `terraform test` with mocks, TFLint, Checkov.
+  Never `terraform plan`/`apply` against AWS, never `init` with a backend.
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.

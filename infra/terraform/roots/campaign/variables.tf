@@ -1,0 +1,63 @@
+variable "account_id" {
+  description = "Dedicated experiment account (D-10). Supplied at deploy time, never committed."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.account_id))
+    error_message = "account_id must be 12 digits."
+  }
+}
+
+variable "region" {
+  description = "AWS region; only us-east-1 is authorized (D-05)."
+  type        = string
+  default     = "us-east-1"
+  validation {
+    condition     = var.region == "us-east-1"
+    error_message = "Only us-east-1 is authorized (D-05)."
+  }
+}
+
+variable "environment" {
+  description = "Deployment profile (see modules/context)."
+  type        = string
+}
+
+variable "experiment_id" {
+  description = "Experiment identifier (see modules/context)."
+  type        = string
+}
+
+variable "deployment_id" {
+  description = "Deployment identifier recorded in the lifecycle registry."
+  type        = string
+}
+
+variable "release" {
+  description = "Release of this repository being deployed."
+  type        = string
+}
+
+variable "upstream" {
+  description = "Pinned upstream release (upstream.lock)."
+  type        = string
+}
+
+variable "owner" {
+  description = "Owner tag (a role or handle, not an email address)."
+  type        = string
+}
+
+variable "expires_at" {
+  description = "RFC 3339 UTC expiry, at most 24 hours after the plan (D-05)."
+  type        = string
+}
+
+variable "max_lifetime_hours" {
+  description = "Maximum infrastructure lifetime (D-05)."
+  type        = number
+  default     = 24
+  validation {
+    condition     = var.max_lifetime_hours > 0 && var.max_lifetime_hours <= 24
+    error_message = "max_lifetime_hours must be in (0, 24] (D-05)."
+  }
+}

@@ -48,12 +48,40 @@ class SensitiveTest(unittest.TestCase):
         self.assertEqual(check_repo.sensitive_findings("f.md", text), [])
 
 
+class PlaceholderTest(unittest.TestCase):
+    def test_documented_placeholders_allowed(self):
+        for v in ("1" * 12, "2" * 12):
+            self.assertEqual(check_repo.sensitive_findings("t.tftest.hcl", f'account_id = "{v}"'), [])
+
+    def test_other_repeated_digits_still_found(self):
+        for v in ("3" * 12, "1" * 11 + "2", "2" * 11 + "1"):
+            self.assertEqual(len(check_repo.sensitive_findings("t.tf", f'"{v}"')), 1, v)
+
+
+class GuardTest(unittest.TestCase):
+    def test_forbidden_workflow_lines(self):
+        for line in ("run: terraform apply -auto-approve", "run: terraform -chdir=x plan -out p",
+                     "  id-token: write", "uses: aws-actions/configure-aws-credentials@abc"):
+            with self.subTest(line=line):
+                self.assertEqual(len(check_repo.workflow_findings("w.yml", line)), 1)
+
+    def test_allowed_workflow_lines(self):
+        text = "run: terraform test\nrun: tools/terraform/check.sh\n# terraform apply is never run here\nid-token: none"
+        self.assertEqual(check_repo.workflow_findings("w.yml", text), [])
+
+    def test_backend_identifiers_refused(self):
+        bad = 'terraform {\n  backend "s3" {\n    bucket = "x"\n    use_lockfile = true\n  }\n}'
+        self.assertEqual(len(check_repo.backend_findings("v.tf", bad)), 1)
+        good = 'terraform {\n  backend "s3" {\n    use_lockfile = true\n    encrypt      = true\n  }\n}'
+        self.assertEqual(check_repo.backend_findings("v.tf", good), [])
+
+
 class TreeTest(unittest.TestCase):
     def test_repository_is_clean(self):
         files = check_repo.tracked_files()
         self.assertGreater(len(files), 0)
         self.assertEqual(check_repo.check_json(files) + check_repo.check_links(files)
-                         + check_repo.check_sensitive(files), [])
+                         + check_repo.check_sensitive(files) + check_repo.check_guards(files), [])
 
 
 if __name__ == "__main__":

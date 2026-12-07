@@ -15,3 +15,5 @@ crash.log
 *.pem
 *.key
 terraform.tfvars
+# Pinned IaC toolchain (tools/terraform/install.sh)
+.tools/

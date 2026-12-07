@@ -49,6 +49,7 @@ python cost/estimate.py --lines C2-benchmark                            # priced
 python cost/estimate.py --set M2-continuous-api.hapi_tasks=4            # what-if: override one parameter
 python -m unittest discover -s tests                                    # unit tests
 python tools/checks/check_repo.py                                       # JSON, links, no account IDs/ARNs/keys
+tools/terraform/install.sh && tools/terraform/check.sh                  # Terraform, offline only (mocked providers)
 ```
 
 The committed snapshot was taken on 2026-12-07 (offer files published 2026-11-25 to 2026-12-07);

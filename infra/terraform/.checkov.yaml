@@ -1,0 +1,7 @@
+# Checkov configuration (D-22). Findings are fixed or waived inline with
+# `# checkov:skip=<ID>: <reason>`; waivers are counted in the release notes.
+framework:
+  - terraform
+compact: true
+quiet: true
+download-external-modules: false

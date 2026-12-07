@@ -35,3 +35,22 @@ jobs:
         run: |
           python cost/estimate.py --json "$RUNNER_TEMP/estimate.json" > /dev/null
           diff -u cost/estimate.json "$RUNNER_TEMP/estimate.json"
+
+  terraform:
+    # Offline Infrastructure as Code validation (ADR 0009): mocked providers, no backend,
+    # no credentials. The toolchain is the pinned, checksum-verified one (D-24).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned toolchain
+        run: tools/terraform/install.sh
+      - name: fmt, validate, terraform test (mocked), tflint, checkov
+        env:
+          GITHUB_TOKEN: ${{ github.token }}  # rate limit for tflint --init only
+        run: tools/terraform/check.sh

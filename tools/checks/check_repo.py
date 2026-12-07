@@ -6,7 +6,11 @@
 1. Every tracked *.json file parses.
 2. Every relative Markdown link points to a file or directory that exists.
 3. No AWS account identifiers, ARNs, access keys or resource endpoints appear in the tree
-   (evidence publication policy, D-18 in docs/05-approvals.md).
+   (evidence publication policy, D-18 in docs/05-approvals.md). The only 12-digit values allowed
+   are the two documented test placeholders (twelve ones and twelve twos, D-25).
+4. Deployment guards (D-25): no workflow runs `terraform plan` or `terraform apply`, requests an
+   OIDC token or configures AWS credentials; no Terraform backend block names a bucket, key or
+   region.
 
 Exits non-zero on any finding. Standard library only; uses `git ls-files`, so untracked and
 ignored files (for example `.cache/`) are not scanned.
@@ -24,7 +28,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 SENSITIVE = {
-    "12-digit number (possible AWS account ID)": re.compile(r"(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])"),
+    "12-digit number (possible AWS account ID)": re.compile(
+        r"(?<![0-9A-Za-z])(?!1{12}(?![0-9])|2{12}(?![0-9]))[0-9]{12}(?![0-9A-Za-z])"),
     "ARN": re.compile(r"arn:aws[a-z-]*:"),
     "AWS access key ID": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
     "secret access key assignment": re.compile(r"aws_secret_access_key\s*[=:]", re.IGNORECASE),
@@ -100,9 +105,47 @@ def check_sensitive(files: list[str]) -> list[str]:
     return errors
 
 
+WORKFLOW_FORBIDDEN = {
+    "terraform plan or apply": re.compile(r"\bterraform\b[^\n#]*\s(?:plan|apply)\b"),
+    "OIDC token permission": re.compile(r"id-token\s*:\s*write"),
+    "AWS credentials action": re.compile(r"aws-actions/configure-aws-credentials"),
+}
+BACKEND_BLOCK = re.compile(r'backend\s+"s3"\s*\{(?P<body>[^}]*)\}', re.S)
+BACKEND_FORBIDDEN = re.compile(r"^\s*(bucket|key|region|profile|role_arn|dynamodb_table)\s*=", re.M)
+
+
+def workflow_findings(path: str, text: str) -> list[str]:
+    found = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("#"):
+            continue
+        for label, rx in WORKFLOW_FORBIDDEN.items():
+            if rx.search(line):
+                found.append(f"{path}:{n}: forbidden in workflows before v0.8.0: {label}")
+    return found
+
+
+def backend_findings(path: str, text: str) -> list[str]:
+    found = []
+    for m in BACKEND_BLOCK.finditer(text):
+        for b in BACKEND_FORBIDDEN.finditer(m.group("body")):
+            found.append(f"{path}: backend block sets {b.group(1)!r}; supply it with -backend-config")
+    return found
+
+
+def check_guards(files: list[str]) -> list[str]:
+    errors = []
+    for f in files:
+        if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
+            errors += workflow_findings(f, (ROOT / f).read_text())
+        elif f.endswith(".tf"):
+            errors += backend_findings(f, (ROOT / f).read_text())
+    return errors
+
+
 def main() -> int:
     files = tracked_files()
-    errors = check_json(files) + check_links(files) + check_sensitive(files)
+    errors = check_json(files) + check_links(files) + check_sensitive(files) + check_guards(files)
     for e in errors:
         print(e, file=sys.stderr)
     print(f"checked {len(files)} tracked files: {len(errors)} finding(s)")
