@@ -48,13 +48,19 @@ python cost/estimate.py --json cost/estimate.json                       # campai
 python cost/estimate.py --lines C2-benchmark                            # priced lines of one scenario
 python cost/estimate.py --set M2-continuous-api.hapi_tasks=4            # what-if: override one parameter
 python -m unittest discover -s tests                                    # unit tests
+python tools/checks/check_repo.py                                       # JSON, links, no account IDs/ARNs/keys
 ```
 
 The committed snapshot was taken on 2026-12-07 (offer files published 2026-11-25 to 2026-12-07);
 a later download gives current prices and a different snapshot. The estimate exits non-zero if a
-planned campaign exceeds its allocation, the USD 50 cap or 24 hours.
+planned campaign exceeds its allocation, the USD 50 cap or 24 hours. The same checks run in CI
+(`.github/workflows/ci.yml`) on every push and pull request, without any cloud credentials.
 
 ## How this is built
 
 Developed with AI assistance (Claude Code) under the supervision of the upstream author, following
 the upstream project's practice of design first, explicit approvals, and evidence for every claim.
+
+## License
+
+[MIT](LICENSE), as the upstream project.

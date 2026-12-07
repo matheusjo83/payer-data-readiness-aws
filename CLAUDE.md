@@ -24,4 +24,5 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
 - `python cost/estimate.py` — campaign and monthly estimates (non-zero exit if over allocation);
   `--set SCENARIO.PARAM=EXPR` for what-if runs.
 - `python -m unittest discover -s tests` — unit tests (standard library only).
+- `python tools/checks/check_repo.py` — JSON parses, links resolve, no account IDs/ARNs/keys/endpoints.
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.
