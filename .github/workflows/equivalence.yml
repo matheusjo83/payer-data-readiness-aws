@@ -1,0 +1,178 @@
+# 1x equivalence of the adapted workload with upstream's own path (v0.3.0 items 0.3-09, 0.3-10,
+# 0.3-11; design docs/11-runtime-adapters-design.md §3.7 and §4). For each architecture:
+#
+#   reference   upstream v3.5.0 unmodified: its `make` targets in its CI order, Docker Compose,
+#               superuser roles (tools/equivalence/run.py reference)
+#   adapted     the same targets through pdr-step and the docker shim: patched build copy,
+#               non-superuser roles, lakehouse on the moto S3 emulator, upstream's services with
+#               tools/equivalence/compose.adapted.yml (tools/equivalence/run.py adapted)
+#
+# Both read the same staged inputs (one cache entry, staged once). compare.py then checks the
+# dataset fingerprint, step outcomes, dbt results, every gold relation (EXCEPT ALL both ways),
+# row counts and upstream's reports. Local services only: no cloud credentials, no AWS calls.
+name: equivalence
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  actions: read  # upstream's dq-history reads this repository's CI artifacts (none expected)
+
+concurrency:
+  group: equivalence-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
+jobs:
+  inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Cache key (input lock and ISO week, so the unlocked NDC Directory is one snapshot)
+        id: key
+        run: echo "key=pdr-inputs-${{ hashFiles('tools/inputs/inputs.lock.json', 'upstream.lock') }}-$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        id: restore
+        with:
+          path: .inputs
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      - name: Stage inputs (verified against upstream pins and the lock)
+        if: steps.restore.outputs.cache-hit != 'true'
+        run: tools/upstream/fetch.sh && python tools/inputs/stage.py
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        if: steps.restore.outputs.cache-hit != 'true'
+        with:
+          path: .inputs
+          key: ${{ steps.key.outputs.key }}
+
+  run:
+    needs: inputs
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, arm64]
+        side: [reference, adapted]
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      PDR_INPUTS: ${{ github.workspace }}/.inputs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .inputs
+          key: ${{ needs.inputs.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Upstream (pinned) and the copy this side runs
+        run: |
+          tools/upstream/fetch.sh
+          if [ "${{ matrix.side }}" = reference ]; then
+            mkdir -p .build/reference && cp -a .upstream/. .build/reference/ && rm -rf .build/reference/.git
+            echo "EQ_UPSTREAM=$PWD/.build/reference" >> "$GITHUB_ENV"
+          else
+            tools/upstream/prepare.sh
+            echo "EQ_UPSTREAM=$PWD/.build/upstream" >> "$GITHUB_ENV"
+          fi
+      - name: Python dependencies (upstream's pins; the adapted side adds this repository's)
+        run: |
+          python -m pip install -r "$EQ_UPSTREAM/requirements.txt"
+          if [ "${{ matrix.side }}" = adapted ]; then python -m pip install -r tools/requirements-dev.txt; fi
+          command -v psql || { sudo apt-get update -q && sudo apt-get install -y -q postgresql-client; }
+          docker compose version
+      - name: Place the staged inputs (reference; the adapted side's pdr-step places its own)
+        if: matrix.side == 'reference'
+        run: PYTHONPATH=adapters python -m pdr_adapters.inputs "$EQ_UPSTREAM" synthea ingest conformance fhir-validate-all
+      - name: Adapted infrastructure (databases as RDS, S3 emulator)
+        if: matrix.side == 'adapted'
+        run: tools/equivalence/bootstrap.sh
+      - name: Run upstream CI's sequence
+        id: run
+        continue-on-error: true
+        run: python tools/equivalence/run.py ${{ matrix.side }} --upstream "$EQ_UPSTREAM" --out ".build/eq/${{ matrix.side }}"
+      - name: Snapshot (gold relations, counts, reports)
+        if: always()
+        run: python tools/equivalence/snapshot.py export --upstream "$EQ_UPSTREAM" --out ".build/eq/${{ matrix.side }}"
+      - name: Platform record
+        if: always()
+        run: |
+          {
+            echo "{\"arch\": \"$(uname -m)\", \"runner\": \"${{ matrix.runner }}\", \"side\": \"${{ matrix.side }}\","
+            echo " \"cpu_model\": \"$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs || true)\", \"cpus\": $(nproc),"
+            echo " \"memory_kb\": $(grep MemTotal /proc/meminfo | awk '{print $2}'), \"docker_compose\": \"$(docker compose version --short)\"}"
+          } > ".build/eq/${{ matrix.side }}/platform.json"
+          cp -r "$EQ_UPSTREAM/results" ".build/eq/${{ matrix.side }}/pdr-results" 2> /dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: eq-${{ matrix.arch }}-${{ matrix.side }}
+          path: .build/eq/${{ matrix.side }}
+          if-no-files-found: error
+      - name: Stop containers
+        if: always()
+        run: |
+          (cd "$EQ_UPSTREAM" && docker compose --profile api --profile dashboard down -v) || true
+          docker rm -f pdr-eq-legacy pdr-eq-catalog > /dev/null 2>&1 || true
+
+  compare:
+    needs: run
+    if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, arm64]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "$(grep '^duckdb==' tools/requirements-dev.txt)"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: eq-${{ matrix.arch }}-*
+          path: .build/eq
+      - name: Compare
+        run: |
+          python tools/equivalence/compare.py --label "1x ${{ matrix.arch }}" \
+            --reference ".build/eq/eq-${{ matrix.arch }}-reference" --adapted ".build/eq/eq-${{ matrix.arch }}-adapted" \
+            --out ".build/eq/report-${{ matrix.arch }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: equivalence-report-${{ matrix.arch }}
+          path: .build/eq/report-${{ matrix.arch }}

@@ -105,3 +105,23 @@ def materialize(step: str, upstream: Path, source: str | None = None, home: Path
                 dest.with_suffix(".modified").write_text(entry["last_modified"])
         placed.append(key)
     return placed
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Place the inputs of the named steps into an upstream copy (the equivalence reference run
+    uses this so both runs read the same staged files): python -m pdr_adapters.inputs DIR STEP..."""
+    import argparse
+
+    ap = argparse.ArgumentParser(description=main.__doc__)
+    ap.add_argument("upstream", type=Path)
+    ap.add_argument("steps", nargs="+")
+    args = ap.parse_args(argv)
+    if not os.environ.get("PDR_INPUTS"):
+        raise SystemExit("PDR_INPUTS is not set")
+    for step in args.steps:
+        print(step, materialize(step, args.upstream.resolve()))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

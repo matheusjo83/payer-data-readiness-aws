@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""One side of the 1x equivalence run (0.3-09, design §4): upstream CI's sequence of steps.
+
+    reference   `make <target>` in an unmodified upstream copy (Docker Compose, superuser roles)
+    adapted     `adapters/bin/pdr-step <target>` against the patched build copy: non-superuser
+                roles, lakehouse on the S3 emulator, services reached through the docker shim.
+                The targets that start services (up, fhir-up, dashboard-up) are the platform's
+                job on AWS; here they are Compose with tools/equivalence/compose.adapted.yml (the
+                local stand-in for the API task definition), run by this driver.
+
+Every step runs even after a failure, so the report shows all outcomes; the exit code is 1 if
+any step failed. Writes OUT/steps.json (step, exit code, seconds) and, after `synthea`, the
+dataset fingerprint (snapshot.py), so the comparison can first check both runs had the same data.
+
+    python tools/equivalence/run.py reference --upstream .build/reference --out .build/eq/reference
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+# Upstream v3.5.0 .github/workflows/ci.yml, in its order.
+SEQUENCE = [
+    "up", "fhir-up", "seed", "pbm", "synthea", "ingest", "slot-drill", "dbt", "conformance",
+    "fhir-publish", "fhir-api-check", "fhir-provider-api-check", "fhir-security-check",
+    "fhir-prior-auth-check", "fhir-validate-all", "cdc-check", "dq-snapshot", "dq-history",
+    "dashboard-up", "dq-check",
+]
+# The Compose commands of the service targets (upstream Makefile), with the adapted override.
+SERVICE_TARGETS = {
+    # The databases are infrastructure (bootstrap.sh, as RDS); upstream's `make up` command goes
+    # through the docker shim, which waits for them and applies upstream's init SQL as the role.
+    "up": ["up", "-d", "--build", "--wait", "legacy-db", "lakehouse-catalog"],
+    "fhir-up": ["--profile", "api", "up", "-d", "--build", "--force-recreate", "fhir-server",
+                "fhir-server-provider", "fhir-auth", "fhir-gateway-patient", "fhir-gateway", "fhir-gateway-expiry"],
+    "dashboard-up": ["--profile", "dashboard", "up", "-d", "--build", "--wait", "quality-dashboard"],
+}
+
+
+def command(mode: str, step: str, upstream: Path) -> list[str]:
+    if mode == "reference":
+        return ["make", step]
+    if step in SERVICE_TARGETS:
+        args = SERVICE_TARGETS[step]
+        if step == "up":
+            return [str(ROOT / "adapters" / "bin" / "docker"), "compose", *args]
+        override = ROOT / "tools" / "equivalence" / "compose.adapted.yml"
+        if step == "fhir-up":
+            (upstream / "data" / "fhir_auth" / "endpoints").mkdir(parents=True, exist_ok=True)
+        return ["docker", "compose", "-f", "docker-compose.yml", "-f", str(override), *args]
+    return [str(ROOT / "adapters" / "bin" / "pdr-step"), step]
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("mode", choices=["reference", "adapted"])
+    ap.add_argument("--upstream", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--steps", nargs="*", default=SEQUENCE)
+    args = ap.parse_args(argv)
+    upstream, out = args.upstream.resolve(), args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    results = []
+    for step in args.steps:
+        cmd = command(args.mode, step, upstream)
+        print(f"::group::{step}", flush=True)
+        started = time.monotonic()
+        code = subprocess.run(cmd, cwd=upstream).returncode
+        results.append({"step": step, "exit": code, "seconds": round(time.monotonic() - started, 1)})
+        print(f"::endgroup::\n{step}: exit {code}", flush=True)
+        if step == "synthea":
+            subprocess.run([sys.executable, str(ROOT / "tools" / "equivalence" / "snapshot.py"), "fingerprint",
+                            "--upstream", str(upstream), "--out", str(out)], check=False)
+        (out / "steps.json").write_text(json.dumps({"mode": args.mode, "steps": results}, indent=2) + "\n")
+    failed = [r["step"] for r in results if r["exit"] != 0]
+    print("failed steps:", failed or "none")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

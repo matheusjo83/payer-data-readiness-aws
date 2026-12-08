@@ -1,0 +1,5 @@
+{
+  "description": "Values excluded from the equivalence comparison (tools/equivalence/compare.py), each with the reason. Add an entry only with evidence from a run; the report lists every exclusion.",
+  "gold_columns": {},
+  "count_relations": []
+}

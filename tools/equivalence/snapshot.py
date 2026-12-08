@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Evidence of one equivalence run (0.3-09): what compare.py needs, taken from either side.
+
+    fingerprint   the generated dataset before ingestion: SHA-256 of every Synthea and PBM file,
+                  and each legacy table's row count and an order-independent digest of its rows
+                  (LEGACY_PG_DSN, else upstream's default). Both runs must match before any
+                  other result is compared (design §4).
+    export        every gold table and view of the lakehouse as Parquet (upstream's own
+                  ingestion/lakehouse.py, so local and S3 data paths both work), row counts of
+                  every schema, and copies of upstream's reports (the files its CI uploads).
+
+    python tools/equivalence/snapshot.py export --upstream .build/upstream --out .build/eq/adapted
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+DEFAULT_LEGACY = "host=localhost port=5433 dbname=payer_legacy user=legacy password=legacy"
+# Upstream v3.5.0 .github/workflows/ci.yml, "Upload reports" and "Upload quality snapshot".
+REPORTS = [
+    "data/sof_conformance.json", "data/slot_drill.json", "data/fhir_publish.json", "data/fhir_publish_provider.json",
+    "data/fhir_api.json", "data/fhir_provider_api.json", "data/fhir_security.json", "data/fhir_prior_auth.json",
+    "data/cdc_reconcile.json", "data/quality_snapshot.json", "data/quality_check.json", "data/dbt_run_results.json",
+    *[f"data/fhir_validation_{m}/summary.json" for m in
+      ("carin-bb", "pdex", "provider-access", "payer-to-payer", "prior-auth")],
+]
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def fingerprint(upstream: Path, out: Path) -> dict:
+    import psycopg
+
+    files = {}
+    for sub in ("data/synthea/fhir", "data/pbm"):
+        for p in sorted((upstream / sub).rglob("*")):
+            if p.is_file():
+                files[p.relative_to(upstream).as_posix()] = sha256(p)
+    tables = {}
+    with psycopg.connect(os.environ.get("LEGACY_PG_DSN", DEFAULT_LEGACY)) as con:
+        names = con.execute("SELECT table_schema, table_name FROM information_schema.tables "
+                            "WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema') "
+                            "ORDER BY 1, 2").fetchall()
+        for schema, name in names:
+            q = f'"{schema}"."{name}"'
+            count, digest = con.execute(
+                f"SELECT count(*), md5(coalesce(string_agg(md5(t::text), '' ORDER BY md5(t::text)), '')) FROM {q} t").fetchone()
+            tables[f"{schema}.{name}"] = {"rows": count, "digest": digest}
+    doc = {"files": files, "legacy_tables": tables}
+    doc["digest"] = hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
+    (out / "fingerprint.json").write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
+    print(f"fingerprint {doc['digest']} ({len(files)} files, {len(tables)} legacy tables)")
+    return doc
+
+
+def export(upstream: Path, out: Path) -> dict:
+    sys.path.insert(0, str(upstream / "ingestion"))
+    import lakehouse  # upstream's module (patched copy on the adapted side)
+
+    con = lakehouse.connect(read_only=True)
+    rows = con.execute("SELECT table_schema, table_name, table_type FROM information_schema.tables "
+                       "WHERE table_catalog = 'lakehouse' ORDER BY 1, 2").fetchall()
+    gold_dir = out / "gold"
+    shutil.rmtree(gold_dir, ignore_errors=True)
+    gold_dir.mkdir(parents=True)
+    counts = {}
+    for schema, name, kind in rows:
+        q = f'lakehouse."{schema}"."{name}"'
+        try:
+            counts[f"{schema}.{name}"] = con.execute(f"SELECT count(*) FROM {q}").fetchone()[0]
+            if schema == "gold":
+                con.execute(f"COPY (SELECT * FROM {q}) TO '{gold_dir / (name + '.parquet')}' (FORMAT parquet)")
+        except Exception as exc:  # noqa: BLE001 - recorded, compared as a difference
+            counts[f"{schema}.{name}"] = f"error: {type(exc).__name__}: {exc}"
+    (out / "counts.json").write_text(json.dumps(counts, indent=2, sort_keys=True) + "\n")
+    copied = []
+    for rel in REPORTS:
+        src = upstream / rel
+        if src.is_file():
+            dest = out / "reports" / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+            copied.append(rel)
+    print(f"exported {len(list(gold_dir.glob('*.parquet')))} gold relations, {len(counts)} counts, "
+          f"{len(copied)} reports")
+    return counts
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("what", choices=["fingerprint", "export"])
+    ap.add_argument("--upstream", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    (fingerprint if args.what == "fingerprint" else export)(args.upstream.resolve(), args.out.resolve())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

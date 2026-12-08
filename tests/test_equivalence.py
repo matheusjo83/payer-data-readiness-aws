@@ -1,0 +1,94 @@
+"""compare.py of the equivalence run (0.3-09) on small synthetic snapshots."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("eq_compare", ROOT / "tools" / "equivalence" / "compare.py")
+C = importlib.util.module_from_spec(spec)
+sys.modules["eq_compare"] = C
+spec.loader.exec_module(C)
+
+try:
+    import duckdb  # noqa: F401
+    HAVE_DUCKDB = True
+except ImportError:
+    HAVE_DUCKDB = False
+
+
+def side(base: Path, name: str, *, digest="d1", exits=None, dbt=None, report=None, gold=None):
+    d = base / name
+    (d / "reports" / "data").mkdir(parents=True)
+    (d / "gold").mkdir()
+    (d / "fingerprint.json").write_text(json.dumps({"digest": digest}))
+    (d / "steps.json").write_text(json.dumps({"steps": [{"step": s, "exit": e} for s, e in (exits or {"seed": 0}).items()]}))
+    (d / "counts.json").write_text(json.dumps({"gold.t": 2}))
+    (d / "reports" / "data" / "dbt_run_results.json").write_text(json.dumps(
+        {"results": [{"unique_id": "model.a", "status": "success", "failures": 0, "execution_time": 1.0},
+                     *(dbt or [])]}))
+    (d / "reports" / "data" / "fhir_api.json").write_text(json.dumps(report or {"passed": 5, "seconds": 3.0}))
+    if gold is not None and HAVE_DUCKDB:
+        import duckdb
+        duckdb.connect().execute(f"COPY (SELECT * FROM (VALUES {gold}) t(id, v)) TO '{d / 'gold' / 't.parquet'}' (FORMAT parquet)")
+    return d
+
+
+class CompareTest(unittest.TestCase):
+    def run_compare(self, ref, ada):
+        out = ref.parent / "out"
+        code = C.main(["--reference", str(ref), "--adapted", str(ada), "--out", str(out)])
+        return code, json.loads((out / "equivalence.json").read_text())
+
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_equal_runs_with_different_timings(self):
+        with tempfile.TemporaryDirectory() as t:
+            ref = side(Path(t), "r", gold="(1, 'a'), (2, 'b')")
+            ada = side(Path(t), "a", gold="(2, 'b'), (1, 'a')", report={"passed": 5, "seconds": 9.0})
+            code, rep = self.run_compare(ref, ada)
+            self.assertEqual(code, 0, json.dumps(rep, indent=1))
+            self.assertTrue(rep["equivalent"])
+
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_gold_difference_names_the_column(self):
+        with tempfile.TemporaryDirectory() as t:
+            ref = side(Path(t), "r", gold="(1, 'a'), (2, 'b')")
+            ada = side(Path(t), "a", gold="(1, 'a'), (2, 'x')")
+            code, rep = self.run_compare(ref, ada)
+            self.assertEqual(code, 1)
+            self.assertEqual(rep["gold"]["tables"]["t"]["differing_columns"], ["v"])
+            self.assertEqual((rep["gold"]["tables"]["t"]["only_in_reference"], rep["gold"]["tables"]["t"]["only_in_adapted"]), (1, 1))
+
+    def test_different_dataset_stops_the_comparison(self):
+        with tempfile.TemporaryDirectory() as t:
+            code, rep = self.run_compare(side(Path(t), "r"), side(Path(t), "a", digest="d2"))
+            self.assertEqual(code, 1)
+            self.assertNotIn("gold", rep)
+            self.assertIn("not compared", (Path(t) / "out" / "equivalence.md").read_text())
+
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_failed_step_dbt_and_report_differences(self):
+        with tempfile.TemporaryDirectory() as t:
+            ref = side(Path(t), "r")
+            ada = side(Path(t), "a", exits={"seed": 2}, dbt=[{"unique_id": "test.x", "status": "fail", "failures": 3}],
+                       report={"passed": 4, "seconds": 3.0})
+            code, rep = self.run_compare(ref, ada)
+            self.assertEqual(code, 1)
+            self.assertEqual(rep["steps"]["failed"], ["seed (adapted)"])
+            self.assertEqual(rep["dbt"]["difference_count"], 1)
+            self.assertEqual(rep["reports"]["reports"]["fhir_api.json"]["differences"][0]["path"], "passed")
+
+    def test_volatile_keys(self):
+        for key in ("steps[0].seconds", "run_started_at", "results[3].execution_time", "generated_at", "summary.peak_mb"):
+            self.assertTrue(C.volatile(key), key)
+        for key in ("passed", "checks[2].status", "resources.Patient.count", "slot.wal_status"):
+            self.assertFalse(C.volatile(key), key)
+
+
+if __name__ == "__main__":
+    unittest.main()

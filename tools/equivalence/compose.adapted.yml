@@ -1,0 +1,29 @@
+# Adapted side of the equivalence run (0.3-09, 0.3-10): upstream's services, unchanged, pointed at
+# the adapted databases and the S3 emulator, as the API task definition will point them at RDS
+# and S3. Used with upstream's docker-compose.yml (-f both); values come from the environment set
+# by tools/equivalence/bootstrap.sh, so no credential is written here. Requires Compose 2.24+
+# (!override, !reset).
+services:
+  fhir-gateway:
+    # Upstream: depends on its own legacy-db container; here the database is infrastructure.
+    depends_on: !override
+      - fhir-server-provider
+      - fhir-auth
+    environment:
+      LEGACY_PG_DSN: ${PDR_EQ_GATEWAY_LEGACY_DSN:?run tools/equivalence/bootstrap.sh}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  quality-dashboard:
+    depends_on: !reset []
+    environment:  # names alone pass the run's environment through (emulator credentials)
+      - LAKEHOUSE_CATALOG=${PDR_EQ_DASHBOARD_CATALOG:?run tools/equivalence/bootstrap.sh}
+      - LAKEHOUSE_DATA_PATH
+      - LAKEHOUSE_S3_ENDPOINT=host.docker.internal:${PDR_EQ_S3_PORT:?}
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_REGION
+    # The lakehouse is on S3: the local data directory is not mounted.
+    volumes: !reset []
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
