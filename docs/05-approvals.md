@@ -53,6 +53,12 @@ Nothing open is acted on.
 | D-43 | Cost meter: `restricted` at an estimated USD 20, `shutdown` at USD 35, from the price snapshot (3.8) (former A-35, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 | D-44 | Pattern sanitizer sharing `check_repo.py`'s patterns, stable placeholders, replacement counts in the evidence (3.9) (former A-36, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 | D-45 | Release v0.4.0 (DevSecOps, FinOps and lifecycle controls) as drafted in [releases/v0.4.0.md](releases/v0.4.0.md), AWS spend USD 0.00 | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-46 | Renew the base image digests `python:3.12-slim` and `postgres:16` in upstream.lock, recorded as its own change with the old and new digests; executed first: new images, then the v3.5.0 equivalence rerun, then the v3.6.0 integration; if v3.5.0 does not pass with the new images, stop before changing the upstream pin (former A-38) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-47 | Adopt upstream v3.6.0 (`0f8e3d0`) as the v0.5.0 baseline, after D-46 (former A-40) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-48 | Equivalence and regression kept separate (13-upstream-v3.6.0-impact.md §6). In the benchmark, the fingerprint of the CDC change batch actually applied is checked as well as the initial dataset. The unseeded `make changes` stays a CI test, not evidence of exact equivalence. A divergence from upstream's published identity figures calls for an investigation; thresholds are never relaxed (former A-41) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-49 | Sizing: 4 vCPU / 16 GB kept with the R-22 triggers for evaluating 20 GB. The process peak, the container's effective limit and DuckDB's `memory_limit` are recorded separately; if only DuckDB's limit is below 11 GB, its configuration is checked before concluding that a larger task helps (the limit does not cover the whole process). USD 29.32 is a revised estimate, not a measured cost (former A-42) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-50 | AWS evidence as an outer package in upstream's format with upstream's packages nested unchanged and their hashes validated; `aws-facts.json` is retired only after checking that its current consumers read the new format (former A-43) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-51 | The public-names scenario stays out of this cycle (former A-44) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 
 ## Open: architecture review (needed to close v0.1.0)
 
@@ -73,20 +79,11 @@ Items A-28 to A-36 ([12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-de
 | ID | Question | Recommendation | Needed by |
 |---|---|---|---|
 | A-37 | The watchdog's registry has no storage and the v0.2.0 watchdog role can neither read a registry nor delete load balancers (ADR 0008 lists them) | Registry as one JSON object in the guardrails state bucket under its own prefix; add `s3:GetObject` on that key and `elasticloadbalancing:DeleteLoadBalancer` (tag-conditioned like the role's other deletions) to the watchdog role; then enable the schedule in dry-run | before v0.8.0 |
-| A-38 | Renew the base image digests (`python:3.12-slim`, `postgres:16` in upstream.lock): clears 27 fixable High findings per image and the waived Go findings, but changes the basis of the v0.3.0 equivalence | A separate change: new digests, image scan, equivalence rerun on both architectures, evidence | v0.5.0 at the latest |
 | A-39 | Publish the v0.3.0 equivalence correction ([releases/v0.3.0.md](releases/v0.3.0.md#correction-2026-12-08)) on the GitHub release page too | Edit the v0.3.0 release text to add the correction section; no new tag | owner's choice |
 
 ## Open: AWS v0.5.0 impact assessment (upstream v3.6.0)
 
-Proposed 2026-12-08 in [13-upstream-v3.6.0-impact.md](13-upstream-v3.6.0-impact.md). Until they are approved, `upstream.lock`, `release-gates.json` and the release gate check stay as they are.
-
-| ID | Proposal | Recommendation |
-|---|---|---|
-| A-40 | Adopt upstream v3.6.0 (`0f8e3d0`) as the v0.5.0 baseline; move the pin and the v0.5.0 gate's required commit only when its items start (§9) | Accept |
-| A-41 | Local regression and 1x equivalence on one fingerprinted synthetic dataset; differences classified in advance (identity expected, unchanged output, quality metadata, everything else a regression); identity accepted only if the adapted side equals upstream and upstream's published 1x figures hold; variation catalogue per upstream version (§6) | Accept |
-| A-42 | Sizing (applied at the owner's direction): 4 vCPU / 16 GB kept, variable processing from v3.6.0's times, RDS window unchanged; 20 GB on the stated trigger (§5, R-22) | Accept |
-| A-43 | AWS evidence as an outer package in upstream's format with upstream's packages nested unchanged, replacing the v0.4.0 sidecar (§7) | Accept |
-| A-44 | The public-names scenario stays out of the campaign plan (§2) | Accept |
+None. A-40 to A-44 and A-38 were approved on 2026-12-08 with conditions, now D-46 to D-51. The approval covers integration and local tests only: no deployment and no AWS spend.
 
 ## Open: later decisions (not needed for v0.1.0)
 
