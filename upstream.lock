@@ -7,12 +7,12 @@
     "Upgrades are never automatic: a new upstream release gets an impact assessment and an approval before this file changes."
   ],
   "pinned": {
-    "version": "v3.5.0",
-    "tag": "v3.5.0",
-    "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8",
-    "release_published_at": "2026-11-16T00:34:31Z",
-    "verified_on": "2026-12-07",
-    "verified_how": "gh release list (v3.5.0 marked Latest); git rev-list -n1 v3.5.0",
+    "version": "v3.6.0",
+    "tag": "v3.6.0",
+    "commit": "0f8e3d0330012f742c8425f855debdc04d46b993",
+    "release_published_at": "2026-12-08T02:21:04Z",
+    "verified_on": "2026-12-08",
+    "verified_how": "gh release list (v3.6.0 marked Latest, not a draft or prerelease); git ls-remote refs/tags/v3.6.0; impact assessment docs/13-upstream-v3.6.0-impact.md approved (D-47)",
     "container_images": {
       "status": "pinned by digest 2026-12-07 (AWS v0.3.0, 0.3-01): multi-arch indexes (amd64, arm64)",
       "resolved_with": "docker buildx imagetools inspect <tag> (registry metadata only)",
@@ -44,15 +44,25 @@
     }
   },
   "observed_not_consumed": {
-    "main_head": "ada45e014694b725cc4ce59df18a9d497a9af881",
-    "observed_on": "2026-12-07",
-    "commits_after_pinned_release": 43,
-    "note": "Read for the assessment only (upstream Phase 8 work toward v3.6.0). Nothing from it is consumed."
+    "main_head": "0f8e3d0330012f742c8425f855debdc04d46b993",
+    "observed_on": "2026-12-08",
+    "commits_after_pinned_release": 0,
+    "note": "main pointed at the v3.6.0 tag when it was pinned. Nothing from main is consumed."
   },
   "upstream_roadmap_as_verified": {
     "v3.5.0": "released 2026-11-16",
-    "v3.6.0": "planned (upstream Phase 8, data quality at scale): partially merged on main, not released",
-    "v3.7.0": "planned (upstream Phase 9, API reliability and performance): not started",
-    "v3.8.0": "planned (upstream Phase 10, security and conformance): not started"
-  }
+    "v3.6.0": "released 2026-12-08 (pinned)",
+    "v3.7.0": "planned (upstream Phase 9, API reliability and performance): not released",
+    "v3.8.0": "planned (upstream Phase 10, security and conformance): not released"
+  },
+  "previous_pins": [
+    {
+      "version": "v3.5.0",
+      "tag": "v3.5.0",
+      "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8",
+      "release_published_at": "2026-11-16T00:34:31Z",
+      "verified_on": "2026-12-07",
+      "pinned_until": "2026-12-08 (D-47)"
+    }
+  ]
 }

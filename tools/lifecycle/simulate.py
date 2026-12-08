@@ -215,7 +215,8 @@ def stage_export(c: Campaign, args) -> int:
     inv = inventory.collect(s, REGION, c.state["deployment_id"], c.prefix)
     # the last meter reading at the moment of export, on the real clock
     m = meter(c, max(now(), dt.datetime.fromisoformat(c.state["deployed_at"])))
-    facts = evidence.aws_facts(inv.resources, VERSION, {"version": "v3.5.0", "commit": "fb4d005"}, REGION,
+    pin = json.loads((ROOT / "upstream.lock").read_text())["pinned"]
+    facts = evidence.aws_facts(inv.resources, VERSION, {"version": pin["version"], "commit": pin["commit"][:7]}, REGION,
                                c.state["deployment_id"], images={"pipeline": "registry.example/pipeline:sim"})
     (out / "aws-facts.json").write_text(json.dumps(facts, indent=2) + "\n")
     (out / "inventory.json").write_text(json.dumps([{**r.summary(), "tags": r.tags} for r in inv.resources],
