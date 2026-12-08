@@ -90,6 +90,13 @@ Items A-28 to A-36 ([12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-de
 
 None. A-40 to A-44 and A-38 were approved on 2026-12-08 with conditions, now D-46 to D-51. The approval covers integration and local tests only: no deployment and no AWS spend.
 
+Found during the integration, for the owner (2026-12-08):
+
+| ID | Question | Recommendation | Needed by |
+|---|---|---|---|
+| A-45 | Objective criterion for `slot_max_pending_mb`, open since D-53. Thirty instrumented runs ([evidence](evidence/v0.5.0/slot-backlog.md)) show the reading is backlog = WAL position at sync 2 - slot start, and that it varies with when background writes (the post-load autovacuum and autoanalyze, about 205 KB; an unidentified 22.6 KB write) fall against slot creation and sync 2, while the CDC data are identical | Treat the reading as a timing measurement, reported, not gating. The gate requires, on every run: (a) the CDC change data exact (already checked); (b) the probe's backlog equal to the loader's; (c) sync 2 confirms the slot up to at least the WAL position it read (no confirmation lost) and the slot start does not move before sync 2. No numeric tolerance is defined. The 22.6 KB write and the earlier 2.92 and 3.09 MB readings (v3.5.0, without the probe) stay listed as unexplained | closing v0.5.0 |
+| A-46 | The PAS Subscription validation failure (excluded in `tools/equivalence/volatile.json`): cause found ([evidence](evidence/v0.5.0/pas-subscription.md)), the published `subscriptions-backport.r4#1.1.0` tarball ships an index listing 0 of its 23 resources, and the staged installation keeps it | When installing a staged FHIR package (`adapters/pdr_adapters/inputs.py`), drop a shipped `package/.index.json` so the validator rebuilds it, as its own installer does; the pinned tarball and its checksum stay unchanged. Then remove the `fhir-validate-all` exclusion and rerun the equivalence, which must pass on both sides and both architectures | closing v0.5.0 |
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |

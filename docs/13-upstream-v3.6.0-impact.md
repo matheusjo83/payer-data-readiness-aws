@@ -436,3 +436,9 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   difference counts as run-to-run variation when the control differs from base or from head.
   Re-run locally on run 48131785450's reference artifacts: `run_at` becomes run-to-run variation
   and the reference report NO REGRESSION, 0 pending. Other measurements unchanged.
+- **PAS Subscription failure, cause found (local experiment, measured; evidence in
+  [evidence/v0.5.0/pas-subscription.md](evidence/v0.5.0/pas-subscription.md)).** The published
+  `subscriptions-backport.r4#1.1.0` tarball ships an index listing 0 of its 23 resources; the
+  staged installation keeps it and the validator then loads none of the extensions. With the
+  validator's own installation, or with that index removed, the Subscription validates with 0
+  errors. Fix proposed as A-46; criterion for `slot_max_pending_mb` proposed as A-45.
