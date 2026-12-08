@@ -102,6 +102,27 @@ class CompareTest(unittest.TestCase):
             self.assertEqual(rep["dbt"]["difference_count"], 1)
             self.assertEqual(rep["reports"]["reports"]["fhir_api.json"]["differences"][0]["path"], "passed")
 
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_variation_recorded_in_an_earlier_run_is_accepted_and_named(self):
+        with tempfile.TemporaryDirectory() as t:
+            saved = C.CATALOGUE
+            C.CATALOGUE = Path(t) / "catalogue.json"
+            try:
+                ref = side(Path(t), "r", gold="(1, 'a')")
+                ctl_varies = side(Path(t), "c1", gold="(1, 'z')")
+                out = Path(t) / "out"
+                C.main(["--reference", str(ref), "--adapted", str(ref), "--control", str(ctl_varies),
+                        "--record-variation", "run-1", "--out", str(out)])
+                ada = side(Path(t), "a", gold="(1, 'x')")
+                ctl_same = side(Path(t), "c2", gold="(1, 'a')")
+                code = C.main(["--reference", str(ref), "--adapted", str(ada), "--control", str(ctl_same), "--out", str(out)])
+                rep = json.loads((out / "equivalence.json").read_text())
+                self.assertEqual(code, 0)
+                self.assertEqual(rep["verdict"]["gold"]["accepted_from_earlier_runs"], {"t": ["run-1"]})
+                self.assertIn("run-1", (out / "equivalence.md").read_text())
+            finally:
+                C.CATALOGUE = saved
+
     def test_failure_on_both_sides_needs_a_listed_reason(self):
         ref = {"steps": [{"step": "seed", "exit": 0}, {"step": "dq-check", "exit": 2}]}
         r = C.compare_steps(ref, ref, {"dq-check": "history needs upstream's repository"})

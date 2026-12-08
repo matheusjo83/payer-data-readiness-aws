@@ -37,7 +37,11 @@ Last updated: 2026-12-07 (v0.2.0 released).
   drill with a REPLICATION-only role, compared in CI (§5c). Lakehouse size on S3 measured at the
   moment upstream measures it, recorded as a platform fact per scale factor (§5b'). State machines (0.3-07): four definitions run
   unchanged by a local harness, wired into the campaign root with plan tests; slot check Lambda
-  runs upstream's check (§5d). Open: A-27 (how that Lambda reaches the database). Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
+  runs upstream's check (§5d). Open: A-27 (how that Lambda reaches the database). 1x equivalence (0.3-09 to
+  0.3-11): shown on x86_64 and arm64 for upstream's CI sequence and scale benchmark, against
+  upstream's own run-to-run variation (§5e, [evidence](evidence/v0.3.0/equivalence-ci-x86_64.md)).
+  All v0.3.0 items implemented; release notes drafted ([releases/v0.3.0.md](releases/v0.3.0.md)),
+  **not released: awaiting the owner's review**. Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
   `docker` on PATH (compose, exec, stats, volume rm, stop/start/restart), so a shim can adapt it
   without modifying it; the slot drill's `pg_switch_wal()`/`CHECKPOINT` need their own adapter.
 

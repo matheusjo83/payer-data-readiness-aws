@@ -179,7 +179,7 @@ def markdown(report: dict) -> str:
              f"Result: **{'EQUIVALENT' if report['equivalent'] else 'NOT SHOWN EQUIVALENT'}** (measured). "
              + ("A difference counts against the adapted run only if it does not also occur between two runs "
                 "of upstream itself (the control, pooled with the other controls of the same workflow run: "
-                + str(report.get("pooled_controls", 0)) + " more)." if has_control else "No control run: every difference counts."), "",
+                + str(report.get("pooled_controls", 0)) + " more, and upstream_variation.json from earlier runs)." if has_control else "No control run: every difference counts."), "",
              "| Check | Reference vs adapted | Also between two upstream runs | Unexplained |", "|---|---|---|---|"]
     st = report["steps"]
     lines.append(f"| Step outcomes | {'same' if st['equal'] else 'DIFFERENT'} | | "
@@ -212,6 +212,12 @@ def markdown(report: dict) -> str:
     if excluded:
         lines += ["", "## Excluded columns (tools/equivalence/volatile.json)", ""]
         lines += [f"- {k}: {', '.join(c)}" for k, c in excluded.items()]
+    earlier = {f"{sec}: {item}": runs for sec in ("fingerprint", "gold", "counts", "reports")
+               for item, runs in v[sec].get("accepted_from_earlier_runs", {}).items()}
+    if earlier:
+        lines += ["", "## Accepted because they differed between two upstream runs in earlier workflow runs", "",
+                  "(tools/equivalence/upstream_variation.json; not seen in this run's controls)", ""]
+        lines += [f"- {k} (runs {', '.join(r)})" for k, r in earlier.items()]
     declared = {f"{rel} {k}": why for rel, r in report["reports"]["reports"].items()
                 for k, why in (r.get("declared_differences") or {}).items()}
     if declared:
@@ -265,7 +271,37 @@ def differences(pair: dict) -> dict[str, set]:
     }
 
 
-def judge(pair: dict, control: dict | None, pooled: list[dict] | None = None) -> dict:
+CATALOGUE = HERE / "upstream_variation.json"
+
+
+def load_catalogue() -> dict[str, dict[str, list[str]]]:
+    """Items seen to differ between two unmodified upstream runs, with the workflow runs where they
+    were observed (accumulated with --record-variation; committed, so the evidence persists)."""
+    if CATALOGUE.is_file():
+        return json.loads(CATALOGUE.read_text())["observed"]
+    return {}
+
+
+def record_variation(controls: list[dict], run_label: str) -> None:
+    doc = json.loads(CATALOGUE.read_text()) if CATALOGUE.is_file() else {
+        "description": "Items that differed between two runs of upstream v3.5.0 unmodified (reference and "
+                       "control of tools/equivalence), by section, with the workflow runs where observed. "
+                       "Written by compare.py --record-variation; measured, not edited by hand.",
+        "observed": {}}
+    for c in controls:
+        for section, items in differences(c).items():
+            bucket = doc["observed"].setdefault(section, {})
+            for item in items:
+                runs = bucket.setdefault(item, [])
+                if run_label not in runs:
+                    runs.append(run_label)
+    for section in doc["observed"]:
+        doc["observed"][section] = dict(sorted(doc["observed"][section].items()))
+    CATALOGUE.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
+
+
+def judge(pair: dict, control: dict | None, pooled: list[dict] | None = None,
+          catalogue: dict[str, dict[str, list[str]]] | None = None) -> dict:
     """Equivalent: same step outcomes and dbt results, and every data difference also occurs
     between two upstream runs (the control), i.e. it is upstream's own run-to-run variation."""
     found = differences(pair)
@@ -273,9 +309,16 @@ def judge(pair: dict, control: dict | None, pooled: list[dict] | None = None) ->
     for c in ([control] if control else []) + list(pooled or []):
         for k, items in differences(c).items():
             varies[k] |= items
+    from_catalogue = {k: set() for k in found}
+    for k, items in (catalogue or {}).items():
+        if k in from_catalogue:
+            from_catalogue[k] = (found[k] & set(items)) - varies[k]
+            varies[k] |= set(items)
     verdict = {"steps": pair["steps"]["equal"], "dbt": pair["dbt"]["equal"]}
     for section, items in found.items():
         verdict[section] = {"differ": len(items), "also_between_upstream_runs": len(items & varies[section]),
+                            "accepted_from_earlier_runs": {i: (catalogue or {})[section][i]
+                                                           for i in sorted(from_catalogue[section])},
                             "unexplained": sorted(items - varies[section])}
     verdict["equivalent"] = verdict["steps"] and verdict["dbt"] and pair["gold"]["relations"] > 0 and all(
         not verdict[s]["unexplained"] for s in found)
@@ -290,6 +333,8 @@ def main(argv=None) -> int:
     ap.add_argument("--pool", action="append", default=[], metavar="REFERENCE,CONTROL",
                     help="more upstream run pairs (same workflow run, other architecture or suite) whose "
                          "differences also count as upstream's run-to-run variation")
+    ap.add_argument("--record-variation", metavar="RUN",
+                    help="add this workflow run's control differences to upstream_variation.json")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--label", default="1x")
     args = ap.parse_args(argv)
@@ -300,7 +345,9 @@ def main(argv=None) -> int:
               if (Path(r) / "steps.json").is_file() and (Path(c) / "steps.json").is_file()]
     report["control"] = control
     report["pooled_controls"] = len(pooled)
-    report["verdict"] = judge(report, control, pooled)
+    if args.record_variation:
+        record_variation(([control] if control else []) + pooled, args.record_variation)
+    report["verdict"] = judge(report, control, pooled, load_catalogue())
     report["equivalent"] = report["verdict"]["equivalent"]
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "equivalence.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
