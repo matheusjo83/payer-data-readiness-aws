@@ -115,3 +115,20 @@ class PdrStepTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlatformFactsTest(unittest.TestCase):
+    def test_scale_measurements_pair_with_factors(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "adapters"))
+        from pdr_adapters.step import platform_facts
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "facts.jsonl"
+            f.write_text("\n".join(json.dumps({"fact": "lakehouse_object_storage", "lakehouse_parquet_mb": mb})
+                                   for mb in (1.5, 15.0)) + "\n")
+            out = platform_facts("scale", ["SCALE=1 10"], f)
+            self.assertEqual(out["lakehouse_object_storage"]["10x"]["lakehouse_parquet_mb"], 15.0)
+            out = platform_facts("scale", [], f)  # default 1 10 30: three expected, two found
+            self.assertNotIn("lakehouse_object_storage", out)
+            self.assertIn("2 measurement(s)", out["unpaired"])
+            self.assertIsNone(platform_facts("scale", [], Path(d) / "missing"))

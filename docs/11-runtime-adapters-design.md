@@ -178,6 +178,17 @@ Measured locally against upstream v3.5.0's own functions (`tests/integration/tes
   local engine (`PDR_SERVICES_BACKEND=docker`). An ECS backend cannot be verified at USD 0.00, so
   it is built with the smoke test (v0.8.0) rather than shipped untested; this narrows §3.2.
 
+## 5b'. Lakehouse size on S3 (rest of 0.3-03, 2026-12-07)
+
+Upstream's `sizes()` walks the local `data/lakehouse/` and reports 0 MB and 0 files when the data
+path is on S3 (verified; kept as a test). It asks the catalog's size through
+`docker exec payer-lakehouse-catalog psql ... pg_database_size(...)` in the same function, so the
+shim measures the S3 prefix at that call, the moment upstream measures the local directory, and
+records it as a platform fact. `pdr-step scale` pairs the measurements with the scale factors in
+order (`platform_facts.<platform>.lakehouse_object_storage.<factor>x`); upstream's
+`benchmark.json` is not modified, so its `lakehouse_parquet_mb` stays 0 on S3 and the comparison
+uses the platform fact. A failed measurement is recorded as an error, never as 0.
+
 ## 5c. Slot drill adapter, measured locally (0.3-05, 2026-12-07)
 
 Privileges measured on PostgreSQL 16 for a role with LOGIN and REPLICATION, not superuser:

@@ -134,6 +134,35 @@ class ShimDatabasesTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(r.stdout.strip().splitlines()[-1]), {})
 
+    def test_5_sizes_measure_the_s3_prefix_at_the_same_moment(self):
+        """Upstream's own sizes() reads 0 MB on S3 (kept on record); the shim measures the prefix
+        when sizes() asks the catalog's size and records it as a platform fact."""
+        import tempfile
+        admin(self.legacy_admin, f"GRANT pg_monitor TO {LEGACY_ROLE}")
+        for key, size in (("run/main/a/x.parquet", 3 * 2 ** 20), ("run/main/b/y.parquet", 2 ** 20),
+                          ("run/main/b/note.json", 10)):
+            self.s3.put_object(Bucket=self.bucket, Key=key, Body=b"0" * size)
+        self.s3.put_object(Bucket=self.bucket, Key="elsewhere/z.parquet", Body=b"0" * 2 ** 20)
+        with tempfile.TemporaryDirectory() as d:
+            facts = Path(d) / "facts.jsonl"
+            r = upstream_call("print(json.dumps(sb.sizes()))", dict(self.env, PDR_PLATFORM_FACTS=str(facts)))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            sizes = json.loads(r.stdout.strip().splitlines()[-1])
+            self.assertEqual((sizes["lakehouse_parquet_mb"], sizes["lakehouse_parquet_files"]), (0.0, 0))
+            fact = json.loads(facts.read_text().splitlines()[-1])
+        self.assertEqual(fact["fact"], "lakehouse_object_storage")
+        self.assertEqual((fact["lakehouse_parquet_mb"], fact["lakehouse_parquet_files"], fact["objects"]),
+                         (4.0, 2, 3))
+
+    def test_6_reset_clears_more_than_one_delete_batch(self):
+        for i in range(1005):
+            self.s3.put_object(Bucket=self.bucket, Key=f"run/many/{i}.parquet", Body=b"x")
+        r = subprocess.run(["docker", "compose", "rm", "--stop", "--force", "--volumes", "lakehouse-catalog"],
+                           env=self.env, capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        left = self.s3.list_objects_v2(Bucket=self.bucket, Prefix="run/").get("KeyCount", 0)
+        self.assertEqual(left, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

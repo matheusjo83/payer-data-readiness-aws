@@ -100,6 +100,28 @@ def upstream_identity(upstream: Path) -> dict:
             "patches": [{"sha256": patches[i], "name": patches[i + 1]} for i in range(0, len(patches) - 1, 2)]}
 
 
+DEFAULT_SCALE = "1 10 30"  # upstream Makefile: SCALE ?= 1 10 30
+
+
+def platform_facts(step: str, make_vars: list[str], facts_file: Path) -> dict | None:
+    """Facts the shim recorded during the step. For `scale`, the i-th lakehouse measurement
+    belongs to the i-th factor (upstream measures once per factor, in order); if the counts
+    differ, the list is kept unpaired and the mismatch is stated."""
+    if not facts_file.is_file():
+        return None
+    facts = [json.loads(line) for line in facts_file.read_text().splitlines() if line.strip()]
+    storage = [f for f in facts if f.get("fact") == "lakehouse_object_storage"]
+    out: dict = {"facts": facts}
+    if step == "scale" and storage:
+        scale = next((v.split("=", 1)[1] for v in make_vars if v.startswith("SCALE=")), DEFAULT_SCALE)
+        scenarios = [f"{factor}x" for factor in scale.split()]
+        if len(scenarios) == len(storage):
+            out["lakehouse_object_storage"] = dict(zip(scenarios, storage))
+        else:
+            out["unpaired"] = f"{len(storage)} measurement(s) for scenarios {scenarios}"
+    return out
+
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -149,7 +171,9 @@ def run(step: str, args: list[str]) -> int:
     env["PATH"] = f"{BIN}{os.pathsep}{env.get('PATH', '')}"
     env["PDR_UPSTREAM_DIR"] = str(upstream)
     env.setdefault("PDR_DOCKER_LOG", str(results / f"{step}.docker-calls.jsonl"))
+    facts_file = Path(env.setdefault("PDR_PLATFORM_FACTS", str(results / f"{step}.platform-facts.jsonl")))
     results.mkdir(parents=True, exist_ok=True)
+    facts_file.unlink(missing_ok=True)
     python = os.environ.get("PDR_PYTHON", sys.executable)
     cmd = ["make", "--no-print-directory", "-C", str(upstream), step, f"PY={python}", *make_vars]
     if uses_slot_drill_adapter(step, plat):
@@ -182,6 +206,9 @@ def run(step: str, args: list[str]) -> int:
                 "peak_rss_mb": round(usage.ru_maxrss / 1024, 1),
                 "cgroup_memory_peak_mb": cgroup_memory_peak_mb(),
                 "cpu_model": cpu_model(), "cpu_count": os.cpu_count(), "architecture": platform.machine()}
+    facts = platform_facts(step, make_vars, facts_file)
+    if facts:
+        measured["platform_facts"] = {plat: facts}
     if timed_out.is_set():
         return finish(TIMEOUT, error=f"stopped after {timeout_s:g} s", **measured)
     return finish(OK if upstream_code == 0 else FAILURE, **measured)

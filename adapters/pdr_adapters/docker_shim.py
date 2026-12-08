@@ -98,7 +98,34 @@ def exec_psql(container: str, psql_args: list[str]) -> int:
         # name would silently measure another database.
         raise ConfigError(f"{container}: psql asked for database {asked!r}, {env_name} names {actual!r}")
     log_call({"backend": "dsn", "op": "exec-psql", "container": container, "database": actual})
-    return subprocess.run(["psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", dsn, *flags]).returncode
+    code = subprocess.run(["psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", dsn, *flags]).returncode
+    if code == 0 and container == "payer-lakehouse-catalog" and any("pg_database_size" in f for f in flags):
+        measure_data_path()
+    return code
+
+
+def measure_data_path() -> None:
+    """Upstream's scale_benchmark.sizes() asks the catalog's size right where it measures the
+    local data/lakehouse/ (0 MB on S3): measure the S3 prefix at the same moment and record it
+    as a platform fact. A failure is recorded, never hidden, and does not change upstream's call."""
+    from . import storage
+
+    data_path = os.environ.get("LAKEHOUSE_DATA_PATH", "")
+    if not storage.is_remote(data_path):
+        return
+    try:
+        fact = {"fact": "lakehouse_object_storage", **storage.measure(data_path)}
+    except Exception as exc:  # noqa: BLE001 - recorded as the fact itself
+        fact = {"fact": "lakehouse_object_storage", "error": f"{type(exc).__name__}: {exc}"}
+    record_fact(fact)
+
+
+def record_fact(fact: dict) -> None:
+    path = os.environ.get("PDR_PLATFORM_FACTS")
+    log_call({"op": "platform-fact", **fact})
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(fact, sort_keys=True) + "\n")
 
 
 def services(args: list[str], reason: str) -> int:

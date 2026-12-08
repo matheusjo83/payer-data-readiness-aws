@@ -19,7 +19,6 @@ import os
 import subprocess
 import time
 from pathlib import Path
-from urllib.parse import urlparse
 
 from .common import ConfigError, redact_dsn
 
@@ -91,30 +90,8 @@ def ensure_legacy_schema(dsn: str) -> bool:
 
 
 def clear_data_path(data_path: str) -> int:
-    """Delete every object under an s3:// data path; a local path is left to upstream. Returns
-    the number of objects deleted."""
-    if "://" not in data_path:
-        return 0
-    url = urlparse(data_path)
-    if url.scheme != "s3":
-        raise ConfigError(f"data path scheme {url.scheme!r} not supported on this platform")
-    prefix = url.path.lstrip("/")
-    if not url.netloc or not prefix.strip("/"):
-        raise ConfigError("refusing to clear a whole bucket: the data path needs a prefix")
-    prefix = prefix.rstrip("/") + "/"
-    try:
-        import boto3  # lazily: only the object-storage reset needs it
-    except ImportError as exc:
-        raise ConfigError("boto3 is needed to clear an s3:// data path") from exc
+    """Delete every object under an s3:// data path; a local path is left to upstream, which
+    deletes data/lakehouse/ itself. Returns the number of objects deleted."""
+    from . import storage
 
-    endpoint = os.environ.get("LAKEHOUSE_S3_ENDPOINT")
-    s3 = boto3.client("s3", endpoint_url=f"http://{endpoint}" if endpoint else None)
-    deleted = 0
-    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=url.netloc, Prefix=prefix):
-        keys = [{"Key": o["Key"]} for o in page.get("Contents", [])]
-        if keys:
-            out = s3.delete_objects(Bucket=url.netloc, Delete={"Objects": keys, "Quiet": True})
-            if out.get("Errors"):
-                raise ResetError(f"could not delete {len(out['Errors'])} object(s) under {data_path}")
-            deleted += len(keys)
-    return deleted
+    return storage.clear(data_path) if storage.is_remote(data_path) else 0
