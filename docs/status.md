@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-08 (v0.4.0 released; v0.5.0 impact assessment proposed).
+Last updated: 2026-12-08 (v0.4.0 released; v0.5.0 integration in progress).
 
 ## Where the project stands
 
@@ -24,11 +24,15 @@ Last updated: 2026-12-08 (v0.4.0 released; v0.5.0 impact assessment proposed).
   validated offline only (mocked providers). Design in [10-iac-design.md](10-iac-design.md),
   D-20 to D-25, ADR 0009. Open follow-ups: narrow the deploy role from CloudTrail after the smoke
   test; check whether AWS Budgets and SNS add cost before deploying the guardrails.
-- **AWS v0.5.0 (upstream v3.6.0 integration): impact assessment proposed**, awaiting approval
-  (A-40 to A-44, [13-upstream-v3.6.0-impact.md](13-upstream-v3.6.0-impact.md)). Upstream v3.6.0
-  (`0f8e3d0`) was released on 2026-12-08 and read at its tag; no integration branch existed. The
-  pin (`upstream.lock`), `release-gates.json` and the release gate check are unchanged until
-  approval. The compatibility matrix and the sizing assumptions are updated (C2 USD 9.77).
+- **AWS v0.5.0 (upstream v3.6.0 integration): in progress**, local and free CI only, no AWS
+  spend. Assessment approved with conditions (D-46 to D-51); pin at v3.6.0 `0f8e3d0`; no newer
+  base images existed (digests unchanged). Built: exact-data equivalence (the change batch
+  actually applied, not only the initial dataset), a separate cross-version `regression`
+  workflow (classes E, T, Q, R; upstream's published identity figures), memory facts kept apart
+  (process peak, container limit, DuckDB's `memory_limit`), the AWS evidence as an outer package
+  in upstream's format (accepted by upstream's own `verify`). Findings so far in
+  [§11 of the assessment](13-upstream-v3.6.0-impact.md#11-as-built-integration-local-and-free-ci-only).
+  USD 29.32 remains a revised estimate, not a measured cost.
 - **AWS v0.4.0 (DevSecOps, FinOps and lifecycle controls) released 2026-12-08**
   ([release notes](releases/v0.4.0.md), tag `v0.4.0`, D-45). Design
   [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md), D-36 to D-44 (as built in §7).

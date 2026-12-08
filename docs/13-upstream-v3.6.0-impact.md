@@ -255,4 +255,19 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   workflow sets from its own cache step; this repository's workflows had not set it, so the
   check failed on the reference side as well. Both workflows now set it from the staged-inputs
   cache, restored with `fail-on-cache-miss`, hence always a hit.
+- **Same data, measured on the first run (equivalence run 48076553126, scale suite, reference and
+  control).** Within an architecture every exact item is identical: upstream's initial dataset
+  fingerprint, the change batch's parameters (seed 42, as-of 2026-09-28, fixed clock, 330 events)
+  and the nine legacy tables after the batch was applied. Across architectures the legacy tables
+  after the batch are identical, but upstream's dataset fingerprint is not: of the 25 input files,
+  only Synthea's `Patient.ndjson` differs between x86_64 and arm64 with the same seed. Hypothesis,
+  not verified: decimal values Synthea computes with Java's `Math` functions, whose intrinsics may
+  differ by CPU. Every exact comparison is within one architecture, and the regression runs on
+  x86_64, the architecture of upstream's published figures.
+- **Memory facts, measured at 1x on GitHub-hosted runners (not a task limit).** Process peak
+  2.33 to 2.47 GiB; no cgroup limit, so the effective limit is the memory the runner reports
+  (15.33 GiB x86_64, 15.57 GiB arm64); DuckDB's limit as written by upstream, 10991MB (10.24 GiB)
+  on x86_64 and 11159MB (10.39 GiB) on arm64. The R-22 configuration check fires on x86_64 and
+  not on arm64 only because the runners report different memory: the trigger compares a derived
+  value, which is why it asks for a configuration check first.
 
