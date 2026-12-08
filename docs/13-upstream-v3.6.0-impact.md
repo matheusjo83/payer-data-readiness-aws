@@ -422,3 +422,12 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   read only, each table's `autovacuum_count`, `autoanalyze_count` and last times
   (`pg_stat_user_tables`); the report places every increase against the slot's creation and
   sync 2, with the WAL the server wrote between the two samples (all writers). Association only.
+- **Second instrumented run, with autovacuum counters (run 48131785450), measured; evidence in
+  [evidence/v0.5.0/slot-backlog.md](evidence/v0.5.0/slot-backlog.md).** On all ten runs the
+  autovacuum and autoanalyze of the seven legacy tables fall between slot creation and sync 2,
+  in two probe intervals whose WAL sums to about 205 KB (adapted) and 219 KB (reference): the
+  size of the burst that fell before the slot on the 218,512-byte reading. Association, not a
+  proven cause. Unexplained: a 22.6 KB write on two runs, the earlier 2.92 and 3.09 MB readings.
+  The reference report's one pending item is `quality_runs.run_at`: head and control snapshot in
+  the same second, so the measurement rule did not accept it; rule unchanged. The slot item
+  stays open.

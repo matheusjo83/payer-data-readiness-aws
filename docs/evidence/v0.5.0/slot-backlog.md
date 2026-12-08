@@ -59,3 +59,76 @@ Per side: the two sides' servers differ, so pooling them would mix their differe
   them.
 - **Not explained by this run.** Earlier adapted readings of 2.92 and 3.09 MB (v3.5.0, runs
   48118217967 and 48110763711) are outside this run's range; the probe did not exist then.
+
+# Second instrumented run, with autovacuum counters (D-55)
+
+Run 48131785450 of the `regression` workflow (commit abd56ac). Same setup; the probe also read
+`pg_stat_user_tables` (autovacuum and autoanalyze counters per table), read only.
+
+Measured on GitHub-hosted runners, x86_64; informational, no verdict, no tolerance. Sync 1 creates the slot, which confirms nothing until sync 2: backlog = LSN at sync 2 - slot start. Bytes; S = first probe sample with the slot, C = last sample before sync 2. Every run listed, extremes included.
+
+| Run | First LSN | LSN before the slot | Slot start | LSN at sync 2 | Backlog, probe | Backlog, loader | Seconds S→C | WAL records Δ | Full-page images Δ | Checkpoints timed Δ | Checkpoints requested Δ | Buffers by checkpoint Δ | Probe samples (failed) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| adapted-base | 26494536 | 44277480 | 44277536 | 44701200 | 423664 | 423664 | 131.48 | 3694 | 8 | 0 | 0 | 0 | 963 (0) |
+| adapted-control-1 | 26494536 | 44277480 | 44277536 | 44701056 | 423520 | 423520 | 42.14 | 3692 | 8 | 0 | 0 | 0 | 588 (0) |
+| adapted-control-2 | 26494536 | 44277424 | 44277480 | 44678464 | 400984 | 400984 | 42.15 | 3627 | 5 | 0 | 0 | 0 | 546 (0) |
+| adapted-control-3 | 26494536 | 44277480 | 44277536 | 44701064 | 423528 | 423528 | 43.19 | 3692 | 8 | 0 | 0 | 0 | 614 (0) |
+| adapted-control-4 | 26494536 | 44277424 | 44277480 | 44701056 | 423576 | 423576 | 45.66 | 3693 | 8 | 0 | 0 | 0 | 667 (0) |
+| adapted-control-5 | 26494536 | 44277480 | 44277536 | 44701136 | 423600 | 423600 | 64.82 | 3692 | 8 | 0 | 0 | 0 | 937 (0) |
+| adapted-head | 26494536 | 44277424 | 44277480 | 44678544 | 401064 | 401064 | 43.22 | 3629 | 5 | 0 | 0 | 0 | 575 (0) |
+| reference-base | 26629464 | 44031248 | 44031304 | 44716064 | 684760 | 684760 | 129.98 | 4517 | 30 | 0 | 0 | 0 | 984 (163) |
+| reference-control | 26629464 | 44031248 | 44031304 | 44715008 | 683704 | 683704 | 39.66 | 4512 | 29 | 0 | 0 | 0 | 595 (153) |
+| reference-head | 26629464 | 44031248 | 44031304 | 44715024 | 683720 | 683720 | 39.13 | 4512 | 29 | 0 | 0 | 0 | 600 (149) |
+
+## Autovacuum and autoanalyze runs (pg_stat_user_tables, D-55; association only)
+
+Counter increases between consecutive probe samples, placed against the slot's creation and sync 2, with the WAL the server wrote between those two samples (all writers, not only the autovacuum worker).
+
+| Run | Before the slot | Between slot creation and sync 2 | After sync 2 |
+|---|---|---|---|
+| adapted-base | - | public.clm_hdr autovacuum @18:37:06.18 (+155752 B); public.clm_hdr autoanalyze @18:37:06.18 (+155752 B); public.prv autoanalyze @18:37:06.18 (+155752 B); public.elig_span autovacuum @18:37:06.18 (+155752 B); public.elig_span autoanalyze @18:37:06.18 (+155752 B); public.mbr_mstr autovacuum @18:37:06.18 (+155752 B); public.mbr_mstr autoanalyze @18:37:06.18 (+155752 B); public.clm_ln autovacuum @18:37:06.18 (+155752 B); public.pa_req autovacuum @18:37:06.68 (+49344 B); public.pa_req autoanalyze @18:37:06.68 (+49344 B); public.mbr_cnsnt autoanalyze @18:37:06.68 (+49344 B); public.clm_ln autoanalyze @18:37:06.68 (+49344 B) | - |
+| adapted-control-1 | - | public.prv autoanalyze @18:37:06.05 (+48680 B); public.elig_span autovacuum @18:37:06.05 (+48680 B); public.elig_span autoanalyze @18:37:06.05 (+48680 B); public.mbr_mstr autovacuum @18:37:06.05 (+48680 B); public.mbr_mstr autoanalyze @18:37:06.05 (+48680 B); public.clm_hdr autovacuum @18:37:06.56 (+156384 B); public.clm_hdr autoanalyze @18:37:06.56 (+156384 B); public.pa_req autovacuum @18:37:06.56 (+156384 B); public.pa_req autoanalyze @18:37:06.56 (+156384 B); public.mbr_cnsnt autoanalyze @18:37:06.56 (+156384 B); public.clm_ln autovacuum @18:37:06.56 (+156384 B); public.clm_ln autoanalyze @18:37:06.56 (+156384 B) | - |
+| adapted-control-2 | - | public.clm_hdr autovacuum @18:36:59.42 (+85256 B); public.prv autoanalyze @18:36:59.42 (+85256 B); public.elig_span autovacuum @18:36:59.42 (+85256 B); public.elig_span autoanalyze @18:36:59.42 (+85256 B); public.mbr_mstr autovacuum @18:36:59.42 (+85256 B); public.mbr_mstr autoanalyze @18:36:59.42 (+85256 B); public.clm_hdr autoanalyze @18:36:59.92 (+119896 B); public.pa_req autovacuum @18:36:59.92 (+119896 B); public.pa_req autoanalyze @18:36:59.92 (+119896 B); public.mbr_cnsnt autoanalyze @18:36:59.92 (+119896 B); public.clm_ln autovacuum @18:36:59.92 (+119896 B); public.clm_ln autoanalyze @18:36:59.92 (+119896 B) | - |
+| adapted-control-3 | - | public.clm_hdr autovacuum @18:37:17.90 (+104120 B); public.clm_hdr autoanalyze @18:37:17.90 (+104120 B); public.prv autoanalyze @18:37:17.90 (+104120 B); public.elig_span autovacuum @18:37:17.90 (+104120 B); public.elig_span autoanalyze @18:37:17.90 (+104120 B); public.mbr_mstr autovacuum @18:37:17.90 (+104120 B); public.mbr_mstr autoanalyze @18:37:17.90 (+104120 B); public.pa_req autovacuum @18:37:18.40 (+100952 B); public.pa_req autoanalyze @18:37:18.40 (+100952 B); public.mbr_cnsnt autoanalyze @18:37:18.40 (+100952 B); public.clm_ln autovacuum @18:37:18.40 (+100952 B); public.clm_ln autoanalyze @18:37:18.40 (+100952 B) | - |
+| adapted-control-4 | - | public.clm_hdr autovacuum @18:37:07.47 (+82080 B); public.prv autoanalyze @18:37:07.47 (+82080 B); public.elig_span autovacuum @18:37:07.47 (+82080 B); public.elig_span autoanalyze @18:37:07.47 (+82080 B); public.mbr_mstr autovacuum @18:37:07.47 (+82080 B); public.mbr_mstr autoanalyze @18:37:07.47 (+82080 B); public.clm_hdr autoanalyze @18:37:07.97 (+122984 B); public.pa_req autovacuum @18:37:07.97 (+122984 B); public.pa_req autoanalyze @18:37:07.97 (+122984 B); public.mbr_cnsnt autoanalyze @18:37:07.97 (+122984 B); public.clm_ln autovacuum @18:37:07.97 (+122984 B); public.clm_ln autoanalyze @18:37:07.97 (+122984 B) | - |
+| adapted-control-5 | - | public.clm_hdr autovacuum @18:38:15.86 (+84032 B); public.prv autoanalyze @18:38:15.86 (+84032 B); public.elig_span autovacuum @18:38:15.86 (+84032 B); public.elig_span autoanalyze @18:38:15.86 (+84032 B); public.mbr_mstr autovacuum @18:38:15.86 (+84032 B); public.mbr_mstr autoanalyze @18:38:15.86 (+84032 B); public.clm_hdr autoanalyze @18:38:16.37 (+121088 B); public.pa_req autovacuum @18:38:16.37 (+121088 B); public.pa_req autoanalyze @18:38:16.37 (+121088 B); public.mbr_cnsnt autoanalyze @18:38:16.37 (+121088 B); public.clm_ln autovacuum @18:38:16.37 (+121088 B); public.clm_ln autoanalyze @18:38:16.37 (+121088 B) | - |
+| adapted-head | - | public.prv autoanalyze @18:37:04.49 (+48784 B); public.elig_span autovacuum @18:37:04.49 (+48784 B); public.elig_span autoanalyze @18:37:04.49 (+48784 B); public.mbr_mstr autovacuum @18:37:04.49 (+48784 B); public.mbr_mstr autoanalyze @18:37:04.49 (+48784 B); public.clm_hdr autovacuum @18:37:05.00 (+156392 B); public.clm_hdr autoanalyze @18:37:05.00 (+156392 B); public.pa_req autovacuum @18:37:05.00 (+156392 B); public.pa_req autoanalyze @18:37:05.00 (+156392 B); public.mbr_cnsnt autoanalyze @18:37:05.00 (+156392 B); public.clm_ln autovacuum @18:37:05.00 (+156392 B); public.clm_ln autoanalyze @18:37:05.00 (+156392 B) | - |
+| reference-base | - | public.clm_hdr autovacuum @18:37:46.91 (+92200 B); public.prv autoanalyze @18:37:46.91 (+92200 B); public.elig_span autovacuum @18:37:46.91 (+92200 B); public.elig_span autoanalyze @18:37:46.91 (+92200 B); public.mbr_mstr autovacuum @18:37:46.91 (+92200 B); public.mbr_mstr autoanalyze @18:37:46.91 (+92200 B); public.mbr_cnsnt autoanalyze @18:37:47.41 (+126816 B); public.clm_ln autovacuum @18:37:47.41 (+126816 B); public.clm_ln autoanalyze @18:37:47.41 (+126816 B); public.clm_hdr autoanalyze @18:37:47.41 (+126816 B); public.pa_req autovacuum @18:37:47.41 (+126816 B); public.pa_req autoanalyze @18:37:47.41 (+126816 B) | - |
+| reference-control | - | public.clm_hdr autovacuum @18:37:25.23 (+118048 B); public.clm_hdr autoanalyze @18:37:25.23 (+118048 B); public.prv autoanalyze @18:37:25.23 (+118048 B); public.elig_span autovacuum @18:37:25.23 (+118048 B); public.elig_span autoanalyze @18:37:25.23 (+118048 B); public.mbr_mstr autovacuum @18:37:25.23 (+118048 B); public.mbr_mstr autoanalyze @18:37:25.23 (+118048 B); public.mbr_cnsnt autoanalyze @18:37:25.73 (+100920 B); public.clm_ln autovacuum @18:37:25.73 (+100920 B); public.clm_ln autoanalyze @18:37:25.73 (+100920 B); public.pa_req autovacuum @18:37:25.73 (+100920 B); public.pa_req autoanalyze @18:37:25.73 (+100920 B) | - |
+| reference-head | - | public.clm_hdr autovacuum @18:37:25.74 (+99104 B); public.prv autoanalyze @18:37:25.74 (+99104 B); public.elig_span autovacuum @18:37:25.74 (+99104 B); public.elig_span autoanalyze @18:37:25.74 (+99104 B); public.mbr_mstr autovacuum @18:37:25.74 (+99104 B); public.mbr_mstr autoanalyze @18:37:25.74 (+99104 B); public.mbr_cnsnt autoanalyze @18:37:26.25 (+119880 B); public.clm_ln autovacuum @18:37:26.25 (+119880 B); public.clm_ln autoanalyze @18:37:26.25 (+119880 B); public.clm_hdr autoanalyze @18:37:26.25 (+119880 B); public.pa_req autovacuum @18:37:26.25 (+119880 B); public.pa_req autoanalyze @18:37:26.25 (+119880 B) | - |
+
+## Associations with the loader's backlog, per side (Pearson; association only, not a cause)
+
+Per side: the two sides' servers differ, so pooling them would mix their differences into the association. `None`: the quantity does not vary within the side, or fewer than three runs.
+
+| Side | Runs | `slot_start` | `lsn_at_C` | `seconds_S_to_C` | `wal_fpi_delta_S_to_C` | `checkpoints_timed_delta_S_to_C` | `checkpoints_req_delta_S_to_C` |
+|---|---|---|---|---|---|---|---|
+| adapted | 7 | 0.73 | 1.0 | 0.341 | 1.0 | None | None |
+| reference | 3 | None | 1.0 | 1.0 | 1.0 | None | None |
+
+## Reading (labels: measured, hypothesis)
+
+- **Measured.** The probe's backlog equals the loader's on all ten runs. Adapted readings:
+  400,984 to 423,664 bytes; reference 683,704 to 684,760. In this run the slot started at the
+  same LSN on all seven adapted runs (44,277,480 or 44,277,536): no run reproduced the 218,512
+  reading of the first instrumented run.
+- **Measured.** On every one of the ten runs, the autovacuum and autoanalyze runs of the seven
+  legacy tables (`clm_hdr`, `clm_ln`, `elig_span`, `mbr_mstr`, `mbr_cnsnt`, `pa_req`, `prv`) fall
+  in two consecutive probe intervals between slot creation and sync 2. The WAL written in those
+  two intervals sums to 205,064 to 205,152 bytes on the adapted side and 218,928 to 219,016 on
+  the reference side. None before the slot, none after sync 2.
+- **Association, not a proven cause.** That sum matches, to within about 100 bytes, the burst
+  that in the first instrumented run fell before the slot on adapted control 4 (205,032 bytes,
+  the whole gap between its 218,512 reading and the others). The probe counts all writers'
+  WAL, not the autovacuum worker's alone, and the counters only say a run completed in the
+  interval. Hypothesis: when the post-load autovacuum and autoanalyze finish before sync 1
+  creates the slot, their WAL is outside the backlog; when they finish after, it is inside.
+- **Measured, not explained.** Two adapted runs (control 2 and head) read about 22.6 KB less at
+  sync 2: a write of about 65 WAL records seen on the other runs had not yet happened. No
+  autovacuum or autoanalyze counter moved with it.
+- **Not explained by either run.** The earlier 2.92 and 3.09 MB adapted v3.5.0 readings.
+- **Separate finding, regression harness.** The reference report has one pending item this run,
+  `quality_runs.run_at`: reference head and reference control took their snapshot in the same
+  second (15:38:18 -03) on separate runners, so the rule that accepts a measurement only when the
+  control varies did not accept it. Base 15:41:40. A one-second clock coincidence, not a data
+  difference; the rule is unchanged and the item is left pending as the rule requires.
