@@ -464,3 +464,7 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   gate met on every run (captured CDC content identical across all runs of both sides; loader and
   probe backlog equal; `confirmed_flush_lsn` after sync 2 equal to the consumed position). CI run
   48144111074 green.
+- **Retry gaps declared as timing (D-59).** `fhir_prior_auth.json notifications.[xy]_retry_gaps`
+  are wall-clock seconds rounded to whole seconds; declared in `tools/equivalence/volatile.json`
+  with the reason. The backoff stays compared through upstream's check `provider Y: retries after
+  2, 4, 8, 16, 32 and 64 s (backoff)`, which must pass on both sides.
