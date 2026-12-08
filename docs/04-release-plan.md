@@ -10,9 +10,9 @@ release is **blocked** (gates in [`release-gates.json`](../release-gates.json)).
 |---|---|---|---|---|
 | v0.1.0 | v3.5.0 | Architecture and FinOps foundation | **released 2026-12-07** ([notes](releases/v0.1.0.md)) | 0 |
 | v0.2.0 | v3.5.0 | Infrastructure as Code, offline validation | **released 2026-12-07** ([notes](releases/v0.2.0.md)) | 0 |
-| v0.3.0 | v3.5.0 | Runtime and data platform adapters, local execution | authorized, not started | 0 |
-| v0.4.0 | v3.5.0 | DevSecOps, FinOps and lifecycle controls, local simulations | authorized, not started | 0 |
-| v0.5.0 | v3.6.0 | Upstream v3.6.0 integration | **blocked**: v3.6.0 not released | 0 |
+| v0.3.0 | v3.5.0 | Runtime and data platform adapters, local execution | **released 2026-12-08** ([notes](releases/v0.3.0.md), with a correction) | 0 |
+| v0.4.0 | v3.5.0 | DevSecOps, FinOps and lifecycle controls, local simulations | **released 2026-12-08** ([notes](releases/v0.4.0.md)) | 0 |
+| v0.5.0 | v3.6.0 | Upstream v3.6.0 integration | **blocked**: v3.6.0 released 2026-12-08; [impact assessment](13-upstream-v3.6.0-impact.md) awaiting approval (A-40 to A-44) | 0 |
 | v0.6.0 | v3.7.0 | Upstream v3.7.0 integration | **blocked**: v3.7.0 not released | 0 |
 | v0.7.0 | v3.8.0 | Upstream v3.8.0 integration, final plan for approval | **blocked**: v3.8.0 not released | 0 |
 | v0.8.0 | v3.8.0 | First cloud campaign: smoke, then 1x/10x/30x | **blocked** | by authorization (plan: 3 + 12 + 10) |

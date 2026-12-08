@@ -36,26 +36,36 @@ authorization (AWS v0.8.0 onward).
 | Campaign | Release | Infra hours | Subtotal | +30% contingency | Total | Allocation | Within allocation |
 |---|---|---:|---:|---:|---:|---:|---|
 | C1-smoke: Minimal smoke test and cleanup validation | v0.8.0 | 6 | 1.63 | 0.49 | **2.12** | 3.00 | yes |
-| C2-benchmark: Consolidated benchmark: 1x, 10x, 30x, three runs each (x86, On-Demand) | v0.8.0 | 11 | 8.06 | 2.42 | **10.48** | 12.00 | yes |
+| C2-benchmark: Consolidated benchmark: 1x, 10x, 30x, three runs each (x86, On-Demand) | v0.8.0 | 11 | 7.52 | 2.25 | **9.77** | 12.00 | yes |
 | C2-benchmark-v350-timings: Sensitivity: the same benchmark if the integrated upstream keeps v3.5.0 performance | v0.8.0 | 15 | 10.93 | 3.28 | **14.21** | 12.00 | **NO** |
 | C3-reliability: Pipeline, FHIR APIs, authorization, reliability and load at 1x | v0.8.0/v0.9.0 | 10 | 6.65 | 1.99 | **8.64** | 10.00 | yes |
-| C4-optimization: ARM64 and Spot experiments | v0.9.0 | 10 | 7.31 | 2.19 | **9.50** | 10.00 | yes |
-| Planned campaigns (sensitivity lines excluded) | | | | | **30.74** | 35.00 + 15.00 reserve | |
+| C4-optimization: ARM64 and Spot experiments | v0.9.0 | 10 | 6.76 | 2.03 | **8.79** | 10.00 | yes |
+| Planned campaigns (sensitivity lines excluded) | | | | | **29.32** | 35.00 + 15.00 reserve | |
 
 Findings:
 
 - **Every planned campaign fits its allocation**, with its own 30% contingency, and the USD 15
   reserve is untouched. Every campaign is also under the USD 10 target for an initial complete
-  campaign except the benchmark (USD 10.48).
-- **The benchmark depends on upstream performance that is not released.** With v3.5.0's measured
-  run times (30x whole benchmark median 5,704 s, against 737 s on `main` after item 8.2) the same
-  plan costs USD 14.21 and exceeds its allocation. AWS v0.7.0 must re-price it from the released
-  upstream evidence before approval is requested (risk R-05).
+  campaign. The benchmark (USD 9.77) is below it since the re-pricing from upstream v3.6.0 below.
+- **The benchmark's run times now come from a released upstream (2026-12-08, estimate).** Upstream
+  v3.6.0 released the speedup this plan depended on (item 8.2) with its consolidated benchmark
+  (item 8.8): whole benchmark medians 83.8 s, 238.7 s and 482.5 s at 1x, 10x and 30x in the
+  release stage, against 96 s, 284 s and 737 s assumed from `main` before. With the same 5x
+  allowance (rounded up to 0.01 h instead of a quarter hour), the variable processing of C2 falls
+  from USD 1.47 to 0.95 and C2 from 10.48 to 9.77; C4 and alternatives B to D follow. The
+  infrastructure window, and so the RDS charge, is unchanged on purpose: the databases' hours
+  depend on deployment, loading and the run plan, not on the dbt build. The task shape stays
+  4 vCPU / 16 GB although the 30x peak memory rose from 8.5 to 9.7 GB (with 20 GB the benchmark
+  would cost USD 10.62 at the earlier run times; see the
+  [v0.5.0 impact assessment](13-upstream-v3.6.0-impact.md)). With v3.5.0's run times (30x median
+  5,704 s) the plan would cost USD 14.21: kept as a sensitivity line, no longer a planning risk.
+  AWS v0.7.0 still re-prices the campaigns from the released upstream evidence of the release it
+  freezes (risk R-05).
 - **RDS is the largest line in every campaign** (34–53% of each before contingency). The design
   levers are the infrastructure window (hours the databases exist) and the instance class. The
   benchmark uses non-burstable db.m7g.large so CPU credits add neither cost nor variance; the
   smoke and reliability campaigns use burstable t4g with the CPU-credit charge priced at its worst case.
-- **Fargate compute is small**: the nine benchmark runs plus three controls cost about USD 1.47.
+- **Fargate compute is small**: the nine benchmark runs plus three controls cost about USD 0.95.
 - **The most uncertain lines are S3 requests and CloudWatch Logs** (DuckDB's range reads and
   DuckLake's file writes; HAPI's log volume). They are estimates to be replaced by measured values
   after the smoke test.
@@ -67,9 +77,9 @@ The benchmark on each architecture alternative (same run plan):
 | Alternative | Subtotal | Total +30% |
 |---|---:|---:|
 | A. One EC2 host running the upstream Compose stack | 2.80 | **3.65** |
-| B. Serverless hybrid (recommended) | 8.06 | **10.48** |
-| C. Extended AWS-managed services | 12.61 | **16.40** |
-| D. High-availability profile | 17.44 | **22.68** |
+| B. Serverless hybrid (recommended) | 7.52 | **9.77** |
+| C. Extended AWS-managed services | 12.07 | **15.68** |
+| D. High-availability profile | 16.90 | **21.96** |
 
 Persistent guardrail stack between campaigns (state bucket, watchdog Lambda and schedule):
 about USD 0.05 per month.

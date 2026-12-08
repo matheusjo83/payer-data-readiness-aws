@@ -143,7 +143,9 @@ class CliTest(unittest.TestCase):
         r = self._run("--profile", "benchmark")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("C2-benchmark", r.stdout)
-        self.assertIn("10.48", r.stdout)
+        committed = json.loads((ROOT / "cost" / "estimate.json").read_text())
+        c2 = next(c for c in committed["campaigns"] if c["id"] == "C2-benchmark")
+        self.assertIn(f"**{c2['total_with_contingency_usd']:.2f}**", r.stdout)
 
     def test_local_profile_has_no_cost(self):
         r = self._run("--profile", "local")

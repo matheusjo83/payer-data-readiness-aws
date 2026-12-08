@@ -375,11 +375,11 @@
           "price": "fargate.x86.vcpu_hour",
           "qty": "task_vcpu * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_vcpu",
           "basis": "4 vCPU / 16 GB, the upstream runner's shape",
-          "quantity": 25.5,
+          "quantity": 16.62,
           "unit": "hours",
           "unit_price_usd": 0.04048,
           "sku": "8CESGAFWKAJ98PME",
-          "cost_usd": 1.0322
+          "cost_usd": 0.6728
         },
         {
           "category": "compute",
@@ -388,11 +388,11 @@
           "price": "fargate.x86.gb_hour",
           "qty": "task_gb * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_gb",
           "basis": "4 vCPU / 16 GB, the upstream runner's shape",
-          "quantity": 99.0,
+          "quantity": 63.48,
           "unit": "hours",
           "unit_price_usd": 0.004445,
           "sku": "PBZNQUSEXZUC34C9",
-          "cost_usd": 0.4401
+          "cost_usd": 0.2822
         },
         {
           "category": "storage",
@@ -401,11 +401,11 @@
           "price": "fargate.ephemeral_storage.gb_hour",
           "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x)",
           "basis": "above the 20 GB included; DuckDB spill",
-          "quantity": 480.0,
+          "quantity": 302.4,
           "unit": "GB-Hours",
           "unit_price_usd": 0.000111,
           "sku": "7KPDPTDSCT4J3Z64",
-          "cost_usd": 0.0533
+          "cost_usd": 0.0336
         },
         {
           "category": "network",
@@ -414,11 +414,11 @@
           "price": "vpc.public_ipv4.in_use.hour",
           "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours",
           "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)",
-          "quantity": 7.5,
+          "quantity": 5.28,
           "unit": "Hrs",
           "unit_price_usd": 0.005,
           "sku": "4GQUNXTFWVSGPUZK",
-          "cost_usd": 0.0375
+          "cost_usd": 0.0264
         },
         {
           "category": "storage",
@@ -591,24 +591,24 @@
         }
       ],
       "by_category": {
-        "compute": 1.4723,
+        "compute": 0.9549,
         "database": 3.696,
-        "network": 0.1275,
+        "network": 0.1164,
         "observability": 1.0,
         "orchestration": 0.118,
         "security": 0.0581,
-        "storage": 1.5928
+        "storage": 1.5731
       },
       "by_class": {
         "fixed": 3.7141,
-        "network": 0.1275,
+        "network": 0.1164,
         "observability": 1.0,
         "storage": 0.1895,
-        "variable": 3.0335
+        "variable": 2.4965
       },
-      "subtotal_usd": 8.0646,
-      "contingency_usd": 2.4194,
-      "total_with_contingency_usd": 10.484,
+      "subtotal_usd": 7.5164,
+      "contingency_usd": 2.2549,
+      "total_with_contingency_usd": 9.7714,
       "release": "v0.8.0",
       "sensitivity": false,
       "allocation": "main_benchmark",
@@ -1228,11 +1228,11 @@
           "price": "fargate.arm.vcpu_hour",
           "qty": "task_vcpu * repetitions * (run_hours_1x + run_hours_10x + run_hours_30x)",
           "basis": "Graviton runs",
-          "quantity": 21.0,
+          "quantity": 13.68,
           "unit": "hours",
           "unit_price_usd": 0.03238,
           "sku": "XSZATS4VYMDC9CYN",
-          "cost_usd": 0.68
+          "cost_usd": 0.443
         },
         {
           "category": "compute",
@@ -1241,11 +1241,11 @@
           "price": "fargate.arm.gb_hour",
           "qty": "task_gb * repetitions * (run_hours_1x + run_hours_10x + run_hours_30x)",
           "basis": "Graviton runs",
-          "quantity": 84.0,
+          "quantity": 54.72,
           "unit": "hours",
           "unit_price_usd": 0.00356,
           "sku": "UNH9KPQP7W7C66C9",
-          "cost_usd": 0.299
+          "cost_usd": 0.1948
         },
         {
           "category": "compute",
@@ -1254,11 +1254,11 @@
           "price": "fargate.x86.vcpu_hour",
           "qty": "task_vcpu * spot_runs_10x * run_hours_10x * 1.5 + utility_task_hours * utility_vcpu",
           "basis": "x1.5 for the interrupted run's retry",
-          "quantity": 10.5,
+          "quantity": 7.62,
           "unit": "hours",
           "unit_price_usd": 0.04048,
           "sku": "8CESGAFWKAJ98PME",
-          "cost_usd": 0.425
+          "cost_usd": 0.3085
         },
         {
           "category": "compute",
@@ -1267,11 +1267,11 @@
           "price": "fargate.x86.gb_hour",
           "qty": "task_gb * spot_runs_10x * run_hours_10x * 1.5 + utility_task_hours * utility_gb",
           "basis": "x1.5 for the interrupted run's retry",
-          "quantity": 39.0,
+          "quantity": 27.48,
           "unit": "hours",
           "unit_price_usd": 0.004445,
           "sku": "PBZNQUSEXZUC34C9",
-          "cost_usd": 0.1734
+          "cost_usd": 0.1221
         },
         {
           "category": "storage",
@@ -1280,11 +1280,11 @@
           "price": "fargate.ephemeral_storage.gb_hour",
           "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + spot_runs_10x * run_hours_10x * 1.5)",
           "basis": "above the 20 GB included; DuckDB spill",
-          "quantity": 600.0,
+          "quantity": 396.0,
           "unit": "GB-Hours",
           "unit_price_usd": 0.000111,
           "sku": "7KPDPTDSCT4J3Z64",
-          "cost_usd": 0.0666
+          "cost_usd": 0.044
         },
         {
           "category": "network",
@@ -1293,11 +1293,11 @@
           "price": "vpc.public_ipv4.in_use.hour",
           "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + spot_runs_10x * run_hours_10x * 1.5) + utility_task_hours",
           "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)",
-          "quantity": 9.0,
+          "quantity": 6.45,
           "unit": "Hrs",
           "unit_price_usd": 0.005,
           "sku": "4GQUNXTFWVSGPUZK",
-          "cost_usd": 0.045
+          "cost_usd": 0.0323
         },
         {
           "category": "storage",
@@ -1470,24 +1470,24 @@
         }
       ],
       "by_category": {
-        "compute": 1.5774,
+        "compute": 1.0684,
         "database": 3.36,
-        "network": 0.135,
+        "network": 0.1222,
         "observability": 0.75,
         "orchestration": 0.1055,
         "security": 0.0564,
-        "storage": 1.3214
+        "storage": 1.2988
       },
       "by_class": {
         "fixed": 3.3764,
-        "network": 0.135,
+        "network": 0.1222,
         "observability": 0.75,
         "storage": 0.1748,
-        "variable": 2.8695
+        "variable": 2.3378
       },
-      "subtotal_usd": 7.3057,
-      "contingency_usd": 2.1917,
-      "total_with_contingency_usd": 9.4974,
+      "subtotal_usd": 6.7613,
+      "contingency_usd": 2.0284,
+      "total_with_contingency_usd": 8.7897,
       "release": "v0.9.0",
       "sensitivity": false,
       "allocation": "optimization",
@@ -1663,11 +1663,11 @@
           "price": "fargate.x86.vcpu_hour",
           "qty": "task_vcpu * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_vcpu",
           "basis": "4 vCPU / 16 GB, the upstream runner's shape",
-          "quantity": 25.5,
+          "quantity": 16.62,
           "unit": "hours",
           "unit_price_usd": 0.04048,
           "sku": "8CESGAFWKAJ98PME",
-          "cost_usd": 1.0322
+          "cost_usd": 0.6728
         },
         {
           "category": "compute",
@@ -1676,11 +1676,11 @@
           "price": "fargate.x86.gb_hour",
           "qty": "task_gb * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_gb",
           "basis": "4 vCPU / 16 GB, the upstream runner's shape",
-          "quantity": 99.0,
+          "quantity": 63.48,
           "unit": "hours",
           "unit_price_usd": 0.004445,
           "sku": "PBZNQUSEXZUC34C9",
-          "cost_usd": 0.4401
+          "cost_usd": 0.2822
         },
         {
           "category": "storage",
@@ -1689,11 +1689,11 @@
           "price": "fargate.ephemeral_storage.gb_hour",
           "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x)",
           "basis": "above the 20 GB included; DuckDB spill",
-          "quantity": 480.0,
+          "quantity": 302.4,
           "unit": "GB-Hours",
           "unit_price_usd": 0.000111,
           "sku": "7KPDPTDSCT4J3Z64",
-          "cost_usd": 0.0533
+          "cost_usd": 0.0336
         },
         {
           "category": "network",
@@ -1702,11 +1702,11 @@
           "price": "vpc.public_ipv4.in_use.hour",
           "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours",
           "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)",
-          "quantity": 7.5,
+          "quantity": 5.28,
           "unit": "Hrs",
           "unit_price_usd": 0.005,
           "sku": "4GQUNXTFWVSGPUZK",
-          "cost_usd": 0.0375
+          "cost_usd": 0.0264
         },
         {
           "category": "storage",
@@ -1879,24 +1879,24 @@
         }
       ],
       "by_category": {
-        "compute": 1.4723,
+        "compute": 0.9549,
         "database": 3.696,
-        "network": 0.1275,
+        "network": 0.1164,
         "observability": 1.0,
         "orchestration": 0.118,
         "security": 0.0581,
-        "storage": 1.5928
+        "storage": 1.5731
       },
       "by_class": {
         "fixed": 3.7141,
-        "network": 0.1275,
+        "network": 0.1164,
         "observability": 1.0,
         "storage": 0.1895,
-        "variable": 3.0335
+        "variable": 2.4965
       },
-      "subtotal_usd": 8.0646,
-      "contingency_usd": 2.4194,
-      "total_with_contingency_usd": 10.484,
+      "subtotal_usd": 7.5164,
+      "contingency_usd": 2.2549,
+      "total_with_contingency_usd": 9.7714,
       "alternative": "B"
     },
     {
@@ -1936,11 +1936,11 @@
           "price": "fargate.x86.vcpu_hour",
           "qty": "task_vcpu * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_vcpu",
           "basis": "4 vCPU / 16 GB, the upstream runner's shape",
-          "quantity": 25.5,
+          "quantity": 16.62,
           "unit": "hours",
           "unit_price_usd": 0.04048,
           "sku": "8CESGAFWKAJ98PME",
-          "cost_usd": 1.0322
+          "cost_usd": 0.6728
         },
         {
           "category": "compute",
@@ -1949,11 +1949,11 @@
           "price": "fargate.x86.gb_hour",
           "qty": "task_gb * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_gb",
           "basis": "4 vCPU / 16 GB, the upstream runner's shape",
-          "quantity": 99.0,
+          "quantity": 63.48,
           "unit": "hours",
           "unit_price_usd": 0.004445,
           "sku": "PBZNQUSEXZUC34C9",
-          "cost_usd": 0.4401
+          "cost_usd": 0.2822
         },
         {
           "category": "storage",
@@ -1962,11 +1962,11 @@
           "price": "fargate.ephemeral_storage.gb_hour",
           "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x)",
           "basis": "above the 20 GB included; DuckDB spill",
-          "quantity": 480.0,
+          "quantity": 302.4,
           "unit": "GB-Hours",
           "unit_price_usd": 0.000111,
           "sku": "7KPDPTDSCT4J3Z64",
-          "cost_usd": 0.0533
+          "cost_usd": 0.0336
         },
         {
           "category": "network",
@@ -1975,11 +1975,11 @@
           "price": "vpc.public_ipv4.in_use.hour",
           "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours",
           "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)",
-          "quantity": 7.5,
+          "quantity": 5.28,
           "unit": "Hrs",
           "unit_price_usd": 0.005,
           "sku": "4GQUNXTFWVSGPUZK",
-          "cost_usd": 0.0375
+          "cost_usd": 0.0264
         },
         {
           "category": "storage",
@@ -2282,24 +2282,24 @@
         }
       ],
       "by_category": {
-        "compute": 1.4723,
+        "compute": 0.9549,
         "database": 3.696,
-        "network": 2.77,
+        "network": 2.7589,
         "observability": 1.2863,
         "orchestration": 0.118,
         "security": 1.0581,
-        "storage": 2.2128
+        "storage": 2.1931
       },
       "by_class": {
         "fixed": 4.9616,
-        "network": 2.5225,
+        "network": 2.5114,
         "observability": 1.2863,
         "storage": 0.2095,
-        "variable": 3.6335
+        "variable": 3.0965
       },
-      "subtotal_usd": 12.6134,
-      "contingency_usd": 3.784,
-      "total_with_contingency_usd": 16.3974,
+      "subtotal_usd": 12.0652,
+      "contingency_usd": 3.6196,
+      "total_with_contingency_usd": 15.6848,
       "alternative": "C"
     },
     {
@@ -2313,11 +2313,11 @@
           "price": "fargate.x86.vcpu_hour",
           "qty": "task_vcpu * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_vcpu",
           "basis": "4 vCPU / 16 GB, the upstream runner's shape",
-          "quantity": 25.5,
+          "quantity": 16.62,
           "unit": "hours",
           "unit_price_usd": 0.04048,
           "sku": "8CESGAFWKAJ98PME",
-          "cost_usd": 1.0322
+          "cost_usd": 0.6728
         },
         {
           "category": "compute",
@@ -2326,11 +2326,11 @@
           "price": "fargate.x86.gb_hour",
           "qty": "task_gb * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours * utility_gb",
           "basis": "4 vCPU / 16 GB, the upstream runner's shape",
-          "quantity": 99.0,
+          "quantity": 63.48,
           "unit": "hours",
           "unit_price_usd": 0.004445,
           "sku": "PBZNQUSEXZUC34C9",
-          "cost_usd": 0.4401
+          "cost_usd": 0.2822
         },
         {
           "category": "storage",
@@ -2339,11 +2339,11 @@
           "price": "fargate.ephemeral_storage.gb_hour",
           "qty": "(task_ephemeral_gb - 20) * (repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x)",
           "basis": "above the 20 GB included; DuckDB spill",
-          "quantity": 480.0,
+          "quantity": 302.4,
           "unit": "GB-Hours",
           "unit_price_usd": 0.000111,
           "sku": "7KPDPTDSCT4J3Z64",
-          "cost_usd": 0.0533
+          "cost_usd": 0.0336
         },
         {
           "category": "network",
@@ -2352,11 +2352,11 @@
           "price": "vpc.public_ipv4.in_use.hour",
           "qty": "(repetitions * (run_hours_1x + run_hours_10x + run_hours_30x) + control_runs * run_hours_1x) + utility_task_hours",
           "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)",
-          "quantity": 7.5,
+          "quantity": 5.28,
           "unit": "Hrs",
           "unit_price_usd": 0.005,
           "sku": "4GQUNXTFWVSGPUZK",
-          "cost_usd": 0.0375
+          "cost_usd": 0.0264
         },
         {
           "category": "storage",
@@ -2633,24 +2633,24 @@
         }
       ],
       "by_category": {
-        "compute": 1.4723,
+        "compute": 0.9549,
         "database": 7.414,
-        "network": 4.615,
+        "network": 4.6039,
         "observability": 1.0,
         "orchestration": 0.118,
         "security": 1.0581,
-        "storage": 1.7661
+        "storage": 1.7463
       },
       "by_class": {
         "fixed": 8.6796,
-        "network": 4.3675,
+        "network": 4.3564,
         "observability": 1.0,
         "storage": 0.3628,
-        "variable": 3.0335
+        "variable": 2.4965
       },
-      "subtotal_usd": 17.4434,
-      "contingency_usd": 5.233,
-      "total_with_contingency_usd": 22.6764,
+      "subtotal_usd": 16.8952,
+      "contingency_usd": 5.0686,
+      "total_with_contingency_usd": 21.9638,
       "alternative": "D"
     }
   ],

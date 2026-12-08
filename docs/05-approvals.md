@@ -76,6 +76,18 @@ Items A-28 to A-36 ([12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-de
 | A-38 | Renew the base image digests (`python:3.12-slim`, `postgres:16` in upstream.lock): clears 27 fixable High findings per image and the waived Go findings, but changes the basis of the v0.3.0 equivalence | A separate change: new digests, image scan, equivalence rerun on both architectures, evidence | v0.5.0 at the latest |
 | A-39 | Publish the v0.3.0 equivalence correction ([releases/v0.3.0.md](releases/v0.3.0.md#correction-2026-12-08)) on the GitHub release page too | Edit the v0.3.0 release text to add the correction section; no new tag | owner's choice |
 
+## Open: AWS v0.5.0 impact assessment (upstream v3.6.0)
+
+Proposed 2026-12-08 in [13-upstream-v3.6.0-impact.md](13-upstream-v3.6.0-impact.md). Until they are approved, `upstream.lock`, `release-gates.json` and the release gate check stay as they are.
+
+| ID | Proposal | Recommendation |
+|---|---|---|
+| A-40 | Adopt upstream v3.6.0 (`0f8e3d0`) as the v0.5.0 baseline; move the pin and the v0.5.0 gate's required commit only when its items start (§9) | Accept |
+| A-41 | Local regression and 1x equivalence on one fingerprinted synthetic dataset; differences classified in advance (identity expected, unchanged output, quality metadata, everything else a regression); identity accepted only if the adapted side equals upstream and upstream's published 1x figures hold; variation catalogue per upstream version (§6) | Accept |
+| A-42 | Sizing (applied at the owner's direction): 4 vCPU / 16 GB kept, variable processing from v3.6.0's times, RDS window unchanged; 20 GB on the stated trigger (§5, R-22) | Accept |
+| A-43 | AWS evidence as an outer package in upstream's format with upstream's packages nested unchanged, replacing the v0.4.0 sidecar (§7) | Accept |
+| A-44 | The public-names scenario stays out of the campaign plan (§2) | Accept |
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |

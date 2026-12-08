@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-08 (v0.4.0 released; v0.3.0 corrected).
+Last updated: 2026-12-08 (v0.4.0 released; v0.5.0 impact assessment proposed).
 
 ## Where the project stands
 
@@ -24,6 +24,11 @@ Last updated: 2026-12-08 (v0.4.0 released; v0.3.0 corrected).
   validated offline only (mocked providers). Design in [10-iac-design.md](10-iac-design.md),
   D-20 to D-25, ADR 0009. Open follow-ups: narrow the deploy role from CloudTrail after the smoke
   test; check whether AWS Budgets and SNS add cost before deploying the guardrails.
+- **AWS v0.5.0 (upstream v3.6.0 integration): impact assessment proposed**, awaiting approval
+  (A-40 to A-44, [13-upstream-v3.6.0-impact.md](13-upstream-v3.6.0-impact.md)). Upstream v3.6.0
+  (`0f8e3d0`) was released on 2026-12-08 and read at its tag; no integration branch existed. The
+  pin (`upstream.lock`), `release-gates.json` and the release gate check are unchanged until
+  approval. The compatibility matrix and the sizing assumptions are updated (C2 USD 9.77).
 - **AWS v0.4.0 (DevSecOps, FinOps and lifecycle controls) released 2026-12-08**
   ([release notes](releases/v0.4.0.md), tag `v0.4.0`, D-45). Design
   [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md), D-36 to D-44 (as built in §7).
@@ -58,10 +63,12 @@ Last updated: 2026-12-08 (v0.4.0 released; v0.3.0 corrected).
   against 10.48) and more faithful; B was chosen for ephemerality, the managed private database
   and the cloud-native demonstration. A's topology survives as a 1x sidecar control.
 - Campaign estimates (us-east-1 list prices of 2026-12-07, 30% contingency included): smoke 2.12
-  (allocation 3), benchmark 10.48 (12), reliability and load 8.64 (10), ARM64 and Spot 9.50 (10);
-  total 30.74 against 35 allocated, USD 15 reserve untouched.
-- Budget risk: with v3.5.0's measured run times the benchmark costs 14.21 and exceeds its
-  allocation; the speedup that brings it to 10.48 (upstream item 8.2) is unreleased. Re-price in v0.7.0.
+  (allocation 3), benchmark 9.77 (12), reliability and load 8.64 (10), ARM64 and Spot 8.79 (10);
+  total 29.32 against 35 allocated, USD 15 reserve untouched (benchmark and ARM64 re-priced
+  2026-12-08 from upstream v3.6.0's run times; RDS window unchanged).
+- Budget risk, reduced: the speedup the benchmark depended on (upstream item 8.2) is released in
+  v3.6.0; with v3.5.0's run times it would cost 14.21 (sensitivity line only). Re-price in v0.7.0.
+  New: the 30x peak memory (9.7 GB) is close to DuckDB's limit on 16 GB (R-22).
 - RDS is 34–53% of every campaign; the infrastructure window is the main cost lever.
 - Verifiable only on AWS: wal2json on RDS PostgreSQL 16 (R-01), the slot drill without a superuser
   (R-02), DuckDB reading the Fargate task role (R-03).
