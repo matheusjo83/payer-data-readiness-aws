@@ -40,6 +40,7 @@ Nothing open is acted on.
 | D-30 | Own interpreter for the ASL subset used, enforced by `check_repo.py` (former A-23) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 | D-31 | One pipeline image for batch steps; API family as a multi-container task; `ecs` module extended (former A-24) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 | D-32 | 1x equivalence on GitHub-hosted x86 and arm64 runners, manual and on release tags (former A-25) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-33 | Upstream v3.5.0 cannot use an S3 data path unmodified: a small, listed build-time patch of `ingestion/lakehouse.py` and `dbt/profiles.yml` (path handling only) keeps the S3 data path of ADR 0005; object-storage support proposed to upstream as a draft ([upstream-proposals/object-storage-data-path.md](upstream-proposals/object-storage-data-path.md)), filed only with the owner's approval (former A-26) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 
 ## Open: architecture review (needed to close v0.1.0)
 
@@ -52,12 +53,6 @@ None. Items A-13 to A-18 ([10-iac-design.md](10-iac-design.md)) were approved as
 ## Open: AWS v0.3.0 design
 
 None. Items A-19 to A-25 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md)) were approved as recommended on 2026-12-07 and are now D-26 to D-32.
-
-## Open: finding during v0.3.0 implementation
-
-| ID | Proposal | Alternatives | Recommendation | Reference |
-|---|---|---|---|---|
-| A-26 | Upstream v3.5.0 cannot use an S3 data path unmodified: apply a small, listed build-time patch to `ingestion/lakehouse.py` and `dbt/profiles.yml` (path handling only), and propose object-storage support upstream | EFS as a shared POSIX data path (zero patches, new infrastructure and cost) | Patch + propose upstream | 11-runtime-adapters-design.md §5a, ADR 0005, D-12, D-27, D-29 |
 
 ## Open: later decisions (not needed for v0.1.0)
 

@@ -151,7 +151,7 @@ approved assumptions changes. Options:
 | 2. EFS as the shared data path | Unmodified | New EFS module, NFS rule, new cost lines (not yet priced) | Upstream runs exactly as on a Compose volume; zero patches | NFS performance unknown; new cost to price; ADR 0005's S3 data path dropped (S3 only for inputs and evidence) |
 | 3. Either of the above now, and the change proposed upstream (object-storage data path) for a future release | — | — | The patch disappears once upstream releases it | A decision for the upstream repository, outside this project |
 
-**Recommendation: option 1, together with option 3** (the patch is about where files live, not what
+**Decided: option 1 together with option 3 (D-33, 2026-12-07).** Recommendation was: **option 1, together with option 3** (the patch is about where files live, not what
 the pipeline does; it keeps the approved architecture and its estimates). Option 2 remains the
 zero-patch fallback.
 
