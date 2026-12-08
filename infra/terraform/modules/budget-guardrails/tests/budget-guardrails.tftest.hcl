@@ -40,12 +40,20 @@ run "state_bucket_kept_and_protected" {
   }
 }
 
-run "watchdog_inert_until_v040" {
+run "watchdog_inert_and_dry_run" {
   command = plan
 
   assert {
     condition     = aws_scheduler_schedule.watchdog.state == "DISABLED"
-    error_message = "the watchdog schedule stays disabled until the real watchdog lands"
+    error_message = "the watchdog schedule stays disabled until its registry and the role's access to it are decided"
+  }
+  assert {
+    condition     = aws_lambda_function.watchdog.handler == "pdr_lifecycle.watchdog.handler"
+    error_message = "the watchdog runs the lifecycle package's code (D-42)"
+  }
+  assert {
+    condition     = length(aws_lambda_function.watchdog.environment) == 0
+    error_message = "no environment: PDR_WATCHDOG_MODE is never set, so the watchdog is a dry run"
   }
   assert {
     condition     = aws_lambda_function.watchdog.reserved_concurrent_executions == 1

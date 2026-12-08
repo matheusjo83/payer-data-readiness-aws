@@ -95,8 +95,13 @@ def compare_dbt(ref, ada):
     return {"equal": bool(r) and not diffs, "nodes": len(r), "differences": diffs[:200], "difference_count": len(diffs)}
 
 
-def compare_gold(ref_dir: Path, ada_dir: Path, excluded: dict):
+def compare_gold(ref_dir: Path, ada_dir: Path, excluded: dict, rows: dict | None = None):
+    """rows: {relation: {"where": SQL predicate, "reason": ...}} from volatile.json: rows a
+    declared platform difference removes; the remaining rows are compared exactly and the number
+    removed on each side is reported (and checked against the row counts)."""
     import duckdb
+
+    rows = rows or {}
 
     con = duckdb.connect()
     names = sorted({p.stem for p in ref_dir.glob("*.parquet")} | {p.stem for p in ada_dir.glob("*.parquet")})
@@ -115,28 +120,44 @@ def compare_gold(ref_dir: Path, ada_dir: Path, excluded: dict):
             continue
         skip = [c for c in excluded.get(name, {}) if c in rcols]
         cols = ", ".join(f'"{c}"' for c in rcols if c not in skip) or "1"
-        rows = con.execute(f"SELECT count(*) FROM '{rp}'").fetchone()[0], con.execute(f"SELECT count(*) FROM '{ap}'").fetchone()[0]
-        only_ref = con.execute(f"SELECT count(*) FROM (SELECT {cols} FROM '{rp}' EXCEPT ALL SELECT {cols} FROM '{ap}')").fetchone()[0]
-        only_ada = con.execute(f"SELECT count(*) FROM (SELECT {cols} FROM '{ap}' EXCEPT ALL SELECT {cols} FROM '{rp}')").fetchone()[0]
-        entry = {"equal": only_ref == 0 and only_ada == 0, "rows": {"reference": rows[0], "adapted": rows[1]},
+        rule = rows.get(name)
+        keep = f" WHERE NOT ({rule['where']})" if rule else ""
+        rsrc, asrc = f"(SELECT * FROM '{rp}'{keep})", f"(SELECT * FROM '{ap}'{keep})"
+        n = con.execute(f"SELECT count(*) FROM '{rp}'").fetchone()[0], con.execute(f"SELECT count(*) FROM '{ap}'").fetchone()[0]
+        only_ref = con.execute(f"SELECT count(*) FROM (SELECT {cols} FROM {rsrc} EXCEPT ALL SELECT {cols} FROM {asrc})").fetchone()[0]
+        only_ada = con.execute(f"SELECT count(*) FROM (SELECT {cols} FROM {asrc} EXCEPT ALL SELECT {cols} FROM {rsrc})").fetchone()[0]
+        entry = {"equal": only_ref == 0 and only_ada == 0, "rows": {"reference": n[0], "adapted": n[1]},
                  "only_in_reference": only_ref, "only_in_adapted": only_ada}
         if skip:
             entry["excluded_columns"] = skip
+        if rule:
+            kept = (con.execute(f"SELECT count(*) FROM {rsrc}").fetchone()[0],
+                    con.execute(f"SELECT count(*) FROM {asrc}").fetchone()[0])
+            entry["excluded_rows"] = {"reference": n[0] - kept[0], "adapted": n[1] - kept[1]}
         if not entry["equal"]:
             entry["differing_columns"] = [c for c in rcols if c not in skip and con.execute(
-                f'SELECT (SELECT count(*) FROM (SELECT "{c}" FROM \'{rp}\' EXCEPT ALL SELECT "{c}" FROM \'{ap}\')) + '
-                f'(SELECT count(*) FROM (SELECT "{c}" FROM \'{ap}\' EXCEPT ALL SELECT "{c}" FROM \'{rp}\'))').fetchone()[0]]
+                f'SELECT (SELECT count(*) FROM (SELECT "{c}" FROM {rsrc} EXCEPT ALL SELECT "{c}" FROM {asrc})) + '
+                f'(SELECT count(*) FROM (SELECT "{c}" FROM {asrc} EXCEPT ALL SELECT "{c}" FROM {rsrc}))').fetchone()[0]]
             all_equal = False
         out[name] = entry
     return {"equal": all_equal, "relations": len(names), "tables": out}
 
 
-def compare_counts(ref, ada, ignore: list[str]):
-    r, a = ref or {}, ada or {}
-    diffs = {k: {"reference": r.get(k), "adapted": a.get(k)} for k in sorted(set(r) | set(a))
-             if r.get(k) != a.get(k) and k not in ignore}
+def compare_counts(ref, ada, ignore: list[str], explained: dict | None = None):
+    """explained: {relation: rows the declared row exclusions removed, reference minus adapted};
+    a count difference of exactly that size is explained, any other is a difference."""
+    r, a, explained = ref or {}, ada or {}, explained or {}
+    diffs, accepted = {}, {}
+    for k in sorted(set(r) | set(a)):
+        if r.get(k) == a.get(k) or k in ignore:
+            continue
+        delta = r[k] - a[k] if isinstance(r.get(k), int) and isinstance(a.get(k), int) else None
+        if k in explained and delta == explained[k]:
+            accepted[k] = {"reference": r.get(k), "adapted": a.get(k), "excluded_rows": delta}
+        else:
+            diffs[k] = {"reference": r.get(k), "adapted": a.get(k)}
     return {"equal": bool(r) and not diffs, "relations": len(r), "differences": diffs,
-            "ignored": [k for k in ignore if r.get(k) != a.get(k)]}
+            "explained_by_excluded_rows": accepted, "ignored": [k for k in ignore if r.get(k) != a.get(k)]}
 
 
 def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
@@ -212,6 +233,13 @@ def markdown(report: dict) -> str:
     if excluded:
         lines += ["", "## Excluded columns (tools/equivalence/volatile.json)", ""]
         lines += [f"- {k}: {', '.join(c)}" for k, c in excluded.items()]
+    rows_out = {k: t["excluded_rows"] for k, t in report["gold"]["tables"].items() if t.get("excluded_rows")}
+    if rows_out:
+        lines += ["", "## Excluded rows: declared platform differences (tools/equivalence/volatile.json)", ""]
+        lines += [f"- {k}: {x['reference']} (reference) / {x['adapted']} (adapted) rows excluded; the rest compared exactly"
+                  for k, x in rows_out.items()]
+        lines += [f"- row count {k}: {x['reference']} / {x['adapted']}, a difference of exactly the excluded rows"
+                  for k, x in report["counts"].get("explained_by_excluded_rows", {}).items()]
     earlier = {f"{sec}: {item}": runs for sec in ("fingerprint", "gold", "counts", "reports")
                for item, runs in v[sec].get("accepted_from_earlier_runs", {}).items()}
     if earlier:
@@ -248,16 +276,34 @@ def compare_pair(ref: Path, ada: Path, config: dict) -> dict:
     """Every check between two runs; nothing is skipped when the datasets differ (the differing
     files are listed and judged against the control)."""
     excluded = {k: list(v) for k, v in config["gold_columns"].items()}
+    rows = config.get("rows", {})
     rr, ar = ref / "reports" / "data", ada / "reports" / "data"
+    gold = compare_gold(ref / "gold", ada / "gold", excluded, rows)
+    explained = {}
+    for name, rule in rows.items():
+        x = gold["tables"].get(name, {}).get("excluded_rows")
+        if x:
+            for rel in rule.get("counts", []):
+                explained[rel] = x["reference"] - x["adapted"]
     return {
         "fingerprint": fingerprint_diff(load_json(ref / "fingerprint.json") or {}, load_json(ada / "fingerprint.json") or {}),
         "steps": compare_steps(load_json(ref / "steps.json"), load_json(ada / "steps.json"),
                                config.get("environment_failures", {})),
         "dbt": compare_dbt(load_json(rr / "dbt_run_results.json"), load_json(ar / "dbt_run_results.json")),
-        "gold": compare_gold(ref / "gold", ada / "gold", excluded),
-        "counts": compare_counts(load_json(ref / "counts.json"), load_json(ada / "counts.json"), list(config["count_relations"])),
+        "gold": gold,
+        "counts": compare_counts(load_json(ref / "counts.json"), load_json(ada / "counts.json"), list(config["count_relations"]),
+                                 explained),
         "reports": compare_reports(rr, ar, config.get("report_values")),
     }
+
+
+# Upstream keys some report values by the workflow run ("ci-<run id>-1x"); the run id is
+# replaced so the same item matches across runs.
+RUN_ID = re.compile(r"\bci-[0-9]{6,}-")
+
+
+def normalized(item: str) -> str:
+    return RUN_ID.sub("ci-<run>-", item)
 
 
 def differences(pair: dict) -> dict[str, set]:
@@ -266,7 +312,7 @@ def differences(pair: dict) -> dict[str, set]:
         "fingerprint": set(pair["fingerprint"]["differing"]),
         "gold": {k for k, v in pair["gold"]["tables"].items() if not v["equal"]},
         "counts": set(pair["counts"]["differences"]),
-        "reports": {f"{rel} {p}" for rel, r in pair["reports"]["reports"].items()
+        "reports": {normalized(f"{rel} {p}") for rel, r in pair["reports"]["reports"].items()
                     for p in (r.get("difference_paths") or ([] if r["equal"] else ["(missing)"]))},
     }
 
@@ -277,9 +323,13 @@ CATALOGUE = HERE / "upstream_variation.json"
 def load_catalogue() -> dict[str, dict[str, list[str]]]:
     """Items seen to differ between two unmodified upstream runs, with the workflow runs where they
     were observed (accumulated with --record-variation; committed, so the evidence persists)."""
-    if CATALOGUE.is_file():
-        return json.loads(CATALOGUE.read_text())["observed"]
-    return {}
+    if not CATALOGUE.is_file():
+        return {}
+    out: dict[str, dict[str, list[str]]] = {}
+    for section, items in json.loads(CATALOGUE.read_text())["observed"].items():
+        for item, runs in items.items():
+            out.setdefault(section, {}).setdefault(normalized(item), []).extend(runs)
+    return out
 
 
 def record_variation(controls: list[dict], run_label: str) -> None:

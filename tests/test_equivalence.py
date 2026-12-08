@@ -132,6 +132,33 @@ class CompareTest(unittest.TestCase):
         self.assertFalse(r["equal"])
         self.assertEqual(r["failed_on_both_sides_unexplained"], ["dq-check"])
 
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_declared_row_exclusion_is_exact(self):
+        import duckdb
+        with tempfile.TemporaryDirectory() as t:
+            r, a = Path(t) / "r", Path(t) / "a"
+            r.mkdir()
+            a.mkdir()
+            con = duckdb.connect()
+            con.execute(f"COPY (SELECT * FROM (VALUES ('x', 1), ('stats', 2), ('stats', 3)) t(metric, v)) TO '{r / 'h.parquet'}'")
+            con.execute(f"COPY (SELECT * FROM (VALUES ('x', 1)) t(metric, v)) TO '{a / 'h.parquet'}'")
+            rows = {"h": {"where": "metric = 'stats'", "counts": ["gold.h"]}}
+            g = C.compare_gold(r, a, {}, rows)
+            self.assertTrue(g["equal"])
+            self.assertEqual(g["tables"]["h"]["excluded_rows"], {"reference": 2, "adapted": 0})
+            explained = {"gold.h": 2}
+            self.assertTrue(C.compare_counts({"gold.h": 3}, {"gold.h": 1}, [], explained)["equal"])
+            # a count difference of any other size is still a difference
+            self.assertFalse(C.compare_counts({"gold.h": 4}, {"gold.h": 1}, [], explained)["equal"])
+            # rows outside the declared predicate are still compared
+            con.execute(f"COPY (SELECT * FROM (VALUES ('y', 1)) t(metric, v)) TO '{a / 'h.parquet'}'")
+            self.assertFalse(C.compare_gold(r, a, {}, rows)["equal"])
+
+    def test_run_ids_are_normalized_for_the_catalogue(self):
+        self.assertEqual(C.normalized("scale/check.json checks[21].actual.ci-47996891019-1x"),
+                         "scale/check.json checks[21].actual.ci-<run>-1x")
+        self.assertEqual(C.normalized("summary.json [0].sizes"), "summary.json [0].sizes")
+
     def test_volatile_keys(self):
         for key in ("steps[0].seconds", "run_started_at", "results[3].execution_time", "generated_at", "summary.peak_mb"):
             self.assertTrue(C.volatile(key), key)

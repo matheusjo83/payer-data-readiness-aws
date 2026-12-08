@@ -55,10 +55,10 @@ jobs:
         run: ruff check --output-format github .
       - name: ShellCheck
         run: git ls-files -z '*.sh' adapters/bin | xargs -0 grep -lZ '^#!.*\(ba\)\?sh' | xargs -0 shellcheck
-      - name: actionlint
-        run: actionlint
+      - name: actionlint (workflows and the non-runnable campaign template)
+        run: actionlint && actionlint infra/github/templates/campaign.yml
       - name: zizmor (offline audits)
-        run: zizmor --offline --persona=auditor .github/workflows
+        run: zizmor --offline --persona=auditor .github/workflows infra/github/templates/campaign.yml
 
   security:
     name: security
@@ -163,3 +163,5 @@ jobs:
         run: python -m unittest discover -s tests/integration -t . -v
       - name: Equivalence comparison tests (need duckdb, skipped in the unit job)
         run: python -m unittest tests.test_equivalence -v
+      - name: Lifecycle controls against the fake cloud (need moto, skipped in the unit job)
+        run: python -m unittest tests.test_lifecycle tests.test_lifecycle_simulation tests.test_campaign_template -v

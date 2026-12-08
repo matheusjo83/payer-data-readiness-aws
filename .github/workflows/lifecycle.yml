@@ -1,0 +1,129 @@
+# Lifecycle simulation (AWS v0.4.0, 0.4-09, D-39): Preflight, Deploy, Smoke, Benchmark, Export,
+# Destroy, Audit, Reconcile against a fake cloud (moto on the runner's loopback interface).
+# No cloud credentials, no AWS calls, no spend. One job, one step per stage, so GitHub's own
+# failure, cancellation and timeout semantics decide the path: Export, Destroy, Audit and
+# Reconcile run `if: always()`. The `verify` job checks that every path reached them.
+name: lifecycle
+run-name: lifecycle (${{ inputs.scenario }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "Path to exercise"
+        type: choice
+        options: [success, failure, cancel, timeout, cost-shutdown]
+        default: success
+
+permissions:
+  contents: read
+
+# One simulation per scenario at a time; never cancel one in progress (a cancellation must come
+# from the scenario itself).
+concurrency:
+  group: lifecycle-${{ github.ref }}-${{ inputs.scenario }}
+  cancel-in-progress: false
+
+jobs:
+  simulate:
+    name: simulate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write  # the cancel scenario cancels this run itself (gh run cancel), nothing else
+    env:
+      SCENARIO: ${{ inputs.scenario }}
+      AWS_ENDPOINT_URL: http://127.0.0.1:55666
+      AWS_ACCESS_KEY_ID: testing
+      AWS_SECRET_ACCESS_KEY: testing
+      AWS_DEFAULT_REGION: us-east-1
+      SIM: ${{ github.workspace }}/.build/lifecycle
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Fake cloud (moto server, pinned as in tools/requirements-dev.txt)
+        run: |
+          mapfile -t pins < <(grep -E '^(moto\[server\]|boto3)==' tools/requirements-dev.txt)
+          python -m pip install --disable-pip-version-check "${pins[@]}"
+          nohup moto_server -H 127.0.0.1 -p 55666 > "$RUNNER_TEMP/moto.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -fs "$AWS_ENDPOINT_URL/" > /dev/null && exit 0; sleep 1; done
+          exit 1
+      - name: Preflight
+        id: preflight
+        run: python tools/lifecycle/simulate.py preflight --dir "$SIM" --scenario "$SCENARIO"
+      - name: Deploy (fake backend)
+        id: deploy
+        run: python tools/lifecycle/simulate.py deploy --dir "$SIM" --scenario "$SCENARIO"
+      - name: Smoke test
+        id: smoke
+        run: python tools/lifecycle/simulate.py smoke --dir "$SIM" --scenario "$SCENARIO"
+      - name: Benchmark
+        id: benchmark
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/lifecycle/simulate.py benchmark --dir "$SIM" --scenario "$SCENARIO"
+      - name: Evidence export
+        id: export
+        if: always()
+        run: python tools/lifecycle/simulate.py export --dir "$SIM" --scenario "$SCENARIO"
+      - name: Destroy
+        id: destroy
+        if: always()
+        run: python tools/lifecycle/simulate.py destroy --dir "$SIM" --scenario "$SCENARIO"
+      - name: Residual audit
+        id: audit
+        if: always()
+        run: python tools/lifecycle/simulate.py audit --dir "$SIM" --scenario "$SCENARIO"
+      - name: Reconcile
+        id: reconcile
+        if: always()
+        run: python tools/lifecycle/simulate.py reconcile --dir "$SIM" --scenario "$SCENARIO"
+      - name: Report
+        if: always()
+        env:
+          STEP_PREFLIGHT: ${{ steps.preflight.outcome }}
+          STEP_DEPLOY: ${{ steps.deploy.outcome }}
+          STEP_SMOKE: ${{ steps.smoke.outcome }}
+          STEP_BENCHMARK: ${{ steps.benchmark.outcome }}
+          STEP_EXPORT: ${{ steps.export.outcome }}
+          STEP_DESTROY: ${{ steps.destroy.outcome }}
+          STEP_AUDIT: ${{ steps.audit.outcome }}
+          STEP_RECONCILE: ${{ steps.reconcile.outcome }}
+        run: python tools/lifecycle/simulate.py report --dir "$SIM" --scenario "$SCENARIO" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: lifecycle-${{ inputs.scenario }}
+          path: |
+            .build/lifecycle/
+            !.build/lifecycle/inputs/
+            !.build/lifecycle/evidence-downloaded/
+          retention-days: 90
+
+  verify:
+    # Runs whatever happened to `simulate` (including cancellation): the path passes only if the
+    # benchmark ended as the scenario says and Export, Destroy, Audit and Reconcile succeeded.
+    name: verify
+    needs: simulate
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: lifecycle-${{ inputs.scenario }}
+          path: .build/lifecycle
+      - name: Every path reaches Export, Destroy, Audit and Reconcile
+        run: python tools/lifecycle/simulate.py verify --dir .build/lifecycle

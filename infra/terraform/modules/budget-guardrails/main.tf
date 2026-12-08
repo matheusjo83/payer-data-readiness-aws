@@ -132,11 +132,15 @@ resource "aws_budgets_budget" "monthly" {
   }
 }
 
-# --- Watchdog (ADR 0008; stub until v0.4.0) ---------------------------------------------------
+# --- Watchdog (ADR 0008, D-42) -------------------------------------------------------------------
+# Code: lifecycle/pdr_lifecycle (v0.4.0), dry-run unless PDR_WATCHDOG_MODE=act, which nothing sets.
+# The schedule stays disabled until the registry's storage and the role's read access to it are
+# decided (open before v0.8.0); without a registry the handler refuses to run.
 
 data "archive_file" "watchdog" {
   type        = "zip"
-  source_file = "${path.module}/../../../lambda/watchdog/handler.py"
+  source_dir  = "${path.module}/../../../../lifecycle"
+  excludes    = ["pdr_lifecycle/fake.py", "pdr_lifecycle/__pycache__", "pdr_lifecycle/__pycache__/*"]
   output_path = "${path.root}/.build/watchdog.zip"
 }
 
@@ -152,7 +156,7 @@ resource "aws_lambda_function" "watchdog" {
   function_name                  = "pdr-watchdog"
   role                           = var.watchdog_role_arn
   runtime                        = "python3.12"
-  handler                        = "handler.handler"
+  handler                        = "pdr_lifecycle.watchdog.handler"
   architectures                  = ["arm64"]
   memory_size                    = 256
   timeout                        = 120

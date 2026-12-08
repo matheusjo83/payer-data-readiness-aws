@@ -1,0 +1,196 @@
+# TEMPLATE: NOT RUNNABLE (D-38). GitHub loads workflows only from .github/workflows/, so this
+# file can never run from here. Moving it there is the v0.8.0 change that needs the owner's
+# explicit authorization of a campaign; until then tools/checks/check_repo.py refuses OIDC tokens,
+# AWS credential actions and terraform plan/apply in .github/workflows/.
+#
+# The real lifecycle of ADR 0008, mirroring the simulated one (.github/workflows/lifecycle.yml):
+# preflight and the release gate check, then deploy in the protected environment `aws-campaign`
+# (required reviewers; the only subject the deploy role trusts, modules/iam-guardrails), smoke,
+# benchmark, and export, destroy and audit whatever happened before (`if: always()`).
+# Tested by tests/test_campaign_template.py. The role ARN comes from a repository variable,
+# never from this file. tools/lifecycle/campaign.py, the `aws` backend of the stages that
+# tools/lifecycle/simulate.py runs against the fake cloud, is written with the v0.8.0 change.
+name: campaign
+run-name: campaign ${{ inputs.campaign }} (${{ inputs.release }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release whose gate authorizes the campaign (e.g. v0.8.0)"
+        required: true
+      campaign:
+        description: "Campaign of the cost model (C1-smoke, C2-benchmark, ...)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campaign
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  RELEASE: ${{ inputs.release }}
+  CAMPAIGN: ${{ inputs.campaign }}
+
+jobs:
+  preflight:
+    name: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Release gate check (D-40)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/release/gate.py "$RELEASE"
+      - name: Preflight (gate, account and region, estimate, inputs, no active campaign)
+        env:
+          ACCOUNT: ${{ vars.PDR_ACCOUNT_ID }}
+        run: python tools/lifecycle/campaign.py preflight --release "$RELEASE" --campaign "$CAMPAIGN" --account "$ACCOUNT"
+
+  deploy:
+    name: deploy
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: aws-campaign
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: pdr-deploy-${{ github.run_id }}
+      - name: Toolchain (pinned, checksum-verified)
+        run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
+      - name: Register the deployment, then apply the campaign root
+        run: python tools/lifecycle/campaign.py deploy --release "$RELEASE" --campaign "$CAMPAIGN"
+
+  smoke:
+    name: smoke
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: aws-campaign
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: python tools/lifecycle/campaign.py smoke --campaign "$CAMPAIGN"
+
+  benchmark:
+    name: benchmark
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 600
+    environment: aws-campaign
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: python tools/lifecycle/campaign.py benchmark --campaign "$CAMPAIGN"
+
+  export:
+    name: export
+    needs: [deploy, smoke, benchmark]
+    if: always() && needs.deploy.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: aws-campaign
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Export, sanitize, seal, download and verify outside AWS
+        run: python tools/lifecycle/campaign.py export --campaign "$CAMPAIGN" --out evidence
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: campaign-evidence
+          path: evidence/
+          retention-days: 90
+
+  destroy:
+    name: destroy
+    needs: [deploy, export]
+    if: always() && needs.deploy.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: aws-campaign
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Toolchain (pinned, checksum-verified)
+        run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
+      - name: terraform destroy, then the tag-scoped sweep (evidence bucket kept unless export verified)
+        env:
+          EXPORT_RESULT: ${{ needs.export.result }}
+        run: python tools/lifecycle/campaign.py destroy --campaign "$CAMPAIGN" --export-result "$EXPORT_RESULT"
+
+  audit:
+    name: audit
+    needs: [deploy, destroy]
+    if: always() && needs.deploy.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: aws-campaign
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Residual audit (per service, by deployment tag)
+        run: python tools/lifecycle/campaign.py audit --campaign "$CAMPAIGN" --out audit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-audit
+          path: audit/
+          retention-days: 90

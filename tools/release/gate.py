@@ -63,9 +63,13 @@ class GitHub:
 
     def latest_run(self, workflow: str) -> dict | None:
         """The newest completed run of the workflow (by file name) on the commit or its nearest
-        ancestor: path-filtered workflows run only when their inputs change."""
+        ancestor: path-filtered workflows run only when their inputs change. `name[x]` keeps only
+        runs whose name ends with "(x)" (one dispatched scenario of the lifecycle workflow)."""
+        m = re.fullmatch(r"([\w.-]+)(?:\[([\w-]+)\])?", workflow)
+        name, only = m.group(1), m.group(2)
         for sha in self.ancestry:
-            done = [r for r in self.runs_for(sha) if r["path"].endswith(f"/{workflow}.yml") and r["status"] == "completed"]
+            done = [r for r in self.runs_for(sha) if r["path"].endswith(f"/{name}.yml") and r["status"] == "completed"
+                    and (only is None or r.get("display_title", "").endswith(f"({only})"))]
             if done:
                 return max(done, key=lambda r: r["run_started_at"])
         return None
@@ -173,7 +177,7 @@ def main(argv=None) -> int:
     ap.add_argument("--offline", action="store_true", help="skip the CI conditions (tests, artifacts, job logs)")
     ap.add_argument("--json", type=Path)
     args = ap.parse_args(argv)
-    commit = git("rev-parse", args.commit).strip()
+    commit = git("rev-parse", f"{args.commit}^{{commit}}").strip()
     out = check(args.version, commit, None if args.offline else GitHub(commit))
     for r in out["results"]:
         print(f"{'PASS' if r['ok'] else 'FAIL'}  {r['condition']}: {r['detail']}")

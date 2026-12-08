@@ -25,7 +25,7 @@ variable "alert_thresholds_usd" {
 }
 
 variable "watchdog_enabled" {
-  description = "Run the watchdog schedule; false until the real watchdog code lands (v0.4.0)."
+  description = "Run the watchdog schedule; false until its registry storage and read access are decided (before v0.8.0)."
   type        = bool
   default     = false
 }

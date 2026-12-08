@@ -1,0 +1,30 @@
+# Dependabot (D-37): this repository's own pins and GitHub Actions only. Upstream's pins
+# (.upstream/, fetched at the commit in upstream.lock) are not in this repository and are never
+# changed here; their findings are waived with a reason in tools/security/waivers.json.
+# A week's cooldown before proposing a new release (as for the pinned scanners).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+  - package-ecosystem: pip
+    directories:
+      - /tools
+      - /tools/security
+      - /images/pipeline
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    ignore:
+      # tools/requirements-dev.txt repeats upstream's pins (requirements.txt at upstream.lock):
+      # they move only with an approved upstream upgrade.
+      - dependency-name: duckdb
+      - dependency-name: dbt-core
+      - dependency-name: dbt-duckdb
+      - dependency-name: psycopg

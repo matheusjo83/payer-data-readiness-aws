@@ -1,0 +1,41 @@
+# Release gate check on every version tag (AWS v0.4.0, 0.4-08, D-40): the tag's release must meet
+# its requirements in release-gates.json (status, approval, previous release, upstream pin,
+# recorded spend, CI results, evidence). Read-only; no cloud credentials, no AWS calls.
+name: release
+run-name: release gate ${{ github.ref_name }}
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read  # read the CI runs, jobs and artifacts of the tagged commit
+
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Release gate check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
+        run: python tools/release/gate.py "$VERSION" --commit "$GITHUB_SHA" --json gate.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: release-gate
+          path: gate.json
