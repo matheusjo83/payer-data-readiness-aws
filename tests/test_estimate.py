@@ -139,6 +139,21 @@ class CliTest(unittest.TestCase):
         self.assertIn("error:", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
 
+    def test_profile_priced_by_its_scenario(self):
+        r = self._run("--profile", "benchmark")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("C2-benchmark", r.stdout)
+        self.assertIn("10.48", r.stdout)
+
+    def test_local_profile_has_no_cost(self):
+        r = self._run("--profile", "local")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("no cost", r.stdout)
+
+    def test_unknown_profile(self):
+        r = self._run("--profile", "prod")
+        self.assertEqual(r.returncode, 2)
+
     def test_what_if_json_written_elsewhere(self):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d) / "whatif.json"

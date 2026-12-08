@@ -86,10 +86,9 @@ variable "db_multi_az" {
   default     = false
 }
 
-variable "task_families" {
-  description = "Task definitions by family (see modules/ecs); empty until the images of v0.3.0 exist."
+variable "task_sizes" {
+  description = "Task sizes by family, set by the deployment profile (cost-relevant; see modules/ecs)."
   type = map(object({
-    image            = string
     cpu              = number
     memory           = number
     ephemeral_gb     = optional(number, 21)
@@ -97,6 +96,24 @@ variable "task_families" {
     cpu_architecture = optional(string, "X86_64")
   }))
   default = {}
+}
+
+variable "task_images" {
+  description = "Digest-pinned images by family, supplied at deploy time (v0.3.0 builds them). A task definition is registered only for families with both a size and an image."
+  type        = map(string)
+  default     = {}
+}
+
+variable "db_ephemeral" {
+  description = "Experiment databases: no final snapshot, no deletion protection (false only for the ha projection profile)."
+  type        = bool
+  default     = true
+}
+
+variable "db_backup_retention_days" {
+  description = "Automated backup retention of the databases (0 in experiments)."
+  type        = number
+  default     = 0
 }
 
 variable "enable_spot" {

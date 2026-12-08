@@ -26,8 +26,19 @@ for dir in "$TF"/modules/* "$TF"/roots/*; do
   terraform -chdir="$dir" init -backend=false -input=false -no-color >/dev/null
   terraform -chdir="$dir" validate -no-color
   if [[ -d "$dir/tests" ]]; then
-    terraform -chdir="$dir" test -no-color
+    filters=()
+    for f in "$dir"/tests/*.tftest.hcl; do
+      [[ "$(basename "$f")" == profile.tftest.hcl ]] || filters+=("-filter=tests/$(basename "$f")")
+    done
+    terraform -chdir="$dir" test -no-color "${filters[@]}"
   fi
+done
+
+# Each deployment profile planned with mocked providers (D-23).
+for profile in "$TF"/profiles/*.tfvars.json; do
+  name="$(basename "$profile" .tfvars.json)"
+  echo "== profile $name"
+  terraform -chdir="$TF/roots/campaign" test -no-color -filter=tests/profile.tftest.hcl -var-file="$profile"
 done
 
 echo "== tflint"
@@ -37,3 +48,10 @@ tflint --chdir="$TF" --config="$TF/.tflint.hcl" --recursive --no-color
 
 echo "== checkov"
 checkov --config-file "$TF/.checkov.yaml" --directory "$TF"
+
+# Per profile, with placeholder images so that the task definitions are scanned too.
+for profile in "$TF"/profiles/*.tfvars.json; do
+  echo "== checkov profile $(basename "$profile" .tfvars.json)"
+  checkov --config-file "$TF/.checkov.yaml" --directory "$TF/roots/campaign" \
+    --var-file "$profile" --var-file "$TF/tests-placeholder-images.tfvars.json"
+done

@@ -63,10 +63,12 @@ module "iam" {
 module "rds" {
   source = "../../modules/rds"
 
-  name_prefix       = module.context.name_prefix
-  subnet_ids        = module.network.private_subnet_ids
-  security_group_id = module.security_groups.db_security_group_id
-  multi_az          = var.db_multi_az
+  name_prefix           = module.context.name_prefix
+  subnet_ids            = module.network.private_subnet_ids
+  security_group_id     = module.security_groups.db_security_group_id
+  multi_az              = var.db_multi_az
+  ephemeral             = var.db_ephemeral
+  backup_retention_days = var.db_backup_retention_days
   instances = {
     legacy  = { instance_class = var.db_instance_class, storage_gb = var.db_storage_gb }
     catalog = { instance_class = var.db_instance_class, storage_gb = var.db_storage_gb }
@@ -84,7 +86,7 @@ module "ecs" {
 
   name_prefix        = module.context.name_prefix
   region             = var.region
-  families           = var.task_families
+  families           = { for k, s in var.task_sizes : k => merge(s, { image = var.task_images[k] }) if contains(keys(var.task_images), k) }
   execution_role_arn = module.iam.role_arns["execution"]
   task_role_arns     = module.iam.role_arns
   log_group_names    = module.observability.log_group_names

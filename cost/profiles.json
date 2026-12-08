@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "description": "Deployment profile (infra/terraform/profiles/<name>.tfvars.json) -> cost scenario of cost/cost-model.json. tests/test_profiles.py checks that each profile's database, network and task sizes match its scenario; any difference must be listed in known_differences with a reason.",
+  "profiles": {
+    "local": {"scenario": null, "note": "Offline tests only (mocked providers); never deployed, no cost."},
+    "smoke": {"scenario": "C1-smoke"},
+    "standard": {"scenario": "C3-reliability"},
+    "benchmark": {"scenario": "C2-benchmark", "note": "C4-optimization is this profile with enable_spot = true and ARM64 task architecture, set at deploy time."},
+    "ha": {
+      "scenario": "M4-high-availability",
+      "known_differences": [
+        {"item": "kms.key.month", "reason": "M4 prices customer managed keys (production-like projection, D-14); the Terraform of v0.2.0 uses AWS managed keys everywhere."},
+        {"item": "edge tasks", "reason": "M4 prices separate edge gateway tasks; v0.2.0 has four task families and the gateways run inside the api family."},
+        {"item": "cloudwatch.alarm.standard.month", "reason": "Workload alarms arrive with the lifecycle controls of v0.4.0."}
+      ]
+    }
+  }
+}

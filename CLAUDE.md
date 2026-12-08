@@ -22,7 +22,7 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
 ## Commands
 
 - `python cost/estimate.py` — campaign and monthly estimates (non-zero exit if over allocation);
-  `--set SCENARIO.PARAM=EXPR` for what-if runs.
+  `--set SCENARIO.PARAM=EXPR` for what-if runs; `--profile NAME` prices a deployment profile.
 - `python -m unittest discover -s tests` — unit tests (standard library only).
 - `python tools/checks/check_repo.py` — JSON parses, links resolve, no account IDs/ARNs/keys/endpoints.
 - `tools/terraform/install.sh` — pinned IaC toolchain into `.tools/` (checksum-verified).

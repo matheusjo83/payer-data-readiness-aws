@@ -4,6 +4,7 @@
     python cost/estimate.py                    # print the Markdown tables
     python cost/estimate.py --json cost/estimate.json
     python cost/estimate.py --set M2-continuous-api.hapi_tasks=4   # what-if run
+    python cost/estimate.py --profile benchmark                     # cost of a deployment profile
 
 For each campaign and monthly projection: every line's quantity (an arithmetic
 expression over the scenario's parameters) times its unit price from the pricing
@@ -228,6 +229,7 @@ def main() -> int:
     ap.add_argument("--model", type=Path, default=ROOT / "cost" / "cost-model.json")
     ap.add_argument("--json", type=Path, help="write the full estimate as JSON")
     ap.add_argument("--lines", help="print the priced lines of one campaign or projection")
+    ap.add_argument("--profile", help="price a deployment profile (cost/profiles.json -> its scenario's lines)")
     ap.add_argument("--set", dest="overrides", action="append", default=[], metavar="SCENARIO.PARAM=EXPR",
                     help="what-if: override one scenario parameter (repeatable)")
     args = ap.parse_args()
@@ -241,6 +243,23 @@ def main() -> int:
         return 2
     if args.json:
         args.json.write_text(json.dumps(est, indent=2) + "\n")
+    if args.profile:
+        mapping = json.loads((ROOT / "cost" / "profiles.json").read_text())["profiles"]
+        if args.profile not in mapping:
+            print(f"error: unknown profile {args.profile!r}; known: {', '.join(sorted(mapping))}", file=sys.stderr)
+            return 2
+        sid = mapping[args.profile]["scenario"]
+        if sid is None:
+            print(f"Profile {args.profile}: {mapping[args.profile].get('note', 'not deployed, no cost')}")
+            return 0
+        scn = next(x for x in est["campaigns"] + est["monthly_projections"] if x["id"] == sid)
+        print(overrides_markdown(est) + f"Profile **{args.profile}** is priced by scenario **{sid}**: "
+              f"USD {usd(scn['subtotal_usd'])} before contingency, **{usd(scn['total_with_contingency_usd'])}** with it "
+              f"(gross list price estimate).\n")
+        for d in mapping[args.profile].get("known_differences", []):
+            print(f"- Difference: `{d['item']}`: {d['reason']}")
+        print("\n" + lines_markdown(est, sid))
+        return 0
     print(overrides_markdown(est) + (lines_markdown(est, args.lines) if args.lines else markdown(est)))
     over = [c["id"] for c in est["campaigns"] if not c["sensitivity"] and (not (c["within_max_usd"] and c["within_lifetime"]) or c["within_allocation"] is False)]
     if over:
