@@ -83,6 +83,15 @@ class CompareTest(unittest.TestCase):
             self.assertEqual(rep["dbt"]["difference_count"], 1)
             self.assertEqual(rep["reports"]["reports"]["fhir_api.json"]["differences"][0]["path"], "passed")
 
+    def test_failure_on_both_sides_needs_a_listed_reason(self):
+        ref = {"steps": [{"step": "seed", "exit": 0}, {"step": "dq-check", "exit": 2}]}
+        r = C.compare_steps(ref, ref, {"dq-check": "history needs upstream's repository"})
+        self.assertTrue(r["equal"])
+        self.assertIn("dq-check", r["failed_on_both_sides_known"])
+        r = C.compare_steps(ref, ref, {})
+        self.assertFalse(r["equal"])
+        self.assertEqual(r["failed_on_both_sides_unexplained"], ["dq-check"])
+
     def test_volatile_keys(self):
         for key in ("steps[0].seconds", "run_started_at", "results[3].execution_time", "generated_at", "summary.peak_mb"):
             self.assertTrue(C.volatile(key), key)

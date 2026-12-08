@@ -41,12 +41,26 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def sorted_lines_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    for line in sorted(path.read_bytes().splitlines()):
+        h.update(line + b"\n")
+    return "sorted-lines:" + h.hexdigest()
+
+
+# Not generated data: the gateway's own state, created when it starts with the time it started.
+NOT_DATASET_SCHEMAS = ("pas_notify",)
+
+
 def fingerprint(upstream: Path, out: Path, files_only: bool = False) -> dict:
     files = {}
     for sub in ("data/synthea/fhir", "data/pbm"):
         for p in sorted((upstream / sub).rglob("*")):
             if p.is_file():
-                files[p.relative_to(upstream).as_posix()] = sha256(p)
+                # Synthea writes NDJSON from several threads: same lines, run-dependent order
+                # (measured). Those files are digested as sorted lines.
+                files[p.relative_to(upstream).as_posix()] = (sorted_lines_sha256(p) if p.suffix == ".ndjson"
+                                                             else sha256(p))
     tables = {}
     if not files_only:
         tables = legacy_tables()
@@ -64,6 +78,7 @@ def legacy_tables() -> dict:
     with psycopg.connect(os.environ.get("LEGACY_PG_DSN", DEFAULT_LEGACY)) as con:
         names = con.execute("SELECT table_schema, table_name FROM information_schema.tables "
                             "WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema') "
+                            f"AND table_schema NOT IN ({', '.join(repr(x) for x in NOT_DATASET_SCHEMAS)}) "
                             "ORDER BY 1, 2").fetchall()
         for schema, name in names:
             q = f'"{schema}"."{name}"'

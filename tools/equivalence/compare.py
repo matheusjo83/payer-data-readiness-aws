@@ -53,14 +53,20 @@ def volatile(path: str) -> bool:
     return any(VOLATILE_KEYS.search(part) for part in re.split(r"[.\[\]]+", path) if part and not part.isdigit())
 
 
-def compare_steps(ref, ada):
+def compare_steps(ref, ada, known: dict):
+    """Equal when every step has the same exit code on both sides and any failure is a listed
+    environment failure (volatile.json: same on both sides, cause outside the adapters)."""
     r = {s["step"]: s["exit"] for s in (ref or {}).get("steps", [])}
     a = {s["step"]: s["exit"] for s in (ada or {}).get("steps", [])}
     order = list(r) + [s for s in a if s not in r]
     diffs = [{"step": s, "reference": r.get(s), "adapted": a.get(s)} for s in order if r.get(s) != a.get(s)]
     failed = [f"{s} (reference)" for s in order if r.get(s) not in (0, None)] + \
              [f"{s} (adapted)" for s in order if a.get(s) not in (0, None)]
-    return {"equal": bool(r) and not diffs and not failed, "differences": diffs, "failed": failed}
+    both = [s for s in order if r.get(s) not in (0, None) and r.get(s) == a.get(s)]
+    unexplained = [s for s in both if s not in known]
+    return {"equal": bool(r) and not diffs and not unexplained, "differences": diffs, "failed": failed,
+            "failed_on_both_sides_known": {s: known[s] for s in both if s in known},
+            "failed_on_both_sides_unexplained": unexplained}
 
 
 def compare_dbt(ref, ada):
@@ -164,6 +170,10 @@ def markdown(report: dict) -> str:
             rows = v.get("rows", {})
             lines.append(f"| {k} | {rows.get('reference')} / {rows.get('adapted')} | {v.get('only_in_reference')} / "
                          f"{v.get('only_in_adapted')} | {', '.join(v.get('differing_columns', [])) or v.get('missing_in', 'schema')} |")
+    known = (report.get("steps") or {}).get("failed_on_both_sides_known") or {}
+    if known:
+        lines += ["", "## Steps that fail on both sides for a listed environment reason", ""]
+        lines += [f"- {k}: {v}" for k, v in known.items()]
     excluded = {k: v["excluded_columns"] for k, v in gold["tables"].items() if v.get("excluded_columns")}
     if excluded:
         lines += ["", "## Excluded columns (tools/equivalence/volatile.json)", ""]
@@ -189,7 +199,8 @@ def main(argv=None) -> int:
     fr, fa = load_json(args.reference / "fingerprint.json") or {}, load_json(args.adapted / "fingerprint.json") or {}
     report = {"label": args.label, "fingerprint": {"equal": bool(fr) and fr.get("digest") == fa.get("digest"),
                                                     "reference": fr.get("digest"), "adapted": fa.get("digest")}}
-    report["steps"] = compare_steps(load_json(args.reference / "steps.json"), load_json(args.adapted / "steps.json"))
+    report["steps"] = compare_steps(load_json(args.reference / "steps.json"), load_json(args.adapted / "steps.json"),
+                                    config.get("environment_failures", {}))
     if report["fingerprint"]["equal"]:
         rr, ar = args.reference / "reports" / "data", args.adapted / "reports" / "data"
         report["dbt"] = compare_dbt(load_json(rr / "dbt_run_results.json"), load_json(ar / "dbt_run_results.json"))

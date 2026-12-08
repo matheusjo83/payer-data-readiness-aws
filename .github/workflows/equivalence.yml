@@ -20,7 +20,6 @@ on:
 
 permissions:
   contents: read
-  actions: read  # upstream's dq-history reads this repository's CI artifacts (none expected)
 
 concurrency:
   group: equivalence-${{ github.ref }}
@@ -79,7 +78,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     env:
-      GITHUB_TOKEN: ${{ github.token }}
+      # No GITHUB_TOKEN: upstream's dq-history would read this repository's own ci.yml runs as its
+      # history (same workflow file name); without it both sides collect local snapshots only.
       PDR_INPUTS: ${{ github.workspace }}/.inputs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -170,6 +170,7 @@ jobs:
           pattern: eq-${{ matrix.suite }}-${{ matrix.arch }}-*
           path: .build/eq
       - name: Compare
+        shell: bash  # -o pipefail: the exit code of compare.py, not of tee
         run: |
           d=".build/eq/eq-${{ matrix.suite }}-${{ matrix.arch }}"
           python tools/equivalence/compare.py --label "${{ matrix.suite }} 1x ${{ matrix.arch }}" \
