@@ -41,6 +41,8 @@ Nothing open is acted on.
 | D-31 | One pipeline image for batch steps; API family as a multi-container task; `ecs` module extended (former A-24) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 | D-32 | 1x equivalence on GitHub-hosted x86 and arm64 runners, manual and on release tags (former A-25) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 | D-33 | Upstream v3.5.0 cannot use an S3 data path unmodified: a small, listed build-time patch of `ingestion/lakehouse.py` and `dbt/profiles.yml` (path handling only) keeps the S3 data path of ADR 0005; object-storage support proposed to upstream as a draft ([upstream-proposals/object-storage-data-path.md](upstream-proposals/object-storage-data-path.md)), filed only with the owner's approval (former A-26) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-34 | The in-VPC slot check Lambda reaches the legacy database with RDS IAM database authentication, as a dedicated LOGIN role with no other privilege; no Secrets Manager endpoint (former A-27, [§5d](11-runtime-adapters-design.md#5d-state-machines-and-the-local-harness-03-07-2026-12-07)); implemented before `cdc-slot-monitor` is deployed | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-35 | Equivalence criterion of v0.3.0: upstream runs twice (reference and control); a difference counts against the adapted run only if it never occurred between two unmodified upstream runs (this run's controls, pooled, or the committed catalogue of earlier runs); judged per relation; exclusions only in `tools/equivalence/volatile.json` with reasons ([§5e](11-runtime-adapters-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 
 ## Open: architecture review (needed to close v0.1.0)
 
@@ -52,11 +54,7 @@ None. Items A-13 to A-18 ([10-iac-design.md](10-iac-design.md)) were approved as
 
 ## Open: AWS v0.3.0 design
 
-None. Items A-19 to A-25 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md)) were approved as recommended on 2026-12-07 and are now D-26 to D-32.
-
-| ID | Decision | Recommendation | Needed by |
-|---|---|---|---|
-| A-27 | How the in-VPC slot check Lambda reaches the database (no route to Secrets Manager): RDS IAM authentication, a Secrets Manager endpoint, or an ECS task ([§5d](11-runtime-adapters-design.md#5d-state-machines-and-the-local-harness-03-07-2026-12-07)) | A: IAM database authentication, LOGIN role without other privilege | deployment of `cdc-slot-monitor` (v0.5.0 smoke test) |
+None. Items A-19 to A-25 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md)) were approved as recommended on 2026-12-07 and are now D-26 to D-32; A-26 is D-33; A-27 and the equivalence criterion were approved on 2026-12-08 and are D-34 and D-35.
 
 ## Open: later decisions (not needed for v0.1.0)
 

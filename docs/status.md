@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-07 (v0.2.0 released).
+Last updated: 2026-12-08 (v0.3.0 released).
 
 ## Where the project stands
 
@@ -24,7 +24,7 @@ Last updated: 2026-12-07 (v0.2.0 released).
   validated offline only (mocked providers). Design in [10-iac-design.md](10-iac-design.md),
   D-20 to D-25, ADR 0009. Open follow-ups: narrow the deploy role from CloudTrail after the smoke
   test; check whether AWS Budgets and SNS add cost before deploying the guardrails.
-- **v0.3.0 design approved** 2026-12-07 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md),
+- **AWS v0.3.0 (Runtime and data platform adapters) released 2026-12-08.** Design approved 2026-12-07 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md),
   D-26 to D-32); implementation in progress. Upstream v3.5.0 cannot use an S3 lakehouse
   path unmodified (§5a of the design): a listed build-time patch keeps S3 (D-33), and a proposal
   for upstream is drafted in [upstream-proposals/](upstream-proposals/object-storage-data-path.md)
@@ -37,11 +37,11 @@ Last updated: 2026-12-07 (v0.2.0 released).
   drill with a REPLICATION-only role, compared in CI (§5c). Lakehouse size on S3 measured at the
   moment upstream measures it, recorded as a platform fact per scale factor (§5b'). State machines (0.3-07): four definitions run
   unchanged by a local harness, wired into the campaign root with plan tests; slot check Lambda
-  runs upstream's check (§5d). Open: A-27 (how that Lambda reaches the database). 1x equivalence (0.3-09 to
+  runs upstream's check (§5d). 1x equivalence (0.3-09 to
   0.3-11): shown on x86_64 and arm64 for upstream's CI sequence and scale benchmark, against
   upstream's own run-to-run variation (§5e, [evidence](evidence/v0.3.0/equivalence-ci-x86_64.md)).
-  All v0.3.0 items implemented; release notes drafted ([releases/v0.3.0.md](releases/v0.3.0.md)),
-  **not released: awaiting the owner's review**. Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
+  **Released 2026-12-08** ([release notes](releases/v0.3.0.md), tag `v0.3.0`) after the owner's
+  review; D-34 (slot check Lambda by RDS IAM authentication) and D-35 (equivalence criterion). Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
   `docker` on PATH (compose, exec, stats, volume rm, stop/start/restart), so a shim can adapt it
   without modifying it; the slot drill's `pg_switch_wal()`/`CHECKPOINT` need their own adapter.
 

@@ -12,10 +12,27 @@
       "title": "Architecture and FinOps foundation",
       "status": "released",
       "released_on": "2026-12-07",
-      "required_upstream": {"version": "v3.5.0", "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"},
+      "required_upstream": {
+        "version": "v3.5.0",
+        "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"
+      },
       "required_previous_release": null,
-      "required_tests": ["cost-model-reproducible", "json-files-parse", "markdown-links-resolve"],
-      "required_evidence": ["docs/00-upstream-assessment.md", "docs/01-architecture-alternatives.md", "docs/02-cost-estimate.md", "cost/estimate.json", "docs/adr/", "docs/compatibility-matrix.md", "docs/03-risk-register.md", "docs/04-release-plan.md", "approval record for the architecture (docs/05-approvals.md)"],
+      "required_tests": [
+        "cost-model-reproducible",
+        "json-files-parse",
+        "markdown-links-resolve"
+      ],
+      "required_evidence": [
+        "docs/00-upstream-assessment.md",
+        "docs/01-architecture-alternatives.md",
+        "docs/02-cost-estimate.md",
+        "cost/estimate.json",
+        "docs/adr/",
+        "docs/compatibility-matrix.md",
+        "docs/03-risk-register.md",
+        "docs/04-release-plan.md",
+        "approval record for the architecture (docs/05-approvals.md)"
+      ],
       "max_authorized_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true
@@ -25,10 +42,23 @@
       "title": "Infrastructure as Code",
       "status": "released",
       "released_on": "2026-12-07",
-      "required_upstream": {"version": "v3.5.0", "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"},
+      "required_upstream": {
+        "version": "v3.5.0",
+        "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"
+      },
       "required_previous_release": "v0.1.0",
-      "required_tests": ["terraform-fmt", "terraform-validate", "terraform-test-mock-providers", "policy-tests", "cost-estimate-per-profile"],
-      "required_evidence": ["terraform test reports", "policy test reports", "cost estimate per deployment profile"],
+      "required_tests": [
+        "terraform-fmt",
+        "terraform-validate",
+        "terraform-test-mock-providers",
+        "policy-tests",
+        "cost-estimate-per-profile"
+      ],
+      "required_evidence": [
+        "terraform test reports",
+        "policy test reports",
+        "cost estimate per deployment profile"
+      ],
       "max_authorized_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true
@@ -36,11 +66,25 @@
     {
       "version": "v0.3.0",
       "title": "Runtime and data platform adapters",
-      "status": "authorized_not_started",
-      "required_upstream": {"version": "v3.5.0", "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"},
+      "status": "released",
+      "released_on": "2026-12-08",
+      "required_upstream": {
+        "version": "v3.5.0",
+        "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"
+      },
       "required_previous_release": "v0.2.0",
-      "required_tests": ["local-1x-equivalence", "adapter-unit-tests", "multi-arch-image-build", "local-orchestration-harness", "s3-adapter-against-emulator"],
-      "required_evidence": ["local equivalence report against upstream v3.5.0 at 1x", "image digests and SBOMs", "list of behaviors not verifiable locally"],
+      "required_tests": [
+        "local-1x-equivalence",
+        "adapter-unit-tests",
+        "multi-arch-image-build",
+        "local-orchestration-harness",
+        "s3-adapter-against-emulator"
+      ],
+      "required_evidence": [
+        "local equivalence report against upstream v3.5.0 at 1x",
+        "image digests and SBOMs",
+        "list of behaviors not verifiable locally"
+      ],
       "max_authorized_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true
@@ -49,10 +93,27 @@
       "version": "v0.4.0",
       "title": "DevSecOps, FinOps and lifecycle controls",
       "status": "authorized_not_started",
-      "required_upstream": {"version": "v3.5.0", "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"},
+      "required_upstream": {
+        "version": "v3.5.0",
+        "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"
+      },
       "required_previous_release": "v0.3.0",
-      "required_tests": ["ci-green", "security-scans", "policy-tests", "lifecycle-simulation-success", "lifecycle-simulation-failure", "lifecycle-simulation-cancel", "lifecycle-simulation-timeout", "release-gate-check", "deploy-blocked-by-default"],
-      "required_evidence": ["lifecycle simulation reports", "scan reports", "release gate check output"],
+      "required_tests": [
+        "ci-green",
+        "security-scans",
+        "policy-tests",
+        "lifecycle-simulation-success",
+        "lifecycle-simulation-failure",
+        "lifecycle-simulation-cancel",
+        "lifecycle-simulation-timeout",
+        "release-gate-check",
+        "deploy-blocked-by-default"
+      ],
+      "required_evidence": [
+        "lifecycle simulation reports",
+        "scan reports",
+        "release gate check output"
+      ],
       "max_authorized_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true
@@ -62,10 +123,20 @@
       "title": "Upstream v3.6.0 integration",
       "status": "blocked",
       "blocked_until": "upstream v3.6.0 officially released, impact assessment approved",
-      "required_upstream": {"version": "v3.6.0", "commit": null},
+      "required_upstream": {
+        "version": "v3.6.0",
+        "commit": null
+      },
       "required_previous_release": "v0.4.0",
-      "required_tests": ["local-regression", "local-1x-equivalence"],
-      "required_evidence": ["upstream release notes review", "compatibility matrix update", "sizing assumptions updated from released evidence"],
+      "required_tests": [
+        "local-regression",
+        "local-1x-equivalence"
+      ],
+      "required_evidence": [
+        "upstream release notes review",
+        "compatibility matrix update",
+        "sizing assumptions updated from released evidence"
+      ],
       "max_authorized_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true
@@ -75,10 +146,19 @@
       "title": "Upstream v3.7.0 integration",
       "status": "blocked",
       "blocked_until": "upstream v3.7.0 officially released, impact assessment approved",
-      "required_upstream": {"version": "v3.7.0", "commit": null},
+      "required_upstream": {
+        "version": "v3.7.0",
+        "commit": null
+      },
       "required_previous_release": "v0.5.0",
-      "required_tests": ["local-regression", "local-failure-recovery"],
-      "required_evidence": ["compatibility matrix update", "networking, persistence and orchestration review against the released scope"],
+      "required_tests": [
+        "local-regression",
+        "local-failure-recovery"
+      ],
+      "required_evidence": [
+        "compatibility matrix update",
+        "networking, persistence and orchestration review against the released scope"
+      ],
       "max_authorized_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true
@@ -88,10 +168,21 @@
       "title": "Upstream v3.8.0 integration and final execution plan",
       "status": "blocked",
       "blocked_until": "upstream v3.8.0 officially released, impact assessment approved",
-      "required_upstream": {"version": "v3.8.0", "commit": null},
+      "required_upstream": {
+        "version": "v3.8.0",
+        "commit": null
+      },
       "required_previous_release": "v0.6.0",
-      "required_tests": ["local-regression", "security-architecture-review"],
-      "required_evidence": ["frozen upstream commit", "final deployment profiles", "updated pricing snapshot and estimate", "experimental execution plan submitted for approval"],
+      "required_tests": [
+        "local-regression",
+        "security-architecture-review"
+      ],
+      "required_evidence": [
+        "frozen upstream commit",
+        "final deployment profiles",
+        "updated pricing snapshot and estimate",
+        "experimental execution plan submitted for approval"
+      ],
       "max_authorized_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true
@@ -101,10 +192,22 @@
       "title": "First cloud campaign",
       "status": "blocked",
       "blocked_until": "v0.7.0 complete, upstream v3.8.0 integrated, local regression green, cost estimate approved, explicit human authorization",
-      "required_upstream": {"version": "v3.8.0", "commit": null},
+      "required_upstream": {
+        "version": "v3.8.0",
+        "commit": null
+      },
       "required_previous_release": "v0.7.0",
-      "required_tests": ["smoke-test", "teardown-verified", "residual-audit-clean", "benchmark-1x-10x-30x"],
-      "required_evidence": ["evidence packages", "cleanup audit", "cost reconciliation"],
+      "required_tests": [
+        "smoke-test",
+        "teardown-verified",
+        "residual-audit-clean",
+        "benchmark-1x-10x-30x"
+      ],
+      "required_evidence": [
+        "evidence packages",
+        "cleanup audit",
+        "cost reconciliation"
+      ],
       "max_authorized_aws_spend_usd": null,
       "max_authorized_aws_spend_note": "set by the explicit authorization; planning allocations: smoke 3, benchmark 12, reliability and load 10 (USD)",
       "cloud_deployment_permitted": "only_with_explicit_authorization",
@@ -115,10 +218,20 @@
       "title": "Optimization and evidence",
       "status": "blocked",
       "blocked_until": "v0.8.0 baseline campaign completed and reconciled",
-      "required_upstream": {"version": "v3.8.0", "commit": null},
+      "required_upstream": {
+        "version": "v3.8.0",
+        "commit": null
+      },
       "required_previous_release": "v0.8.0",
-      "required_tests": ["arm64-vs-x86", "spot-interruption-recovery"],
-      "required_evidence": ["evidence packages", "reconciled cost report", "monthly projections"],
+      "required_tests": [
+        "arm64-vs-x86",
+        "spot-interruption-recovery"
+      ],
+      "required_evidence": [
+        "evidence packages",
+        "reconciled cost report",
+        "monthly projections"
+      ],
       "max_authorized_aws_spend_usd": null,
       "max_authorized_aws_spend_note": "planning allocation: optimization 10 (USD)",
       "cloud_deployment_permitted": "only_with_explicit_authorization",
@@ -129,10 +242,23 @@
       "title": "Consolidated release",
       "status": "blocked",
       "blocked_until": "all required evidence collected",
-      "required_upstream": {"version": "v3.8.0", "commit": null},
+      "required_upstream": {
+        "version": "v3.8.0",
+        "commit": null
+      },
       "required_previous_release": "v0.9.0",
-      "required_tests": ["evidence-verify", "documentation-complete"],
-      "required_evidence": ["functional equivalence report", "benchmarks", "security and reliability report", "FinOps report", "cleanup audit", "reproduction guide"],
+      "required_tests": [
+        "evidence-verify",
+        "documentation-complete"
+      ],
+      "required_evidence": [
+        "functional equivalence report",
+        "benchmarks",
+        "security and reliability report",
+        "FinOps report",
+        "cleanup audit",
+        "reproduction guide"
+      ],
       "max_authorized_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true

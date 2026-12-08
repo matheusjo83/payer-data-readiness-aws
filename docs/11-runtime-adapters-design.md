@@ -246,7 +246,7 @@ aarch64 wheel is `manylinux_2_28` only; the python3.12 runtime (Amazon Linux 202
 accepts it. `tools/lambda/build_slot_check.sh` gives the same archive SHA-256 on repeated builds
 (measured).
 
-**Open (A-27): how the function reaches the database.** The function is in private subnets with no
+**Decided (D-34, former A-27): how the function reaches the database.** The function is in private subnets with no
 route to the internet (ADR 0004), so it cannot call the Secrets Manager API that holds the RDS
 password. Options:
 
@@ -256,8 +256,8 @@ password. Options:
 | B. Secrets Manager interface endpoint | Reuses the managed secret | USD 0.01 per endpoint-hour per AZ plus USD 0.01/GB (gross list, estimate), a new resource in every profile |
 | C. Run the check as a utility ECS task instead of a Lambda | Same network as the pipeline | About a minute of start-up per 5-minute check; Fargate per-minute minimum; changes ADR 0003 |
 
-**Recommendation: A.** Until decided, the campaign root does not deploy `cdc-slot-monitor` or the
-function (variable validation), and the handler accepts only `LEGACY_PG_DSN`.
+**Decision: A** (D-34, 2026-12-08). Until it is implemented, the campaign root does not deploy
+`cdc-slot-monitor` or the function (variable validation), and the handler accepts only `LEGACY_PG_DSN`.
 
 ## 5e. The 1x equivalence run as built (0.3-09, 0.3-10, 0.3-11, 2026-12-07)
 
