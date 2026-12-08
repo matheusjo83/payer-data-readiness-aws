@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-07 (v0.1.0 released).
+Last updated: 2026-12-07 (v0.2.0 released).
 
 ## Where the project stands
 
@@ -19,13 +19,14 @@ Last updated: 2026-12-07 (v0.1.0 released).
   0.1-11, repository checks and CI (`tools/checks/check_repo.py`, `.github/workflows/ci.yml`),
   green on `main` ([first run](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/47940378708)); MIT `LICENSE` (D-17).
 - **v0.1.0 released 2026-12-07** ([release notes](releases/v0.1.0.md), tag `v0.1.0`).
-- **v0.2.0 design approved** 2026-12-07 ([10-iac-design.md](10-iac-design.md), D-20 to D-25,
-  ADR 0009 accepted); implementation in progress. Done: 0.2-01 (pinned toolchain in `.tools/`,
-  `context` module, `campaign` and `guardrails` roots with account, region and 24-hour expiry
-  guards, offline checks in CI, deployment guards in `tools/checks/check_repo.py`), 0.2-02 to
-  0.2-13; progress and waivers in [releases/v0.2.0.md](releases/v0.2.0.md) (draft). Finding:
-  conftest on a mocked plan JSON (ADR 0007) is infeasible, since `terraform test` cannot export a
-  plan; replaced by `terraform test` assertions (ADR 0009).
+- **AWS v0.2.0 (Infrastructure as Code) released 2026-12-07** ([release notes](releases/v0.2.0.md),
+  tag `v0.2.0`): two roots, 14 modules, five deployment profiles mapped to the cost model, all
+  validated offline only (mocked providers). Design in [10-iac-design.md](10-iac-design.md),
+  D-20 to D-25, ADR 0009. Open follow-ups: narrow the deploy role from CloudTrail after the smoke
+  test; check whether AWS Budgets and SNS add cost before deploying the guardrails.
+- **Next: v0.3.0** (runtime and data platform adapters, local execution, USD 0.00): pipeline and
+  API images, the three state machine definitions, the in-VPC slot-check Lambda, local
+  equivalence at 1x against upstream v3.5.0. Design first, per the release plan.
 
 ## Results of the review package (summary given to the reviewer)
 

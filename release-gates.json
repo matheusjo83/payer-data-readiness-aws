@@ -23,7 +23,8 @@
     {
       "version": "v0.2.0",
       "title": "Infrastructure as Code",
-      "status": "authorized_not_started",
+      "status": "released",
+      "released_on": "2026-12-07",
       "required_upstream": {"version": "v3.5.0", "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"},
       "required_previous_release": "v0.1.0",
       "required_tests": ["terraform-fmt", "terraform-validate", "terraform-test-mock-providers", "policy-tests", "cost-estimate-per-profile"],

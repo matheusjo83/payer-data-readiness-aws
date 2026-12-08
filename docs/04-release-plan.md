@@ -9,7 +9,7 @@ release is **blocked** (gates in [`release-gates.json`](../release-gates.json)).
 | AWS release | Upstream | Content | Status | AWS spend |
 |---|---|---|---|---|
 | v0.1.0 | v3.5.0 | Architecture and FinOps foundation | **released 2026-12-07** ([notes](releases/v0.1.0.md)) | 0 |
-| v0.2.0 | v3.5.0 | Infrastructure as Code, offline validation | authorized, not started | 0 |
+| v0.2.0 | v3.5.0 | Infrastructure as Code, offline validation | **released 2026-12-07** ([notes](releases/v0.2.0.md)) | 0 |
 | v0.3.0 | v3.5.0 | Runtime and data platform adapters, local execution | authorized, not started | 0 |
 | v0.4.0 | v3.5.0 | DevSecOps, FinOps and lifecycle controls, local simulations | authorized, not started | 0 |
 | v0.5.0 | v3.6.0 | Upstream v3.6.0 integration | **blocked**: v3.6.0 not released | 0 |
