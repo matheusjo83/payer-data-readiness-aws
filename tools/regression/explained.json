@@ -125,7 +125,8 @@
     {
       "column": "^(run_at|duration_seconds)$",
       "kind": "measurement",
-      "cause": "when the snapshot was taken"
+      "cause": "when the snapshot was taken",
+      "control_differs_from": "base or head"
     }
   ],
   "checks": [

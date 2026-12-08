@@ -284,6 +284,15 @@ class QualityItemsTest(unittest.TestCase):
         steady = self.items(base, head, head, self.X)
         self.assertEqual(steady[0]["verdict"], "unexplained")
 
+    def test_clock_columns_accept_a_control_that_differs_from_base(self):
+        e = {"kind": "measurement", "cause": "clock", "family": lambda k: k, "control_differs_from": "base or head"}
+        ctx = {"control_families": set(), "control_families_base": {"run_at"}}
+        self.assertEqual(K.judge_entry(e, "run_at", ("b", "h"), ctx)[0], "run-to-run variation")
+        self.assertEqual(K.judge_entry(e, "run_at", ("b", "h"), dict(ctx, control_families_base=set()))[0],
+                         "unexplained")
+        plain = {k: v for k, v in e.items() if k != "control_differs_from"}  # other measurements: head only
+        self.assertEqual(K.judge_entry(plain, "run_at", ("b", "h"), ctx)[0], "unexplained")
+
     def test_eob_net_must_match_the_linked_eobs(self):
         ok = self.items([("volume", "eobs", "", 10.0)], [("volume", "eobs", "", 12.0)], [("volume", "eobs", "", 12.0)], self.X)
         self.assertEqual(ok[0]["verdict"], "expected")

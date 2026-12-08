@@ -282,6 +282,10 @@ def judge_entry(e: dict | None, key, values, ctx: dict) -> tuple[str, str | None
     if kind == "measurement":
         if e["family"](key) in ctx["control_families"]:
             return "run-to-run variation", f"{cause} (the control run varies in this metric)"
+        # D-56: clock columns only (explained.json "control_differs_from": "base or head"): two
+        # runners can stamp the same second, so the control may differ from base or from head
+        if e.get("control_differs_from") == "base or head" and e["family"](key) in ctx.get("control_families_base", ()):
+            return "run-to-run variation", f"{cause} (the control run differs from base in this metric)"
         return "unexplained", f"{cause}; but the control run does not vary in this metric"
     if kind == "new":
         ok = base is None and head is not None
@@ -374,7 +378,7 @@ def quality_items(base: Path, head: Path, control: Path, explained: dict, eob: d
 
     # gold.quality_runs, column by column
     br, hr, cr = quality_runs(base), quality_runs(head), quality_runs(control)
-    ctx_runs = dict(ctx, control_families=set(diff_keys(hr, cr)))
+    ctx_runs = dict(ctx, control_families=set(diff_keys(hr, cr)), control_families_base=set(diff_keys(br, cr)))
     run_entries = [dict(e, family=lambda k: k) for e in explained.get("quality_runs", [])]
     for col, values in diff_keys(br, hr).items():
         e = match_entry(run_entries, column=col)

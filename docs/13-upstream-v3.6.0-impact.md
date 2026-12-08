@@ -431,3 +431,8 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   The reference report's one pending item is `quality_runs.run_at`: head and control snapshot in
   the same second, so the measurement rule did not accept it; rule unchanged. The slot item
   stays open.
+- **Clock columns in the measurement rule (D-56), implemented.** For `quality_runs.run_at` and
+  `duration_seconds` only (`"control_differs_from": "base or head"` in `explained.json`), a
+  difference counts as run-to-run variation when the control differs from base or from head.
+  Re-run locally on run 48131785450's reference artifacts: `run_at` becomes run-to-run variation
+  and the reference report NO REGRESSION, 0 pending. Other measurements unchanged.
