@@ -1,13 +1,18 @@
 """`pdr-step <step> [NAME=value ...]`: the workload contract's entry point (docs/06, section 1).
 
-A step is an upstream `make` target of the pinned release, run unchanged in PDR_UPSTREAM_DIR
-with the `docker` shim first on PATH. Writes results/<step>.json and returns the contract's
-exit codes: 0 success, 1 failure, 2 configuration error, 3 precondition not met, 124 timeout.
+A step is an upstream `make` target of the pinned release, or a task of upstream's Airflow DAGs
+(the same command the DAG runs), run unchanged in PDR_UPSTREAM_DIR with the `docker` shim first on
+PATH. Writes results/<step>.json and returns the contract's exit codes: 0 success, 1 failure,
+2 configuration error, 3 precondition not met (including the dbt build lock held elsewhere),
+124 timeout.
 
   PDR_UPSTREAM_DIR   the prepared upstream copy (tools/upstream/prepare.sh), default: current dir
   PDR_RESULTS_DIR    where results go (default: results/ in the current directory)
   PDR_STEP_TIMEOUT   seconds before the step is stopped (default: none)
   PDR_PLATFORM       local (reference run) or aws (see docker_shim)
+  PDR_LOG_FORMAT     plain (default) or json: every output line as a JSON object on stdout
+  PDR_DBT_LOCK       on (default) or off: the advisory lock of steps that run dbt build (lock.py)
+  <PREFIX>HOST ...   DSN parts when LEGACY_PG_DSN / LAKEHOUSE_CATALOG are not given (environment.py)
 """
 
 from __future__ import annotations
@@ -24,7 +29,9 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .common import CONFIG_ERROR, FAILURE, OK, PRECONDITION, TIMEOUT
+from . import environment, sampling
+from .common import CONFIG_ERROR, FAILURE, OK, PRECONDITION, TIMEOUT, ConfigError
+from .lock import DbtBuildLock, LockBusy
 
 BIN = Path(__file__).resolve().parents[1] / "bin"
 
@@ -40,6 +47,21 @@ STEPS = {
     "fhir-prior-auth-check", "pa-review", "fhir-provider-api-check",
     "dq-snapshot", "dq-history", "dq-check", "scale", "scale-check", "docs-static",
 }
+# Tasks of upstream's Airflow DAGs (airflow/dags/payer_lakehouse.py, v3.5.0) that are not make
+# targets, with the DAG's own commands; run by the Step Functions definitions (ADR 0003).
+TASKS = {
+    "cdc-sync": '"$PDR_PY" ingestion/cdc_legacy.py sync',
+    "load-fhir": '"$PDR_PY" ingestion/load_fhir.py',
+    "load-pbm": '"$PDR_PY" ingestion/load_pbm.py',
+    "load-terminology": '"$PDR_PY" ingestion/load_terminology.py',
+    "views-check": '"$PDR_PY" fhir/build_views.py --check',
+    "dbt-build": 'cd dbt && "$PDR_DBT" build --profiles-dir .',
+    "dbt-coverage": 'cd dbt && "$PDR_DBT" docs generate --profiles-dir . && cd .. && "$PDR_PY" scripts/dbt_coverage.py',
+}
+STEPS = STEPS | set(TASKS)
+# Steps that run `dbt build` (directly or through upstream scripts): one at a time (ADR 0003).
+LOCKED = {"dbt-build", "dbt", "cdc-check", "review", "dq-snapshot", "dq-history", "scale",
+          "fhir-prior-auth-check"}
 # Make variables a step accepts as arguments.
 STEP_VARIABLES = {"scale": {"SCALE"}, "dq-snapshot": {"DQ_SCENARIO"}}
 # Steps that need a platform adapter not built yet on a given platform.
@@ -81,6 +103,15 @@ def cpu_model() -> str:
     except OSError:
         pass
     return platform.processor() or "unknown"
+
+
+def stream(pipe, name: str, step: str, out) -> None:
+    """Copy a child's output line by line as JSON objects (PDR_LOG_FORMAT=json)."""
+    for raw in iter(pipe.readline, b""):
+        line = raw.decode("utf-8", "replace").rstrip("\n")
+        out.write(json.dumps({"time": now(), "step": step, "stream": name, "message": line}) + "\n")
+        out.flush()
+    pipe.close()
 
 
 def cgroup_memory_peak_mb() -> float | None:
@@ -168,6 +199,12 @@ def run(step: str, args: list[str]) -> int:
         return finish(CONFIG_ERROR, error=f"PDR_STEP_TIMEOUT={timeout!r} is not a number")
 
     env = dict(os.environ)
+    try:
+        built = environment.build_dsns(env)
+    except KeyError as exc:
+        return finish(CONFIG_ERROR, error=f"incomplete database settings: {exc}")
+    if built:
+        record["dsn_from_parts"] = built
     env["PATH"] = f"{BIN}{os.pathsep}{env.get('PATH', '')}"
     env["PDR_UPSTREAM_DIR"] = str(upstream)
     env.setdefault("PDR_DOCKER_LOG", str(results / f"{step}.docker-calls.jsonl"))
@@ -175,14 +212,42 @@ def run(step: str, args: list[str]) -> int:
     results.mkdir(parents=True, exist_ok=True)
     facts_file.unlink(missing_ok=True)
     python = os.environ.get("PDR_PYTHON", sys.executable)
+    dbt = Path(python).parent / "dbt"
+    env["PDR_PY"], env["PDR_DBT"] = python, str(dbt) if dbt.exists() else "dbt"
     cmd = ["make", "--no-print-directory", "-C", str(upstream), step, f"PY={python}", *make_vars]
+    if step in TASKS:
+        cmd = ["sh", "-c", TASKS[step]]
     if uses_slot_drill_adapter(step, plat):
         cmd = [python, "-m", "pdr_adapters.slot_drill"]
         env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ADAPTERS), env.get("PYTHONPATH")]))
         record["variant"] = "adapter (D-28)"
 
+    lock = None
+    if step in LOCKED and os.environ.get("PDR_DBT_LOCK", "on") != "off":
+        try:
+            lock = DbtBuildLock(env.get("LAKEHOUSE_CATALOG")).__enter__()
+        except LockBusy as exc:
+            return finish(PRECONDITION, error=str(exc))
+        except ConfigError as exc:
+            return finish(CONFIG_ERROR, error=str(exc))
+        record["dbt_lock_waited_seconds"] = lock.waited
+    try:
+        return execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, finish)
+    finally:
+        if lock:
+            lock.__exit__(None, None, None)
+
+
+def execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, finish) -> int:
+    json_logs = os.environ.get("PDR_LOG_FORMAT", "plain") == "json"
+    sampler = sampling.CgroupSampler().start() if sampling.available() else None
     start = time.monotonic()
-    proc = subprocess.Popen(cmd, env=env, cwd=upstream, start_new_session=True)
+    pipes = {"stdout": subprocess.PIPE, "stderr": subprocess.PIPE} if json_logs else {}
+    proc = subprocess.Popen(cmd, env=env, cwd=upstream, start_new_session=True, **pipes)
+    readers = [threading.Thread(target=stream, args=(getattr(proc, n), n, step, sys.stdout), daemon=True)
+               for n in ("stdout", "stderr")] if json_logs else []
+    for r in readers:
+        r.start()
     timed_out = threading.Event()
 
     def stop():
@@ -201,14 +266,18 @@ def run(step: str, args: list[str]) -> int:
     _, status, usage = os.wait4(proc.pid, 0)
     if timer:
         timer.cancel()
+    for r in readers:
+        r.join(timeout=30)
     upstream_code = os.waitstatus_to_exitcode(status)
     measured = {"seconds": round(time.monotonic() - start, 2), "upstream_exit_code": upstream_code,
                 "peak_rss_mb": round(usage.ru_maxrss / 1024, 1),
                 "cgroup_memory_peak_mb": cgroup_memory_peak_mb(),
                 "cpu_model": cpu_model(), "cpu_count": os.cpu_count(), "architecture": platform.machine()}
-    facts = platform_facts(step, make_vars, facts_file)
-    if facts:
-        measured["platform_facts"] = {plat: facts}
+    # Same names as upstream's per-container sample (peak_mem_mb, mean_cpu_pct), for the task.
+    measured["cgroup"] = sampler.stop() if sampler else {"samples": 0, "reason": "no container cgroup"}
+    facts = platform_facts(step, make_vars, facts_file) or {}
+    facts["platform"] = environment.platform_facts(cpu_model())
+    measured["platform_facts"] = {plat: facts}
     if timed_out.is_set():
         return finish(TIMEOUT, error=f"stopped after {timeout_s:g} s", **measured)
     return finish(OK if upstream_code == 0 else FAILURE, **measured)

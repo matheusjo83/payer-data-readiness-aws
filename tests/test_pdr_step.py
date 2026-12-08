@@ -41,7 +41,8 @@ class PdrStepTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def step(self, *args, **env):
-        e = {**os.environ, "PDR_UPSTREAM_DIR": str(self.up), "PDR_RESULTS_DIR": str(self.results), **env}
+        e = {**os.environ, "PDR_UPSTREAM_DIR": str(self.up), "PDR_RESULTS_DIR": str(self.results),
+             "PDR_DBT_LOCK": "off", **env}
         e.pop("PDR_DOCKER_LOG", None)
         return subprocess.run([str(STEP), *args], env=e, capture_output=True, text=True, timeout=120)
 

@@ -8,6 +8,16 @@ without modifying it (D-27). Standard library only; `boto3` only to clear an `s3
 | `bin/pdr-step <step> [NAME=value]` | Runs one upstream `make` target in `PDR_UPSTREAM_DIR` with the shim first on PATH; writes `results/<step>.json` (times, exit codes, peak RSS, cgroup peak, CPU model, upstream commit and patches); exit codes 0, 1, 2, 3, 124 |
 | `bin/docker` | Stands in for the Docker CLI. `PDR_PLATFORM=local`: passes every call to the real CLI (reference run). `PDR_PLATFORM=aws`: implements only the calls upstream v3.5.0 makes (see the module docstring); anything else exits 2 |
 
+`pdr-step` also runs the tasks of upstream's Airflow DAGs that are not make targets (`cdc-sync`,
+`load-fhir`, `load-pbm`, `load-terminology`, `views-check`, `dbt-build`, `dbt-coverage`) with the
+DAG's own commands; takes a PostgreSQL advisory lock on the catalog for every step that runs
+`dbt build` (ADR 0003; exit 3 if another holds it past `PDR_LOCK_WAIT_SECONDS`, `lock.py`); builds
+`LEGACY_PG_DSN` and `LAKEHOUSE_CATALOG` from separate values with TLS when they are not given
+(the RDS-managed secret injected by ECS, `environment.py`); writes JSON log lines with
+`PDR_LOG_FORMAT=json`; samples memory and CPU from cgroup v2 under upstream's names
+(`peak_mem_mb`, `mean_cpu_pct`, `sampling.py`); records platform facts without any AWS API call
+(the ECS task metadata endpoint, never ARNs).
+
 Every shim call is logged to `PDR_DOCKER_LOG` (JSON lines, no passwords): `pdr-step` sets it to
 `results/<step>.docker-calls.jsonl`, so each result shows how the step reached its host.
 
