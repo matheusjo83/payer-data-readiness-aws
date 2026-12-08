@@ -374,3 +374,25 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   `cdc / slot_max_pending_mb` open on the adapted side: pending on every run whatever the run
   shows, with each run's peak and its raw observations side by side, none dropped, until there is
   evidence for an objective criterion.
+- **First run with the adapted control (run 48118217967, x86_64), measured.** Same data, exactly,
+  on all six runs. Reference report: no regression, 0 pending. Adapted report: 0 regressions,
+  1 pending, the open slot item. Its readings, every raw observation kept (one per CDC sync, two
+  syncs per run: initial load and incremental; the peak is the second):
+
+  | Run | Side | Version | Observations: pending bytes | Peak (MB) |
+  |---|---|---|---|---|
+  | base | adapted | v3.5.0 | 64; 3,059,504 | 2.92 |
+  | head | adapted | v3.6.0 | 82,144; 218,448 | 0.21 |
+  | adapted control | adapted | v3.6.0 | 64; 423,592 | 0.40 |
+  | control | reference | v3.6.0 | 0; 683,752 | 0.65 |
+  | head (other side) | reference | v3.6.0 | 0; 683,760 | 0.65 |
+
+  The two adapted runs of the same pipeline differ (0.21 and 0.40 MB): the metric is not
+  deterministic on the adapted side; the reference side differs by 8 bytes. Across the four
+  regression runs the adapted side has read, for v3.5.0, 0.21, 3.09, 0.21, 2.92 MB and, for
+  v3.6.0, 0.40, 0.40, 0.21, 0.21, 0.40 MB. Fact from upstream's code: the reading is
+  `pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn)`, and the current WAL position is
+  server-wide, so any WAL the legacy server writes between the two syncs counts, not only the
+  change batch. Which server activity differs on the adapted side is not shown (hypothesis, for
+  example checkpoints and their full-page images). The item stays open: two readings per run and
+  a handful of runs are not enough for a tolerance.
