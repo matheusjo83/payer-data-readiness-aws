@@ -98,6 +98,10 @@ def evidence_ok(gh, commit: str, ref: str) -> tuple[bool, str]:
     kind, target = ref.split(":", 1)
     if kind == "file":
         return file_at(commit, target) is not None, f"{target} {'present' if file_at(commit, target) is not None else 'missing'} at {commit[:7]}"
+    if kind == "output":
+        # This check's own output, saved with --out and committed after it: it cannot exist at
+        # the commit it judges, so it is satisfied by the run that writes it.
+        return True, f"{target}: this check's output (--out)"
     if kind == "job":
         return job_ok(gh, target)
     if kind == "artifact":
@@ -164,7 +168,7 @@ def check(version: str, commit: str, gh=None, gates=None, requirements=None, app
             if not refs:
                 add(f"evidence {e}", False, "not mapped")
                 continue
-            outs = [evidence_ok(gh, commit, r) if (gh is not None or r.startswith("file:")) else (True, "not checked (offline)")
+            outs = [evidence_ok(gh, commit, r) if (gh is not None or r.startswith(("file:", "output:"))) else (True, "not checked (offline)")
                     for r in refs]
             add(f"evidence {e}", all(o for o, _ in outs), "; ".join(d for _, d in outs))
     return {"version": version, "commit": commit, "ok": all(r["ok"] for r in results), "results": results}
@@ -176,12 +180,16 @@ def main(argv=None) -> int:
     ap.add_argument("--commit", default="HEAD")
     ap.add_argument("--offline", action="store_true", help="skip the CI conditions (tests, artifacts, job logs)")
     ap.add_argument("--json", type=Path)
+    ap.add_argument("--out", type=Path, help="also write the printed result here (evidence 'output:')")
     args = ap.parse_args(argv)
     commit = git("rev-parse", f"{args.commit}^{{commit}}").strip()
     out = check(args.version, commit, None if args.offline else GitHub(commit))
-    for r in out["results"]:
-        print(f"{'PASS' if r['ok'] else 'FAIL'}  {r['condition']}: {r['detail']}")
-    print(f"{args.version} at {commit[:7]}: {'may be released' if out['ok'] else 'NOT releasable'}")
+    lines = [f"{'PASS' if r['ok'] else 'FAIL'}  {r['condition']}: {r['detail']}" for r in out["results"]]
+    lines.append(f"{args.version} at {commit[:7]}: {'may be released' if out['ok'] else 'NOT releasable'}")
+    print("\n".join(lines))
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(f"# tools/release/gate.py {args.version} --commit {commit}\n" + "\n".join(lines) + "\n")
     if args.json:
         args.json.write_text(json.dumps(out, indent=2) + "\n")
     return 0 if out["ok"] else 1

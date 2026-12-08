@@ -158,7 +158,7 @@
         "file:docs/evidence/v0.4.0/scans.md"
       ],
       "release gate check output": [
-        "file:docs/evidence/v0.4.0/release-gate-v0.4.0.txt"
+        "output:docs/evidence/v0.4.0/release-gate-v0.4.0.txt"
       ]
     }
   }

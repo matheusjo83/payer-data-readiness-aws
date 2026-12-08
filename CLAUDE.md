@@ -45,3 +45,12 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
   `compare.py --reference --adapted --control` — 1x equivalence (workflow `equivalence`; adapted side
   needs `eval "$(tools/equivalence/bootstrap.sh)"` first). Exclusions only in `tools/equivalence/volatile.json`, with reasons.
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.
+- `tools/security/install.sh` — pinned Ruff, ShellCheck, actionlint, zizmor, OSV-Scanner, Grype into `.tools/`
+  (job `lint`); `python tools/security/scan.py deps|images --out DIR FILES...` — scan gates, waivers only in
+  `tools/security/waivers.json` (by vulnerability ID, reason, owner, expiry).
+- `python tools/security/sanitize.py PATHS --report FILE` — remove account IDs, ARNs, endpoints, keys, tokens
+  (patterns shared with `check_repo.py`) before any log or evidence leaves a run.
+- `python tools/release/gate.py VERSION [--commit REF] [--offline] [--out FILE]` — release gate check; run it before every
+  `gh release create` (D-40); the `release` workflow runs it on `v*` tags.
+- `python tools/lifecycle/simulate.py STAGE --dir DIR --scenario success|failure|cancel|timeout|cost-shutdown` —
+  lifecycle against the fake cloud only (moto at a loopback `AWS_ENDPOINT_URL`); workflow `lifecycle`.

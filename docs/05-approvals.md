@@ -67,7 +67,13 @@ None. Items A-19 to A-25 ([11-runtime-adapters-design.md](11-runtime-adapters-de
 
 ## Open: AWS v0.4.0 design
 
-None. Items A-28 to A-36 ([12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) were approved as recommended on 2026-12-08 and are now D-36 to D-44. The repository settings of its §5 are the owner's to set.
+Items A-28 to A-36 ([12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) were approved as recommended on 2026-12-08 and are now D-36 to D-44. The repository settings of its §5 are the owner's to set. Found while building it (§7), for the owner:
+
+| ID | Question | Recommendation | Needed by |
+|---|---|---|---|
+| A-37 | The watchdog's registry has no storage and the v0.2.0 watchdog role can neither read a registry nor delete load balancers (ADR 0008 lists them) | Registry as one JSON object in the guardrails state bucket under its own prefix; add `s3:GetObject` on that key and `elasticloadbalancing:DeleteLoadBalancer` (tag-conditioned like the role's other deletions) to the watchdog role; then enable the schedule in dry-run | before v0.8.0 |
+| A-38 | Renew the base image digests (`python:3.12-slim`, `postgres:16` in upstream.lock): clears 27 fixable High findings per image and the waived Go findings, but changes the basis of the v0.3.0 equivalence | A separate change: new digests, image scan, equivalence rerun on both architectures, evidence | v0.5.0 at the latest |
+| A-39 | Publish the v0.3.0 equivalence correction ([releases/v0.3.0.md](releases/v0.3.0.md#correction-2026-12-08)) on the GitHub release page too | Edit the v0.3.0 release text to add the correction section; no new tag | owner's choice |
 
 ## Open: later decisions (not needed for v0.1.0)
 

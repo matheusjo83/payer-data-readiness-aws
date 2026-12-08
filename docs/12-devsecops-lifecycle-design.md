@@ -20,7 +20,9 @@ workflows, and account IDs, ARNs, endpoints and keys anywhere; Terraform offline
 TFLint and Checkov; the GitHub OIDC deploy role and permissions boundary in `iam-guardrails`
 (v0.2.0, never applied); the watchdog **stub** and its disabled schedule; Syft SBOMs per image
 (v0.3.0); the cost model, price snapshot and `cost/estimate.py`; ADR 0008 (lifecycle, teardown,
-watchdog); upstream's evidence packages (`scripts/evidence.py`, v3.5.0).
+watchdog). *Corrected 2026-12-08:* this section first listed upstream's evidence packages
+(`scripts/evidence.py`) as part of v3.5.0; they are not (compatibility matrix: the format is on
+upstream `main`, adopted in v0.5.0). See §7.
 
 ## 3. Alternatives and recommendations
 
@@ -73,7 +75,8 @@ Benchmark fail; `timeout` exceeds a step's `timeout-minutes`; `cancel` has the r
 through the API (`actions: write`, this run only), so GitHub's real cancellation is what is tested.
 Preflight checks: release gate, account and region inputs (placeholders), estimate within the
 authorized amount (`cost/estimate.py`), inputs verified (`inputs.lock.json`), no other active
-campaign (registry in the fake). Approval: a GitHub environment `campaign` with a required reviewer
+campaign (registry in the fake). Approval: a GitHub environment `aws-campaign` (the name the deploy
+role's trust policy already uses, `modules/iam-guardrails`; first written `campaign` here) with a required reviewer
 on the Deploy job (repository setting, §5); in the simulation it guards the fake deploy too.
 **Recommendation: A.**
 
@@ -140,7 +143,7 @@ the counts. Upstream's own redaction (v3.5.0) runs first and is not changed.
 ## 5. Repository settings for the owner (not changed by Claude)
 
 These are GitHub settings of the repository, outside its files; each is free for a public
-repository. They are listed, not applied: (1) a `campaign` environment with the owner as required
+repository. They are listed, not applied: (1) an `aws-campaign` environment with the owner as required
 reviewer; (2) Dependabot alerts and security updates; (3) optionally, tag protection for `v*`.
 The simulation and its tests do not depend on them; the release notes will say which were set.
 
@@ -149,3 +152,45 @@ The simulation and its tests do not depend on them; the release notes will say w
 Real IAM permissions and OIDC federation; real resource creation, destruction and their timing;
 AWS-side deletion delays; billing data and the reconciliation against it; the watchdog and the cost
 meter against real APIs and real prices; Step Functions and ECS behaviour under the lifecycle.
+
+## 7. As built (2026-12-08)
+
+What differs from §3, and what was measured. Figures are measured unless labelled.
+
+- **Evidence (D-41).** Upstream v3.5.0 has no evidence package format (§2 corrected), so the
+  fallback of 3.6 applies: the AWS facts are a sidecar, `aws-facts.json`, with every exported file
+  sanitized and sealed by SHA-256 sums that are verified on a downloaded copy before Destroy
+  (`tools/lifecycle/evidence.py`). Adopting upstream's format is v0.5.0 work. The reconciliation
+  record is `schemas/reconciliation.schema.json`, validated by a standard-library validator that
+  refuses keywords it does not implement, plus arithmetic checks (`tools/lifecycle/reconcile.py`).
+- **Lifecycle simulation (D-39).** One job, one step per stage, because the fake cloud lives in
+  the job's moto server; GitHub's step semantics (`if: always()`, cancellation, `timeout-minutes`)
+  decide the paths, and a separate `verify` job (`if: always()`) checks them. A fifth path, the cost
+  meter's preventive shutdown, was added. Measured on GitHub-hosted runners: all five paths reached
+  Export, Destroy, Audit and Reconcile; the residual audit was clean and planted foreign
+  resources untouched every time ([evidence](evidence/v0.4.0/lifecycle-success.md)).
+- **Emulator gaps (moto 5.2.7).** ECS task status advances on every describe call by default: the
+  fake cloud holds tasks in RUNNING (moto's state manager), as Fargate does. moto implements no
+  deletion of RDS automated backups; they go with their instance (`DeleteAutomatedBackups`), as on
+  AWS, so the sweep reports only failures of resources still present. Deleted ECS clusters stay
+  listed as `INACTIVE`, as on AWS: treated as gone.
+- **Watchdog (D-42).** Code in `lifecycle/pdr_lifecycle`, packaged for the guardrails root; the
+  hourly schedule stays disabled and no environment is set (so no `act` mode). Two gaps found
+  against the v0.2.0 IAM role, not changed here (IAM is the owner's decision, A-37): the registry
+  has no storage yet and the role cannot read one; the role cannot delete load balancers
+  (`elasticloadbalancing:DeleteLoadBalancer`), one of ADR 0008's hourly charges. Interface VPC
+  endpoints (hourly, ADR 0004) were added to the watchdog's actions; the role already allows it.
+- **Dependency scan (D-37), a negative result kept.** OSV-Scanner's own resolution of unpinned
+  transitive dependencies reported versions that are not installed (pillow 9.5.0 and pyarrow 9.0.0
+  where the images hold 11.3.0 and 25.0.1; 61 findings in upstream's dashboard requirements alone).
+  It now scans only pinned versions (`--no-resolve`); what is installed is scanned through the
+  image SBOMs with Grype. Results: [scans](evidence/v0.4.0/scans.md).
+- **Equivalence correction (v0.3.0).** The release gate check, run on the v0.3.0 tag, found the tag's
+  own equivalence run red. Cause: the adapted scale run always lacks the 26 `docker stats` rows of
+  the two databases (343 metrics against upstream's 365-373, in every measured run), a platform
+  difference documented in 11-runtime-adapters-design.md §5c but never declared as an exclusion;
+  earlier verdicts accepted it only because the row count of the relation also varies between
+  upstream runs (the per-relation limit stated in v0.3.0's notes). It is now an explicit row
+  exclusion: the remaining rows are compared exactly and the counts must differ by exactly the
+  excluded rows. See the v0.3.0 notes' correction.
+

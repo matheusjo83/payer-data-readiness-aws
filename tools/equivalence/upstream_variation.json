@@ -8,368 +8,839 @@
       ],
       "bronze.legacy_clm_hdr_changes": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "bronze.legacy_clm_ln_changes": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "bronze.legacy_mbr_cnsnt_changes": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "bronze.legacy_mbr_mstr_changes": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "bronze.legacy_pa_req_changes": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
+      ],
+      "gold.fhir_explanation_of_benefit": [
+        "48005422504"
+      ],
+      "gold.fhir_explanation_of_benefit_basis": [
+        "48005422504"
       ],
       "gold.quality_history": [
         "47985028014",
         "47989698432"
       ],
       "gold.vd_legacy__eob_items": [
-        "47985028014"
+        "47985028014",
+        "48005422504"
+      ],
+      "gold.vd_legacy__eob_summary": [
+        "48005422504"
       ],
       "silver.cdc_current__clm_hdr": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "silver.cdc_current__clm_ln": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "silver.cdc_current__mbr_cnsnt": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "silver.cdc_current__pa_req": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "silver.stg_legacy__claim_lines": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "silver.stg_legacy__claims": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "silver.stg_legacy__consents": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "silver.stg_legacy__prior_auths": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ]
     },
     "fingerprint": {
       "file data/synthea/fhir/AllergyIntolerance.ndjson": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ]
     },
     "gold": {
       "cdc_latency": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "cdc_slot_lag": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "dim_member": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "dq_issue_summary": [
-        "47985028014"
+        "47985028014",
+        "48005422504"
       ],
       "fct_claims": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fct_prior_auth_timeliness": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_explanation_of_benefit": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_explanation_of_benefit_basis": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_patient": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_authorization": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_consent": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_view_parity": [
-        "47985028014"
+        "47985028014",
+        "48005422504"
       ],
       "load_reliability": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_history": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_runs": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "terminology_code_check": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "vd_legacy__eob_items": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "vd_legacy__eob_summary": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "vd_legacy__prior_auth_summary": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ]
     },
     "reports": {
       "cdc_reconcile.json [4].source_rows": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "cdc_reconcile.json [5].source_rows": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "cdc_reconcile.json [6].source_rows": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "cdc_reconcile.json [8].source_rows": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].actual[0]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].actual[1]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].actual[2]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].actual[3]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].actual[4]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].actual[5]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].actual[6]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].actual[7]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].actual[8]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].expected[0]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].expected[1]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].expected[2]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].expected[3]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].expected[4]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].expected[5]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].expected[6]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].expected[7]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json checks[47].expected[8]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json notifications.x_retry_gaps[0]": [
         "47989698432"
       ],
       "fhir_prior_auth.json notifications.x_retry_gaps[1]": [
-        "47985028014"
+        "47985028014",
+        "48005422504"
       ],
       "fhir_prior_auth.json notifications.y_retry_gaps[4]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json notifications.y_retry_gaps[5]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_prior_auth.json run": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[116].check": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[117].check": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[118].check": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[119].check": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[120].check": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[121].check": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[122].check": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[123].check": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[124].check": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[144].actual": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[144].expected": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[92].actual[0]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json checks[92].expected[0]": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_provider_api.json payer_to_payer.match_group": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json by_resource.ExplanationOfBenefit.inpatient.errors": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json by_resource.ExplanationOfBenefit.inpatient.resources_with_errors": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json by_resource.ExplanationOfBenefit.inpatient.terminology_unverified": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json by_resource.ExplanationOfBenefit.outpatient.errors": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json by_resource.ExplanationOfBenefit.outpatient.resources_with_errors": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json by_resource.ExplanationOfBenefit.outpatient.terminology_unverified": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[0].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[0].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[0].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[0].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[10].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[10].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[10].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[10].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[11].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[11].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[11].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[11].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[12].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[12].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[12].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[12].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[1].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[1].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[1].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[1].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[2].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[2].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[2].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[2].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[3].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[3].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[3].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[3].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[4].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[4].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[4].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[4].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[5].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[5].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[5].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[5].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[6].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[6].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[6].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[6].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[7].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[7].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[7].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[7].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[8].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[8].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[8].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[8].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[9].count": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[9].message": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[9].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_carin-bb/summary.json top_messages[9].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json by_resource.Basis.inpatient.errors": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json by_resource.Basis.inpatient.resources_with_errors": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json by_resource.Basis.inpatient.terminology_unverified": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json by_resource.Basis.outpatient.errors": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json by_resource.Basis.outpatient.resources_with_errors": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json by_resource.Basis.outpatient.terminology_unverified": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[0].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[0].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[0].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[0].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[10].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[10].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[10].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[10].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[11].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[11].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[11].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[11].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[12].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[12].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[12].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[12].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[1].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[1].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[1].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[1].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[2].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[2].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[2].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[2].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[3].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[3].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[3].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[3].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[4].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[4].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[4].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[4].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[5].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[5].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[5].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[5].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[6].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[6].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[6].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[6].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[7].count": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[7].message": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[7].resource": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[7].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[8].count": [
+        "48005422504"
       ],
       "fhir_validation_provider-access/summary.json top_messages[8].message": [
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_validation_provider-access/summary.json top_messages[8].resource": [
-        "47989698432"
+        "47989698432",
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[8].severity": [
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[9].count": [
+        "48005422504"
       ],
       "fhir_validation_provider-access/summary.json top_messages[9].message": [
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "fhir_validation_provider-access/summary.json top_messages[9].resource": [
-        "47989698432"
+        "47989698432",
+        "48005422504"
+      ],
+      "fhir_validation_provider-access/summary.json top_messages[9].severity": [
+        "48005422504"
       ],
       "quality_check.json checks[21].actual": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_check.json checks[21].expected": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
+      ],
+      "quality_check.json checks[37].actual.HL7 validation errors": [
+        "48005422504"
+      ],
+      "quality_check.json checks[37].expected.HL7 validation errors": [
+        "48005422504"
+      ],
+      "quality_check.json checks[38].actual.HL7 validation errors": [
+        "48005422504"
+      ],
+      "quality_check.json checks[38].expected.HL7 validation errors": [
+        "48005422504"
+      ],
+      "quality_check.json checks[7].actual": [
+        "48005422504"
+      ],
+      "quality_check.json checks[7].expected": [
+        "48005422504"
       ],
       "quality_snapshot.json metrics.cdc.cdc_changes.-.value": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_snapshot.json metrics.cdc.cdc_changes.clm_hdr.value": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_snapshot.json metrics.cdc.cdc_changes.clm_ln.value": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_snapshot.json metrics.cdc.cdc_changes.mbr_cnsnt.value": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_snapshot.json metrics.cdc.cdc_changes.mbr_mstr.value": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_snapshot.json metrics.cdc.cdc_changes.pa_req.value": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_snapshot.json metrics.cdc.reconcile_source_rows.-.value": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
+      ],
+      "quality_snapshot.json metrics.fhir.validation_errors.carin-bb.value": [
+        "48005422504"
+      ],
+      "quality_snapshot.json metrics.fhir.validation_errors.provider-access.value": [
+        "48005422504"
+      ],
+      "quality_snapshot.json metrics.fhir.validation_resources_with_errors.carin-bb.value": [
+        "48005422504"
+      ],
+      "quality_snapshot.json metrics.fhir.validation_resources_with_errors.provider-access.value": [
+        "48005422504"
+      ],
+      "quality_snapshot.json metrics.fhir.validation_terminology_unverified.carin-bb.value": [
+        "48005422504"
+      ],
+      "quality_snapshot.json metrics.fhir.validation_terminology_unverified.provider-access.value": [
+        "48005422504"
       ],
       "quality_snapshot.json metrics.load.load_rows.-.value": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_snapshot.json metrics.volume.legacy_claim_lines.-.value": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "quality_snapshot.json metrics.volume.legacy_prior_auths.-.value": [
         "47985028014",
-        "47989698432"
+        "47989698432",
+        "48005422504"
       ],
       "scale/check.json checks[21].actual.ci-47985028014-1x": [
         "47985028014"

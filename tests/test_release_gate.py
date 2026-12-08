@@ -88,6 +88,11 @@ class ReleaseGateTest(unittest.TestCase):
         r["v0.4.0"]["tests"] = {}
         self.assertEqual(failed(run(req=r))["test ci-green"], "not mapped to a CI job")
 
+    def test_own_output_is_not_required_before_it_is_written(self):
+        ok, detail = gate.evidence_ok(None, "0" * 40, "output:docs/evidence/vX/release-gate.txt")
+        self.assertTrue(ok)
+        self.assertIn("this check's output", detail)
+
     def test_matrix_jobs_count(self):
         gh = FakeGitHub(jobs={"ci": [{"name": "checks (a)", "conclusion": "success"},
                                      {"name": "checks (b)", "conclusion": "cancelled"}]})
