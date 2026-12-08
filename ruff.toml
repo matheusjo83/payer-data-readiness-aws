@@ -1,0 +1,9 @@
+# Ruff (D-36): its default rule set, Python 3.12. .gitignore'd paths (.upstream/, .build/,
+# .tools/, .inputs/) are not linted: upstream's code is not changed here.
+target-version = "py312"
+line-length = 120
+
+[lint]
+# PLW1510: subprocess.run without check= is deliberate where the return code is inspected
+# (pdr-step exit codes, equivalence outcomes, git show of possibly missing files).
+ignore = ["PLW1510"]

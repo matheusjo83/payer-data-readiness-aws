@@ -8,7 +8,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-import textwrap
 import unittest
 from pathlib import Path
 
@@ -16,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SHIM = ROOT / "adapters" / "bin" / "docker"
 sys.path.insert(0, str(ROOT / "adapters"))
 
-from pdr_adapters import reset  # noqa: E402
-from pdr_adapters.common import ConfigError, dsn_dbname, redact_dsn  # noqa: E402
+from pdr_adapters import reset
+from pdr_adapters.common import ConfigError, dsn_dbname, redact_dsn
 
 FAKE = """#!/usr/bin/env python3
 import json, os, sys

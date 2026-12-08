@@ -15,7 +15,7 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 
-def handler(event, context):  # noqa: ARG001 - Lambda signature
+def handler(event, context):
     result = {"dry_run": True, "actions": [], "note": "stub: watchdog logic arrives in AWS v0.4.0"}
     logger.info(json.dumps(result))
     return result

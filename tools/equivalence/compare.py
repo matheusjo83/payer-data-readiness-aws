@@ -31,7 +31,7 @@ HERE = Path(__file__).resolve().parent
 VOLATILE_KEYS = re.compile(
     r"(^|_)(seconds|secs|elapsed|duration|time|timestamp|ts|ms|started|finished|generated|created|updated"
     r"|run_id|run_started_at|invocation_id|at|date|mb|bytes|memory|cpu|rss|pid|host|hostname|port|url"
-    r"|branch|commit|sha|ci_event|ci_run|thread_id|adapter_response|execution_time|compiled_code)$", re.I)
+    r"|branch|commit|sha|ci_event|ci_run|thread_id|adapter_response|execution_time|compiled_code)$", re.IGNORECASE)
 
 
 def load_json(path: Path):

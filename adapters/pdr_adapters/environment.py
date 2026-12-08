@@ -76,7 +76,7 @@ def ecs_task_metadata() -> dict | None:
     if not uri:
         return None
     try:
-        with urllib.request.urlopen(f"{uri}/task", timeout=2) as r:  # noqa: S310 - link-local
+        with urllib.request.urlopen(f"{uri}/task", timeout=2) as r:
             task = json.load(r)
     except (OSError, ValueError) as exc:
         return {"error": f"task metadata unavailable: {exc}"}

@@ -4,7 +4,6 @@ order, retries, timeouts, the single-run guard, the slot monitor and the benchma
 from __future__ import annotations
 
 import importlib.util
-import json
 import sys
 import threading
 import unittest

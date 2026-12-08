@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Release gate check (0.4-08, D-40): may VERSION be released from COMMIT?
+
+Reads release-gates.json, tools/release/requirements.json and docs/05-approvals.md from the
+working tree (the policy) and upstream.lock and evidence files at COMMIT (the facts); checks, each with its own
+message:
+  1. the release exists and is not blocked; human approval is recorded (an approval row naming
+     the release in docs/05-approvals.md, or the release already marked released);
+  2. the previous release is released (its tag exists);
+  3. the upstream pinned in upstream.lock at COMMIT is the required version and commit;
+  4. the AWS spend recorded for the release is at most its maximum, and 0 (with cloud deployment
+     not permitted) for every release before v0.8.0;
+  5. every required test maps to CI jobs whose latest run for the code at COMMIT succeeded;
+  6. every required evidence item exists (file at COMMIT, artifact or job log of a CI run).
+
+Exit 0 when every condition holds, 1 otherwise; --json writes the full result (evidence of
+v0.4.0). GitHub is read through `gh api` (read-only); --offline skips conditions 5 and 6.
+
+    python tools/release/gate.py v0.4.0 [--commit SHA] [--json out.json] [--offline]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CLOUD_FROM = (0, 8, 0)  # first release that may spend (release plan): v0.8.0
+
+
+def version_tuple(v: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in v.lstrip("v").split("."))
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+
+
+def file_at(commit: str, path: str) -> str | None:
+    r = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=ROOT, capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+class GitHub:
+    """Read-only CI results for a commit and its ancestors (`gh api`)."""
+
+    def __init__(self, commit: str, depth: int = 200):
+        self.ancestry = git("rev-list", f"--max-count={depth}", commit).split()
+        self._runs: dict[str, list[dict]] = {}
+
+    def _api(self, path: str) -> dict:
+        out = subprocess.run(["gh", "api", path], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        return json.loads(out)
+
+    def runs_for(self, sha: str) -> list[dict]:
+        if sha not in self._runs:
+            self._runs[sha] = self._api(f"repos/{{owner}}/{{repo}}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
+        return self._runs[sha]
+
+    def latest_run(self, workflow: str) -> dict | None:
+        """The newest completed run of the workflow (by file name) on the commit or its nearest
+        ancestor: path-filtered workflows run only when their inputs change."""
+        for sha in self.ancestry:
+            done = [r for r in self.runs_for(sha) if r["path"].endswith(f"/{workflow}.yml") and r["status"] == "completed"]
+            if done:
+                return max(done, key=lambda r: r["run_started_at"])
+        return None
+
+    def jobs(self, run: dict) -> list[dict]:
+        return self._api(f"repos/{{owner}}/{{repo}}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+
+    def artifacts(self, run: dict) -> list[dict]:
+        return self._api(f"repos/{{owner}}/{{repo}}/actions/runs/{run['id']}/artifacts?per_page=100")["artifacts"]
+
+
+def job_ok(gh, ref: str) -> tuple[bool, str]:
+    workflow, job = ref.split("/", 1)
+    run = gh.latest_run(workflow)
+    if run is None:
+        return False, f"no completed {workflow} run for this code"
+    jobs = [j for j in gh.jobs(run) if j["name"] == job or j["name"].startswith(job + " (")]
+    if not jobs:
+        return False, f"{workflow} run {run['id']} has no job {job}"
+    bad = [f"{j['name']}: {j['conclusion']}" for j in jobs if j["conclusion"] != "success"]
+    return (not bad), (f"{workflow} run {run['id']} ({run['head_sha'][:7]}): " + ("; ".join(bad) if bad else
+                                                                                  f"{len(jobs)} job(s) succeeded"))
+
+
+def evidence_ok(gh, commit: str, ref: str) -> tuple[bool, str]:
+    kind, target = ref.split(":", 1)
+    if kind == "file":
+        return file_at(commit, target) is not None, f"{target} {'present' if file_at(commit, target) is not None else 'missing'} at {commit[:7]}"
+    if kind == "job":
+        return job_ok(gh, target)
+    if kind == "artifact":
+        workflow, prefix = target.split("/", 1)
+        run = gh.latest_run(workflow)
+        if run is None:
+            return False, f"no completed {workflow} run"
+        names = [a["name"] for a in gh.artifacts(run) if a["name"].startswith(prefix) and not a.get("expired")]
+        return bool(names), f"{workflow} run {run['id']}: {', '.join(names) or 'no artifact ' + prefix + '*'}"
+    return False, f"unknown evidence kind {kind}"
+
+
+def check(version: str, commit: str, gh=None, gates=None, requirements=None, approvals=None, tags=None) -> dict:
+    # Policy (gates, requirement map, approvals) from the working tree, so a released version can
+    # be checked again under today's rules; facts (upstream pin, evidence files) from COMMIT.
+    gates = gates or json.loads((ROOT / "release-gates.json").read_text())
+    requirements = requirements if requirements is not None else json.loads(
+        (ROOT / "tools/release/requirements.json").read_text())
+    approvals = approvals if approvals is not None else (ROOT / "docs/05-approvals.md").read_text()
+    tags = tags if tags is not None else set(git("tag").split())
+    results = []
+
+    def add(name, ok, detail):
+        results.append({"condition": name, "ok": bool(ok), "detail": detail})
+
+    releases = {r["version"]: r for r in gates.get("releases", [])}
+    rel = releases.get(version)
+    if rel is None:
+        add("release defined", False, f"{version} is not in release-gates.json")
+        return {"version": version, "commit": commit, "ok": False, "results": results}
+    add("release not blocked", rel["status"] != "blocked", f"status {rel['status']}")
+    approved = rel["status"] == "released" or re.search(rf"[Rr]elease {re.escape(version)}\b.*Approved by", approvals)
+    add("human approval recorded", (not rel.get("human_approval_required")) or bool(approved),
+        "release already marked released" if rel["status"] == "released" else
+        ("approval row found" if approved else f"no approval row for release {version} in docs/05-approvals.md"))
+    prev = rel.get("required_previous_release")
+    add("previous release released", prev is None or (releases.get(prev, {}).get("status") == "released" and prev in tags),
+        f"{prev}: {releases.get(prev, {}).get('status')}, tag {'present' if prev in tags else 'missing'}" if prev else "none")
+    lock = json.loads(file_at(commit, "upstream.lock") or "{}").get("pinned", {})
+    need = rel.get("required_upstream", {})
+    add("upstream pin", lock.get("tag") == need.get("version") and lock.get("commit") == need.get("commit"),
+        f"upstream.lock {lock.get('tag')} {str(lock.get('commit'))[:7]}, required {need.get('version')} {str(need.get('commit'))[:7]}")
+    spend = rel.get("recorded_aws_spend_usd")
+    before_cloud = version_tuple(version) < CLOUD_FROM
+    spend_ok = spend is not None and spend <= rel.get("max_authorized_aws_spend_usd", 0) and \
+        (not before_cloud or (spend == 0 and not rel.get("cloud_deployment_permitted")))
+    add("AWS spend", spend_ok, f"recorded {spend}, maximum {rel.get('max_authorized_aws_spend_usd')}"
+        + (", must be 0 with cloud deployment not permitted before v0.8.0" if before_cloud else ""))
+    req = requirements.get(version)
+    if req is None:
+        add("requirements mapped", False, f"{version} has no entry in tools/release/requirements.json")
+    else:
+        for t in rel.get("required_tests", []):
+            refs = req["tests"].get(t)
+            if not refs:
+                add(f"test {t}", False, "not mapped to a CI job")
+            elif gh is None:
+                add(f"test {t}", True, "not checked (offline)")
+            else:
+                outs = [job_ok(gh, r) for r in refs]
+                add(f"test {t}", all(o for o, _ in outs), "; ".join(d for _, d in outs))
+        for e in rel.get("required_evidence", []):
+            refs = req["evidence"].get(e)
+            if not refs:
+                add(f"evidence {e}", False, "not mapped")
+                continue
+            outs = [evidence_ok(gh, commit, r) if (gh is not None or r.startswith("file:")) else (True, "not checked (offline)")
+                    for r in refs]
+            add(f"evidence {e}", all(o for o, _ in outs), "; ".join(d for _, d in outs))
+    return {"version": version, "commit": commit, "ok": all(r["ok"] for r in results), "results": results}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("version")
+    ap.add_argument("--commit", default="HEAD")
+    ap.add_argument("--offline", action="store_true", help="skip the CI conditions (tests, artifacts, job logs)")
+    ap.add_argument("--json", type=Path)
+    args = ap.parse_args(argv)
+    commit = git("rev-parse", args.commit).strip()
+    out = check(args.version, commit, None if args.offline else GitHub(commit))
+    for r in out["results"]:
+        print(f"{'PASS' if r['ok'] else 'FAIL'}  {r['condition']}: {r['detail']}")
+    print(f"{args.version} at {commit[:7]}: {'may be released' if out['ok'] else 'NOT releasable'}")
+    if args.json:
+        args.json.write_text(json.dumps(out, indent=2) + "\n")
+    return 0 if out["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

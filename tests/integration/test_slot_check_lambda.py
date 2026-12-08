@@ -6,7 +6,6 @@ wal_level=logical), psycopg and duckdb (imported by upstream's module), and the 
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import subprocess

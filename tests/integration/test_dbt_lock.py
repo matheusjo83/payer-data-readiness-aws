@@ -27,9 +27,8 @@ class DbtLockTest(unittest.TestCase):
         self.dsn = os.environ["PDR_TEST_CATALOG"]
 
     def test_second_holder_waits_then_gives_up(self):
-        with self.Lock(self.dsn, wait_seconds=0):
-            with self.assertRaises(self.Busy):
-                self.Lock(self.dsn, wait_seconds=1, poll=0.2).__enter__()
+        with self.Lock(self.dsn, wait_seconds=0), self.assertRaises(self.Busy):
+            self.Lock(self.dsn, wait_seconds=1, poll=0.2).__enter__()
         with self.Lock(self.dsn, wait_seconds=0) as again:  # released with the session
             self.assertEqual(again.waited, 0.0)
 

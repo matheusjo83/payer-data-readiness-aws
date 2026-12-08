@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Single-quoted commands are expanded inside the container, not here (SC2016 by design).
+# shellcheck disable=SC2016
 # Smoke test of the images built by images/build.sh, on this machine's architecture (0.3-01).
 # Every check runs without network (--network none), so nothing is downloaded at run time.
 set -euo pipefail

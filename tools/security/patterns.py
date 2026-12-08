@@ -1,0 +1,41 @@
+"""Sensitive-value patterns shared by the repository check and the sanitizer (D-44).
+
+DETECT: what tools/checks/check_repo.py refuses in tracked files (a match anywhere in a line).
+REPLACE: the whole value of each kind, for tools/security/sanitize.py. Every DETECT kind has a
+REPLACE rule (asserted by tests/test_sanitize.py), so what the repository refuses is what the
+sanitizer removes; REPLACE also covers shapes that only appear at run time (tokens).
+
+The two documented placeholder accounts (111111111111, 222222222222) are allowed by DETECT.
+"""
+
+import re
+
+DETECT = {
+    "12-digit number (possible AWS account ID)": re.compile(
+        r"(?<![0-9A-Za-z])(?!1{12}(?![0-9])|2{12}(?![0-9]))[0-9]{12}(?![0-9A-Za-z])"),
+    # ARNs whose account field is a literal: empty (S3), interpolated (${...}) and the two
+    # documented placeholders are allowed (D-18 forbids ARNs carrying account IDs).
+    "ARN with an account ID": re.compile(
+        r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:(?!(?:1{12}|2{12})?:|\$\{)[^:\s\"']+:"),
+    "AWS access key ID": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    "secret access key assignment": re.compile(r"aws_secret_access_key\s*[=:]", re.IGNORECASE),
+    "resource endpoint": re.compile(
+        r"[a-z0-9-]+\.(?:[a-z0-9-]+\.)?(?:rds|execute-api|elb|cloudfront|lambda-url)\.[a-z0-9.-]*amazonaws\.com"
+        r"|[a-z0-9-]+\.cloudfront\.net"),
+}
+
+# Order matters: whole ARNs and endpoints first, so an account ID inside them is replaced once.
+REPLACE = {
+    "arn": (re.compile(r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:[^\s\"'<>,;)\]}]+"),
+            "ARN with an account ID"),
+    "endpoint": (DETECT["resource endpoint"], "resource endpoint"),
+    # The whole assignment: the key name alone is what DETECT refuses.
+    "secret": (re.compile(r"(?i)aws_secret_access_key\s*[=:]\s*[\"']?[A-Za-z0-9/+=]{16,}[\"']?"),
+               "secret access key assignment"),
+    "access-key": (DETECT["AWS access key ID"], "AWS access key ID"),
+    "token": (re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
+                         r"|\b(?:ghp|gho|ghs|ghu|github_pat)_[A-Za-z0-9_]{20,}"
+                         r"|(?i:(?<=bearer )|(?<=x-amz-security-token: ))[A-Za-z0-9._~+/=-]{20,}"), None),
+    "account": (re.compile(r"(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])"),
+                "12-digit number (possible AWS account ID)"),
+}

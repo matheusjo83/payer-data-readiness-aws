@@ -47,7 +47,7 @@ class CgroupSampler:
             self.samples.append((mem, pct))
             last_cpu, last_t = cpu, t
 
-    def start(self) -> "CgroupSampler":
+    def start(self) -> CgroupSampler:
         self._thread.start()
         return self
 

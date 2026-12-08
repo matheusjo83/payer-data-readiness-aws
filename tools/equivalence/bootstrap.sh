@@ -29,10 +29,15 @@ docker run -d --name pdr-eq-catalog -e POSTGRES_USER=pdr_admin -e POSTGRES_PASSW
 if ! curl -fs "http://127.0.0.1:$S3_PORT/" > /dev/null 2>&1; then
   nohup moto_server -H 0.0.0.0 -p "$S3_PORT" > "${RUNNER_TEMP:-/tmp}/pdr-eq-moto.log" 2>&1 &
 fi
-for c in pdr-eq-legacy pdr-eq-catalog; do
-  for i in $(seq 1 90); do docker exec "$c" pg_isready -h 127.0.0.1 -U pdr_admin -q && break; sleep 1; done
-done
-for i in $(seq 1 30); do curl -fs "http://127.0.0.1:$S3_PORT/" > /dev/null && break; sleep 1; done
+# wait SECONDS COMMAND...: retry once a second; fail with a message when time runs out.
+wait_for() {
+  local n=$1; shift
+  for _ in $(seq 1 "$n"); do "$@" > /dev/null 2>&1 && return 0; sleep 1; done
+  echo "not ready after ${n}s: $*" >&2
+  exit 1
+}
+for c in pdr-eq-legacy pdr-eq-catalog; do wait_for 90 docker exec "$c" pg_isready -h 127.0.0.1 -U pdr_admin -q; done
+wait_for 30 curl -fs "http://127.0.0.1:$S3_PORT/"
 
 docker exec -i pdr-eq-legacy psql -q -v ON_ERROR_STOP=1 -U pdr_admin -d postgres > /dev/null <<SQL
 CREATE ROLE pdr_legacy LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE REPLICATION PASSWORD '$LEGACY_PW';

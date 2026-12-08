@@ -34,6 +34,7 @@
         "approval record for the architecture (docs/05-approvals.md)"
       ],
       "max_authorized_aws_spend_usd": 0,
+      "recorded_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true
     },
@@ -60,6 +61,7 @@
         "cost estimate per deployment profile"
       ],
       "max_authorized_aws_spend_usd": 0,
+      "recorded_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true
     },
@@ -86,6 +88,7 @@
         "list of behaviors not verifiable locally"
       ],
       "max_authorized_aws_spend_usd": 0,
+      "recorded_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true
     },

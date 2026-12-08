@@ -27,7 +27,7 @@ import subprocess
 import sys
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from . import environment, inputs, sampling
@@ -155,7 +155,7 @@ def platform_facts(step: str, make_vars: list[str], facts_file: Path) -> dict | 
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def write_result(results: Path, step: str, record: dict) -> None:

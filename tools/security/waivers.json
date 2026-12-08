@@ -1,0 +1,34 @@
+{
+  "description": "Accepted scan findings (D-37). One entry per package version in one scope, listing each vulnerability ID: a new ID on the same package is not covered. Every waiver has a reason, an owner and an expiry date; an expired waiver fails CI (tools/security/scan.py). Scopes: image:<name> (Grype on the image's SBOM) or deps (OSV-Scanner on pinned requirements).",
+  "waivers": [
+    {
+      "scope": "image:dashboard",
+      "package": "pillow",
+      "version": "11.3.0",
+      "ids": ["CVE-2026-112393", "CVE-2026-112398", "CVE-2026-112403", "CVE-2026-112900", "CVE-2026-112902",
+              "CVE-2026-54058", "CVE-2026-96639", "GHSA-332p-7hrc-92wf", "GHSA-5x8w-8jj5-q52h",
+              "GHSA-8g5g-8vmr-9782", "GHSA-v9pv-5gc8-w2m6", "GHSA-w889-685w-c8fh"],
+      "reason": "Transitive dependency of upstream's streamlit==1.48.1 pin (dashboard/requirements.txt), which requires pillow<12; fixed in pillow 12.3.0/13.0.0. The dashboard image is upstream's Dockerfile built unchanged (D-29) and upstream is pinned at v3.5.0: the fix needs an upstream release. Nothing is deployed before v0.8.0; re-assess at the v0.5.0 upstream upgrade.",
+      "owner": "repository owner",
+      "expires": "2027-03-08"
+    },
+    {
+      "scope": "image:legacy-db",
+      "package": "stdlib",
+      "version": "go1.24.6",
+      "ids": ["GO-2026-4337", "GO-2026-6604", "GO-2026-6612"],
+      "reason": "Go standard library compiled into /usr/local/bin/gosu of the postgres:16 base image, pinned by digest in upstream.lock. Fix: renew the base image digests, which changes the basis of the v0.3.0 equivalence evidence and so needs an equivalence rerun; planned as its own change. The legacy-db image stands in for RDS and is never deployed (ADR 0001).",
+      "owner": "repository owner",
+      "expires": "2027-01-31"
+    },
+    {
+      "scope": "image:legacy-db",
+      "package": "libxml2",
+      "version": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+      "ids": ["CVE-2026-6653"],
+      "reason": "Debian marks it won't-fix for this release; part of the postgres:16 base image (pinned digest). The legacy-db image stands in for RDS and is never deployed (ADR 0001). Re-check when the base image digests are renewed.",
+      "owner": "repository owner",
+      "expires": "2027-01-31"
+    }
+  ]
+}

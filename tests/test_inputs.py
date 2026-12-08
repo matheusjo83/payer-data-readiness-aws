@@ -15,9 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "adapters"))
 sys.path.insert(0, str(ROOT / "tools" / "inputs"))
 
-import stage  # noqa: E402
-from pdr_adapters import inputs  # noqa: E402
-from pdr_adapters.common import ConfigError  # noqa: E402
+import stage
+from pdr_adapters import inputs
+from pdr_adapters.common import ConfigError
 
 
 def tgz(files: dict[str, bytes]) -> bytes:

@@ -36,9 +36,10 @@ import sys
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 STATE_TYPES = {"Task", "Choice", "Succeed", "Fail", "Pass"}
 RESOURCES = {"arn:aws:states:::ecs:runTask.sync", "arn:aws:states:::lambda:invoke",
@@ -125,7 +126,7 @@ def evaluate(expr: str, data: Any, context: dict) -> Any:
         return expr[1:-1]
     if expr.startswith("$"):
         return get_path(expr, data, context)
-    m = re.fullmatch(r"(States\.[A-Za-z]+)\((.*)\)", expr, re.S)
+    m = re.fullmatch(r"(States\.[A-Za-z]+)\((.*)\)", expr, re.DOTALL)
     if not m or m.group(1) not in INTRINSICS:
         raise ValueError(f"unsupported expression {expr}")
     args = [evaluate(a, data, context) for a in split_args(m.group(2))]
@@ -250,8 +251,8 @@ class Harness:
         for rule in state["Choices"]:
             value = get_path(rule["Variable"], data, context)
             (op, expected), = ((k, v) for k, v in rule.items() if k in CHOICE_OPERATORS)
-            ok = {"NumericGreaterThan": lambda: value > expected, "NumericEquals": lambda: value == expected,
-                  "StringEquals": lambda: value == expected, "BooleanEquals": lambda: value is expected}[op]()
+            ok = value > expected if op == "NumericGreaterThan" else (
+                value is expected if op == "BooleanEquals" else value == expected)
             if ok:
                 return rule["Next"]
         return state["Default"]
@@ -292,7 +293,7 @@ class Harness:
                 return {"Payload": self.backends.invoke(params["FunctionName"], params.get("Payload", {}), timeout)}
             except TaskError:
                 raise
-            except Exception as exc:  # noqa: BLE001 - a function error fails the task
+            except Exception as exc:
                 raise TaskError("States.TaskFailed", f"{type(exc).__name__}: {exc}") from exc
         if resource.endswith("aws-sdk:sfn:listExecutions"):
             with self.lock:

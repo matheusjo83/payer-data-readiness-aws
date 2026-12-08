@@ -153,7 +153,7 @@ def compose(args: list[str]) -> int:
     if not names or any(n not in SERVICES for n in names):
         return services(["compose", *args], f"docker compose {verb} {' '.join(names)}")
     for name in names:
-        container, env_name = SERVICES[name]
+        _container, env_name = SERVICES[name]
         dsn = database_dsn(env_name)
         log_call({"backend": "dsn", "op": f"compose-{verb}", "service": name})
         if verb == "rm":

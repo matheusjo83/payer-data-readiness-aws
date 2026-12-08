@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   checks:
+    name: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -36,7 +37,59 @@ jobs:
           python cost/estimate.py --json "$RUNNER_TEMP/estimate.json" > /dev/null
           diff -u cost/estimate.json "$RUNNER_TEMP/estimate.json"
 
+  lint:
+    name: lint
+    # Static analysis (D-36): Python, shell, workflows. Pinned, checksum-verified tools.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Toolchain
+        run: tools/security/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
+      - name: Ruff
+        run: ruff check --output-format github .
+      - name: ShellCheck
+        run: git ls-files -z '*.sh' adapters/bin | xargs -0 grep -lZ '^#!.*\(ba\)\?sh' | xargs -0 shellcheck
+      - name: actionlint
+        run: actionlint
+      - name: zizmor (offline audits)
+        run: zizmor --offline --persona=auditor .github/workflows
+
+  security:
+    name: security
+    # Dependency scan of the pinned requirements, this repository's and upstream's (D-37).
+    # Image scans run in the images workflow, on the SBOMs of what was built.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Toolchain and pinned upstream
+        run: |
+          tools/security/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
+          tools/upstream/fetch.sh
+      - name: OSV-Scanner on pinned requirements (no unwaived CVSS >= 7, no expired waiver)
+        run: |
+          python tools/security/scan.py deps --out scan tools/requirements-dev.txt tools/security/requirements-lint.txt \
+            images/pipeline/requirements.txt .upstream/requirements.txt .upstream/dashboard/requirements.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: scan-deps
+          path: scan/
+          retention-days: 90
+
   terraform:
+    name: terraform
     # Offline Infrastructure as Code validation (ADR 0009): mocked providers, no backend,
     # no credentials. The toolchain is the pinned, checksum-verified one (D-24).
     runs-on: ubuntu-24.04
@@ -56,6 +109,7 @@ jobs:
         run: tools/terraform/check.sh
 
   adapters:
+    name: adapters
     # Object-storage patches (D-33) and the docker shim (D-27) against two PostgreSQL 16 servers
     # (legacy with logical decoding, catalog) and the moto S3 emulator. Local services only: no
     # cloud credentials, no AWS calls.
@@ -91,7 +145,7 @@ jobs:
             pdr-legacy-db:ci postgres -c wal_level=logical -c max_replication_slots=4 \
             -c output_plugin_libraries=pgoutput,test_decoding,wal2json -c max_slot_wal_keep_size=1GB
           moto_server -H 127.0.0.1 -p 55555 > "$RUNNER_TEMP/moto.log" 2>&1 &
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             docker exec legacy pg_isready -h 127.0.0.1 -U lakehouse -q && docker exec catalog pg_isready -h 127.0.0.1 -U postgres -q \
               && docker exec drill pg_isready -h 127.0.0.1 -U legacy -d payer_legacy -q \
               && curl -fs http://127.0.0.1:55555/ > /dev/null && exit 0

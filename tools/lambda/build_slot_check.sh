@@ -17,9 +17,9 @@ rm -rf "$PKG" && mkdir -p "$PKG/upstream/ingestion" "$PKG/pdr_adapters"
 cp "$ROOT/infra/lambda/slot_check/handler.py" "$PKG/"
 cp "$UP"/ingestion/*.py "$PKG/upstream/ingestion/"
 cp "$ROOT"/adapters/pdr_adapters/{__init__,common,environment}.py "$PKG/pdr_adapters/"
-pins="$(grep -E '^(duckdb|psycopg\[binary\])==' "$UP/requirements.txt")"
+mapfile -t pins < <(grep -E '^(duckdb|psycopg\[binary\])==' "$UP/requirements.txt")
 python3 -m pip install --quiet --disable-pip-version-check --no-compile --target "$PKG" \
-  --platform manylinux_2_28_aarch64 --platform manylinux2014_aarch64 --implementation cp --python-version 3.12 --only-binary=:all: $pins
+  --platform manylinux_2_28_aarch64 --platform manylinux2014_aarch64 --implementation cp --python-version 3.12 --only-binary=:all: "${pins[@]}"
 # Fixed timestamps and order, so the same inputs give the same archive.
 python3 - "$PKG" "$OUT/slot_check.zip" <<'PY'
 import os, sys, zipfile

@@ -8,7 +8,6 @@ Each test writes under its own prefix and its own schema, so the order does not 
 
 from __future__ import annotations
 
-import importlib.util
 import os
 import shutil
 import subprocess

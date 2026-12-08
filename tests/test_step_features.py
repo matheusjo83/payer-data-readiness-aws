@@ -14,8 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "adapters"))
 
-from pdr_adapters import environment, sampling  # noqa: E402
-from pdr_adapters.step import LOCKED, STEPS, TASKS  # noqa: E402
+from pdr_adapters import environment, sampling
+from pdr_adapters.step import LOCKED, STEPS, TASKS
 
 STEP = ROOT / "adapters" / "bin" / "pdr-step"
 

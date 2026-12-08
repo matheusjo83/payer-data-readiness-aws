@@ -32,7 +32,7 @@ import re
 import sys
 import tarfile
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +49,7 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def fetch(url: str) -> tuple[bytes, str | None]:
-    with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=600) as r:  # noqa: S310
+    with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=600) as r:
         return r.read(), r.headers.get("Last-Modified")
 
 
@@ -185,7 +185,7 @@ def stage(dest: Path, up: Path, kinds: set[str] | None, update_lock: bool, refre
         manifest["fhir_packages_unresolved"] = sorted(set(unresolved))
 
     manifest.update({"schema_version": 1, "upstream_commit": upstream_commit or None,
-                     "staged_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+                     "staged_at": datetime.now(UTC).isoformat(timespec="seconds")})
     dest.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     if update_lock:

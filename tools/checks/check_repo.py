@@ -30,21 +30,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-SENSITIVE = {
-    "12-digit number (possible AWS account ID)": re.compile(
-        r"(?<![0-9A-Za-z])(?!1{12}(?![0-9])|2{12}(?![0-9]))[0-9]{12}(?![0-9A-Za-z])"),
-    # ARNs whose account field is a literal: empty (S3), interpolated (${...}) and the two
-    # documented placeholders are allowed (D-18 forbids ARNs carrying account IDs).
-    "ARN with an account ID": re.compile(
-        r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:(?!(?:1{12}|2{12})?:|\$\{)[^:\s\"']+:"),
-    "AWS access key ID": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
-    "secret access key assignment": re.compile(r"aws_secret_access_key\s*[=:]", re.IGNORECASE),
-    "resource endpoint": re.compile(
-        r"[a-z0-9-]+\.(?:[a-z0-9-]+\.)?(?:rds|execute-api|elb|cloudfront|lambda-url)\.[a-z0-9.-]*amazonaws\.com"
-        r"|[a-z0-9-]+\.cloudfront\.net"),
-}
+sys.path.insert(0, str(ROOT))
+from tools.security.patterns import DETECT as SENSITIVE
+
 # This file holds the patterns themselves; its test data must not trip them.
-SELF = {"tools/checks/check_repo.py", "tests/test_check_repo.py"}
+SELF = {"tools/checks/check_repo.py", "tests/test_check_repo.py", "tools/security/patterns.py",
+        "tests/test_sanitize.py"}
 
 
 def tracked_files() -> list[str]:
@@ -166,8 +157,8 @@ WORKFLOW_FORBIDDEN = {
     "OIDC token permission": re.compile(r"id-token\s*:\s*write"),
     "AWS credentials action": re.compile(r"aws-actions/configure-aws-credentials"),
 }
-BACKEND_BLOCK = re.compile(r'backend\s+"s3"\s*\{(?P<body>[^}]*)\}', re.S)
-BACKEND_FORBIDDEN = re.compile(r"^\s*(bucket|key|region|profile|role_arn|dynamodb_table)\s*=", re.M)
+BACKEND_BLOCK = re.compile(r'backend\s+"s3"\s*\{(?P<body>[^}]*)\}', re.DOTALL)
+BACKEND_FORBIDDEN = re.compile(r"^\s*(bucket|key|region|profile|role_arn|dynamodb_table)\s*=", re.MULTILINE)
 
 
 def workflow_findings(path: str, text: str) -> list[str]:

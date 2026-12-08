@@ -36,7 +36,7 @@ def profile(name: str) -> dict:
 
 
 def declared_variables() -> set[str]:
-    return {m for f in CAMPAIGN.glob("*.tf") for m in re.findall(r'^variable "(\w+)"', f.read_text(), re.M)}
+    return {m for f in CAMPAIGN.glob("*.tf") for m in re.findall(r'^variable "(\w+)"', f.read_text(), re.MULTILINE)}
 
 
 def prices(sid: str) -> set[str]:

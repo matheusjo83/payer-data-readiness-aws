@@ -1,0 +1,51 @@
+{
+  "description": "How each required test and evidence item of release-gates.json is checked by tools/release/gate.py (D-40). Tests: CI jobs as workflow/job (a job name prefix covers its matrix). Evidence: file:<path> (in the repository at the tag), artifact:<workflow>/<artifact name prefix>, or job:<workflow>/<job> (the job's log).",
+  "v0.1.0": {
+    "tests": {
+      "cost-model-reproducible": ["ci/checks"],
+      "json-files-parse": ["ci/checks"],
+      "markdown-links-resolve": ["ci/checks"]
+    },
+    "evidence": {
+      "docs/00-upstream-assessment.md": ["file:docs/00-upstream-assessment.md"],
+      "docs/01-architecture-alternatives.md": ["file:docs/01-architecture-alternatives.md"],
+      "docs/02-cost-estimate.md": ["file:docs/02-cost-estimate.md"],
+      "cost/estimate.json": ["file:cost/estimate.json"],
+      "docs/adr/": ["file:docs/adr/README.md"],
+      "docs/compatibility-matrix.md": ["file:docs/compatibility-matrix.md"],
+      "docs/03-risk-register.md": ["file:docs/03-risk-register.md"],
+      "docs/04-release-plan.md": ["file:docs/04-release-plan.md"],
+      "approval record for the architecture (docs/05-approvals.md)": ["file:docs/05-approvals.md"]
+    }
+  },
+  "v0.2.0": {
+    "tests": {
+      "terraform-fmt": ["ci/terraform"],
+      "terraform-validate": ["ci/terraform"],
+      "terraform-test-mock-providers": ["ci/terraform"],
+      "policy-tests": ["ci/terraform"],
+      "cost-estimate-per-profile": ["ci/checks"]
+    },
+    "evidence": {
+      "terraform test reports": ["job:ci/terraform"],
+      "policy test reports": ["job:ci/terraform"],
+      "cost estimate per deployment profile": ["job:ci/checks", "file:cost/profiles.json"]
+    }
+  },
+  "v0.3.0": {
+    "tests": {
+      "local-1x-equivalence": ["equivalence/compare"],
+      "adapter-unit-tests": ["ci/checks", "ci/adapters"],
+      "multi-arch-image-build": ["images/build"],
+      "local-orchestration-harness": ["ci/checks"],
+      "s3-adapter-against-emulator": ["ci/adapters"]
+    },
+    "evidence": {
+      "local equivalence report against upstream v3.5.0 at 1x": [
+        "file:docs/evidence/v0.3.0/equivalence-ci-x86_64.md", "file:docs/evidence/v0.3.0/equivalence-ci-arm64.md",
+        "file:docs/evidence/v0.3.0/equivalence-scale-x86_64.md", "file:docs/evidence/v0.3.0/equivalence-scale-arm64.md"],
+      "image digests and SBOMs": ["artifact:images/images-"],
+      "list of behaviors not verifiable locally": ["file:docs/releases/v0.3.0.md"]
+    }
+  }
+}
