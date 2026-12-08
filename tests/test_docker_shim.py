@@ -167,6 +167,54 @@ class ShimTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.fake_calls(), [{"prog": "docker", "argv": ["restart", "payer-fhir-gateway-expiry"]}])
 
+    # --- upstream v3.7.0 failure check (item 9.4; A-48, D-64) ------------------------
+
+    def test_legacy_outage_needs_a_control(self):
+        r = self.docker("stop", "payer-legacy-db", PDR_SERVICES_BACKEND="docker")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("PDR_LEGACY_DB_CONTROL", r.stderr)
+        self.assertEqual(self.fake_calls(), [])
+
+    def test_legacy_outage_stops_and_starts_the_container_playing_rds(self):
+        for verb in ("stop", "start"):
+            r = self.docker(verb, "payer-legacy-db", PDR_LEGACY_DB_CONTROL="docker:pdr-eq-legacy")
+            self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.fake_calls(), [{"prog": "docker", "argv": ["stop", "pdr-eq-legacy"]},
+                                             {"prog": "docker", "argv": ["start", "pdr-eq-legacy"]}])
+
+    def test_legacy_outage_only_stop_and_start_of_the_legacy_database(self):
+        r = self.docker("restart", "payer-legacy-db", PDR_LEGACY_DB_CONTROL="docker:pdr-eq-legacy")
+        self.assertEqual(r.returncode, 2)  # not upstream's call: goes to the (absent) services backend
+        r = self.docker("stop", "payer-lakehouse-catalog", PDR_LEGACY_DB_CONTROL="docker:pdr-eq-legacy")
+        self.assertEqual(r.returncode, 2)
+        self.assertEqual(self.fake_calls(), [])
+
+    def test_fhir_server_outage_calls_pass_through_the_local_engine(self):
+        calls = [["inspect", "--format", "{{json .NetworkSettings.Networks}}", "payer-fhir-server-provider"],
+                 ["network", "disconnect", "payer_default", "payer-fhir-server-provider"],
+                 ["network", "connect", "--alias", "fhir-server-provider", "payer_default", "payer-fhir-server-provider"]]
+        for args in calls:
+            r = self.docker(*args, PDR_SERVICES_BACKEND="docker")
+            self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual([c["argv"] for c in self.fake_calls()], calls)
+
+    def test_fhir_server_outage_needs_a_backend(self):
+        r = self.docker("network", "disconnect", "payer_default", "payer-fhir-server-provider")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("no services backend", r.stderr)
+
+    def test_other_inspect_and_network_calls_refused(self):
+        for args in (["inspect", "payer-fhir-server-provider"],
+                     ["inspect", "--format", "{{json .NetworkSettings.Networks}}", "payer-fhir-gateway"],
+                     ["network", "disconnect", "payer_default", "payer-fhir-gateway"],
+                     ["network", "disconnect", "-f", "payer_default", "payer-fhir-server-provider"],
+                     ["network", "connect", "payer_default", "payer-fhir-server-provider"],
+                     ["network", "connect", "--alias", "other", "payer_default", "payer-fhir-server-provider"],
+                     ["network", "rm", "payer_default"], ["network", "ls"]):
+            r = self.docker(*args, PDR_SERVICES_BACKEND="docker")
+            self.assertEqual(r.returncode, 2, args)
+        self.assertEqual(self.fake_calls(), [])
+
     def test_unknown_subcommands_refused(self):
         for args in (["ps"], ["run", "x"], ["image", "rm", "x"], []):
             self.assertEqual(self.docker(*args).returncode, 2, args)

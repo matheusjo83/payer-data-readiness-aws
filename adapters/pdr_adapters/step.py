@@ -51,6 +51,10 @@ STEPS = {
     # an earlier version (8.2), the validation's self-test. Not steps: the public-names targets
     # (out of this cycle, D-51) and the quality history archive's (it stays in GitHub).
     "evidence-verify", "evidence-test", "change-batch-test", "terminology-equivalence", "fhir-validate-test",
+    # v3.7.0: the failure checks (9.4; their docker calls go through the shim, A-48). Not steps here:
+    # fhir-perf (9.3, k6 in a container of its own: the C3 load task, run later, A-50) and scale-api
+    # (9.0, HAPI at 10x and 30x: not run on this platform, H2 at 1x only, A-49).
+    "fhir-failure-check",
 }
 # Tasks of upstream's Airflow DAGs (airflow/dags/payer_lakehouse.py, v3.5.0) that are not make
 # targets, with the DAG's own commands; run by the Step Functions definitions (ADR 0003).

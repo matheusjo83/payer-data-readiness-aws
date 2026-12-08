@@ -77,6 +77,16 @@ jobs:
         run: |
           tools/security/install.sh
           PATH="$PWD/.tools/bin:$PATH" python3 tools/security/scan.py images --out out/scan out/pdr-*.spdx.json
+      # Upstream v3.7.0's k6 (make fhir-perf, item 9.3), pinned by digest in upstream.lock: not built or
+      # deployed here, run later in the C3 load task; pinned and scanned like a base image (A-50, D-64).
+      - name: Grype on the pinned k6 image (same gate)
+        env:
+          SYFT: anchore/syft:v1.33.0@sha256:f94e5d9fce1f2278491a8e3a63bd5f6ddb81fdfdbb8bf7a1637565c1d5344357
+        run: |
+          k6="grafana/k6:2.4.0@$(python3 -I -c 'import json; print(json.load(open("upstream.lock"))["pinned"]["container_images"]["by_digest"]["grafana/k6:2.4.0"])')"
+          docker pull -q "$k6"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$SYFT" "docker:$k6" -o spdx-json > out/k6.spdx.json
+          PATH="$PWD/.tools/bin:$PATH" python3 tools/security/scan.py images --out out/scan-k6 out/k6.spdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:

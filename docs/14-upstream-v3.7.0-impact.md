@@ -111,3 +111,66 @@ already listed for v0.5.0.
   against v3.6.0's, and the head must equal the base.
 - **k6 image (A-50).** `grafana/k6:2.4.0` resolved here to the digest upstream pinned
   (`sha256:d41bb79c…`, index for amd64 and arm64), added to `upstream.lock`.
+- **Explanations (A-51).** `explained.json` rewritten for v3.6.0 to v3.7.0: the v3.6.0 entries
+  (identity figures, EOB net, evaluation models and checks, the nickname seed, the new
+  `quality_runs` columns) removed, kept at tag v0.5.0; the measurement, storage and count rules
+  kept, their causes stripped of v3.6.0 claims. New, from the diff and measured with `dbt ls` on
+  both tags: 70 to 73 models and 304 to 319 tests, all for item 9.2, none removed; four relations
+  new in head (`bronze.legacy_mbr_p2p_rvk_changes`, `silver.stg_legacy__p2p_revocations`,
+  `silver.cdc_current__mbr_p2p_rvk`, `gold.fhir_p2p_consent_revocation`). Entries the regression
+  run shows to be needed are added only after reading the difference and its cause.
+- **CDC check with `mbr_p2p_rvk` (A-51).** The slot gate's CDC condition now requires every run
+  of the pinned release to have captured each table its loader lists (`ingestion/cdc_legacy.py`
+  `TABLES`, read from `.upstream`; missing list = missing evidence, gate fails), so
+  `legacy_mbr_p2p_rvk_changes` is checked on every v3.7.0 run, with the same content between
+  them. The base (v3.6.0's pipeline, nine tables) is compared exactly on the tables both have;
+  only the table and the exact item the release adds are left out of that comparison, each named
+  with its cause (`cdc_new_in_head`, `exact_new_in_head`); an undeclared one fails.
+  `snapshot.py` leaves the gateways' state schemas (`bulk_export`, `p2p_consent`, like
+  `pas_notify`) out of the dataset digests.
+- **Failure checks, local (A-48).** `fhir-failure-check` is in the equivalence's CI sequence
+  (upstream's order: after `fhir-prior-auth-check`) and a `pdr-step` step. The shim maps, on the
+  aws platform only: `docker stop|start payer-legacy-db` to `failures.py`
+  (`PDR_LEGACY_DB_CONTROL=docker:pdr-eq-legacy` in the isolated environment: the container that
+  plays RDS); `docker inspect --format '{{json .NetworkSettings.Networks}}'` and `docker network
+  disconnect|connect --alias fhir-server-provider` of `payer-fhir-server-provider`, exactly as
+  upstream issues them, to the services backend. Any other `inspect` or `network` call is
+  refused. The failure and the recovery are upstream's own assertions (503 with Retry-After
+  during the outage; the export completed, a new one accepted and completed, after it), unchanged.
+  `compose.adapted.yml` gives `fhir-gateway-expiry` the legacy DSN, as v3.7.0's Compose file does.
+- **Database outage on AWS, fake cloud only (A-48).** `failures.py` `rds:<instance>`:
+  StopDBInstance and StartDBInstance, each waited for (stopped, available) so the call returns as
+  `docker stop|start` does; refused unless the instance carries this project's and deployment's
+  tags. Validated against moto (`tests/test_failures.py`, in the CI job with moto). Not verified:
+  whether real RDS stops and starts within upstream's own waits (120 s for the database to answer
+  after the start returns, 180 s for the export); RDS stop and start usually take minutes
+  (hypothesis). Needed before the smoke test, not done (IAM is a protected scope): the role of the
+  task that runs the check needs `rds:StopDBInstance`, `rds:StartDBInstance`,
+  `rds:DescribeDBInstances` and `rds:ListTagsForResource` on the legacy instance.
+- **FHIR server outage on AWS: the approved mapping does not apply (A-48, open).** §8 proposed
+  the network cut "as a security group change on the FHIR task". The API family is one
+  multi-container task (docs/11 §3.6, A-24): its containers share one network namespace and reach
+  HAPI on localhost, which no security group filters. Alternatives in §10.
+- **New schemas (A-48), measured, negative.** Provisioning `bulk_export` and `p2p_consent`
+  beforehand, owned by the application role, does not spare it `CREATE` on the database:
+  PostgreSQL 16 checks that privilege before it looks for the schema, so the gateway's
+  `CREATE SCHEMA IF NOT EXISTS` fails with "permission denied for database" even when the schema
+  exists. Not new: `pas_notify` (since v3.5.0) has the same statement, and the application role
+  has owned the legacy database since v0.3.0 (bootstrap.sh, the `rds` module). v3.7.0 asks for no
+  new privilege. Kept as a test (`tests/integration/test_gateway_schema_privileges.py`): both
+  outcomes, so a change in PostgreSQL or in upstream's DDL shows.
+- **HAPI (A-49).** H2 at 1x only; `scale-api` (10x, 30x) is not a step. Upstream's failure check
+  never restarts HAPI (it disconnects it: a restart empties H2); the local mapping does the same.
+  Any AWS mapping that restarts HAPI must republish and check the republish before the recovery
+  is declared (§10).
+- **k6 (A-50).** The images workflow makes an SBOM of the pinned k6 image and runs the same Grype
+  gate on it, in a step of its own; the report stays out of the equivalence; `fhir-perf` is not a
+  step until C3 is authorized. Measured locally on 2026-12-08: **1 Critical**, zlib 1.3.2-r0
+  CVE-2026-4738 (fixed in 1.4-r0), 32 High: the gate fails on it with no waiver. Decision in §10.
+
+## 10. Open points of the implementation (for the owner's decision)
+
+| ID | Question | Alternatives | Recommendation |
+|---|---|---|---|
+| A-52 | The FHIR server outage of the failure check on AWS (the security group mapping of A-48 B does not apply to one multi-container task) | A: run the Provider Access HAPI as its own ECS service in the API family, reached through ECS Service Connect; the outage becomes a security group change, as Docker's network disconnect (no restart, no republish); B: keep one task; the outage stops the HAPI container through a restart policy and ECS Exec, then republishes and checks the republish before recovery (A-49); upstream's check expects the same data back, so the mapping must hold the reconnect until the republish is verified; C: no AWS mapping; that group of the check runs only in the isolated environment | **A**: the only one that keeps what upstream's check measures (the server out of reach, its data intact) without a republish in the middle; it changes the API family's layout (two task definitions, Service Connect) and needs its own design note before code. Validated offline and against the fake cloud only, like the rest |
+| A-53 | The Critical finding in the pinned k6 image (zlib CVE-2026-4738) | A: waiver for `image:k6` (zlib 1.3.2-r0, this ID only), reason "load generator, not built or deployed, not in the data path; run only in C3, which is not authorized", owner the repository owner, expiry 2027-03-08 or C3's authorization, whichever first; B: pin a newer k6 image with the fix, against upstream's pin (the benchmark tool then differs from upstream's); C: rebuild k6 with the zlib upgrade (a modified image) | **A**, with the re-check at C3's authorization: nothing runs k6 before then, and the benchmark stays upstream's. B or C if C3 is authorized before upstream renews its pin |

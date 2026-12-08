@@ -132,7 +132,7 @@ class ClassesTest(unittest.TestCase):
                         self.assertTrue(e[f].startswith("^") and e[f].endswith("$"), e)  # anchored
 
 
-def write_slot_evidence(d: Path, *, consumed=5600, final=5600, loader=4000, capture="c1", probe=True):
+def write_slot_evidence(d: Path, *, consumed=5600, final=5600, loader=4000, capture="c1", probe=True, extra=None):
     """A run's slot gate evidence: probe samples, the loader's two sync observations, the capture."""
     def sample(t, lsn, confirmed):
         return {"local_time": f"2026-12-08T17:29:{t:06.3f}+00:00", "wal_lsn": "x", "wal_lsn_bytes": lsn,
@@ -147,11 +147,12 @@ def write_slot_evidence(d: Path, *, consumed=5600, final=5600, loader=4000, capt
         {"observed_at": "2026-12-08 14:29:03.5-03", "slot_name": "s", "action": "sync", "pending_bytes": 0},
         {"observed_at": "2026-12-08 14:29:09.5-03", "slot_name": "s", "action": "sync", "pending_bytes": loader}]}))
     cap = {"state": [] if consumed is None else [{"slot_name": "s", "snapshot_lsn": 1600, "last_commit_lsn": consumed}],
-           "changes": {"legacy_prv_changes": {"rows": 2, "digest": capture}}}
+           "changes": {"legacy_prv_changes": {"rows": 2, "digest": capture}, **(extra or {})}}
     (d / "cdc_capture.json").write_text(json.dumps(cap))
 
 
-def write_side(base: Path, name: str, version: str, *, fct="(1, 'a')", ident=None, exact="x", queue=None, slot=None):
+def write_side(base: Path, name: str, version: str, *, fct="(1, 'a')", ident=None, exact="x", queue=None, slot=None,
+               exact_extra=None):
     import duckdb
     d = base / name
     (d / "reports" / "data").mkdir(parents=True)
@@ -165,7 +166,8 @@ def write_side(base: Path, name: str, version: str, *, fct="(1, 'a')", ident=Non
                 f"TO '{d / 'gold' / 'identity_match_quality.parquet'}'")
     con.execute(f"COPY (SELECT 'splink' AS method, {f['dedupe_recall']} AS recall, {f['dedupe_precision']} AS precision) "
                 f"TO '{d / 'gold' / 'identity_dedupe_quality.parquet'}'")
-    (d / "fingerprint.json").write_text(json.dumps({"digest": "d", "exact": {"upstream dataset.fingerprint": exact}}))
+    (d / "fingerprint.json").write_text(json.dumps({"digest": "d", "exact": {"upstream dataset.fingerprint": exact,
+                                                                         **(exact_extra or {})}}))
     (d / "steps.json").write_text(json.dumps({"steps": [{"step": "scale", "exit": 0}]}))
     (d / "counts.json").write_text(json.dumps({"gold.fct_claims": 1}))
     (d / "reports" / "data" / "dbt_run_results.json").write_text(json.dumps({"results": []}))
@@ -188,7 +190,8 @@ class ClassifyTest(unittest.TestCase):
             head = write_side(t, "head", "v3.6.0", **kw.get("head", {}))
             ctl = write_side(t, "control", "v3.6.0", **kw.get("control", {}))
             other = write_side(t, "other", "v3.6.0", **kw.get("other", {}))
-            return K.classify(base, head, ctl, other, "reference", VERSIONS)
+            return K.classify(base, head, ctl, other, "reference", VERSIONS,
+                              loader_tables=kw.get("loader_tables", ["prv"]))
 
     def test_same_data_same_results_passes(self):
         r = self.run_classify()
@@ -233,6 +236,54 @@ class ClassifyTest(unittest.TestCase):
     def test_slot_gate_cdc_content_must_be_exact(self):
         _, g = self.slot_gate(control={"slot": {"capture": "c2"}})
         self.assertEqual((g["verdict"], g["cdc_exact"]["passed"]), ("unexplained", False))
+
+    # --- a table the release adds (D-64: mbr_p2p_rvk, v3.7.0 item 9.2) -------------------------
+
+    NEW_CDC: ClassVar[dict] = {"legacy_mbr_p2p_rvk_changes": {"rows": 0, "digest": "e"}}
+    NEW_EXACT: ClassVar[dict] = {"legacy after change batch public.mbr_p2p_rvk": {"rows": 0, "digest": "e"}}
+
+    def release_adds_a_table(self, **over):
+        head = {"slot": {"extra": self.NEW_CDC}, "exact_extra": self.NEW_EXACT}
+        kw = {"head": head, "control": head, "other": head, "loader_tables": ["prv", "mbr_p2p_rvk"]}
+        kw.update(over)
+        return self.slot_gate(**kw)
+
+    def test_a_table_the_release_adds_is_compared_without_it_on_the_base(self):
+        r, g = self.release_adds_a_table()
+        self.assertTrue(r["same_data"], r["data_differences"])
+        self.assertEqual(g["verdict"], "diagnostic", g["explanation"])
+        self.assertEqual(g["cdc_exact"]["new_in_head"], ["legacy_mbr_p2p_rvk_changes"])
+        self.assertIn("legacy_mbr_p2p_rvk_changes", g["cdc_exact"]["tables"])
+
+    def test_a_run_of_the_release_missing_a_loader_table_fails(self):
+        _, g = self.release_adds_a_table(control={"exact_extra": self.NEW_EXACT})
+        self.assertEqual(g["verdict"], "unexplained")
+        self.assertIn("not captured", g["cdc_exact"]["detail"])
+
+    def test_the_base_still_compared_exactly_on_the_other_tables(self):
+        _, g = self.release_adds_a_table(base={"slot": {"capture": "c2"}})
+        self.assertEqual(g["verdict"], "unexplained")
+        self.assertIn("differs from head on base", g["cdc_exact"]["detail"])
+
+    def test_an_undeclared_new_table_is_not_excused(self):
+        undeclared = {"legacy_other_changes": {"rows": 0, "digest": "e"}}
+        head = {"slot": {"extra": undeclared}}
+        _, g = self.slot_gate(head=head, control=head, other=head, loader_tables=["prv", "other"])
+        self.assertEqual(g["verdict"], "unexplained")
+        r, _ = self.release_adds_a_table(head={"slot": {"extra": self.NEW_CDC},
+                                               "exact_extra": {"legacy after change batch public.other": {}}})
+        self.assertFalse(r["same_data"])
+
+    def test_the_loader_table_list_is_evidence(self):
+        with mock.patch.object(K, "cdc_tables", side_effect=OSError("no .upstream")):
+            _, g = self.slot_gate(loader_tables=None)
+        self.assertEqual(g["verdict"], "unexplained")
+        self.assertIn("loader's table list", g["cdc_exact"]["detail"])
+
+    def test_the_pinned_loader_captures_mbr_p2p_rvk(self):
+        if not (ROOT / ".upstream" / "ingestion" / "cdc_legacy.py").is_file():
+            self.skipTest("upstream not fetched")
+        self.assertIn("mbr_p2p_rvk", K.cdc_tables())
 
     def test_slot_reading_differences_are_not_judged_as_metrics(self):
         _, g = self.slot_gate()
@@ -383,8 +434,6 @@ class QualityItemsTest(unittest.TestCase):
         self.assertEqual(bad[0]["verdict"], "regression")
 
     def test_new_metric_only_in_head_and_unknown_is_pending(self):
-        x = json.loads((ROOT / "tools" / "regression" / "explained.json").read_text())
-        self.assertIsNotNone(K.match_entry(x["quality_metrics"], area="linkage", metric="eval_linkage_pair_f1", dimension="splink"))
         r = self.items([], [("linkage", "eval_f1", "splink", 0.9), ("misc", "x", "", 1.0)],
                        [("linkage", "eval_f1", "splink", 0.9), ("misc", "x", "", 1.0)], self.X)
         v = {i["item"]: i["verdict"] for i in r}

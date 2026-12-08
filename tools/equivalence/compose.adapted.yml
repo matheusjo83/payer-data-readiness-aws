@@ -14,6 +14,17 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  fhir-gateway-expiry:
+    # Upstream v3.7.0: the export jobs are kept in the legacy database (item 9.1), so this gateway
+    # depends on legacy-db and reads LEGACY_PG_DSN too.
+    depends_on: !override
+      - fhir-server-provider
+      - fhir-auth
+    environment:
+      LEGACY_PG_DSN: ${PDR_EQ_GATEWAY_LEGACY_DSN:?run tools/equivalence/bootstrap.sh}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
   quality-dashboard:
     depends_on: !reset []
     environment:  # names alone pass the run's environment through (emulator credentials)

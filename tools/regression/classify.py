@@ -464,8 +464,23 @@ def open_items(runs: dict[str, Path], sides: dict[str, str], versions: dict[str,
     return out
 
 
+def cdc_tables(upstream: Path = ROOT / ".upstream") -> list[str]:
+    """The tables the pinned release's CDC loader captures (ingestion/cdc_legacy.py TABLES)."""
+    import ast
+    src = upstream / "ingestion" / "cdc_legacy.py"
+    for node in ast.parse(src.read_text()).body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "TABLES" for t in node.targets):
+            return list(ast.literal_eval(node.value))
+    raise LookupError(f"TABLES not in {src}")
+
+
+def without_new(section: dict, new: dict) -> dict:
+    """A head-version section without the keys the release adds (explained.json, each with its cause)."""
+    return {k: v for k, v in section.items() if not any(re.search(p, k) for p in new)}
+
+
 def slot_gate_item(runs: dict[str, Path], sides: dict[str, str], versions: dict[str, str], explained: dict,
-                   same_data: bool) -> dict | None:
+                   same_data: bool, captured: list[str] | None = None) -> dict | None:
     """The slot gate (A-45). slot_max_pending_mb stays in the report as a diagnostic, without a
     numeric tolerance; the gate requires, on every run of the report: the CDC data exact (the
     fingerprint's exact section, and the content the loader captured identical between runs), the
@@ -477,13 +492,27 @@ def slot_gate_item(runs: dict[str, Path], sides: dict[str, str], versions: dict[
     captures = {n: C.load_json(r / "cdc_capture.json") for n, r in runs.items()}
     changes = {n: (c or {}).get("changes") for n, c in captures.items()}
     ref = changes.get("head")
+    new = explained.get("cdc_new_in_head", {})
+    head_version = versions.get("head")
     missing = sorted(n for n, c in changes.items() if not c)
-    differ = sorted(n for n, c in changes.items() if c and ref and c != ref)
-    cdc_ok = same_data and not missing and not differ
+    # The base (previous pipeline) is compared without the change tables the release adds; every
+    # run of the pinned release must have captured each table its loader lists (D-64: mbr_p2p_rvk).
+    differ = sorted(n for n, c in changes.items() if c and ref and
+                    (c != ref if versions.get(n) == head_version else c != without_new(ref, new)))
+    expected = [f"legacy_{t}_changes" for t in (captured or [])]
+    uncovered = {n: sorted(set(expected) - set(c)) for n, c in changes.items()
+                 if c and versions.get(n) == head_version and set(expected) - set(c)}
+    cdc_ok = same_data and not missing and not differ and not uncovered and captured is not None
     cdc_detail = ("fingerprint exact and captured CDC content identical on every run" if cdc_ok else "; ".join(
         x for x in (None if same_data else "fingerprint's exact section differs",
                     f"missing evidence: CDC capture not exported on {', '.join(missing)}" if missing else None,
-                    f"captured CDC content differs from head on {', '.join(differ)}" if differ else None) if x))
+                    f"captured CDC content differs from head on {', '.join(differ)}" if differ else None,
+                    None if captured is not None else
+                    "missing evidence: the pinned loader's table list (.upstream/ingestion/cdc_legacy.py)",
+                    "change tables of the pinned loader not captured: " + "; ".join(
+                        f"{n}: {', '.join(t)}" for n, t in uncovered.items()) if uncovered else None) if x))
+    if cdc_ok and expected:
+        cdc_detail += f" ({len(expected)} tables of the pinned loader, {', '.join(expected[-1:])} included)"
     readings, passed = [], cdc_ok
     for name, run in runs.items():
         m = quality_metrics(run) or {}
@@ -496,12 +525,15 @@ def slot_gate_item(runs: dict[str, Path], sides: dict[str, str], versions: dict[
             "verdict": "diagnostic" if passed else "unexplained",
             "explanation": ("gate conditions met on every run; " if passed else "gate conditions NOT met; ")
             + f"CDC data exact: {cdc_detail}. {e['cause']}",
-            "cdc_exact": {"passed": cdc_ok, "detail": cdc_detail}, "readings": readings,
+            "cdc_exact": {"passed": cdc_ok, "detail": cdc_detail, "tables": expected,
+                          "new_in_head": sorted(set(ref or {}) - set(without_new(ref or {}, new)))},
+            "readings": readings,
             "distinct_readings": sorted({v for v in values if v is not None})}
 
 
 def classify(base: Path, head: Path, control: Path, head_other: Path | None, side: str,
-             versions: dict[str, str], side_control: Path | None = None) -> dict:
+             versions: dict[str, str], side_control: Path | None = None,
+             loader_tables: list[str] | None = None) -> dict:
     config = json.loads((ROOT / "tools" / "equivalence" / "volatile.json").read_text())
     explained = json.loads((HERE / "explained.json").read_text())
     published = json.loads((HERE / "published.json").read_text())
@@ -512,8 +544,12 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
     checked = {**runs, **({"side_control": side_control} if side_control else {})}
     exact = {n: exact_section(r) for n, r in checked.items()}
     ref_exact = exact["head"]
-    same_data = bool(ref_exact) and all(e == ref_exact for e in exact.values())
-    data_diffs = sorted({k for e in exact.values() for k in set(e) | set(ref_exact) if e.get(k) != ref_exact.get(k)})
+    # The base runs the previous pipeline: its legacy schema lacks the tables the release adds
+    # (explained.json exact_new_in_head, each with its cause); every other exact item must match.
+    exact_new = explained.get("exact_new_in_head", {})
+    want = {n: ref_exact if n != "base" else without_new(ref_exact, exact_new) for n in exact}
+    same_data = bool(ref_exact) and all(e == want[n] for n, e in exact.items())
+    data_diffs = sorted({k for n, e in exact.items() for k in set(e) | set(want[n]) if e.get(k) != want[n].get(k)})
 
     pair = C.compare_pair(base, head, config)
     ctl = C.compare_pair(head, control, config)
@@ -617,7 +653,13 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
     other = "reference" if side == "adapted" else "adapted"
     sides = {"base": side, "head": side, "control": "reference", "head_other": other, "side_control": side}
     items += open_items(checked, sides, {**versions, "side_control": versions["head"]}, explained, side)
-    gate = slot_gate_item(checked, sides, {**versions, "side_control": versions["head"]}, explained, same_data)
+    if loader_tables is None:
+        try:
+            loader_tables = cdc_tables()
+        except (OSError, LookupError, SyntaxError):
+            loader_tables = None  # missing evidence: the gate fails
+    gate = slot_gate_item(checked, sides, {**versions, "side_control": versions["head"]}, explained, same_data,
+                          loader_tables)
     if gate:
         items.append(gate)
 

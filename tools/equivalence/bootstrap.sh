@@ -77,6 +77,9 @@ for k in ACCESS_KEY_ID SECRET_ACCESS_KEY; do emit "AWS_$k" test; done  # emulato
 emit AWS_REGION us-east-1
 emit PDR_PLATFORM aws
 emit PDR_SERVICES_BACKEND docker
+# Upstream's failure check (v3.7.0 item 9.4) stops and starts the legacy database: here, the
+# container that plays RDS (the shim's failures.py; on AWS rds:<instance>, smoke test only).
+emit PDR_LEGACY_DB_CONTROL docker:pdr-eq-legacy
 emit PDR_UPSTREAM_DIR "$UP"
 emit PDR_INPUTS "$ROOT/.inputs"
 emit PDR_DOCKER_LOG "$ROOT/.build/eq/adapted/docker-calls.jsonl"

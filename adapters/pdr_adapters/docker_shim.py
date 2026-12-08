@@ -13,6 +13,11 @@ PDR_PLATFORM selects the backend:
                      compose config --format json        -> the project name
                      compose rm / up of the databases    -> drop and recreate their contents
                      volume rm                           -> nothing (data dropped by compose rm)
+                     stop/start of payer-legacy-db       -> the legacy database outage of upstream's
+                                                            failure check (failures.py, PDR_LEGACY_DB_CONTROL)
+                     inspect of the Provider Access FHIR server's networks, network disconnect/connect
+                       of that server (the failure check's FHIR server outage, exactly as upstream
+                       issues them)                          -> the services backend
                      stop/start/restart, exec in other containers -> the services backend
 
 PDR_SERVICES_BACKEND selects how other containers are controlled on the aws platform:
@@ -30,7 +35,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import reset
+from . import failures, reset
 from .common import CONFIG_ERROR, ConfigError, dsn_dbname, log_call
 
 # Upstream container and Compose service names (docker-compose.yml, scripts/scale_benchmark.py).
@@ -39,6 +44,22 @@ DATABASES = {
     "payer-lakehouse-catalog": ("lakehouse-catalog", "LAKEHOUSE_CATALOG"),
 }
 SERVICES = {service: (container, env) for container, (service, env) in DATABASES.items()}
+# Upstream v3.7.0 fhir/failure_check.py (item 9.4): the FHIR server it takes off the network and its
+# alias; only these exact calls are passed on (A-48, D-64).
+FHIR_SERVER, FHIR_ALIAS = "payer-fhir-server-provider", "fhir-server-provider"
+NETWORKS_FORMAT = "{{json .NetworkSettings.Networks}}"
+
+
+def failure_check_network_call(args: list[str]) -> bool:
+    if args == ["inspect", "--format", NETWORKS_FORMAT, FHIR_SERVER]:
+        return True
+    if len(args) == 4 and args[:2] == ["network", "disconnect"] and args[3] == FHIR_SERVER:
+        return not args[2].startswith("-")
+    if len(args) == 6 and args[:4] == ["network", "connect", "--alias", FHIR_ALIAS] and args[5] == FHIR_SERVER:
+        return not args[4].startswith("-")
+    return False
+
+
 DEFAULT_PROJECT = "payer-data-readiness"
 
 
@@ -193,8 +214,14 @@ def aws(args: list[str]) -> int:
     if cmd == "volume" and rest[:1] == ["rm"]:
         log_call({"backend": "dsn", "op": "volume-rm", "volumes": [a for a in rest[1:] if not a.startswith("-")]})
         return 0
+    if cmd in ("stop", "start") and rest == [failures.LEGACY_CONTAINER]:
+        return failures.legacy_outage(cmd, rest[0], real_docker=real_docker())
     if cmd in ("stop", "start", "restart"):
         return services(args, f"docker {cmd}")
+    if cmd in ("inspect", "network"):
+        if failure_check_network_call(args):
+            return services(args, f"docker {cmd} {FHIR_SERVER}")
+        raise ConfigError(f"docker {cmd}: only the failure check's calls on {FHIR_SERVER} are supported")
     raise ConfigError(f"docker {cmd}: not supported by the shim")
 
 

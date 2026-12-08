@@ -31,7 +31,7 @@ DEFAULT_LEGACY = "host=localhost port=5433 dbname=payer_legacy user=legacy passw
 # Upstream v3.5.0 .github/workflows/ci.yml, "Upload reports" and "Upload quality snapshot".
 REPORTS = [
     "data/sof_conformance.json", "data/slot_drill.json", "data/fhir_publish.json", "data/fhir_publish_provider.json",
-    "data/fhir_api.json", "data/fhir_provider_api.json", "data/fhir_security.json", "data/fhir_prior_auth.json",
+    "data/fhir_api.json", "data/fhir_provider_api.json", "data/fhir_security.json", "data/fhir_prior_auth.json", "data/fhir_failure.json",
     "data/cdc_reconcile.json", "data/scale/summary.json", "data/scale/check.json", "data/quality_snapshot.json", "data/quality_check.json", "data/dbt_run_results.json",
     *[f"data/fhir_validation_{m}/summary.json" for m in
       ("carin-bb", "pdex", "provider-access", "payer-to-payer", "prior-auth")],
@@ -60,7 +60,9 @@ def canonical_parameters_sha256(path: Path) -> str:
 
 
 # Not generated data: the gateway's own state, created when it starts with the time it started.
-NOT_DATASET_SCHEMAS = ("pas_notify",)
+# Gateway state, not the dataset: PAS notifications (v3.5.0), export jobs and consent revocations
+# (v3.7.0 items 9.1, 9.2).
+NOT_DATASET_SCHEMAS = ("pas_notify", "bulk_export", "p2p_consent")
 
 
 def fingerprint(upstream: Path, out: Path, files_only: bool = False) -> dict:

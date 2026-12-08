@@ -1,71 +1,31 @@
 {
-  "description": "Written explanations of cross-version differences (classify.py), each tied to an upstream v3.6.0 item (CHANGELOG [3.6.0]) and, where it can be, to a rule the classifier verifies on the run. Entries are added only after reading the difference and its upstream cause, never to make a run pass. Kinds: identity (a value computed from the identity models: accepted only with the published figures reproduced), eob_net (must move by exactly the linked EOBs, head minus base), metric_count (must move by exactly the metrics added minus removed), new / removed (accepted only if present on that side alone), release (a value the release states), measurement (a duration or resource reading: accepted only if the control run varies in the same metric), dashboard_row (each value must equal the run's own metric), storage_files / storage_catalog (verified against DuckLake's metadata, lakehouse_storage.json), pending (read, cause not shown: stays a failing item). Section open: items pending on every run until there is enough evidence for an objective criterion, reported with each run's reading and raw observations (D-53). Regular expressions are searched, so they are anchored.",
+  "description": "Written explanations of cross-version differences (classify.py), each tied to an item of the pinned release (v3.7.0 against v3.6.0: CHANGELOG [3.7.0]; the v3.5.0 to v3.6.0 entries are at tag v0.5.0, D-64) and, where it can be, to a rule the classifier verifies on the run. Entries are added only after reading the difference and its upstream cause, never to make a run pass. Kinds: identity (a value computed from the identity models: accepted only with the published figures reproduced), eob_net (must move by exactly the linked EOBs, head minus base), metric_count (must move by exactly the metrics added minus removed), new / removed (accepted only if present on that side alone), release (a value the release states), measurement (a duration or resource reading: accepted only if the control run varies in the same metric), dashboard_row (each value must equal the run's own metric), storage_files / storage_catalog (verified against DuckLake's metadata, lakehouse_storage.json), pending (read, cause not shown: stays a failing item). Section open: items pending on every run until there is enough evidence for an objective criterion, reported with each run's reading and raw observations (D-53). Regular expressions are searched, so they are anchored.",
   "quality_metrics": [
-    {
-      "area": "^linkage$",
-      "metric": "^(match_recall|match_in_review|dedupe_recall|dedupe_in_review)$",
-      "dimension": "^splink$",
-      "kind": "identity",
-      "cause": "Splink identity figures (items 8.6, 8.7, 8.11: first-name guard, swapped-date level, birth-year blocking, birth date guard); the same figures as condition (c) checks against upstream's published ones"
-    },
-    {
-      "area": "^linkage$",
-      "metric": "^eval_[a-z0-9_]+$",
-      "kind": "new",
-      "cause": "identity evaluation metrics on evaluation datasets apart from the calibration one (item 8.4: gold.identity_eval_metrics); absent before v3.6.0"
-    },
-    {
-      "area": "^scale$",
-      "metric": "^candidate_pairs$",
-      "dimension": "^link(:.*)?$",
-      "kind": "identity",
-      "cause": "linkage blocking with the birth year (item 8.6): rule first_name_canonical+last_name becomes first_name_canonical+last_name+YEAR(birth_date), so its key changes and the later rules add the pairs it no longer covers; the dedupe rules and their candidate pairs are unchanged"
-    },
-    {
-      "area": "^scale$",
-      "metric": "^scored_pairs$",
-      "dimension": "^(link|dedupe)$",
-      "kind": "identity",
-      "cause": "pairs the two Splink models scored (gold.identity_matches_splink, gold.identity_pbm_duplicates_splink; their row counts move by the same amounts), outputs of the changed identity models (items 8.6, 8.7)"
-    },
-    {
-      "area": "^volume$",
-      "metric": "^fhir_explanations_of_benefit$",
-      "kind": "eob_net",
-      "cause": "PBM pharmacy EOBs exported only when identity links the cardholder (upstream macros/fhir_explanation_of_benefit.sql)"
-    },
-    {
-      "area": "^fhir$",
-      "metric": "^terminology_codes$",
-      "dimension": "^(valid|unverified)$",
-      "kind": "eob_net",
-      "cause": "codes of the PBM pharmacy EOBs identity adds or removes, as counted by gold.terminology_code_check; that model gives the same output as v3.5.0's on the same tables (upstream's terminology-equivalence, this report)"
-    },
     {
       "area": "^tests$",
       "metric": "^dbt_models$",
       "kind": "release",
-      "cause": "models v3.6.0 adds: identity_eval_metrics and identity_pr_curve (item 8.4); dbt ls counts 68 models at v3.5.0 and 70 at v3.6.0 (measured)"
+      "cause": "models v3.7.0 adds, all for one member's Payer-to-Payer consent (item 9.2): stg_legacy__p2p_revocations, cdc_current__mbr_p2p_rvk, fhir_p2p_consent_revocation; dbt ls counts 70 models at v3.6.0 and 73 at v3.7.0, none removed (measured)"
     },
     {
       "area": "^tests$",
       "metric": "^dbt_tests$",
       "dimension": "^pass$",
       "kind": "release",
-      "cause": "tests v3.6.0 adds, all on new relations: 12 on identity_eval_metrics and identity_pr_curve, assert_identity_eval_consistent among them (item 8.4), 3 on the first_name_nicknames_public seed (item 8.5); dbt ls counts 289 tests at v3.5.0 and 304 at v3.6.0, none removed (measured)"
+      "cause": "tests v3.7.0 adds, all on its three new relations (item 9.2): 15, from accepted_values_cdc_current__mbr_p2p_rvk__op__S__I__U__D to unique_stg_legacy__p2p_revocations_revocation_id; dbt ls counts 304 tests at v3.6.0 and 319 at v3.7.0, none removed (measured)"
     },
     {
       "area": "^scale$",
       "metric": "^parquet_files$",
       "kind": "storage_files",
-      "cause": "upstream's benchmark counts every .parquet file under data/lakehouse and runs dbt_build then dbt_rebuild with no DuckLake snapshot cleanup, so a table built twice keeps two files; the files v3.6.0 adds belong to its new relations (run 48111549901: identity_eval_metrics, identity_pr_curve, first_name_nicknames_public, two files each; every other table the same number of files). Verified per run: the benchmark's delta equals the delta of DuckLake's metadata, and every table that stores differently is new in head, an identity relation or quality metadata"
+      "cause": "upstream's benchmark counts every .parquet file under data/lakehouse and runs dbt_build then dbt_rebuild with no DuckLake snapshot cleanup, so a table built twice keeps two files; the files a release adds belong to its new relations (v3.7.0: item 9.2). Verified per run: the benchmark's delta equals the delta of DuckLake's metadata, and every table that stores differently is new in head"
     },
     {
       "area": "^scale$",
       "metric": "^disk_mb$",
       "dimension": "^lakehouse_catalog$",
       "kind": "storage_catalog",
-      "cause": "size of the catalog database (pg_database_size, page granular: it also differs between head and control by 16 KB in run 48111549901): the metadata rows of the new relations (tables, columns, statistics, file entries) and the 21 quality metric rows inlined in bronze._quality_metrics. Verified per run: every table that stores differently is new in head, an identity relation, or quality metadata whose inlined rows move by exactly the metrics added minus removed"
+      "cause": "size of the catalog database (pg_database_size, page granular: it also differs between head and control by 16 KB in run 48111549901): the metadata rows of the new relations (tables, columns, statistics, file entries) and the quality metric rows inlined in bronze._quality_metrics. Verified per run: every table that stores differently is new in head, or quality metadata whose inlined rows move by exactly the metrics added minus removed"
     },
     {
       "area": "^scale$",
@@ -78,13 +38,13 @@
       "area": "^performance$",
       "metric": "^dbt_build_seconds$",
       "kind": "measurement",
-      "cause": "wall time of dbt build; v3.6.0 also made the terminology check about 93% faster (item 8.2) and the SQL on FHIR views 48-60% faster (item 8.3)"
+      "cause": "wall time of dbt build (v3.7.0 adds three models and fifteen tests, item 9.2)"
     },
     {
       "area": "^scale$",
       "metric": "^(step_seconds|total_seconds|splink_model_seconds)$",
       "kind": "measurement",
-      "cause": "wall times of the benchmark's steps and Splink models; the dbt steps also faster from items 8.2 and 8.3"
+      "cause": "wall times of the benchmark's steps and Splink models"
     },
     {
       "area": "^scale$",
@@ -113,11 +73,6 @@
   ],
   "quality_runs": [
     {
-      "column": "^(release|seeds|rules_version)$",
-      "kind": "new",
-      "cause": "columns v3.6.0 adds to gold.quality_runs (upstream dbt/models/marts/quality/quality_runs.sql, items 8.0 and 8.1)"
-    },
-    {
       "column": "^metrics$",
       "kind": "metric_count",
       "cause": "number of metrics in the run's snapshot"
@@ -131,34 +86,14 @@
   ],
   "checks": [
     {
-      "check": "^benchmark 1x \\| link: the pairs each rule adds sum to the running total$",
-      "kind": "identity",
-      "cause": "linkage candidate pairs per blocking rule (item 8.6, birth-year blocking); the check passes on both"
-    },
-    {
-      "check": "^identity evaluation 1x \\| link: one completeness row per blocking rule$",
-      "kind": "identity",
-      "cause": "the linkage blocking rule renamed by item 8.6 (first_name_canonical+last_name+YEAR(birth_date)); the check passes on both"
-    },
-    {
-      "check": "^identity evaluation 1x \\| no evaluation models: a pipeline before item 8.4$",
-      "kind": "removed",
-      "cause": "upstream's check for a pipeline without the evaluation models, run only on such a pipeline (v3.5.0)"
-    },
-    {
-      "check": "^identity evaluation 1x \\| (the metrics as the snapshot recorded them|the precision-recall curves: recall never rises with the threshold)$",
-      "kind": "new",
-      "cause": "checks of the evaluation models v3.6.0 adds (item 8.4), run only on a pipeline that has them"
-    },
-    {
       "check": "^evidence 1x \\| the snapshot's release, seeds and rules version$",
       "kind": "release",
-      "cause": "each pipeline's release and rules version (upstream evidence.py rules_version: the SHA-256 of the dbt project's definitions, which v3.6.0 changes); the seeds are equal"
+      "cause": "each pipeline's release and rules version (upstream evidence.py rules_version: the SHA-256 of the dbt project's definitions, which v3.7.0 changes: item 9.2's models and tests, and cdc_latency); the seeds are equal"
     },
     {
       "check": "^history \\| their release, seeds and rules version in bronze\\._quality_runs$",
       "kind": "release",
-      "cause": "each pipeline's release and rules version (the SHA-256 of its dbt project's definitions); the seeds are equal"
+      "cause": "each pipeline's release and rules version (the SHA-256 of its dbt project's definitions, which v3.7.0 changes, item 9.2); the seeds are equal"
     },
     {
       "check": "^history \\| every metric in gold\\.quality_history$",
@@ -171,15 +106,12 @@
       "cause": "the dashboard row repeats the run's lakehouse size, linkage candidate pairs and linkage recall, each judged as a quality metric above"
     }
   ],
-  "reports": {
-    "^scale/summary\\.json \\[0\\]\\.candidate_pairs\\.link$": {
-      "kind": "identity",
-      "class": "E",
-      "cause": "linkage candidate pairs after blocking with the birth year (item 8.6); the same value as quality metric scale / candidate_pairs / link"
-    }
-  },
+  "reports": {},
   "new_in_head": {
-    "silver.first_name_nicknames_public": "the public-names scenario's nickname seed (item 8.5, dbt/seeds/first_name_nicknames_public.csv); loaded in every scenario, read by identity_people only when the dbt var name_scenario is public (upstream identity_people.sql), and this run uses original names (exact data: change batch parameters.names)"
+    "bronze.legacy_mbr_p2p_rvk_changes": "the change table of the legacy table v3.7.0 adds (item 9.2, ingestion/cdc_legacy.py TABLES); its content is compared between the runs of v3.7.0 in the slot gate (cdc_new_in_head)",
+    "silver.stg_legacy__p2p_revocations": "staging of a member's Payer-to-Payer consent revocations, legacy mbr_p2p_rvk (item 9.2)",
+    "silver.cdc_current__mbr_p2p_rvk": "current state of mbr_p2p_rvk from its CDC changes (item 9.2)",
+    "gold.fhir_p2p_consent_revocation": "a member's revocation published as a Consent (item 9.2)"
   },
   "explained": {},
   "open": [],
@@ -188,5 +120,11 @@
     "area": "^cdc$",
     "metric": "^slot_max_pending_mb$",
     "cause": "slot_max_pending_mb (gold.cdc_slot_lag, the largest of pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn) over the syncs) is a diagnostic, not gated, without a numeric tolerance (A-45): it measures when background writes (the post-load autovacuum and autoanalyze, about 205 KB; an unidentified write of about 22.6 KB) fall against slot creation and sync 2 (docs/evidence/v0.5.0/slot-backlog.md). Not explained and kept documented: the 22.6 KB write and the 2.92 and 3.09 MB readings of v3.5.0 adapted runs 48110763711 and 48118217967 (before the probe)"
+  },
+  "exact_new_in_head": {
+    "^legacy after change batch public\\.mbr_p2p_rvk$": "the legacy table v3.7.0 adds (item 9.2, legacy_db/init/01_schema.sql: a member's Payer-to-Payer consent revocation, captured by CDC); the previous pipeline's schema has no such table. Every other exact item, and this one between the runs of v3.7.0, must match (D-64)"
+  },
+  "cdc_new_in_head": {
+    "^legacy_mbr_p2p_rvk_changes$": "the change table of mbr_p2p_rvk, which v3.7.0's loader captures (item 9.2, ingestion/cdc_legacy.py TABLES); the previous pipeline captures nine tables. Every run of v3.7.0 must capture it, with the same content (D-64)"
   }
 }
