@@ -270,4 +270,24 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   on x86_64 and 11159MB (10.39 GiB) on arm64. The R-22 configuration check fires on x86_64 and
   not on arm64 only because the runners report different memory: the trigger compares a derived
   value, which is why it asks for a configuration check first.
+- **First regression run (run 48079452121, x86_64), measured; result: not shown free of
+  regression, pending a criterion decision.** Every run had the same data, exactly, and every run
+  reproduced upstream's published 1x identity figures (v3.5.0: 96.29% / 0 / 122 / 67.02% / 100%;
+  v3.6.0: 97.33% / 0 / 93 / 96.81% / 100%). The 1x equivalence on v3.6.0 passed on both
+  architectures (run 48079459885). Classes T, Q and R, identical on both sides, were not clean:
+  - The lineage of §6 was incomplete (negative result). `dbt ls` on v3.6.0 gives 22 descendants
+    of the seven changed identity models; §6 lists 17. Missing: `fhir_explanation_of_benefit`,
+    `fhir_explanation_of_benefit_basis`, `vd_legacy__eob_items`, `vd_legacy__eob_summary` and
+    `terminology_code_check` (PBM pharmacy claims are exported only when identity links the
+    cardholder, through a macro that hides the reference from a reading of the model files).
+  - EOB: 73 PBM pharmacy EOBs only in v3.6.0, 30 only in v3.5.0; every EOB present in both is
+    identical. `vd_legacy__eob_*`: every differing row belongs to one of those 103 EOBs; rows of
+    unchanged EOBs are identical. `terminology_code_check` differs only in its counts
+    (`resources`, `occurrences`).
+  - The classifier judged T as "identical across pipelines", but the approved T test is upstream's
+    `make terminology-equivalence BASE=v3.5.0`, which runs both versions of the model on the same
+    tables; not yet wired (its base comes from git, absent in the copies). Implementation error.
+  - Also listed and not yet explained: a model new in v3.6.0 (`silver.first_name_nicknames_public`,
+    public-names scenario, built though the scenario is out of this cycle), Splink candidate pairs
+    in the benchmark summary, and 117 quality-metadata items (scale check and quality history).
 
