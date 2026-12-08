@@ -1,0 +1,112 @@
+"""Unit tests of the pdr-step entry point against a fake upstream Makefile."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STEP = ROOT / "adapters" / "bin" / "pdr-step"
+
+MAKEFILE = """\
+PY ?= python
+seed:
+\t@echo seeding
+dbt:
+\t@exit 1
+synthea:
+\t@sleep 30
+changes:
+\t@command -v docker > $(OUT)/which-docker && docker stats --no-stream payer-legacy-db
+scale:
+\t@echo "$(SCALE)" > $(OUT)/scale-arg
+"""
+
+
+class PdrStepTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.up = Path(self.tmp.name) / "upstream"
+        self.up.mkdir()
+        (self.up / "Makefile").write_text(MAKEFILE)
+        (self.up / "UPSTREAM").write_text("v3.5.0 fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8\n")
+        (self.up / "PATCHES").write_text("abc  0001-x.patch\n")
+        self.results = Path(self.tmp.name) / "results"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def step(self, *args, **env):
+        e = {**os.environ, "PDR_UPSTREAM_DIR": str(self.up), "PDR_RESULTS_DIR": str(self.results), **env}
+        e.pop("PDR_DOCKER_LOG", None)
+        return subprocess.run([str(STEP), *args], env=e, capture_output=True, text=True, timeout=120)
+
+    def result(self, step):
+        return json.loads((self.results / f"{step}.json").read_text())
+
+    def test_success_writes_the_result_file(self):
+        r = self.step("seed")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        res = self.result("seed")
+        self.assertEqual(res["exit_code"], 0)
+        self.assertEqual(res["upstream"]["commit"], "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8")
+        self.assertEqual(res["upstream"]["patches"], [{"sha256": "abc", "name": "0001-x.patch"}])
+        for key in ("started_at", "ended_at", "seconds", "peak_rss_mb", "cpu_model", "cpu_count", "architecture"):
+            self.assertIn(key, res)
+        self.assertEqual(json.loads(r.stdout.splitlines()[-1])["exit_code"], 0)
+
+    def test_failure_is_exit_1(self):
+        r = self.step("dbt")
+        self.assertEqual(r.returncode, 1)
+        self.assertNotEqual(self.result("dbt")["upstream_exit_code"], 0)
+
+    def test_timeout_is_exit_124(self):
+        r = self.step("synthea", PDR_STEP_TIMEOUT="1")
+        self.assertEqual(r.returncode, 124)
+        self.assertLess(self.result("synthea")["seconds"], 20)
+
+    def test_shim_is_first_on_path(self):
+        r = self.step("changes", PDR_PLATFORM="aws", OUT=self.tmp.name)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        which = Path(self.tmp.name, "which-docker").read_text().strip()
+        self.assertEqual(Path(which).resolve(), (ROOT / "adapters" / "bin" / "docker").resolve())
+        calls = (self.results / "changes.docker-calls.jsonl").read_text().splitlines()
+        self.assertEqual(json.loads(calls[0])["op"], "stats")
+
+    def test_arguments_are_make_variables_from_an_allowlist(self):
+        fhir = self.up / "data" / "synthea" / "fhir"
+        fhir.mkdir(parents=True)
+        (fhir / "Patient.ndjson").write_text("{}\n")
+        r = self.step("scale", "SCALE=1 10", OUT=self.tmp.name)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(Path(self.tmp.name, "scale-arg").read_text().strip(), "1 10")
+        self.assertEqual(self.step("scale", "PY=/bin/sh").returncode, 2)
+        self.assertEqual(self.step("seed", "SCALE=1").returncode, 2)
+        self.assertEqual(self.step("scale", "SCALE=1;rm").returncode, 2)
+
+    def test_precondition_is_exit_3(self):
+        self.assertEqual(self.step("scale").returncode, 3)
+        self.assertEqual(self.result("scale")["exit_code"], 3)
+
+    def test_unknown_step_is_exit_2_without_a_file(self):
+        r = self.step("../../evil")
+        self.assertEqual(r.returncode, 2)
+        self.assertFalse(any(self.results.rglob("*.json")) if self.results.exists() else False)
+        self.assertEqual(self.step("up").returncode, 2)
+
+    def test_unavailable_on_platform(self):
+        r = self.step("slot-drill", PDR_PLATFORM="aws")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("superuser", r.stderr)
+
+    def test_missing_upstream_is_exit_2(self):
+        r = self.step("seed", PDR_UPSTREAM_DIR=self.tmp.name)
+        self.assertEqual(r.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

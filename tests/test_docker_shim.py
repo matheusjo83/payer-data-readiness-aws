@@ -1,0 +1,186 @@
+"""Unit tests of the docker shim (D-27), with fake `docker` and `psql` programs on PATH."""
+
+from __future__ import annotations
+
+import json
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SHIM = ROOT / "adapters" / "bin" / "docker"
+sys.path.insert(0, str(ROOT / "adapters"))
+
+from pdr_adapters import reset  # noqa: E402
+from pdr_adapters.common import ConfigError, dsn_dbname, redact_dsn  # noqa: E402
+
+FAKE = """#!/usr/bin/env python3
+import json, os, sys
+with open(os.environ["FAKE_LOG"], "a") as f:
+    f.write(json.dumps({"prog": %r, "argv": sys.argv[1:]}) + "\\n")
+args = sys.argv[1:]
+if %r == "psql" and any("pg_tables" in a for a in args):
+    print(os.environ.get("FAKE_TABLES", "0"))
+sys.exit(7 if "fail" in args else 0)
+"""
+
+LEGACY = "host=db port=5432 dbname=payer_legacy user=legacy_app password=s3cret"
+CATALOG = "host=db port=5432 dbname=lakehouse user=lakehouse_app password=s3cret"
+
+
+class ShimTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        fake_bin = self.dir / "fakebin"
+        fake_bin.mkdir()
+        for prog in ("docker", "psql"):
+            p = fake_bin / prog
+            p.write_text(FAKE % (prog, prog))
+            p.chmod(p.stat().st_mode | stat.S_IEXEC)
+        init = self.dir / "legacy_db" / "init"
+        init.mkdir(parents=True)
+        (init / "01_schema.sql").write_text("create table pln (pln_id varchar(10));\n")
+        self.log = self.dir / "fake.jsonl"
+        self.calls = self.dir / "calls.jsonl"
+        self.env = {"PATH": f"{SHIM.parent}{os.pathsep}{fake_bin}{os.pathsep}/usr/bin:/bin",
+                    "FAKE_LOG": str(self.log), "PDR_DOCKER_LOG": str(self.calls),
+                    "LEGACY_PG_DSN": LEGACY, "LAKEHOUSE_CATALOG": CATALOG,
+                    "PDR_UPSTREAM_DIR": str(self.dir), "PDR_DB_WAIT_SECONDS": "0"}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def docker(self, *args, platform="aws", **env):
+        e = dict(self.env, PDR_PLATFORM=platform, **env)
+        return subprocess.run(["docker", *args], env=e, capture_output=True, text=True, timeout=60)
+
+    def fake_calls(self):
+        if not self.log.exists():
+            return []
+        return [json.loads(l) for l in self.log.read_text().splitlines()]
+
+    # --- local platform: the reference run is unaffected ----------------------------
+
+    def test_local_passes_every_argument_through(self):
+        args = ["stats", "--no-stream", "--format", "{{json .}}", "payer-legacy-db"]
+        r = self.docker(*args, platform="local")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.fake_calls(), [{"prog": "docker", "argv": args}])
+
+    def test_local_propagates_exit_code(self):
+        self.assertEqual(self.docker("compose", "fail", platform="local").returncode, 7)
+
+    def test_local_without_real_docker_is_a_config_error(self):
+        r = self.docker("ps", platform="local", PATH=f"{SHIM.parent}{os.pathsep}/usr/bin:/bin",
+                        PDR_DOCKER_REAL="")
+        if Path("/usr/bin/docker").exists() or Path("/bin/docker").exists():
+            self.skipTest("a real Docker CLI is installed in /usr/bin or /bin")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("no Docker CLI", r.stderr)
+
+    # --- aws platform ---------------------------------------------------------------
+
+    def test_exec_psql_uses_the_dsn_and_drops_the_user(self):
+        sql = "select pg_database_size('payer_legacy')"
+        r = self.docker("exec", "payer-legacy-db", "psql", "-U", "legacy", "-d", "payer_legacy", "-Atc", sql)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.fake_calls(), [{"prog": "psql", "argv": [
+            "-X", "-v", "ON_ERROR_STOP=1", "-d", LEGACY, "-Atc", sql]}])
+        logged = self.calls.read_text()
+        self.assertNotIn("s3cret", logged)
+
+    def test_exec_psql_refuses_another_database_name(self):
+        r = self.docker("exec", "payer-lakehouse-catalog", "psql", "-U", "x", "-d", "other", "-Atc", "select 1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("names 'lakehouse'", r.stderr)
+        self.assertEqual(self.fake_calls(), [])
+
+    def test_exec_psql_refuses_unknown_flags(self):
+        r = self.docker("exec", "payer-legacy-db", "psql", "-f", "x.sql")
+        self.assertEqual(r.returncode, 2)
+
+    def test_exec_options_refused(self):
+        self.assertEqual(self.docker("exec", "-it", "payer-legacy-db", "psql").returncode, 2)
+
+    def test_stats_returns_no_samples(self):
+        r = self.docker("stats", "--no-stream", "--format", "{{json .}}", "payer-legacy-db")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_compose_config_gives_the_project_name(self):
+        r = self.docker("compose", "config", "--format", "json", PDR_COMPOSE_PROJECT="proj")
+        self.assertEqual(json.loads(r.stdout), {"name": "proj"})
+
+    def test_compose_rm_empties_both_databases(self):
+        r = self.docker("compose", "rm", "--stop", "--force", "--volumes", "legacy-db", "lakehouse-catalog")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        calls = self.fake_calls()
+        self.assertEqual([c["argv"][c["argv"].index("-d") + 1] for c in calls], [LEGACY, CATALOG])
+        for c in calls:
+            self.assertIn("pg_drop_replication_slot", c["argv"][-1])
+            self.assertIn("DROP SCHEMA %I CASCADE", c["argv"][-1])
+
+    def test_compose_up_initialises_an_empty_legacy_database(self):
+        r = self.docker("compose", "up", "-d", "--build", "--wait", "legacy-db", "lakehouse-catalog")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        files = [c["argv"][-1] for c in self.fake_calls() if "-f" in c["argv"]]
+        self.assertEqual(files, [str(self.dir / "legacy_db" / "init" / "01_schema.sql")])
+
+    def test_compose_up_leaves_an_initialised_database(self):
+        r = self.docker("compose", "up", "-d", "--wait", "legacy-db", FAKE_TABLES="12")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse([c for c in self.fake_calls() if "-f" in c["argv"]])
+
+    def test_compose_refuses_other_verbs_and_flags(self):
+        self.assertEqual(self.docker("compose", "down").returncode, 2)
+        self.assertEqual(self.docker("compose", "rm", "--all", "legacy-db").returncode, 2)
+
+    def test_volume_rm_is_a_no_op(self):
+        r = self.docker("volume", "rm", "--force", "p_legacy_data")
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(self.fake_calls(), [])
+
+    def test_service_control_needs_a_backend(self):
+        r = self.docker("stop", "payer-fhir-gateway")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("no services backend", r.stderr)
+        r = self.docker("exec", "payer-quality-dashboard", "python", "-c", "print(1)")
+        self.assertEqual(r.returncode, 2)
+
+    def test_service_control_through_local_engine(self):
+        r = self.docker("restart", "payer-fhir-gateway-expiry", PDR_SERVICES_BACKEND="docker")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.fake_calls(), [{"prog": "docker", "argv": ["restart", "payer-fhir-gateway-expiry"]}])
+
+    def test_unknown_subcommands_refused(self):
+        for args in (["ps"], ["run", "x"], ["image", "rm", "x"], []):
+            self.assertEqual(self.docker(*args).returncode, 2, args)
+
+    def test_unknown_platform_refused(self):
+        self.assertEqual(self.docker("ps", platform="gcp").returncode, 2)
+
+
+class HelpersTest(unittest.TestCase):
+    def test_dsn_dbname(self):
+        self.assertEqual(dsn_dbname(LEGACY), "payer_legacy")
+        self.assertEqual(dsn_dbname("postgresql://u:p@h:5432/lakehouse?sslmode=require"), "lakehouse")
+        self.assertIsNone(dsn_dbname("host=h user=u"))
+
+    def test_redact(self):
+        self.assertNotIn("s3cret", redact_dsn(LEGACY))
+        self.assertNotIn("pw", redact_dsn("postgresql://u:pw@h/db"))
+
+    def test_clear_data_path(self):
+        self.assertEqual(reset.clear_data_path("/tmp/x"), 0)
+        for bad in ("s3://bucket", "s3://bucket/", "gs://b/p"):
+            with self.assertRaises(ConfigError):
+                reset.clear_data_path(bad)
+
+
+if __name__ == "__main__":
+    unittest.main()

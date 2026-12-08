@@ -30,4 +30,8 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
   Never `terraform plan`/`apply` against AWS, never `init` with a backend.
 - `tools/upstream/fetch.sh && tools/upstream/prepare.sh` — pinned upstream into `.upstream/` (read-only)
   and the patched build copy in `.build/upstream` (listed patches in `patches/upstream/`).
+- `adapters/bin/pdr-step <step>` — workload entry point (upstream `make` target, `docker` shim on PATH);
+  `PDR_UPSTREAM_DIR=.build/upstream`, `PDR_PLATFORM=local|aws`.
+- `PDR_INTEGRATION=1 python -m unittest discover -s tests/integration -t .` — needs PostgreSQL, moto,
+  psql (see the `adapters` job in `.github/workflows/ci.yml`).
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.

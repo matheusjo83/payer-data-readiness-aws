@@ -19,6 +19,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 git -C "$SRC" archive --format=tar HEAD | tar -x -C "$OUT"
 
+echo "$(git -C "$SRC" describe --tags --exact-match HEAD) $(git -C "$SRC" rev-parse HEAD)" > "$OUT/UPSTREAM"
 : > "$OUT/PATCHES"
 for patch in "$ROOT"/patches/upstream/*.patch; do
   [[ -e "$patch" ]] || continue

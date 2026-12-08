@@ -1,0 +1,186 @@
+"""`docker` on PATH for the pinned upstream workload (D-27).
+
+Upstream v3.5.0 reaches its host only by running the `docker` program (docs/11, section 2). This
+program takes its place, so the upstream code runs unchanged. It implements exactly the
+subcommands upstream uses and refuses anything else with exit code 2.
+
+PDR_PLATFORM selects the backend:
+
+  local (default)  every call goes to the real Docker CLI, unchanged: the reference run.
+  aws              no Docker engine next to the workload:
+                     exec <database container> psql ...  -> psql with the database's DSN
+                     stats                               -> no samples (empty output, exit 0)
+                     compose config --format json        -> the project name
+                     compose rm / up of the databases    -> drop and recreate their contents
+                     volume rm                           -> nothing (data dropped by compose rm)
+                     stop/start/restart, exec in other containers -> the services backend
+
+PDR_SERVICES_BACKEND selects how other containers are controlled on the aws platform:
+`docker` (a local Docker engine, for the local adapted run) or unset (refused with exit code 2:
+ECS control is built with the AWS smoke test, when it can be verified).
+
+Every call is recorded in PDR_DOCKER_LOG (JSON lines) when that variable is set.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from . import reset
+from .common import CONFIG_ERROR, ConfigError, dsn_dbname, log_call
+
+# Upstream container and Compose service names (docker-compose.yml, scripts/scale_benchmark.py).
+DATABASES = {
+    "payer-legacy-db": ("legacy-db", "LEGACY_PG_DSN"),
+    "payer-lakehouse-catalog": ("lakehouse-catalog", "LAKEHOUSE_CATALOG"),
+}
+SERVICES = {service: (container, env) for container, (service, env) in DATABASES.items()}
+DEFAULT_PROJECT = "payer-data-readiness"
+
+
+def real_docker() -> str:
+    """The Docker CLI this program stands in for: PDR_DOCKER_REAL, or the next `docker` on PATH."""
+    explicit = os.environ.get("PDR_DOCKER_REAL")
+    if explicit:
+        return explicit
+    me = Path(sys.argv[0]).resolve()
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        candidate = Path(entry or ".") / "docker"
+        if candidate.is_file() and os.access(candidate, os.X_OK) and candidate.resolve() != me:
+            return str(candidate)
+    raise ConfigError("no Docker CLI found on PATH besides the shim (set PDR_DOCKER_REAL)")
+
+
+def passthrough(args: list[str]) -> int:
+    return subprocess.run([real_docker(), *args]).returncode
+
+
+def database_dsn(env_name: str) -> str:
+    dsn = os.environ.get(env_name)
+    if not dsn:
+        raise ConfigError(f"{env_name} is not set")
+    return dsn
+
+
+def parse_psql(args: list[str]) -> tuple[str | None, list[str]]:
+    """Upstream's psql arguments: -U USER -d DB and output/command flags. Returns the database
+    asked for and the remaining flags. The user is dropped: the DSN names the login."""
+    db, rest, i = None, [], 0
+    while i < len(args):
+        a = args[i]
+        if a in ("-U", "-d") and i + 1 < len(args):
+            if a == "-d":
+                db = args[i + 1]
+            i += 2
+            continue
+        if a.startswith("-") and set(a[1:]) <= set("Atc") and a != "-":
+            rest.append(a)
+            if a.endswith("c") and i + 1 < len(args):
+                rest.append(args[i + 1])
+                i += 1
+            i += 1
+            continue
+        raise ConfigError(f"psql argument not supported by the shim: {a!r}")
+    return db, rest
+
+
+def exec_psql(container: str, psql_args: list[str]) -> int:
+    _, env_name = DATABASES[container]
+    dsn = database_dsn(env_name)
+    asked, flags = parse_psql(psql_args)
+    actual = dsn_dbname(dsn)
+    if asked and actual and asked != actual:
+        # Upstream's SQL names its databases (pg_database_size('payer_legacy')): a different
+        # name would silently measure another database.
+        raise ConfigError(f"{container}: psql asked for database {asked!r}, {env_name} names {actual!r}")
+    log_call({"backend": "dsn", "op": "exec-psql", "container": container, "database": actual})
+    return subprocess.run(["psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", dsn, *flags]).returncode
+
+
+def services(args: list[str], reason: str) -> int:
+    backend = os.environ.get("PDR_SERVICES_BACKEND", "")
+    log_call({"backend": backend or "none", "op": "service", "argv": args})
+    if backend == "docker":
+        return passthrough(args)
+    raise ConfigError(f"{reason}: no services backend on this platform "
+                      "(PDR_SERVICES_BACKEND=docker for a local engine; ECS control is built with the smoke test)")
+
+
+def compose(args: list[str]) -> int:
+    if args == ["config", "--format", "json"]:
+        print(json.dumps({"name": os.environ.get("PDR_COMPOSE_PROJECT", DEFAULT_PROJECT)}))
+        log_call({"backend": "dsn", "op": "compose-config"})
+        return 0
+    if not args or args[0] not in ("rm", "up"):
+        raise ConfigError(f"docker compose {' '.join(args[:1])}: not supported by the shim")
+    verb, rest = args[0], args[1:]
+    allowed = {"rm": {"--stop", "--force", "--volumes"}, "up": {"-d", "--build", "--wait"}}[verb]
+    flags = [a for a in rest if a.startswith("-")]
+    names = [a for a in rest if not a.startswith("-")]
+    if set(flags) - allowed:
+        raise ConfigError(f"docker compose {verb} {' '.join(sorted(set(flags) - allowed))}: not supported")
+    if not names or any(n not in SERVICES for n in names):
+        return services(["compose", *args], f"docker compose {verb} {' '.join(names)}")
+    for name in names:
+        container, env_name = SERVICES[name]
+        dsn = database_dsn(env_name)
+        log_call({"backend": "dsn", "op": f"compose-{verb}", "service": name})
+        if verb == "rm":
+            reset.empty_database(dsn)
+            if name == "lakehouse-catalog":
+                reset.clear_data_path(os.environ.get("LAKEHOUSE_DATA_PATH", ""))
+        else:
+            reset.wait_ready(dsn)
+            if name == "legacy-db":
+                reset.ensure_legacy_schema(dsn)
+    return 0
+
+
+def aws(args: list[str]) -> int:
+    if not args:
+        raise ConfigError("no docker subcommand")
+    cmd, rest = args[0], args[1:]
+    if cmd == "exec":
+        if not rest or rest[0].startswith("-"):
+            raise ConfigError("docker exec options are not supported by the shim")
+        container, inner = rest[0], rest[1:]
+        if container in DATABASES and inner[:1] == ["psql"]:
+            return exec_psql(container, inner[1:])
+        return services(args, f"docker exec {container}")
+    if cmd == "stats":
+        # No containers to sample; database resources are platform metrics (recorded later
+        # under platform.aws.*). Upstream skips a sampling round with no output.
+        log_call({"backend": "none", "op": "stats", "containers": [a for a in rest if not a.startswith("-")]})
+        return 0
+    if cmd == "compose":
+        return compose(rest)
+    if cmd == "volume" and rest[:1] == ["rm"]:
+        log_call({"backend": "dsn", "op": "volume-rm", "volumes": [a for a in rest[1:] if not a.startswith("-")]})
+        return 0
+    if cmd in ("stop", "start", "restart"):
+        return services(args, f"docker {cmd}")
+    raise ConfigError(f"docker {cmd}: not supported by the shim")
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    platform = os.environ.get("PDR_PLATFORM", "local")
+    try:
+        if platform == "local":
+            log_call({"backend": "docker", "op": "passthrough", "argv": args[:2]})
+            return passthrough(args)
+        if platform == "aws":
+            return aws(args)
+        raise ConfigError(f"PDR_PLATFORM={platform!r}: expected local or aws")
+    except (ConfigError, reset.ResetError) as exc:
+        log_call({"op": "refused", "argv": args[:2], "error": str(exc)})
+        print(f"docker (pdr shim): {exc}", file=sys.stderr)
+        return CONFIG_ERROR
+
+
+if __name__ == "__main__":
+    sys.exit(main())

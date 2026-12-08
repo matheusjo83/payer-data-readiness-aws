@@ -1,3 +1,12 @@
+locals {
+  # Upstream v3.5.0 names its databases in SQL (scale_benchmark.py: pg_database_size('payer_legacy'),
+  # pg_database_size('lakehouse')), so the RDS databases must carry the same names (found in v0.3.0).
+  database_names = {
+    legacy  = "payer_legacy"
+    catalog = "lakehouse"
+  }
+}
+
 # The two upstream PostgreSQL 16 databases on RDS (item 0.2-07, ADR 0005). Private only, storage
 # encrypted with the AWS managed key (D-14), TLS forced, master password managed by RDS in
 # Secrets Manager (never in Terraform state), destroyable without leftovers in experiments.
@@ -64,7 +73,7 @@ resource "aws_db_instance" "this" {
   engine         = "postgres"
   engine_version = var.engine_version
   instance_class = each.value.instance_class
-  db_name        = each.key
+  db_name        = local.database_names[each.key]
   username       = "pdr_admin"
 
   manage_master_user_password = true

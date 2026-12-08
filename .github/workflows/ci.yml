@@ -56,22 +56,11 @@ jobs:
         run: tools/terraform/check.sh
 
   adapters:
-    # Object-storage patches (D-33) against PostgreSQL 16 and the moto S3 emulator. Local services
-    # only: no cloud credentials, no AWS calls.
+    # Object-storage patches (D-33) and the docker shim (D-27) against two PostgreSQL 16 servers
+    # (legacy with logical decoding, catalog) and the moto S3 emulator. Local services only: no
+    # cloud credentials, no AWS calls.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    services:
-      catalog:
-        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
-        env:
-          POSTGRES_USER: lakehouse
-          POSTGRES_PASSWORD: lakehouse
-          POSTGRES_DB: lakehouse
-        ports:
-          - 55434:5432
-        options: >-
-          --health-cmd "pg_isready -U lakehouse -d lakehouse"
-          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -79,17 +68,32 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - name: Install pinned dependencies
-        run: python -m pip install --disable-pip-version-check -r tools/requirements-dev.txt
+      - name: Install pinned dependencies and the psql client
+        run: |
+          python -m pip install --disable-pip-version-check -r tools/requirements-dev.txt
+          command -v psql || { sudo apt-get update -q && sudo apt-get install -y -q postgresql-client; }
+          psql --version
       - name: Fetch pinned upstream and apply the listed patches
         run: tools/upstream/fetch.sh && tools/upstream/prepare.sh
-      - name: Start the S3 emulator
+      - name: Start PostgreSQL 16 (legacy and catalog) and the S3 emulator
+        env:
+          PG_IMAGE: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         run: |
+          docker run -d --name legacy -e POSTGRES_USER=lakehouse -e POSTGRES_PASSWORD=lakehouse \
+            -e POSTGRES_DB=lakehouse -p 127.0.0.1:55434:5432 "$PG_IMAGE" -c wal_level=logical -c max_replication_slots=4
+          docker run -d --name catalog -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55435:5432 "$PG_IMAGE"
           moto_server -H 127.0.0.1 -p 55555 > "$RUNNER_TEMP/moto.log" 2>&1 &
-          for i in $(seq 1 30); do curl -fs http://127.0.0.1:55555/ > /dev/null && break; sleep 1; done
+          for i in $(seq 1 60); do
+            docker exec legacy pg_isready -U lakehouse -q && docker exec catalog pg_isready -U postgres -q \
+              && curl -fs http://127.0.0.1:55555/ > /dev/null && exit 0
+            sleep 1
+          done
+          exit 1
       - name: Integration tests
         env:
           PDR_INTEGRATION: "1"
           PDR_TEST_CATALOG: host=127.0.0.1 port=55434 dbname=lakehouse user=lakehouse password=lakehouse
+          PDR_TEST_LEGACY_ADMIN: host=127.0.0.1 port=55434 dbname=postgres user=lakehouse password=lakehouse
+          PDR_TEST_CATALOG_ADMIN: host=127.0.0.1 port=55435 dbname=postgres user=postgres password=postgres
           PDR_TEST_S3_ENDPOINT: 127.0.0.1:55555
         run: python -m unittest discover -s tests/integration -t . -v

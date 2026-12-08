@@ -1,0 +1,23 @@
+# Adapters (AWS v0.3.0)
+
+Run the pinned upstream workload through the [workload contract](../docs/06-workload-contract.md)
+without modifying it (D-27). Standard library only; `boto3` only to clear an `s3://` data path.
+
+| Program | What it does |
+|---|---|
+| `bin/pdr-step <step> [NAME=value]` | Runs one upstream `make` target in `PDR_UPSTREAM_DIR` with the shim first on PATH; writes `results/<step>.json` (times, exit codes, peak RSS, cgroup peak, CPU model, upstream commit and patches); exit codes 0, 1, 2, 3, 124 |
+| `bin/docker` | Stands in for the Docker CLI. `PDR_PLATFORM=local`: passes every call to the real CLI (reference run). `PDR_PLATFORM=aws`: implements only the calls upstream v3.5.0 makes (see the module docstring); anything else exits 2 |
+
+Every shim call is logged to `PDR_DOCKER_LOG` (JSON lines, no passwords): `pdr-step` sets it to
+`results/<step>.docker-calls.jsonl`, so each result shows how the step reached its host.
+
+Environment on the aws platform: `LEGACY_PG_DSN`, `LAKEHOUSE_CATALOG` (databases named
+`payer_legacy` and `lakehouse`, as upstream's SQL expects), `LAKEHOUSE_DATA_PATH`, optional
+`LAKEHOUSE_S3_ENDPOINT` (emulator), `PDR_SERVICES_BACKEND=docker` to control service containers
+through a local engine (no ECS backend before the smoke test, R-18).
+
+Not yet here (v0.3.0 backlog): the slot drill adapter (D-28), S3 size measurement for the benchmark,
+input staging, the ASL harness, the images.
+
+Tests: `tests/test_docker_shim.py`, `tests/test_pdr_step.py` (unit, fake programs);
+`tests/integration/test_shim_databases.py` (upstream's own functions against PostgreSQL and moto).

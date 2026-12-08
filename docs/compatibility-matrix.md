@@ -16,7 +16,7 @@ Pinned upstream: **v3.5.0** (`fb4d005`), see [`upstream.lock`](../upstream.lock)
 | Splink thresholds and quality gates | As in v3.5.0 | Tuned on main | Never modified here | v0.5.0 | No |
 | Terminology inputs | CMS ICD-10-CM (SHA-256 pinned), FDA NDC (weekly, unpinned) | — | Pre-staged in the input bucket, one NDC snapshot per campaign | v0.3.0 | No |
 | Synthea | v4.0.0, base population | — | Pre-staged jar; generation task | v0.3.0 | No |
-| Scale benchmark harness | `docker compose` reset, `docker stats`, `wait4` | Evidence packages (8.1), stages and `pipeline_ref`: on main | Benchmark execution framework with AWS adapters | v0.3.0 (framework), v0.5.0 (evidence format) | No: the framework records facts; the format is versioned |
+| Scale benchmark harness | `docker compose` reset, `docker stats`, `wait4`, `pg_ls_waldir()`; SQL names the databases `payer_legacy` and `lakehouse` | Evidence packages (8.1), stages and `pipeline_ref`: on main | Benchmark execution framework with AWS adapters | v0.3.0 (framework), v0.5.0 (evidence format) | No: the framework records facts; the format is versioned |
 | Evidence package format | Not in v3.5.0 (historical packages built later) | ADR 0002 on main | AWS packages follow the released format, plus AWS facts | v0.5.0 | No |
 | Quality history | Snapshots and CI artifacts | Archive branch (8.0): on main | Stays in GitHub; AWS runs emit snapshots | v0.5.0 | No |
 | HAPI FHIR | v8.12.0-2, embedded H2, republished in full | HAPI at scale and H2 vs PostgreSQL (9.0): planned | One ECS task, H2 kept | v0.6.0 | Possibly: a HAPI database would add an RDS instance (a module input, not a redesign) |

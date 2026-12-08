@@ -29,7 +29,11 @@ Last updated: 2026-12-07 (v0.2.0 released).
   path unmodified (§5a of the design): a listed build-time patch keeps S3 (D-33), and a proposal
   for upstream is drafted in [upstream-proposals/](upstream-proposals/object-storage-data-path.md)
   (not filed). Done so far: `tools/upstream/fetch.sh` and `prepare.sh`, patches 0001
-  and 0002 ([patches/upstream](../patches/upstream/README.md)) with integration tests in CI (job `adapters`). Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
+  and 0002 ([patches/upstream](../patches/upstream/README.md)) with integration tests in CI (job `adapters`); `pdr-step` and the
+  `docker` shim ([adapters/](../adapters/README.md)), with upstream's own reset and measurement
+  functions verified through it as non-superuser roles. Findings in §5b of the design: `pg_monitor`
+  needed (R-02), RDS database names fixed to upstream's, service control on ECS deferred to the
+  smoke test (R-18). Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
   `docker` on PATH (compose, exec, stats, volume rm, stop/start/restart), so a shim can adapt it
   without modifying it; the slot drill's `pg_switch_wal()`/`CHECKPOINT` need their own adapter.
 

@@ -155,6 +155,29 @@ approved assumptions changes. Options:
 the pipeline does; it keeps the approved architecture and its estimates). Option 2 remains the
 zero-patch fallback.
 
+## 5b. Findings while implementing 0.3-04 (2026-12-07)
+
+Measured locally against upstream v3.5.0's own functions (`tests/integration/test_shim_databases.py`):
+
+- **Works unchanged through the shim with non-superuser roles:** the benchmark reset
+  (`fresh_environment`: replication slots dropped, schemas recreated, upstream's init SQL applied,
+  only the data path's S3 prefix cleared), `legacy_rows`, `sizes`, and the `docker stats` sampler
+  (no samples, no error).
+- **`pg_ls_waldir()` needs `pg_monitor`:** upstream's `legacy_wal_mb` fails without it. Whether
+  the RDS master user holds it is verified on AWS (added to R-02).
+- **WAL is not reset** on a database that is emptied instead of recreated: `legacy_wal_mb` is not
+  comparable with a fresh Docker volume. Recorded with each result as a known difference.
+- **No container metrics on AWS:** database memory and CPU come from platform metrics, recorded
+  later under `platform.aws.*`.
+- **Database names are part of the contract:** upstream SQL names `payer_legacy` and `lakehouse`;
+  the v0.2.0 RDS module named them `legacy` and `catalog`. Fixed in the module, with a test; the
+  shim also refuses a mismatch instead of measuring another database.
+- **Service control has no AWS backend yet:** `docker stop/start/restart` and `docker exec` into
+  the gateway and dashboard containers (prior-authorization, provider API, quality and scale
+  checks) are refused with exit code 2 on the aws platform (R-18). The local adapted run uses a
+  local engine (`PDR_SERVICES_BACKEND=docker`). An ECS backend cannot be verified at USD 0.00, so
+  it is built with the smoke test (v0.8.0) rather than shipped untested; this narrows §3.2.
+
 ## 6. Decisions requested
 
 | ID | Proposal | Recommendation |

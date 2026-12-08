@@ -21,6 +21,10 @@ run "experiment_databases" {
     error_message = "experiment databases must be destroyable without leftovers and single-AZ"
   }
   assert {
+    condition     = aws_db_instance.this["legacy"].db_name == "payer_legacy" && aws_db_instance.this["catalog"].db_name == "lakehouse"
+    error_message = "database names must be upstream's: its SQL names payer_legacy and lakehouse"
+  }
+  assert {
     condition     = alltrue([for d in aws_db_instance.this : d.password == null])
     error_message = "no password may be set in Terraform"
   }
