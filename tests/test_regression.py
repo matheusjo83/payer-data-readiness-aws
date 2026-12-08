@@ -122,7 +122,7 @@ class ClassesTest(unittest.TestCase):
 
     def test_explanations_are_well_formed(self):
         x = json.loads((ROOT / "tools" / "regression" / "explained.json").read_text())
-        kinds = {"identity", "eob_net", "metric_count", "new", "removed", "release", "measurement", "dashboard_row", "storage_files", "storage_catalog", "pending"}
+        kinds = {"identity", "eob_net", "metric_count", "new", "removed", "release", "release_tag", "source_runs", "measurement", "dashboard_row", "storage_files", "storage_catalog", "pending"}
         for section in ("quality_metrics", "quality_runs", "checks"):
             for e in x[section]:
                 self.assertIn(e["kind"], kinds, e)
@@ -518,3 +518,53 @@ class WalReportTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+class NewSourceTest(unittest.TestCase):
+    """explained.json new_source (D-64): a load source the release adds, verified on the runs."""
+    SPEC: ClassVar[dict] = {"relation": "gold.load_reliability", "log": "bronze._load_log", "column": "source",
+                            "runs_column": "runs", "pattern": "^new\\.src$", "cause": "c"}
+
+    def runs(self, t: Path, base_rows, head_rows, control_rows):
+        import duckdb
+        out = []
+        for name, rows in (("base", base_rows), ("head", head_rows), ("control", control_rows)):
+            d = t / name / "gold"
+            d.mkdir(parents=True)
+            values = ", ".join(f"('{s}', {r}, {sec})" for s, r, sec in rows)
+            duckdb.sql(f"COPY (SELECT * FROM (VALUES {values}) t(source, runs, avg_seconds)) "
+                       f"TO '{d / 'load_reliability.parquet'}'")
+            out.append(t / name)
+        return out
+
+    def test_verified_when_only_the_new_source_differs(self):
+        with tempfile.TemporaryDirectory() as t:
+            b, h, c = self.runs(Path(t), [("a", 2, 0.1)], [("a", 2, 0.2), ("new.src", 1, 0.1)],
+                                [("a", 2, 0.3), ("new.src", 1, 0.2)])
+            r = K.new_source(b, h, c, self.SPEC)
+        self.assertTrue(r["passed"], r)
+        self.assertEqual((r["new_rows"], r["new_runs"], r["varying_in_control"]), (1, 1, ["avg_seconds"]))
+
+    def test_fails_when_another_source_changes_or_the_base_has_it(self):
+        with tempfile.TemporaryDirectory() as t:
+            b, h, c = self.runs(Path(t), [("a", 2, 0.1)], [("a", 3, 0.1), ("new.src", 1, 0.1)],
+                                [("a", 3, 0.1), ("new.src", 1, 0.1)])
+            self.assertFalse(K.new_source(b, h, c, self.SPEC)["passed"])
+        with tempfile.TemporaryDirectory() as t:
+            b, h, c = self.runs(Path(t), [("a", 2, 0.1), ("new.src", 1, 0.1)], [("a", 2, 0.1), ("new.src", 1, 0.1)],
+                                [("a", 2, 0.1), ("new.src", 1, 0.1)])
+            self.assertFalse(K.new_source(b, h, c, self.SPEC)["passed"])
+        self.assertFalse(K.new_source(Path("/none"), Path("/none"), Path("/none"), None)["passed"])
+
+    def test_source_runs_and_release_tag_rules(self):
+        e = {"kind": "source_runs", "cause": "c"}
+        ok = {"source": {"passed": True, "new_runs": 1}}
+        self.assertEqual(K.judge_entry(e, ("load", "load_runs", ""), (45.0, 46.0), ok)[0], "explained")
+        self.assertEqual(K.judge_entry(e, ("load", "load_runs", ""), (45.0, 47.0), ok)[0], "regression")
+        self.assertEqual(K.judge_entry(e, ("load", "load_runs", ""), (45.0, 46.0), {"source": {"passed": False}})[0],
+                         "regression")
+        e = {"kind": "release_tag", "cause": "c"}
+        ctx = {"versions": {"base": "v3.6.0", "head": "v3.7.0"}}
+        self.assertEqual(K.judge_entry(e, "release", (["v3.6.0"], ["v3.7.0"]), ctx)[0], "explained")
+        self.assertEqual(K.judge_entry(e, "release", (["v3.6.0"], ["v3.6.0"]), ctx)[0], "regression")

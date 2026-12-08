@@ -320,6 +320,16 @@ def judge_entry(e: dict | None, key, values, ctx: dict) -> tuple[str, str | None
         if st["unaccounted"]:
             detail += f"; NOT accounted for: {', '.join(st['unaccounted'])}"
         return ("explained" if ok else "unexplained"), detail
+    if kind == "source_runs":
+        src = ctx.get("source") or {}
+        d = _delta(base, head)
+        ok = bool(src.get("passed")) and d == src.get("new_runs")
+        return ("explained" if ok else "regression"), \
+            f"{cause} (delta {d}; runs of the new load source: {src.get('new_runs')}, verified: {src.get('passed')})"
+    if kind == "release_tag":
+        v = ctx.get("versions") or {}
+        ok = base == [v.get("base")] and head == [v.get("head")]
+        return ("explained" if ok else "regression"), f"{cause} (expected {v.get('base')} and {v.get('head')})"
     if kind == "identity":
         return "expected", cause
     if kind == "release":
@@ -331,7 +341,49 @@ def family_of_metric(key) -> str:
     return f"{key[0]}.{key[1]}"
 
 
-def storage_diff(base: Path, head: Path, metric_net: int) -> dict:
+def new_source(base: Path, head: Path, control: Path, spec: dict | None) -> dict:
+    """A load source the release adds (explained.json new_source; D-64: legacy.snapshot.mbr_p2p_rvk,
+    item 9.2), verified on the runs: the base has no row of it in the reliability relation; the
+    head, without its rows, equals the base on every column that does not vary between head and
+    control; the load log grows by exactly its runs, the reliability relation by its rows."""
+    if not spec:
+        return {"declared": False, "passed": False}
+    try:
+        import duckdb
+    except ImportError:
+        return {"declared": True, "passed": False, "detail": "duckdb not installed"}
+    rel = spec["relation"].split(".")[-1]
+    paths = {n: r / "gold" / f"{rel}.parquet" for n, r in (("base", base), ("head", head), ("control", control))}
+    if not all(p.is_file() for p in paths.values()):
+        return {"declared": True, "passed": False, "detail": f"{rel} not exported on every run"}
+    con, col, pat = duckdb.connect(), spec["column"], re.compile(spec["pattern"])
+    cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{paths['head']}')").fetchall()]
+    k = cols.index(col)
+
+    def rows(n):
+        return sorted((tuple(r) for r in con.execute(f"SELECT {', '.join(cols)} FROM read_parquet('{paths[n]}')").fetchall()),
+                      key=lambda r: str(r[k]))
+    data = {n: rows(n) for n in paths}
+    match = {n: [r for r in rs if pat.search(str(r[k]))] for n, rs in data.items()}
+    rest = {n: [r for r in rs if not pat.search(str(r[k]))] for n, rs in data.items()}
+    head_by, ctl_by = ({r[k]: r for r in data[n]} for n in ("head", "control"))
+    varying = [c for i, c in enumerate(cols) if i != k and (set(head_by) != set(ctl_by)
+                                                          or any(head_by[s][i] != ctl_by[s][i] for s in head_by))]
+    keep = [i for i, c in enumerate(cols) if c not in varying]
+
+    def project(rs):
+        return [tuple(r[i] for i in keep) for r in rs]
+    same = project(rest["base"]) == project(rest["head"])
+    runs = sum(int(r[cols.index(spec["runs_column"])]) for r in match["head"])
+    passed = not match["base"] and bool(match["head"]) and same
+    stable = [cols[i] for i in keep]
+    return {"declared": True, "passed": passed, "sources": sorted(str(r[k]) for r in match["head"]),
+            "new_rows": len(match["head"]), "new_runs": runs, "other_rows_equal": same,
+            "compared_columns": stable, "varying_in_control": varying, "log": spec["log"], "relation": spec["relation"],
+            "cause": spec["cause"]}
+
+
+def storage_diff(base: Path, head: Path, metric_net: int, source: dict | None = None) -> dict:
     """The lakehouse's storage, table by table, from DuckLake's metadata (snapshot.py export,
     lakehouse_storage.json): which tables store differently, and whether each is new in head,
     an identity relation or quality metadata. dbt's __dbt_backup copies are counted with their
@@ -357,6 +409,11 @@ def storage_diff(base: Path, head: Path, metric_net: int) -> dict:
                 and {k: v for k, v in bt[name].items() if k != "inlined_rows"} == \
                 {k: v for k, v in ht[name].items() if k != "inlined_rows"}:
             why = "quality metrics added"
+        elif source and source.get("passed") and name == source["log"] \
+                and _delta(bt[name]["inlined_rows"], ht[name]["inlined_rows"]) == source["new_runs"] \
+                and {k: v for k, v in bt[name].items() if k != "inlined_rows"} == \
+                {k: v for k, v in ht[name].items() if k != "inlined_rows"}:
+            why = "rows of the new load source"
         else:
             why = None
             unaccounted.append(name)
@@ -366,12 +423,13 @@ def storage_diff(base: Path, head: Path, metric_net: int) -> dict:
             "catalog_relations": {"base": b["catalog_relations"]["count"], "head": h["catalog_relations"]["count"]}}
 
 
-def quality_items(base: Path, head: Path, control: Path, explained: dict, eob: dict) -> list[dict]:
+def quality_items(base: Path, head: Path, control: Path, explained: dict, eob: dict,
+                  source: dict | None = None, versions: dict | None = None) -> list[dict]:
     items = []
     bm, hm, cm = quality_metrics(base), quality_metrics(head), quality_metrics(control)
     metric_net = len(set(hm or {}) - set(bm or {})) - len(set(bm or {}) - set(hm or {}))
     ctx = {"eob": eob, "metric_net": metric_net, "control_families": {family_of_metric(k) for k in diff_keys(hm, cm)},
-           "storage": storage_diff(base, head, metric_net)}
+           "storage": storage_diff(base, head, metric_net, source), "source": source or {}, "versions": versions or {}}
     entries = [dict(e, family=family_of_metric) for e in explained.get("quality_metrics", [])]
     for key, values in diff_keys(bm, hm).items():
         e = match_entry(entries, area=key[0], metric=key[1], dimension=key[2])
@@ -558,6 +616,7 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
     term = terminology_check({n: r for n, r in runs.items() if n != "control"})
     figures = figures_check(runs, versions, published)
     figures_ok = all(f["status"] == "reproduced" for f in figures)
+    source = new_source(base, head, control, explained.get("new_source"))
 
     items = []
 
@@ -596,6 +655,12 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
             item["verdict"] = "regression"
         elif varies_in_control(key, cols):
             item["verdict"] = "run-to-run variation"
+        elif t.get("missing_in") == "reference" and f"gold.{rel}" in new_x:
+            item["verdict"], item["explanation"] = "explained", f"new in head: {new_x[f'gold.{rel}']}"
+        elif source.get("passed") and key in (source["relation"], rel) and rel == source["relation"].split(".")[-1]:
+            item["verdict"] = "explained"
+            item["explanation"] = (f"{source['cause']} (rows of {', '.join(source['sources'])} only in head; every other "
+                                   f"row equal on {', '.join(source['compared_columns'])})")
         else:
             why = next((r for pat, r in free_x.items() if re.search(pat, f"gold {rel}")), None)
             item["verdict"], item["explanation"] = ("explained", why) if why else ("regression", None)
@@ -609,7 +674,12 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
         k = "Q" if name in METRIC_COUNTS else klass(rel)
         b, h = c.get("reference"), c.get("adapted")
         detail = None
-        if name in new_x:
+        if source.get("passed") and name in (source["log"], source["relation"]):
+            want = source["new_runs"] if name == source["log"] else source["new_rows"]
+            verdict = "explained" if _delta(b, h) == want else "regression"
+            detail = (f"{source['cause']} (delta {_delta(b, h)}; the new source's "
+                      f"{'runs' if name == source['log'] else 'rows'}: {want})")
+        elif name in new_x:
             ok = b is None and h is not None
             verdict, detail = ("explained", new_x[name]) if ok else ("regression", f"expected only in head: {new_x[name]}")
         elif name in METRIC_COUNTS:
@@ -647,7 +717,8 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
               if side in e.get("sides", ["reference", "adapted"])]
     if explained.get("slot_gate"):  # judged by the gate below, on every run, not by the difference
         opened.append((re.compile(explained["slot_gate"]["area"]), re.compile(explained["slot_gate"]["metric"])))
-    items += [i for i in quality_items(base, head, control, explained, eob)
+    items += [i for i in quality_items(base, head, control, explained, eob, source,
+                                       {"base": versions.get("base"), "head": versions.get("head")})
               if not (i["section"] == "quality metric" and any(
                   a.search(i["item"].split(" / ")[0]) and m.search(i["item"].split(" / ")[1]) for a, m in opened))]
     other = "reference" if side == "adapted" else "adapted"

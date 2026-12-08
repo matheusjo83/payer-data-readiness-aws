@@ -1,6 +1,27 @@
 {
-  "description": "Written explanations of cross-version differences (classify.py), each tied to an item of the pinned release (v3.7.0 against v3.6.0: CHANGELOG [3.7.0]; the v3.5.0 to v3.6.0 entries are at tag v0.5.0, D-64) and, where it can be, to a rule the classifier verifies on the run. Entries are added only after reading the difference and its upstream cause, never to make a run pass. Kinds: identity (a value computed from the identity models: accepted only with the published figures reproduced), eob_net (must move by exactly the linked EOBs, head minus base), metric_count (must move by exactly the metrics added minus removed), new / removed (accepted only if present on that side alone), release (a value the release states), measurement (a duration or resource reading: accepted only if the control run varies in the same metric), dashboard_row (each value must equal the run's own metric), storage_files / storage_catalog (verified against DuckLake's metadata, lakehouse_storage.json), pending (read, cause not shown: stays a failing item). Section open: items pending on every run until there is enough evidence for an objective criterion, reported with each run's reading and raw observations (D-53). Regular expressions are searched, so they are anchored.",
+  "description": "Written explanations of cross-version differences (classify.py), each tied to an item of the pinned release (v3.7.0 against v3.6.0: CHANGELOG [3.7.0]; the v3.5.0 to v3.6.0 entries are at tag v0.5.0, D-64) and, where it can be, to a rule the classifier verifies on the run. Entries are added only after reading the difference and its upstream cause, never to make a run pass. Kinds: source_runs (must move by exactly the runs of the new load source, verified on the runs: new_source), release_tag (must be exactly the two versions), identity (a value computed from the identity models: accepted only with the published figures reproduced), eob_net (must move by exactly the linked EOBs, head minus base), metric_count (must move by exactly the metrics added minus removed), new / removed (accepted only if present on that side alone), release (a value the release states), measurement (a duration or resource reading: accepted only if the control run varies in the same metric), dashboard_row (each value must equal the run's own metric), storage_files / storage_catalog (verified against DuckLake's metadata, lakehouse_storage.json), pending (read, cause not shown: stays a failing item). Section open: items pending on every run until there is enough evidence for an objective criterion, reported with each run's reading and raw observations (D-53). Regular expressions are searched, so they are anchored.",
   "quality_metrics": [
+    {
+      "area": "^load$",
+      "metric": "^(load_runs|load_failed_runs|load_success_rate_pct)$",
+      "dimension": "^legacy\\.snapshot\\.mbr_p2p_rvk$",
+      "kind": "new",
+      "cause": "load metrics of the source v3.7.0 adds (legacy mbr_p2p_rvk's CDC snapshot, item 9.2)"
+    },
+    {
+      "area": "^cdc$",
+      "metric": "^reconcile_mismatched_rows$",
+      "dimension": "^mbr_p2p_rvk$",
+      "kind": "new",
+      "cause": "CDC reconciliation of the legacy table v3.7.0 adds (item 9.2; scripts/cdc_reconcile.py compares every table of the loader)"
+    },
+    {
+      "area": "^load$",
+      "metric": "^load_runs$",
+      "dimension": "^$",
+      "kind": "source_runs",
+      "cause": "load runs over all sources: one more source in v3.7.0 (item 9.2); must grow by exactly the new source's runs, verified on gold.load_reliability"
+    },
     {
       "area": "^tests$",
       "metric": "^dbt_models$",
@@ -73,6 +94,16 @@
   ],
   "quality_runs": [
     {
+      "column": "^release$",
+      "kind": "release_tag",
+      "cause": "each pipeline's release tag (gold.quality_runs.release, item 8.0): must be exactly the previous pin and the pinned release"
+    },
+    {
+      "column": "^rules_version$",
+      "kind": "release",
+      "cause": "the SHA-256 of each pipeline's dbt project definitions (upstream evidence.py rules_version), which v3.7.0 changes: three models, fifteen tests and cdc_latency (item 9.2, git diff v3.6.0 v3.7.0 -- dbt/)"
+    },
+    {
       "column": "^metrics$",
       "kind": "metric_count",
       "cause": "number of metrics in the run's snapshot"
@@ -126,5 +157,13 @@
   },
   "cdc_new_in_head": {
     "^legacy_mbr_p2p_rvk_changes$": "the change table of mbr_p2p_rvk, which v3.7.0's loader captures (item 9.2, ingestion/cdc_legacy.py TABLES); the previous pipeline captures nine tables. Every run of v3.7.0 must capture it, with the same content (D-64)"
+  },
+  "new_source": {
+    "relation": "gold.load_reliability",
+    "log": "bronze._load_log",
+    "column": "source",
+    "runs_column": "runs",
+    "pattern": "^legacy\\.snapshot\\.mbr_p2p_rvk$",
+    "cause": "the load source v3.7.0 adds: the CDC snapshot of legacy mbr_p2p_rvk (item 9.2, ingestion/cdc_legacy.py TABLES), one load run on each v3.7.0 run (measured, run 48167413252: 45 to 46 sources and log rows, on both sides and in the controls)"
   }
 }
