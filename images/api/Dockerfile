@@ -1,0 +1,21 @@
+# API image (0.3-01, D-31): the SMART authorization server and the FHIR gateways.
+#
+#   docker buildx build -f images/api/Dockerfile --build-context upstream=.build/upstream .
+#
+# Upstream's fhir/gateway/Dockerfile installs the same three packages and mounts the code at run
+# time; a Fargate task has no bind mounts, so the code is copied in. The pins below must equal
+# upstream's (checked by tests/test_images.py). The HAPI servers use upstream's image, mirrored by
+# digest (upstream.lock), not rebuilt.
+
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+RUN pip install --no-cache-dir --disable-pip-version-check pyjwt==2.15.1 cryptography==50.0.2 "psycopg[binary]==3.3.6"
+RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin pdr
+COPY --from=upstream fhir/gateway /opt/gateway
+COPY --from=upstream fhir/auth /opt/auth
+USER 10001
+ENV PYTHONUNBUFFERED=1
+EXPOSE 8080
+# The task definition chooses the program, as upstream's Compose file does:
+#   python -I /opt/auth/server.py --port 8080      (authorization server)
+#   python -I /opt/gateway/gateway.py --port 8080  (gateways)
+CMD ["python", "-I", "/opt/gateway/gateway.py", "--port", "8080"]

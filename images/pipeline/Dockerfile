@@ -1,0 +1,44 @@
+# Pipeline image (0.3-01, D-31): every batch step of the pinned upstream through `pdr-step`.
+#
+#   tools/upstream/fetch.sh && tools/upstream/prepare.sh
+#   docker buildx build -f images/pipeline/Dockerfile --build-context upstream=.build/upstream .
+#
+# Upstream enters only through the `upstream` named context: the prepared copy of the pinned
+# commit with the listed patches (D-26, D-33). Base images are pinned by digest (multi-arch
+# indexes: amd64 and arm64). Inputs (Synthea, the validator, code systems, FHIR packages) are not
+# baked in: `pdr-step` places them from the staged input location (PDR_INPUTS) before a step.
+
+FROM eclipse-temurin:17-jre@sha256:d5ba8a33c5ed157816c148ec3010926438430d197cd435324c9ef17fd86df75f AS jre
+
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+# make (steps are upstream's make targets), the psql client (the docker shim and the reset),
+# CA certificates (S3, registries, tx.fhir.org); Java 17 from Temurin for Synthea and the validator.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends make postgresql-client ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=jre /opt/java/openjdk /opt/java/openjdk
+ENV JAVA_HOME=/opt/java/openjdk \
+    PATH=/opt/adapters/bin:/opt/java/openjdk/bin:$PATH \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+# Upstream's pinned requirements, then the adapters' only addition (boto3, pinned).
+COPY --from=upstream requirements.txt /tmp/upstream-requirements.txt
+COPY images/pipeline/requirements.txt /tmp/adapter-requirements.txt
+RUN pip install --no-cache-dir -r /tmp/upstream-requirements.txt -r /tmp/adapter-requirements.txt
+
+RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin pdr
+COPY --from=upstream --chown=10001:10001 . /opt/upstream
+COPY --chown=0:0 adapters /opt/adapters
+USER 10001
+# DuckDB extensions in the user's extension directory, so a step needs no extension download.
+RUN python -c "import duckdb; c = duckdb.connect(); [c.execute(f'INSTALL {e}') for e in ('ducklake', 'postgres', 'httpfs', 'aws')]"
+
+WORKDIR /opt/upstream
+ENV PDR_UPSTREAM_DIR=/opt/upstream \
+    PDR_PLATFORM=aws \
+    PDR_LOG_FORMAT=json \
+    PDR_RESULTS_DIR=/opt/upstream/results
+ENTRYPOINT ["pdr-step"]
+CMD ["--help"]

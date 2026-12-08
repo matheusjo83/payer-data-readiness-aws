@@ -34,6 +34,8 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
   `PDR_UPSTREAM_DIR=.build/upstream`, `PDR_PLATFORM=local|aws`.
 - `PDR_INTEGRATION=1 python -m unittest discover -s tests/integration -t .` — needs PostgreSQL, moto,
   psql (see the `adapters` job in `.github/workflows/ci.yml`).
+- `images/build.sh && images/smoke.sh` — build the pipeline, API, dashboard and legacy-db images for this
+  machine (bases pinned by digest in `upstream.lock`) and smoke-test them offline.
 - `python tools/inputs/stage.py` — stage every external input into `.inputs/` (mirror of the input
   bucket), verified against upstream pins and `tools/inputs/inputs.lock.json` (`--update-lock` to change it).
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.

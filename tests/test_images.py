@@ -1,0 +1,54 @@
+"""Static checks of the image definitions (0.3-01): bases pinned by digest and recorded in
+upstream.lock; the API image's packages equal upstream's gateway image."""
+
+from __future__ import annotations
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LOCK = json.loads((ROOT / "upstream.lock").read_text())["pinned"]["container_images"]["by_digest"]
+REF = re.compile(r"([a-z0-9./_-]+:[A-Za-z0-9._-]+)@(sha256:[0-9a-f]{64})")
+
+
+class ImagesTest(unittest.TestCase):
+    def test_every_base_is_pinned_and_locked(self):
+        for dockerfile in (ROOT / "images").glob("*/Dockerfile"):
+            for line in dockerfile.read_text().splitlines():
+                if line.startswith("FROM "):
+                    m = REF.search(line)
+                    self.assertIsNotNone(m, f"{dockerfile}: base not pinned by digest: {line}")
+                    self.assertEqual(LOCK.get(m.group(1)), m.group(2), f"{dockerfile}: {m.group(1)} not as in upstream.lock")
+
+    def test_named_contexts_match_the_lock(self):
+        text = (ROOT / "images" / "build.sh").read_text().replace("docker-image://", " ")
+        refs = REF.findall(text)
+        self.assertEqual({r for r, _ in refs}, {"python:3.12-slim", "postgres:16"})
+        for ref, digest in refs:
+            self.assertEqual(LOCK[ref], digest)
+
+    def test_ci_and_test_images_match_the_lock(self):
+        for path in (ROOT / ".github" / "workflows").glob("*.yml"):
+            for ref, digest in REF.findall(path.read_text()):
+                self.assertEqual(LOCK.get(ref), digest, f"{path.name}: {ref}")
+
+    @unittest.skipUnless((ROOT / ".upstream" / "fhir" / "gateway" / "Dockerfile").is_file(), "run tools/upstream/fetch.sh")
+    def test_api_packages_equal_upstream_gateway_image(self):
+        def pins(text):
+            line = next(l for l in text.splitlines() if "pip install" in l)
+            return sorted(re.findall(r'"?([A-Za-z0-9_.\[\]-]+==[0-9.]+)"?', line))
+        ours = pins((ROOT / "images" / "api" / "Dockerfile").read_text())
+        theirs = pins((ROOT / ".upstream" / "fhir" / "gateway" / "Dockerfile").read_text())
+        self.assertEqual(ours, theirs)
+        self.assertEqual(len(ours), 3)
+
+    def test_images_run_as_non_root(self):
+        for dockerfile in (ROOT / "images").glob("*/Dockerfile"):
+            users = [l for l in dockerfile.read_text().splitlines() if l.startswith("USER ")]
+            self.assertTrue(users and users[-1].split()[1] not in ("0", "root"), dockerfile)
+
+
+if __name__ == "__main__":
+    unittest.main()

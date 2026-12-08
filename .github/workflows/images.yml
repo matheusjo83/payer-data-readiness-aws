@@ -1,0 +1,74 @@
+# Images (AWS v0.3.0, 0.3-01, 0.3-11): build, smoke-test and describe the four images on amd64
+# and arm64, natively on GitHub-hosted runners. No registry push, no cloud credentials, no AWS
+# calls. Artifacts per architecture: image IDs, SBOMs (SPDX JSON, syft pinned by digest).
+name: images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - images/**
+      - adapters/**
+      - patches/upstream/**
+      - tools/upstream/**
+      - upstream.lock
+      - .github/workflows/images.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch pinned upstream
+        run: tools/upstream/fetch.sh
+      - name: Build
+        run: images/build.sh
+      - name: Smoke test (no network)
+        run: images/smoke.sh
+      - name: Describe (image IDs, SBOMs)
+        env:
+          SYFT: anchore/syft:v1.33.0@sha256:f94e5d9fce1f2278491a8e3a63bd5f6ddb81fdfdbb8bf7a1637565c1d5344357
+        run: |
+          mkdir -p out
+          for n in pipeline api dashboard legacy-db; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$SYFT" \
+              "docker:pdr-$n:local" -o spdx-json > "out/pdr-$n.spdx.json"
+          done
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          out = {"architecture": "${{ matrix.arch }}", "commit": "${{ github.sha }}", "images": {}}
+          for n in ("pipeline", "api", "dashboard", "legacy-db"):
+              info = json.loads(subprocess.run(["docker", "image", "inspect", f"pdr-{n}:local"],
+                                               capture_output=True, text=True, check=True).stdout)[0]
+              sbom = open(f"out/pdr-{n}.spdx.json", "rb").read()
+              out["images"][f"pdr-{n}"] = {"image_id": info["Id"], "architecture": info["Architecture"],
+                                           "size_mb": round(info["Size"] / 2**20, 1),
+                                           "sbom_sha256": hashlib.sha256(sbom).hexdigest(),
+                                           "sbom_packages": len(json.loads(sbom).get("packages", []))}
+          json.dump(out, open("out/images.json", "w"), indent=2)
+          print(json.dumps(out, indent=2))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: images-${{ matrix.arch }}
+          path: out/
+          retention-days: 30

@@ -1,0 +1,7 @@
+.build/
+.inputs/
+.tools/
+.upstream/
+.git/
+results/
+**/__pycache__/

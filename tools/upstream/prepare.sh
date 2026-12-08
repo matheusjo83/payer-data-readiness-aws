@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the patched copy of the pinned upstream in .build/upstream (D-27, D-33).
 #
-#   tools/upstream/fetch.sh && tools/upstream/prepare.sh
+#   tools/upstream/fetch.sh && tools/upstream/prepare.sh [OUT]   (default OUT: .build/upstream)
 #
 # .upstream/ (the clean checkout) is never modified: it is exported with `git archive`, then every
 # patches/upstream/*.patch is checked and applied in order. Any patch that does not apply cleanly,
@@ -10,11 +10,15 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SRC="$ROOT/.upstream"
-OUT="$ROOT/.build/upstream"
+OUT="${1:-$ROOT/.build/upstream}"
 
 [[ -d "$SRC/.git" ]] || { echo "run tools/upstream/fetch.sh first" >&2; exit 1; }
 [[ -z "$(git -C "$SRC" status --porcelain)" ]] || { echo ".upstream/ is not clean" >&2; exit 1; }
 
+case "$(realpath -m "$OUT")/" in
+  "$ROOT/.build/"?*) ;;
+  *) echo "OUT must be inside $ROOT/.build/ (it is deleted and recreated)" >&2; exit 2 ;;
+esac
 rm -rf "$OUT"
 mkdir -p "$OUT"
 git -C "$SRC" archive --format=tar HEAD | tar -x -C "$OUT"
