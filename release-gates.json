@@ -95,7 +95,7 @@
     {
       "version": "v0.4.0",
       "title": "DevSecOps, FinOps and lifecycle controls",
-      "status": "in_progress",
+      "status": "released",
       "required_upstream": {
         "version": "v3.5.0",
         "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"
@@ -118,8 +118,10 @@
         "release gate check output"
       ],
       "max_authorized_aws_spend_usd": 0,
+      "recorded_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
-      "human_approval_required": true
+      "human_approval_required": true,
+      "released_on": "2026-12-08"
     },
     {
       "version": "v0.5.0",

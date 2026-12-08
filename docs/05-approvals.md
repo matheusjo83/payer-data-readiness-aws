@@ -52,6 +52,7 @@ Nothing open is acted on.
 | D-42 | Watchdog dry-run by default; destroy wrapper and residual audit tested with moto and a fake `terraform` (3.7) (former A-34, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 | D-43 | Cost meter: `restricted` at an estimated USD 20, `shutdown` at USD 35, from the price snapshot (3.8) (former A-35, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 | D-44 | Pattern sanitizer sharing `check_repo.py`'s patterns, stable placeholders, replacement counts in the evidence (3.9) (former A-36, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-45 | Release v0.4.0 (DevSecOps, FinOps and lifecycle controls) as drafted in [releases/v0.4.0.md](releases/v0.4.0.md), AWS spend USD 0.00 | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 
 ## Open: architecture review (needed to close v0.1.0)
 
