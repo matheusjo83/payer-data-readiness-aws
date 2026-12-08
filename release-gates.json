@@ -92,7 +92,7 @@
     {
       "version": "v0.4.0",
       "title": "DevSecOps, FinOps and lifecycle controls",
-      "status": "authorized_not_started",
+      "status": "in_progress",
       "required_upstream": {
         "version": "v3.5.0",
         "commit": "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"

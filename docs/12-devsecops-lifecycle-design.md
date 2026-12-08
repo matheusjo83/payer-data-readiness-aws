@@ -1,7 +1,6 @@
 # AWS v0.4.0 design: DevSecOps, FinOps and lifecycle controls
 
-Status: **proposed** (2026-12-08), for the owner's approval before implementation (decisions
-A-28 to A-36, §4). Scope: items 0.4-01 to 0.4-14 of [04-release-plan.md](04-release-plan.md).
+Status: **approved** as recommended (2026-12-08): decisions D-36 to D-44 (former A-28 to A-36, §4). Scope: items 0.4-01 to 0.4-14 of [04-release-plan.md](04-release-plan.md).
 Constraints: AWS spend USD 0.00; nothing deployed; no credentials anywhere; free GitHub-hosted CI
 only; upstream v3.5.0 unchanged. Every control is exercised against a **fake cloud**, never AWS.
 

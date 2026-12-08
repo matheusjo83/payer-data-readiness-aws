@@ -43,6 +43,15 @@ Nothing open is acted on.
 | D-33 | Upstream v3.5.0 cannot use an S3 data path unmodified: a small, listed build-time patch of `ingestion/lakehouse.py` and `dbt/profiles.yml` (path handling only) keeps the S3 data path of ADR 0005; object-storage support proposed to upstream as a draft ([upstream-proposals/object-storage-data-path.md](upstream-proposals/object-storage-data-path.md)), filed only with the owner's approval (former A-26) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 | D-34 | The in-VPC slot check Lambda reaches the legacy database with RDS IAM database authentication, as a dedicated LOGIN role with no other privilege; no Secrets Manager endpoint (former A-27, [§5d](11-runtime-adapters-design.md#5d-state-machines-and-the-local-harness-03-07-2026-12-07)); implemented before `cdc-slot-monitor` is deployed | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 | D-35 | Equivalence criterion of v0.3.0: upstream runs twice (reference and control); a difference counts against the adapted run only if it never occurred between two unmodified upstream runs (this run's controls, pooled, or the committed catalogue of earlier runs); judged per relation; exclusions only in `tools/equivalence/volatile.json` with reasons ([§5e](11-runtime-adapters-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-36 | Ruff, ShellCheck, actionlint and zizmor, pinned, in CI (3.1) (former A-28, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-37 | OSV-Scanner on pinned requirements, Grype on the image SBOMs, one waiver file with reason, owner and expiry; Dependabot only for this repository's pins and Actions (3.2) (former A-29, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-38 | OIDC deploy workflow kept as a non-runnable template outside `.github/workflows/`; the lifecycle's deploy backend is `fake` while the release gate forbids cloud deployment (3.3) (former A-30, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-39 | Lifecycle stages in Python behind a backend interface, moto as the fake cloud, `lifecycle.yml` exercising GitHub's real failure, cancellation and timeout semantics (3.4) (former A-31, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-40 | Release gate check in CI on tag push and before every release (3.5) (former A-32, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-41 | AWS facts added to upstream's evidence package, no new format; reconciliation record as a JSON Schema (3.6) (former A-33, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-42 | Watchdog dry-run by default; destroy wrapper and residual audit tested with moto and a fake `terraform` (3.7) (former A-34, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-43 | Cost meter: `restricted` at an estimated USD 20, `shutdown` at USD 35, from the price snapshot (3.8) (former A-35, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-44 | Pattern sanitizer sharing `check_repo.py`'s patterns, stable placeholders, replacement counts in the evidence (3.9) (former A-36, [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 
 ## Open: architecture review (needed to close v0.1.0)
 
@@ -58,7 +67,7 @@ None. Items A-19 to A-25 ([11-runtime-adapters-design.md](11-runtime-adapters-de
 
 ## Open: AWS v0.4.0 design
 
-Items A-28 to A-36 in [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md) §4, all with a recommendation; plus the repository settings of §5 (the owner's to set).
+None. Items A-28 to A-36 ([12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) were approved as recommended on 2026-12-08 and are now D-36 to D-44. The repository settings of its §5 are the owner's to set.
 
 ## Open: later decisions (not needed for v0.1.0)
 
