@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-08 (v0.3.0 released).
+Last updated: 2026-12-08 (v0.3.0 released; v0.4.0 design proposed).
 
 ## Where the project stands
 
@@ -24,6 +24,8 @@ Last updated: 2026-12-08 (v0.3.0 released).
   validated offline only (mocked providers). Design in [10-iac-design.md](10-iac-design.md),
   D-20 to D-25, ADR 0009. Open follow-ups: narrow the deploy role from CloudTrail after the smoke
   test; check whether AWS Budgets and SNS add cost before deploying the guardrails.
+- **AWS v0.4.0 design proposed** 2026-12-08 ([12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md),
+  decisions A-28 to A-36): awaiting the owner's approval before implementation.
 - **AWS v0.3.0 (Runtime and data platform adapters) released 2026-12-08.** Design approved 2026-12-07 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md),
   D-26 to D-32); implementation in progress. Upstream v3.5.0 cannot use an S3 lakehouse
   path unmodified (§5a of the design): a listed build-time patch keeps S3 (D-33), and a proposal

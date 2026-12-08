@@ -56,6 +56,10 @@ None. Items A-13 to A-18 ([10-iac-design.md](10-iac-design.md)) were approved as
 
 None. Items A-19 to A-25 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md)) were approved as recommended on 2026-12-07 and are now D-26 to D-32; A-26 is D-33; A-27 and the equivalence criterion were approved on 2026-12-08 and are D-34 and D-35.
 
+## Open: AWS v0.4.0 design
+
+Items A-28 to A-36 in [12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md) §4, all with a recommendation; plus the repository settings of §5 (the owner's to set).
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |
