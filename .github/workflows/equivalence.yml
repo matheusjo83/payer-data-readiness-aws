@@ -7,7 +7,9 @@
 #               non-superuser roles, lakehouse on the moto S3 emulator, upstream's services with
 #               tools/equivalence/compose.adapted.yml (tools/equivalence/run.py adapted)
 #
-# Two suites: `ci` (upstream's CI sequence) and `scale` (its scale benchmark at 1x through the
+# A third side, control, runs upstream unmodified again: a difference between reference and
+# adapted counts only if it does not also occur between reference and control (upstream's own
+# run-to-run variation: unseeded simulated changes, wall-clock run ids, timings). Two suites: `ci` (upstream's CI sequence) and `scale` (its scale benchmark at 1x through the
 # adapters, 0.3-09). Both sides read the same staged inputs (one cache entry, staged once). compare.py then checks the
 # dataset fingerprint, step outcomes, dbt results, every gold relation (EXCEPT ALL both ways),
 # row counts and upstream's reports. Local services only: no cloud credentials, no AWS calls.
@@ -68,7 +70,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [x86_64, arm64]
-        side: [reference, adapted]
+        side: [reference, control, adapted]  # control: upstream again, its run-to-run variation
         suite: [ci, scale]
         include:
           - arch: x86_64
@@ -100,7 +102,7 @@ jobs:
       - name: Upstream (pinned) and the copy this side runs
         run: |
           tools/upstream/fetch.sh
-          if [ "${{ matrix.side }}" = reference ]; then
+          if [ "${{ matrix.side }}" != adapted ]; then
             mkdir -p .build/reference && cp -a .upstream/. .build/reference/ && rm -rf .build/reference/.git
             echo "EQ_UPSTREAM=$PWD/.build/reference" >> "$GITHUB_ENV"
           else
@@ -114,7 +116,7 @@ jobs:
           command -v psql || { sudo apt-get update -q && sudo apt-get install -y -q postgresql-client; }
           docker compose version
       - name: Place the staged inputs (reference; the adapted side's pdr-step places its own)
-        if: matrix.side == 'reference'
+        if: matrix.side != 'adapted'
         run: PYTHONPATH=adapters python -m pdr_adapters.inputs "$EQ_UPSTREAM" synthea ingest conformance fhir-validate-all
       - name: Adapted infrastructure (databases as RDS, S3 emulator)
         if: matrix.side == 'adapted'
@@ -122,7 +124,7 @@ jobs:
       - name: Run upstream CI's sequence
         id: run
         continue-on-error: true
-        run: python tools/equivalence/run.py ${{ matrix.side }} --suite ${{ matrix.suite }} --upstream "$EQ_UPSTREAM" --out ".build/eq/${{ matrix.side }}"
+        run: python tools/equivalence/run.py ${{ matrix.side == 'adapted' && 'adapted' || 'reference' }} --suite ${{ matrix.suite }} --upstream "$EQ_UPSTREAM" --out ".build/eq/${{ matrix.side }}"
       - name: Snapshot (gold relations, counts, reports)
         if: always()
         run: python tools/equivalence/snapshot.py export --upstream "$EQ_UPSTREAM" --out ".build/eq/${{ matrix.side }}"
@@ -174,7 +176,7 @@ jobs:
         run: |
           d=".build/eq/eq-${{ matrix.suite }}-${{ matrix.arch }}"
           python tools/equivalence/compare.py --label "${{ matrix.suite }} 1x ${{ matrix.arch }}" \
-            --reference "$d-reference" --adapted "$d-adapted" \
+            --reference "$d-reference" --adapted "$d-adapted" --control "$d-control" \
             --out ".build/eq/report-${{ matrix.suite }}-${{ matrix.arch }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()

@@ -64,12 +64,30 @@ class CompareTest(unittest.TestCase):
             self.assertEqual(rep["gold"]["tables"]["t"]["differing_columns"], ["v"])
             self.assertEqual((rep["gold"]["tables"]["t"]["only_in_reference"], rep["gold"]["tables"]["t"]["only_in_adapted"]), (1, 1))
 
-    def test_different_dataset_stops_the_comparison(self):
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_different_dataset_is_reported_and_not_equivalent(self):
         with tempfile.TemporaryDirectory() as t:
-            code, rep = self.run_compare(side(Path(t), "r"), side(Path(t), "a", digest="d2"))
+            code, rep = self.run_compare(side(Path(t), "r", gold="(1, 'a')"), side(Path(t), "a", digest="d2", gold="(1, 'a')"))
             self.assertEqual(code, 1)
-            self.assertNotIn("gold", rep)
-            self.assertIn("not compared", (Path(t) / "out" / "equivalence.md").read_text())
+            self.assertIn("gold", rep)  # the comparison continues
+            self.assertFalse(rep["equivalent"])
+
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_difference_that_also_varies_between_upstream_runs_is_accepted(self):
+        with tempfile.TemporaryDirectory() as t:
+            ref = side(Path(t), "r", gold="(1, 'a'), (2, 'b')", report={"passed": 5, "run": "R1"})
+            ada = side(Path(t), "a", gold="(1, 'a'), (2, 'x')", report={"passed": 5, "run": "R2"})
+            ctl = side(Path(t), "c", gold="(1, 'a'), (2, 'y')", report={"passed": 5, "run": "R3"})
+            out = Path(t) / "out"
+            code = C.main(["--reference", str(ref), "--adapted", str(ada), "--control", str(ctl), "--out", str(out)])
+            rep = json.loads((out / "equivalence.json").read_text())
+            self.assertEqual(code, 0, json.dumps(rep["verdict"]))
+            self.assertEqual(rep["verdict"]["gold"]["also_between_upstream_runs"], 1)
+            stable = side(Path(t), "c2", gold="(1, 'a'), (2, 'b')", report={"passed": 5, "run": "R3"})
+            code = C.main(["--reference", str(ref), "--adapted", str(ada), "--control", str(stable), "--out", str(out)])
+            rep = json.loads((out / "equivalence.json").read_text())
+            self.assertEqual(code, 1)
+            self.assertEqual(rep["verdict"]["gold"]["unexplained"], ["t"])
 
     @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
     def test_failed_step_dbt_and_report_differences(self):
@@ -80,6 +98,7 @@ class CompareTest(unittest.TestCase):
             code, rep = self.run_compare(ref, ada)
             self.assertEqual(code, 1)
             self.assertEqual(rep["steps"]["failed"], ["seed (adapted)"])
+            self.assertFalse(rep["equivalent"])
             self.assertEqual(rep["dbt"]["difference_count"], 1)
             self.assertEqual(rep["reports"]["reports"]["fhir_api.json"]["differences"][0]["path"], "passed")
 

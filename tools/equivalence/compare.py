@@ -56,8 +56,11 @@ def volatile(path: str) -> bool:
 def compare_steps(ref, ada, known: dict):
     """Equal when every step has the same exit code on both sides and any failure is a listed
     environment failure (volatile.json: same on both sides, cause outside the adapters)."""
-    r = {s["step"]: s["exit"] for s in (ref or {}).get("steps", [])}
-    a = {s["step"]: s["exit"] for s in (ada or {}).get("steps", [])}
+    # Outcome, not the raw code: make exits 2 on a failed recipe, pdr-step 1 (its contract; the
+    # upstream code is kept in the step's result JSON).
+    def outcome(doc):
+        return {s["step"]: (None if s["exit"] is None else int(s["exit"] != 0)) for s in (doc or {}).get("steps", [])}
+    r, a = outcome(ref), outcome(ada)
     order = list(r) + [s for s in a if s not in r]
     diffs = [{"step": s, "reference": r.get(s), "adapted": a.get(s)} for s in order if r.get(s) != a.get(s)]
     failed = [f"{s} (reference)" for s in order if r.get(s) not in (0, None)] + \
@@ -72,6 +75,9 @@ def compare_steps(ref, ada, known: dict):
 def compare_dbt(ref, ada):
     def nodes(doc):
         return {n["unique_id"]: (n.get("status"), n.get("failures")) for n in (doc or {}).get("results", [])}
+    if ref is None and ada is None:
+        return {"equal": True, "nodes": 0, "differences": [], "difference_count": 0,
+                "note": "no dbt results file on either side (the scale suite keeps its own)"}
     r, a = nodes(ref), nodes(ada)
     diffs = [{"node": k, "reference": r.get(k), "adapted": a.get(k)} for k in sorted(set(r) | set(a)) if r.get(k) != a.get(k)]
     return {"equal": bool(r) and not diffs, "nodes": len(r), "differences": diffs[:200], "difference_count": len(diffs)}
@@ -121,7 +127,9 @@ def compare_counts(ref, ada, ignore: list[str]):
             "ignored": [k for k in ignore if r.get(k) != a.get(k)]}
 
 
-def compare_reports(ref_dir: Path, ada_dir: Path):
+def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
+    """declared: {regex on "<report> <path>": reason} from volatile.json, excluded and reported."""
+    declared = {re.compile(k): v for k, v in (declared or {}).items()}
     out, all_equal = {}, True
     names = sorted({p.relative_to(ref_dir).as_posix() for p in ref_dir.rglob("*.json")} |
                    {p.relative_to(ada_dir).as_posix() for p in ada_dir.rglob("*.json")})
@@ -136,80 +144,142 @@ def compare_reports(ref_dir: Path, ada_dir: Path):
         rf, af = dict(flatten(r)), dict(flatten(a))
         keys = sorted(set(rf) | set(af))
         excluded = [k for k in keys if volatile(k)]
-        diffs = [{"path": k, "reference": rf.get(k), "adapted": af.get(k)} for k in keys
-                 if not volatile(k) and rf.get(k) != af.get(k)]
+        diffs, declared_hits = [], {}
+        for k in keys:
+            if volatile(k) or rf.get(k) == af.get(k):
+                continue
+            reason = next((why for rx, why in declared.items() if rx.search(f"{rel} {k}")), None)
+            if reason:
+                declared_hits[k] = reason
+            else:
+                diffs.append({"path": k, "reference": rf.get(k), "adapted": af.get(k)})
         out[rel] = {"equal": not diffs, "values": len(keys), "excluded_values": len(excluded),
-                    "differences": diffs[:100], "difference_count": len(diffs)}
+                    "differences": diffs[:100], "difference_count": len(diffs),
+                    "difference_paths": [d["path"] for d in diffs], "declared_differences": declared_hits}
         all_equal = all_equal and not diffs
     return {"equal": all_equal and bool(names), "reports": out}
 
 
 def markdown(report: dict) -> str:
+    v = report["verdict"]
+    has_control = report.get("control") is not None
     lines = [f"# Equivalence report: {report['label']}", "",
-             f"Result: **{'EQUIVALENT' if report['equivalent'] else 'DIFFERENCES FOUND'}** (measured)", "",
-             "| Check | Result | Detail |", "|---|---|---|"]
-    fp = report["fingerprint"]
-    lines.append(f"| Dataset fingerprint | {'equal' if fp['equal'] else 'DIFFERENT'} | {fp.get('reference')} |")
-    for key, title in (("steps", "Step outcomes"), ("dbt", "dbt results"), ("gold", "Gold relations (EXCEPT ALL)"),
-                       ("counts", "Row counts, all schemas"), ("reports", "Upstream reports")):
-        section = report.get(key)
-        if section is None:
-            lines.append(f"| {title} | not compared | datasets differ |")
-            continue
-        detail = {"steps": lambda s: f"failed: {', '.join(s['failed']) or 'none'}",
-                  "dbt": lambda s: f"{s['nodes']} nodes, {s['difference_count']} differences",
-                  "gold": lambda s: f"{s['relations']} relations, {sum(not t['equal'] for t in s['tables'].values())} differ",
-                  "counts": lambda s: f"{s['relations']} relations, {len(s['differences'])} differ",
-                  "reports": lambda s: f"{len(s['reports'])} reports, {sum(not r['equal'] for r in s['reports'].values())} differ"}[key](section)
-        lines.append(f"| {title} | {'equal' if section['equal'] else 'DIFFERENT'} | {detail} |")
-    gold = report.get("gold") or {"tables": {}}
-    bad = {k: v for k, v in gold["tables"].items() if not v["equal"]}
-    if bad:
-        lines += ["", "## Gold relations that differ", "", "| Relation | Rows (ref / adapted) | Only in ref / adapted | Columns that differ |", "|---|---|---|---|"]
-        for k, v in bad.items():
-            rows = v.get("rows", {})
-            lines.append(f"| {k} | {rows.get('reference')} / {rows.get('adapted')} | {v.get('only_in_reference')} / "
-                         f"{v.get('only_in_adapted')} | {', '.join(v.get('differing_columns', [])) or v.get('missing_in', 'schema')} |")
-    known = (report.get("steps") or {}).get("failed_on_both_sides_known") or {}
+             f"Result: **{'EQUIVALENT' if report['equivalent'] else 'NOT SHOWN EQUIVALENT'}** (measured). "
+             + ("A difference counts against the adapted run only if it does not also occur between two runs "
+                "of upstream itself (the control)." if has_control else "No control run: every difference counts."), "",
+             "| Check | Reference vs adapted | Also between two upstream runs | Unexplained |", "|---|---|---|---|"]
+    st = report["steps"]
+    lines.append(f"| Step outcomes | {'same' if st['equal'] else 'DIFFERENT'} | | "
+                 f"{', '.join(st['failed_on_both_sides_unexplained'] + [d['step'] for d in st['differences']]) or '-'} |")
+    db = report["dbt"]
+    lines.append(f"| dbt results ({db['nodes']} nodes) | {db['difference_count']} differ | | "
+                 f"{db['difference_count'] or '-'} |")
+    for key, title in (("fingerprint", "Dataset fingerprint (files, legacy tables)"), ("gold", "Gold relations, EXCEPT ALL"),
+                       ("counts", "Row counts, every relation"), ("reports", "Values in upstream's reports")):
+        x = v[key]
+        lines.append(f"| {title} | {x['differ']} differ | {x['also_between_upstream_runs'] if has_control else 'n/a'} | "
+                     f"{', '.join(x['unexplained'][:12]) + (' ...' if len(x['unexplained']) > 12 else '') or '-'} |")
+    known = st.get("failed_on_both_sides_known") or {}
     if known:
         lines += ["", "## Steps that fail on both sides for a listed environment reason", ""]
-        lines += [f"- {k}: {v}" for k, v in known.items()]
-    excluded = {k: v["excluded_columns"] for k, v in gold["tables"].items() if v.get("excluded_columns")}
+        lines += [f"- **{k}**: {r}" for k, r in known.items()]
+    bad = {k: t for k, t in report["gold"]["tables"].items() if not t["equal"]}
+    if bad:
+        ctl = (report.get("control") or {}).get("gold", {}).get("tables", {})
+        lines += ["", "## Gold relations that differ", "",
+                  "| Relation | Rows (ref / adapted) | Only in ref / adapted | Columns that differ | Varies between upstream runs |",
+                  "|---|---|---|---|---|"]
+        for k, t in bad.items():
+            rows = t.get("rows", {})
+            c = ctl.get(k)
+            lines.append(f"| {k} | {rows.get('reference')} / {rows.get('adapted')} | {t.get('only_in_reference')} / "
+                         f"{t.get('only_in_adapted')} | {', '.join(t.get('differing_columns', [])) or t.get('missing_in', 'schema')} | "
+                         f"{'n/a' if not has_control else ('yes: ' + ', '.join(c.get('differing_columns', [])) if c and not c['equal'] else 'no')} |")
+    excluded = {k: t["excluded_columns"] for k, t in report["gold"]["tables"].items() if t.get("excluded_columns")}
     if excluded:
         lines += ["", "## Excluded columns (tools/equivalence/volatile.json)", ""]
-        lines += [f"- {k}: {', '.join(v)}" for k, v in excluded.items()]
-    reps = report.get("reports") or {"reports": {}}
-    for name, r in reps["reports"].items():
-        if not r["equal"]:
-            lines += ["", f"## {name}: differences", ""]
-            lines += [f"- `{d['path']}`: {json.dumps(d['reference'])} / {json.dumps(d['adapted'])}"
-                      for d in r.get("differences", [])[:30]] or [f"- missing in {r.get('missing_in')}"]
+        lines += [f"- {k}: {', '.join(c)}" for k, c in excluded.items()]
+    declared = {f"{rel} {k}": why for rel, r in report["reports"]["reports"].items()
+                for k, why in (r.get("declared_differences") or {}).items()}
+    if declared:
+        lines += ["", "## Declared report differences (tools/equivalence/volatile.json)", ""]
+        lines += [f"- `{k}`: {why}" for k, why in declared.items()]
+    unexplained_reports = [x for x in v["reports"]["unexplained"]]
+    if unexplained_reports:
+        lines += ["", "## Report values that differ and do not vary between upstream runs", ""]
+        lines += [f"- `{x}`" for x in unexplained_reports[:40]]
     return "\n".join(lines) + "\n"
+
+
+def fingerprint_diff(ref: dict, ada: dict) -> dict:
+    def flat(doc):
+        out = {f"file {k}": v for k, v in (doc.get("files") or {}).items()}
+        tables = doc.get("legacy_tables")
+        out.update({f"legacy {k}": v for k, v in tables.items()} if isinstance(tables, dict) else {"legacy": tables})
+        return out
+    r, a = flat(ref), flat(ada)
+    differ = sorted(k for k in set(r) | set(a) if r.get(k) != a.get(k))
+    if not differ and ref.get("digest") != ada.get("digest"):
+        differ = ["digest"]  # no item detail in one of them: the whole dataset counts as different
+    return {"equal": bool(ref) and not differ, "reference": ref.get("digest"), "adapted": ada.get("digest"),
+            "differing": differ}
+
+
+def compare_pair(ref: Path, ada: Path, config: dict) -> dict:
+    """Every check between two runs; nothing is skipped when the datasets differ (the differing
+    files are listed and judged against the control)."""
+    excluded = {k: list(v) for k, v in config["gold_columns"].items()}
+    rr, ar = ref / "reports" / "data", ada / "reports" / "data"
+    return {
+        "fingerprint": fingerprint_diff(load_json(ref / "fingerprint.json") or {}, load_json(ada / "fingerprint.json") or {}),
+        "steps": compare_steps(load_json(ref / "steps.json"), load_json(ada / "steps.json"),
+                               config.get("environment_failures", {})),
+        "dbt": compare_dbt(load_json(rr / "dbt_run_results.json"), load_json(ar / "dbt_run_results.json")),
+        "gold": compare_gold(ref / "gold", ada / "gold", excluded),
+        "counts": compare_counts(load_json(ref / "counts.json"), load_json(ada / "counts.json"), list(config["count_relations"])),
+        "reports": compare_reports(rr, ar, config.get("report_values")),
+    }
+
+
+def differences(pair: dict) -> dict[str, set]:
+    """The differing items of each data section, as comparable keys."""
+    return {
+        "fingerprint": set(pair["fingerprint"]["differing"]),
+        "gold": {k for k, v in pair["gold"]["tables"].items() if not v["equal"]},
+        "counts": set(pair["counts"]["differences"]),
+        "reports": {f"{rel} {p}" for rel, r in pair["reports"]["reports"].items()
+                    for p in (r.get("difference_paths") or ([] if r["equal"] else ["(missing)"]))},
+    }
+
+
+def judge(pair: dict, control: dict | None) -> dict:
+    """Equivalent: same step outcomes and dbt results, and every data difference also occurs
+    between two upstream runs (the control), i.e. it is upstream's own run-to-run variation."""
+    found = differences(pair)
+    varies = differences(control) if control else {k: set() for k in found}
+    verdict = {"steps": pair["steps"]["equal"], "dbt": pair["dbt"]["equal"]}
+    for section, items in found.items():
+        verdict[section] = {"differ": len(items), "also_between_upstream_runs": len(items & varies[section]),
+                            "unexplained": sorted(items - varies[section])}
+    verdict["equivalent"] = verdict["steps"] and verdict["dbt"] and pair["gold"]["relations"] > 0 and all(
+        not verdict[s]["unexplained"] for s in found)
+    return verdict
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--reference", type=Path, required=True)
     ap.add_argument("--adapted", type=Path, required=True)
+    ap.add_argument("--control", type=Path, help="a second reference run: upstream's run-to-run variation")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--label", default="1x")
     args = ap.parse_args(argv)
     config = json.loads((HERE / "volatile.json").read_text())
-    excluded = {k: list(v) for k, v in config["gold_columns"].items()}
-    fr, fa = load_json(args.reference / "fingerprint.json") or {}, load_json(args.adapted / "fingerprint.json") or {}
-    report = {"label": args.label, "fingerprint": {"equal": bool(fr) and fr.get("digest") == fa.get("digest"),
-                                                    "reference": fr.get("digest"), "adapted": fa.get("digest")}}
-    report["steps"] = compare_steps(load_json(args.reference / "steps.json"), load_json(args.adapted / "steps.json"),
-                                    config.get("environment_failures", {}))
-    if report["fingerprint"]["equal"]:
-        rr, ar = args.reference / "reports" / "data", args.adapted / "reports" / "data"
-        report["dbt"] = compare_dbt(load_json(rr / "dbt_run_results.json"), load_json(ar / "dbt_run_results.json"))
-        report["gold"] = compare_gold(args.reference / "gold", args.adapted / "gold", excluded)
-        report["counts"] = compare_counts(load_json(args.reference / "counts.json"), load_json(args.adapted / "counts.json"),
-                                          list(config["count_relations"]))
-        report["reports"] = compare_reports(rr, ar)
-    sections = ["fingerprint", "steps", "dbt", "gold", "counts", "reports"]
-    report["equivalent"] = all(report.get(s, {}).get("equal") for s in sections)
+    report = {"label": args.label, **compare_pair(args.reference, args.adapted, config)}
+    control = compare_pair(args.reference, args.control, config) if args.control else None
+    report["control"] = None if control is None else {k: v for k, v in control.items()}
+    report["verdict"] = judge(report, control)
+    report["equivalent"] = report["verdict"]["equivalent"]
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "equivalence.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
     (args.out / "equivalence.md").write_text(markdown(report))

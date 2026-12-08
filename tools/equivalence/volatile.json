@@ -5,5 +5,8 @@
   "environment_failures": {
     "dq-check": "Upstream's quality history checks read the CI runs of main of the repository the run is in (GITHUB_REPOSITORY, workflow ci.yml) and expect at least two earlier runs of main with quality snapshots; outside upstream's own repository they cannot pass (measured 2026-12-08: same failed checks on both sides). The other dq-check checks are compared through data/quality_check.json.",
     "fhir-validate-all": "tx.fhir.org (live dependency, ADR 0004) now reports NUBC revenue codes as unknown in CodeSystem version 1.0.0 instead of unverifiable; upstream fixed its classification after v3.5.0 (upstream commit 0188ed6, 2026-12-07, not consumed). Measured 2026-12-08: the same errors on both sides and on both architectures, also locally. Re-check on an upstream upgrade."
+  },
+  "report_values": {
+    "^scale/(summary\\.json \\[\\d+\\]\\.sizes\\.lakehouse_parquet_files|check\\.json checks\\[\\d+\\]\\.(actual|expected)\\.\\d+x\\[\\d+\\])$": "Upstream counts the lakehouse's Parquet files on the local data path; with the data path on S3 it finds none (0). The adapted run measures the S3 prefix separately as a platform fact (design \u00a75b'). Measured 2026-12-08: 134 / 0 files, scale check passes on both sides."
   }
 }
