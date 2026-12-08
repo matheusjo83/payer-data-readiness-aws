@@ -407,3 +407,14 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   workflow runs five adapted controls of v3.6.0 (`reg-adapted-control-1` to `-5`, control 1 being
   the adapted report's side control) and publishes the report for every run, extremes included,
   without a verdict.
+- **Slot backlog investigation, first instrumented run (run 48128149366), measured; evidence in
+  [evidence/v0.5.0/slot-backlog.md](evidence/v0.5.0/slot-backlog.md).** Ten runs, five of them
+  adapted controls of v3.6.0. Implementation error first (negative result): the report's first
+  version expected sync 1 to confirm the slot; sync 1 creates it, so its points were wrong
+  (negative intervals); corrected to backlog = WAL position at sync 2 - slot start. The probe's
+  backlog equals the loader's on all ten runs. Adapted side: the slot starts at the same LSN on
+  six of seven runs and about 205 KB later on one (a burst written before the slot existed); the
+  WAL position at sync 2 is the same on five and 22.6 KB lower on two. No checkpoint in the
+  interval on any run. Hypothesis: background activity on the legacy server whose timing against
+  the syncs varies. The earlier 2.92 and 3.09 MB readings are not reproduced here. The item
+  stays open.

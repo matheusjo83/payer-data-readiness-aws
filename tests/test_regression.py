@@ -326,30 +326,30 @@ W = load("reg_wal_report", ROOT / "tools" / "regression" / "wal_report.py")
 
 
 class WalReportTest(unittest.TestCase):
-    def sample(self, t, lsn, confirmed, fpi=0, timed=0, reset="r"):
+    def sample(self, t, lsn, confirmed=None, fpi=0, timed=0, reset="r"):
         return {"local_time": f"2026-12-08T17:29:{t:06.3f}+00:00", "wal_lsn": "x", "wal_lsn_bytes": lsn,
-                "slots": [{"slot_name": "s", "confirmed_flush_lsn": "y", "confirmed_flush_bytes": confirmed}],
+                "slots": [] if confirmed is None else [{"slot_name": "s", "confirmed_flush_bytes": confirmed}],
                 "pg_stat_wal": {"wal_records": lsn // 100, "wal_fpi": fpi, "wal_bytes": lsn, "stats_reset": reset},
                 "pg_stat_bgwriter": {"checkpoints_timed": timed, "checkpoints_req": 0, "buffers_checkpoint": 0,
                                      "buffers_clean": 0, "buffers_backend": 0, "stats_reset": reset}}
 
-    def test_points_and_deltas(self):
+    def test_backlog_is_wal_position_minus_slot_start(self):
         with tempfile.TemporaryDirectory() as t:
             d = Path(t)
-            probe = [self.sample(1, 1000, 1000), {"local_time": "2026-12-08T17:29:01.500+00:00", "error": "down"},
-                     self.sample(2, 1500, 1000),            # A: before sync 1 (observed at :02.5)
-                     self.sample(3, 1600, 1600),            # B: sync 1 confirmed
+            probe = [self.sample(1, 1000), {"local_time": "2026-12-08T17:29:01.500+00:00", "error": "down"},
+                     self.sample(2, 1500),                       # S0: no slot yet
+                     self.sample(3, 1600, 1600),                 # S: sync 1 creates the slot
                      self.sample(9, 5600, 1600, fpi=7, timed=1),  # C: before sync 2 (observed at :09.5)
-                     self.sample(10, 5700, 5700, fpi=7, timed=1)]  # D: sync 2 confirmed
+                     self.sample(10, 5700, 5700, fpi=7, timed=1)]
             (d / "wal_probe.jsonl").write_text("\n".join(json.dumps(x) for x in probe) + "\n")
             (d / "cdc_slot_status.json").write_text(json.dumps({"observations": [
-                {"observed_at": "2026-12-08 14:29:02.5-03", "slot_name": "s", "action": "sync", "pending_bytes": 500},
+                {"observed_at": "2026-12-08 14:29:03.5-03", "slot_name": "s", "action": "sync", "pending_bytes": 0},
                 {"observed_at": "2026-12-08 14:29:09.5-03", "slot_name": "s", "action": "sync", "pending_bytes": 4000}]}))
             r = W.run_points(d)
-        i = r["intervals"]["B to C (between the syncs)"]
-        self.assertEqual((i["wal_advanced_bytes"], i["slot_confirmed_bytes"]), (4000, 0))
-        self.assertEqual((i["wal_fpi_delta"], i["checkpoints_timed_delta"], i["seconds"]), (7, 1, 6.0))
-        self.assertEqual(r["sync2_probe_pending_bytes"], r["sync2_observed_pending_bytes"])
+        x = r["decomposition"]
+        self.assertEqual((x["first_lsn"], x["lsn_before_slot"], x["slot_start"], x["lsn_at_C"]), (1000, 1500, 1600, 5600))
+        self.assertEqual((x["backlog_probe"], x["backlog_loader"]), (4000, 4000))
+        self.assertEqual((x["wal_fpi_delta_S_to_C"], x["checkpoints_timed_delta_S_to_C"], x["seconds_S_to_C"]), (7, 1, 6.0))
         self.assertEqual(r["samples_failed"], 1)  # kept and counted, never dropped
 
     def test_missing_files_reported(self):

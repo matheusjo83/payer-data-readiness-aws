@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 """Slot backlog investigation report (D-54): how far the legacy server's WAL advanced against
-how far the CDC slot confirmed, at the same points of every run.
+where the CDC slot stood, at the same points of every run.
 
     python tools/regression/wal_report.py --run LABEL=DIR [--run ...] --out DIR
 
 Each DIR is a regression run with wal_probe.jsonl (tools/regression/wal_probe.py) and
 cdc_slot_status.json (snapshot.py export: upstream's loader records one slot observation at the
-start of each CDC sync). LABEL is free text, e.g. "adapted v3.6.0 control-3".
+start of each CDC sync). LABEL is free text, e.g. "adapted-control-3".
 
-Points, the same in every run, from the loader's own observations (observed_at):
-  A  the last probe sample before sync 1      B  the first sample after A where the slot's
-  C  the last probe sample before sync 2         confirmed_flush_lsn moved (sync 1 confirmed)
-                                              D  the same after C (sync 2 confirmed)
-Between B and C (sync 1 confirmed, sync 2 not started) the slot confirms nothing; the backlog
-sync 2 then reads (upstream's slot_max_pending_mb) is the WAL the server wrote meanwhile. Raw
-counters and deltas in bytes; pg_stat_wal and pg_stat_bgwriter deltas over the same interval.
-Associations are listed, never taken as causes. Informational: no verdict, no tolerance, exit 0.
+The slot does not exist before sync 1: sync 1 creates it, and it confirms nothing until sync 2
+reads the changes. So the backlog sync 2 reads (upstream's slot_max_pending_mb) is
+
+    backlog = WAL position at C  -  slot start (its confirmed_flush_lsn, set when it was created)
+
+and the two terms are reported apart. Points, the same in every run:
+  P  the server's first sample          S0 the last sample without the slot
+  S  the first sample with the slot     C  the last sample before sync 2 (the loader's observed_at)
+Every run starts from a fresh server with the same dataset, so absolute LSNs are comparable
+between runs. Counter deltas (pg_stat_wal, pg_stat_bgwriter) between S and C; associations are
+listed as associations, never as causes. Informational: no verdict, no tolerance, exit 0.
 """
 
 from __future__ import annotations
@@ -59,52 +62,44 @@ def run_points(run: Path) -> dict:
         out["error"] = f"{len(obs)} sync observations, {len(ok)} probe samples"
         return out
     slot = obs[-1]["slot_name"]
-    t1, t2 = ts(obs[0]["observed_at"]), ts(obs[-1]["observed_at"])
+    t2 = ts(obs[-1]["observed_at"])
+    with_slot = [s for s in ok if slot_of(s, slot)]
+    if not with_slot:
+        out["error"] = f"slot {slot} never seen by the probe"
+        return out
+    p, s = ok[0], with_slot[0]
+    s0 = next((x for x in reversed(ok) if x["_t"] < s["_t"] and not slot_of(x, slot)), None)
+    c = next((x for x in reversed(with_slot) if x["_t"] <= t2), None)
 
-    def before(t):
-        c = [s for s in ok if s["_t"] <= t and slot_of(s, slot)]
-        return c[-1] if c else None
-
-    def confirmed_after(p):
-        if p is None:
+    def point(x):
+        if x is None:
             return None
-        base = slot_of(p, slot)["confirmed_flush_bytes"]
-        return next((s for s in ok if s["_t"] > p["_t"] and slot_of(s, slot)
-                     and slot_of(s, slot)["confirmed_flush_bytes"] != base), None)
+        sl = slot_of(x, slot)
+        return {"local_time": x["local_time"], "wal_lsn": x["wal_lsn"], "wal_lsn_bytes": x["wal_lsn_bytes"],
+                "confirmed_flush_bytes": sl and sl["confirmed_flush_bytes"],
+                "pg_stat_wal": {k: x["pg_stat_wal"].get(k) for k in (*WAL, "stats_reset")},
+                "pg_stat_bgwriter": {k: x["pg_stat_bgwriter"].get(k) for k in (*BGW, "stats_reset")}}
 
-    a = before(t1)
-    b = confirmed_after(a)
-    c = before(t2)
-    d = confirmed_after(c)
-    pts = {"A": a, "B": b, "C": c, "D": d}
-
-    def point(p):
-        if p is None:
-            return None
-        s = slot_of(p, slot)
-        return {"local_time": p["local_time"], "wal_lsn": p["wal_lsn"], "wal_lsn_bytes": p["wal_lsn_bytes"],
-                "confirmed_flush_lsn": s["confirmed_flush_lsn"], "confirmed_flush_bytes": s["confirmed_flush_bytes"],
-                "pending_bytes": p["wal_lsn_bytes"] - s["confirmed_flush_bytes"],
-                "pg_stat_wal": {k: p["pg_stat_wal"].get(k) for k in (*WAL, "stats_reset")},
-                "pg_stat_bgwriter": {k: p["pg_stat_bgwriter"].get(k) for k in (*BGW, "stats_reset")}}
-
-    out["slot"], out["points"] = slot, {k: point(v) for k, v in pts.items()}
-
-    def delta(x, y):
-        if x is None or y is None:
-            return None
-        same_reset = (x["pg_stat_wal"].get("stats_reset") == y["pg_stat_wal"].get("stats_reset")
-                      and x["pg_stat_bgwriter"].get("stats_reset") == y["pg_stat_bgwriter"].get("stats_reset"))
-        return {"seconds": round(y["_t"] - x["_t"], 2),
-                "wal_advanced_bytes": y["wal_lsn_bytes"] - x["wal_lsn_bytes"],
-                "slot_confirmed_bytes": slot_of(y, slot)["confirmed_flush_bytes"] - slot_of(x, slot)["confirmed_flush_bytes"],
-                "counters_comparable": same_reset,
-                **{f"{k}_delta": (y["pg_stat_wal"][k] - x["pg_stat_wal"][k]) if same_reset else None for k in WAL},
-                **{f"{k}_delta": (y["pg_stat_bgwriter"][k] - x["pg_stat_bgwriter"][k]) if same_reset else None for k in BGW}}
-
-    out["intervals"] = {"B to C (between the syncs)": delta(b, c), "A to C": delta(a, c), "C to D (sync 2)": delta(c, d)}
-    out["sync2_observed_pending_bytes"] = obs[-1]["pending_bytes"]
-    out["sync2_probe_pending_bytes"] = out["points"]["C"]["pending_bytes"] if c else None
+    out["slot"] = slot
+    out["points"] = {"P": point(p), "S0": point(s0), "S": point(s), "C": point(c)}
+    if c is None:
+        out["error"] = "no sample with the slot before sync 2"
+        return out
+    start = slot_of(c, slot)["confirmed_flush_bytes"]
+    same = all(c[v].get("stats_reset") == s[v].get("stats_reset") for v in ("pg_stat_wal", "pg_stat_bgwriter"))
+    out["decomposition"] = {
+        "first_lsn": p["wal_lsn_bytes"],
+        "lsn_before_slot": s0 and s0["wal_lsn_bytes"],
+        "slot_start": start,
+        "slot_start_moved_before_sync2": start != slot_of(s, slot)["confirmed_flush_bytes"],
+        "lsn_at_C": c["wal_lsn_bytes"],
+        "backlog_probe": c["wal_lsn_bytes"] - start,
+        "backlog_loader": obs[-1]["pending_bytes"],
+        "seconds_S_to_C": round(c["_t"] - s["_t"], 2),
+        "counters_comparable": same,
+        **{f"{k}_delta_S_to_C": (c["pg_stat_wal"][k] - s["pg_stat_wal"][k]) if same else None for k in WAL},
+        **{f"{k}_delta_S_to_C": (c["pg_stat_bgwriter"][k] - s["pg_stat_bgwriter"][k]) if same else None for k in BGW},
+    }
     return out
 
 
@@ -112,37 +107,47 @@ def pearson(xs, ys):
     pairs = [(x, y) for x, y in zip(xs, ys, strict=True) if x is not None and y is not None]
     if len(pairs) < 3:
         return None
-    mx, my = (sum(p[i] for p in pairs) / len(pairs) for i in (0, 1))
-    sx = math.sqrt(sum((p[0] - mx) ** 2 for p in pairs))
-    sy = math.sqrt(sum((p[1] - my) ** 2 for p in pairs))
-    return None if sx == 0 or sy == 0 else round(sum((p[0] - mx) * (p[1] - my) for p in pairs) / (sx * sy), 3)
+    mx, my = (sum(q[i] for q in pairs) / len(pairs) for i in (0, 1))
+    sx = math.sqrt(sum((q[0] - mx) ** 2 for q in pairs))
+    sy = math.sqrt(sum((q[1] - my) ** 2 for q in pairs))
+    return None if sx == 0 or sy == 0 else round(sum((q[0] - mx) * (q[1] - my) for q in pairs) / (sx * sy), 3)
+
+
+COLUMNS = (("first_lsn", "First LSN"), ("lsn_before_slot", "LSN before the slot"), ("slot_start", "Slot start"),
+           ("lsn_at_C", "LSN at sync 2"), ("backlog_probe", "Backlog, probe"), ("backlog_loader", "Backlog, loader"),
+           ("seconds_S_to_C", "Seconds S→C"), ("wal_records_delta_S_to_C", "WAL records Δ"),
+           ("wal_fpi_delta_S_to_C", "Full-page images Δ"), ("checkpoints_timed_delta_S_to_C", "Checkpoints timed Δ"),
+           ("checkpoints_req_delta_S_to_C", "Checkpoints requested Δ"),
+           ("buffers_checkpoint_delta_S_to_C", "Buffers by checkpoint Δ"))
 
 
 def markdown(runs: dict) -> str:
-    lines = ["# Slot backlog investigation (D-54): WAL advanced against slot confirmed", "",
-             ("Measured on GitHub-hosted runners, x86_64; informational, no verdict, no tolerance. Between B (sync 1 "
-             "confirmed) and C (sync 2 starts) the slot confirms nothing: the backlog sync 2 reads is the WAL the "
-             "server wrote meanwhile. Every run listed, extremes included."), "",
-             ("| Run | Sync 2 backlog, loader (bytes) | Backlog at C, probe (bytes) | B→C seconds | WAL advanced B→C "
-             "(bytes) | Slot confirmed B→C (bytes) | WAL records Δ | Full-page images Δ | wal_bytes Δ | "
-             "Checkpoints timed Δ | Checkpoints requested Δ | Buffers by checkpoint Δ | Probe samples (failed) |"),
-             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = ["# Slot backlog investigation (D-54): WAL position against slot start", "",
+             ("Measured on GitHub-hosted runners, x86_64; informational, no verdict, no tolerance. Sync 1 creates the "
+             "slot, which confirms nothing until sync 2: backlog = LSN at sync 2 - slot start. Bytes; S = first probe "
+             "sample with the slot, C = last sample before sync 2. Every run listed, extremes included."), "",
+             "| Run | " + " | ".join(h for _, h in COLUMNS) + " | Probe samples (failed) |",
+             "|---|" + "---|" * (len(COLUMNS) + 1)]
     for label, r in runs.items():
-        if r.get("error") and "intervals" not in r:
-            lines.append(f"| {label} | {r.get('error')} |" + " |" * 11)
+        d = r.get("decomposition")
+        if d is None:
+            lines.append(f"| {label} | {r.get('error')} |" + " |" * len(COLUMNS))
             continue
-        i = r["intervals"]["B to C (between the syncs)"] or {}
-        g = i.get
-        lines.append(f"| {label} | {r['sync2_observed_pending_bytes']} | {r['sync2_probe_pending_bytes']} | {g('seconds')} | "
-                     f"{g('wal_advanced_bytes')} | {g('slot_confirmed_bytes')} | {g('wal_records_delta')} | "
-                     f"{g('wal_fpi_delta')} | {g('wal_bytes_delta')} | {g('checkpoints_timed_delta')} | "
-                     f"{g('checkpoints_req_delta')} | {g('buffers_checkpoint_delta')} | {r['samples']} ({r['samples_failed']}) |")
-    rows = [r for r in runs.values() if "intervals" in r and r["intervals"]["B to C (between the syncs)"]]
-    y = [r["sync2_observed_pending_bytes"] for r in rows]
-    lines += ["", f"## Associations with the sync 2 backlog (Pearson, n = {len(rows)}; association only, not a cause)", ""]
-    for k in ("seconds", "wal_records_delta", "wal_fpi_delta", "checkpoints_timed_delta", "checkpoints_req_delta",
-              "buffers_checkpoint_delta"):
-        lines.append(f"- `{k}`: {pearson([r['intervals']['B to C (between the syncs)'].get(k) for r in rows], y)}")
+        lines.append(f"| {label} | " + " | ".join(str(d.get(k)) for k, _ in COLUMNS)
+                     + f" | {r['samples']} ({r['samples_failed']}) |")
+    groups: dict[str, list[dict]] = {}
+    for label, r in runs.items():
+        if r.get("decomposition"):
+            groups.setdefault(label.split("-")[0], []).append(r["decomposition"])
+    lines += ["", "## Associations with the loader's backlog, per side (Pearson; association only, not a cause)", "",
+              ("Per side: the two sides' servers differ, so pooling them would mix their differences into the "
+              "association. `None`: the quantity does not vary within the side, or fewer than three runs."), ""]
+    keys = ("slot_start", "lsn_at_C", "seconds_S_to_C", "wal_fpi_delta_S_to_C", "checkpoints_timed_delta_S_to_C",
+            "checkpoints_req_delta_S_to_C")
+    lines += ["| Side | Runs | " + " | ".join(f"`{k}`" for k in keys) + " |", "|---|---|" + "---|" * len(keys)]
+    for side, rows in groups.items():
+        y = [d["backlog_loader"] for d in rows]
+        lines.append(f"| {side} | {len(rows)} | " + " | ".join(str(pearson([d.get(k) for d in rows], y)) for k in keys) + " |")
     return "\n".join(lines) + "\n"
 
 
