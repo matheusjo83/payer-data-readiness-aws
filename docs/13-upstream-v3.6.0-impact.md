@@ -1,10 +1,9 @@
 # AWS v0.5.0 impact assessment: upstream v3.6.0
 
-Status: **proposed** (2026-12-08), for the owner's approval: decisions A-40 to A-44 (§9). Nothing
-in this assessment moves the pin: `upstream.lock` stays at v3.5.0, and `release-gates.json`, the
-release gate check and its requirement map are unchanged until approval. AWS spend USD 0.00: no
-deployment, no AWS call, no account. The sizing assumptions were updated at the owner's direction
-(§5); everything else is a proposal.
+Status: **approved** 2026-12-08 with conditions (D-46 to D-51 in [05-approvals.md](05-approvals.md));
+**integration in progress** (§11). The text of §1 to §10 is the assessment as proposed; where the
+build differs from it, §11 says so. AWS spend USD 0.00: no deployment, no AWS call, no account.
+USD 29.32 (§5) is a revised estimate, not a measured cost.
 
 Scope: AWS release v0.5.0, "Upstream v3.6.0 integration" (`release-gates.json`): required tests
 `local-regression` and `local-1x-equivalence`; required evidence: the upstream release notes
@@ -198,3 +197,62 @@ rerun to show the renewal alone changes nothing, then v3.6.0, so a difference is
 
 DuckDB's memory limit inside a Fargate task and the 30x peak there; RDS and S3 latency against the
 5x allowance; arm64 timings on Graviton; everything listed in the v0.4.0 release notes.
+
+## 11. As built (integration, local and free CI only)
+
+Order of execution as approved: base images, then v3.5.0's equivalence, then v3.6.0.
+
+- **Base images (D-46).** No newer `python:3.12-slim` or `postgres:16` was published after the
+  pinned digests; old and new digests are recorded as identical
+  ([evidence](evidence/v0.5.0/base-images.md)). The v3.5.0 equivalence with those images is the
+  v0.4.0 run, so the condition "stop if v3.5.0 does not pass" was met without a change.
+- **Pin (0.5-01, D-47).** `upstream.lock` at v3.6.0 `0f8e3d0`; both build-time patches apply
+  unchanged; the v0.5.0 gate requires that commit.
+- **Equivalence (0.5-03, 0.5-04, D-48).** The scale suite's fingerprint has an `exact` section:
+  the initial dataset's fingerprint from upstream's evidence package, the change batch's
+  parameters (seed, as-of date, clock, events) and every legacy table after the batch, digested.
+  A difference there is never accepted as run-to-run variation, and a control run that differs
+  there breaks the basis. The `ci` suite runs upstream's unseeded `make changes`: kept as a CI
+  test, and its report says it is not evidence of exact equivalence. The variation catalogue is
+  per upstream version (`tools/equivalence/upstream_variation/<version>.json`).
+- **Regression (0.5-05, D-48).** Workflow `regression`, kept apart from `equivalence`:
+  upstream's scale benchmark at 1x for the v3.5.0 pipeline on the v3.6.0 harness (upstream's own
+  `pipeline_ref` method, `tools/regression/overlay.py`), for v3.6.0, and for a control run of
+  v3.6.0, on the reference and the adapted side (x86_64). `tools/regression/classify.py` first
+  requires the same data, exactly, on every run, then sorts each difference into E, T, Q, R (§6).
+  Condition (c) compares every run with upstream's published 1x figures
+  (`tools/regression/published.json`); a divergence is reported for investigation, and no
+  threshold is read or changed. Explanations of Q differences go in `explained.json`, written
+  only after reading a difference and its upstream cause.
+- **Memory (0.5-07, D-49).** `adapters/pdr_adapters/memory.py` keeps three numbers apart: the
+  process peak (upstream's `peak_rss_mb`, from `ru_maxrss`), the container's effective limit
+  (cgroup v2 or v1, the ECS task metadata endpoint when ECS sets it, and the memory the operating
+  system reports) and DuckDB's `memory_limit`. Measured with DuckDB 1.5.6: `MB` is 10^6 bytes,
+  so upstream's `10991MB` on a 16 GB runner is 10.2 GiB. Upstream derives the limit as 70% of the
+  memory the operating system reports, not of the container's limit, so on a 16 GB task it is
+  below 11 GB by construction: the R-22 check reports "check DuckDB's configuration first", and
+  enlarging the task is considered only if the process peak itself passes the trigger. `pdr-step`
+  writes the facts after the `scale` step, inside the task; the equivalence's scale suite writes
+  them as `memory.json`.
+- **Evidence (0.5-06, D-50).** `tools/lifecycle/evidence.py` writes an outer package of upstream's
+  format (kind `aws-campaign`), with upstream's packages nested as `upstream-<name>/`, unchanged:
+  each is verified first and refused, not rewritten, if the sanitizer would change it; the
+  manifest records the SHA-256 of each nested manifest and sums, and `verify` checks them.
+  Deviation from §7: the format is implemented in this repository rather than imported from
+  upstream's `scripts/evidence.py`, because the export runs where upstream's tree is not present;
+  a unit test asserts the constants are upstream's and that upstream's `verify` accepts the outer
+  package with an upstream-written package nested, and the lifecycle workflow runs upstream's
+  `verify` on the exported package. `aws-facts.json` is retired: its consumers were checked
+  first, and nothing read it but the sums check; its facts are the manifest's `aws.*` facts.
+- **Found by the first 1x run on v3.6.0 (negative results, kept).** (1) The assessment said the
+  Docker surface was unchanged; it was not. `scripts/evidence.py` adds `docker exec ... psql -v
+  ON_ERROR_STOP=1` (the legacy table digests), which the shim refused, so the adapted `scale` step
+  failed on both architectures. The shim now accepts exactly that variable (it always set it) and
+  refuses any other. It also adds `docker version` and `docker inspect`; on AWS the shim refuses
+  them, upstream's `run()` returns nothing and the facts `versions.docker` and
+  `versions.containers` are empty, which is true of a Fargate task; image digests are in the outer
+  package. (2) Upstream's `scale-check` requires the fact `cache.terminology` in CI, which its
+  workflow sets from its own cache step; this repository's workflows had not set it, so the
+  check failed on the reference side as well. Both workflows now set it from the staged-inputs
+  cache, restored with `fail-on-cache-miss`, hence always a hit.
+

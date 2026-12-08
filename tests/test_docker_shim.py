@@ -94,6 +94,17 @@ class ShimTest(unittest.TestCase):
         logged = self.calls.read_text()
         self.assertNotIn("s3cret", logged)
 
+    def test_exec_psql_accepts_upstreams_on_error_stop_only(self):
+        # upstream v3.6.0's legacy table digest (scripts/evidence.py)
+        sql = "COPY (SELECT md5(t::text) AS h FROM mbr_mstr t ORDER BY h) TO STDOUT"
+        r = self.docker("exec", "payer-legacy-db", "psql", "-U", "legacy", "-d", "payer_legacy",
+                        "-v", "ON_ERROR_STOP=1", "-Atc", sql)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.fake_calls(), [{"prog": "psql", "argv": [
+            "-X", "-v", "ON_ERROR_STOP=1", "-d", LEGACY, "-Atc", sql]}])
+        r = self.docker("exec", "payer-legacy-db", "psql", "-v", "ON_ERROR_STOP=0", "-Atc", "select 1")
+        self.assertEqual(r.returncode, 2)
+
     def test_exec_psql_refuses_another_database_name(self):
         r = self.docker("exec", "payer-lakehouse-catalog", "psql", "-U", "x", "-d", "other", "-Atc", "select 1")
         self.assertEqual(r.returncode, 2)

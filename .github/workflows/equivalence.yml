@@ -134,6 +134,11 @@ jobs:
       - name: Run upstream CI's sequence
         id: run
         continue-on-error: true
+        env:
+          # upstream's evidence fact cache.terminology (v3.6.0 scale.yml sets it from its cache
+          # step; its scale-check requires it in CI): here the terminology comes from the staged
+          # inputs, restored with fail-on-cache-miss, so always a hit of that key
+          EVIDENCE_TERMINOLOGY_CACHE: '{"key": "${{ needs.inputs.outputs.key }}", "hit": true}'
         run: |
           if [ "$SIDE" = adapted ]; then mode=adapted; else mode=reference; fi
           python tools/equivalence/run.py "$mode" --suite "$SUITE" --upstream "$EQ_UPSTREAM" --out ".build/eq/$SIDE"

@@ -135,6 +135,11 @@ jobs:
         run: tools/equivalence/bootstrap.sh
       - name: Run upstream's scale benchmark at 1x
         continue-on-error: true
+        env:
+          # upstream's evidence fact cache.terminology (v3.6.0 scale.yml sets it from its cache
+          # step; its scale-check requires it in CI): here the terminology comes from the staged
+          # inputs, restored with fail-on-cache-miss, so always a hit of that key
+          EVIDENCE_TERMINOLOGY_CACHE: '{"key": "${{ needs.inputs.outputs.key }}", "hit": true}'
         run: python tools/equivalence/run.py "$SIDE" --suite scale --upstream "$EQ_UPSTREAM" --out "$OUT"
       - name: Snapshot (gold relations, counts, reports)
         if: always()

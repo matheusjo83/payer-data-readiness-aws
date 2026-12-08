@@ -161,5 +161,27 @@
         "output:docs/evidence/v0.4.0/release-gate-v0.4.0.txt"
       ]
     }
+  },
+  "v0.5.0": {
+    "tests": {
+      "local-regression": [
+        "regression/classify"
+      ],
+      "local-1x-equivalence": [
+        "equivalence/compare"
+      ]
+    },
+    "evidence": {
+      "upstream release notes review": [
+        "file:docs/13-upstream-v3.6.0-impact.md"
+      ],
+      "compatibility matrix update": [
+        "file:docs/compatibility-matrix.md"
+      ],
+      "sizing assumptions updated from released evidence": [
+        "file:docs/02-cost-estimate.md",
+        "file:cost/estimate.json"
+      ]
+    }
   }
 }

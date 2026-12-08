@@ -67,14 +67,19 @@ def database_dsn(env_name: str) -> str:
 
 
 def parse_psql(args: list[str]) -> tuple[str | None, list[str]]:
-    """Upstream's psql arguments: -U USER -d DB and output/command flags. Returns the database
-    asked for and the remaining flags. The user is dropped: the DSN names the login."""
+    """Upstream's psql arguments: -U USER -d DB, -v ON_ERROR_STOP=1 and output/command flags.
+    Returns the database asked for and the remaining flags. The user is dropped: the DSN names
+    the login. Any other variable is refused."""
     db, rest, i = None, [], 0
     while i < len(args):
         a = args[i]
         if a in ("-U", "-d") and i + 1 < len(args):
             if a == "-d":
                 db = args[i + 1]
+            i += 2
+            continue
+        if a == "-v" and i + 1 < len(args) and args[i + 1] == "ON_ERROR_STOP=1":
+            # upstream v3.6.0 (evidence.legacy_table_digest); the shim always sets it
             i += 2
             continue
         if a.startswith("-") and set(a[1:]) <= set("Atc") and a != "-":
