@@ -132,3 +132,30 @@ Per side: the two sides' servers differ, so pooling them would mix their differe
   second (15:38:18 -03) on separate runners, so the rule that accepts a measurement only when the
   control varies did not accept it. Base 15:41:40. A one-second clock coincidence, not a data
   difference; the rule is unchanged and the item is left pending as the rule requires.
+
+# Third instrumented run (run 48135296033, commit bd70a7d)
+
+Same setup as the second run. Measured, all ten runs listed:
+
+| Run | Slot start | LSN at sync 2 | Backlog, loader (bytes) | WAL in the autovacuum intervals (bytes) |
+|---|---|---|---|---|
+| adapted-base | 44277536 | 44701128 | 423592 | 205080 |
+| adapted-control-1 | 44277536 | 44701080 | 423544 | 205088 |
+| adapted-control-2 | 44277536 | 44701120 | 423584 | 205072 |
+| adapted-control-3 | 44277536 | 44701176 | 423640 | 205128 |
+| adapted-control-4 | 44277480 | 44678528 | 401048 | 205160 |
+| adapted-control-5 | 44277536 | 44701080 | 423544 | 205088 |
+| adapted-head | 44277832 | 44678784 | 400952 | 205064 |
+| reference-base | 44031304 | 44716024 | 684720 | 218976 |
+| reference-control | 44031304 | 44715104 | 683800 | 219008 |
+| reference-head | 44031304 | 44715008 | 683704 | 218968 |
+
+- **Measured.** Again on all ten runs the autovacuum and autoanalyze of the seven legacy tables
+  fall between slot creation and sync 2 (12 counter increases each), never before the slot nor
+  after sync 2; the WAL of those intervals is 205,064 to 205,160 bytes (adapted) and 218,968 to
+  219,008 (reference). Association, not a proven cause.
+- **Measured, not explained.** Two adapted runs (control 4 and head) again read about 22.6 KB less
+  at sync 2. Across the three instrumented runs this happened on 2, 2 and 2 of 7 adapted runs,
+  never on the reference side.
+- The reference report is NO REGRESSION with 0 pending (D-56 applied; `run_at` is run-to-run
+  variation). The adapted report keeps one pending item, the open slot item.
