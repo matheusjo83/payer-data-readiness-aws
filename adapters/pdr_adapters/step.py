@@ -43,10 +43,14 @@ STEPS = {
 # Make variables a step accepts as arguments.
 STEP_VARIABLES = {"scale": {"SCALE"}, "dq-snapshot": {"DQ_SCENARIO"}}
 # Steps that need a platform adapter not built yet on a given platform.
-UNAVAILABLE = {
-    ("aws", "slot-drill"): "the upstream drill needs a superuser (pg_switch_wal); "
-                           "the adapter drill (D-28) replaces it on this platform",
-}
+UNAVAILABLE: dict[tuple[str, str], str] = {}
+ADAPTERS = BIN.parent
+
+
+def uses_slot_drill_adapter(step: str, plat: str) -> bool:
+    """Upstream's drill needs a superuser (pg_switch_wal, CHECKPOINT): the adapter drill (D-28)
+    replaces it on aws, and anywhere with PDR_SLOT_DRILL=adapter (for the local comparison)."""
+    return step == "slot-drill" and (plat == "aws" or os.environ.get("PDR_SLOT_DRILL") == "adapter")
 
 
 def precondition(step: str, upstream: Path) -> str | None:
@@ -148,9 +152,13 @@ def run(step: str, args: list[str]) -> int:
     results.mkdir(parents=True, exist_ok=True)
     python = os.environ.get("PDR_PYTHON", sys.executable)
     cmd = ["make", "--no-print-directory", "-C", str(upstream), step, f"PY={python}", *make_vars]
+    if uses_slot_drill_adapter(step, plat):
+        cmd = [python, "-m", "pdr_adapters.slot_drill"]
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ADAPTERS), env.get("PYTHONPATH")]))
+        record["variant"] = "adapter (D-28)"
 
     start = time.monotonic()
-    proc = subprocess.Popen(cmd, env=env, start_new_session=True)
+    proc = subprocess.Popen(cmd, env=env, cwd=upstream, start_new_session=True)
     timed_out = threading.Event()
 
     def stop():

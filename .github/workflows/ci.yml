@@ -82,9 +82,16 @@ jobs:
           docker run -d --name legacy -e POSTGRES_USER=lakehouse -e POSTGRES_PASSWORD=lakehouse \
             -e POSTGRES_DB=lakehouse -p 127.0.0.1:55434:5432 "$PG_IMAGE" -c wal_level=logical -c max_replication_slots=4
           docker run -d --name catalog -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55435:5432 "$PG_IMAGE"
+          # Upstream's legacy image (wal2json) with upstream's settings and init SQL, for the slot drill.
+          docker build -q -t pdr-legacy-db:ci .build/upstream/legacy_db
+          docker run -d --name drill -e POSTGRES_DB=payer_legacy -e POSTGRES_USER=legacy -e POSTGRES_PASSWORD=legacy \
+            -v "$PWD/.build/upstream/legacy_db/init:/docker-entrypoint-initdb.d:ro" -p 127.0.0.1:55433:5432 \
+            pdr-legacy-db:ci postgres -c wal_level=logical -c max_replication_slots=4 \
+            -c output_plugin_libraries=pgoutput,test_decoding,wal2json -c max_slot_wal_keep_size=1GB
           moto_server -H 127.0.0.1 -p 55555 > "$RUNNER_TEMP/moto.log" 2>&1 &
           for i in $(seq 1 60); do
-            docker exec legacy pg_isready -U lakehouse -q && docker exec catalog pg_isready -U postgres -q \
+            docker exec legacy pg_isready -h 127.0.0.1 -U lakehouse -q && docker exec catalog pg_isready -h 127.0.0.1 -U postgres -q \
+              && docker exec drill pg_isready -h 127.0.0.1 -U legacy -d payer_legacy -q \
               && curl -fs http://127.0.0.1:55555/ > /dev/null && exit 0
             sleep 1
           done
@@ -96,4 +103,5 @@ jobs:
           PDR_TEST_LEGACY_ADMIN: host=127.0.0.1 port=55434 dbname=postgres user=lakehouse password=lakehouse
           PDR_TEST_CATALOG_ADMIN: host=127.0.0.1 port=55435 dbname=postgres user=postgres password=postgres
           PDR_TEST_S3_ENDPOINT: 127.0.0.1:55555
+          PDR_TEST_DRILL_LEGACY: host=127.0.0.1 port=55433 dbname=payer_legacy user=legacy password=legacy
         run: python -m unittest discover -s tests/integration -t . -v

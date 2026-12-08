@@ -10,7 +10,7 @@ Pinned upstream: **v3.5.0** (`fb4d005`), see [`upstream.lock`](../upstream.lock)
 | Area | v3.5.0 (pinned, confirmed) | After v3.5.0 | AWS component | AWS release that integrates it | Infrastructure redesign if it changes? |
 |---|---|---|---|---|---|
 | Legacy source and CDC | Postgres 16 + wal2json; slot with `max_slot_wal_keep_size=1GB`; peek/advance with LSN watermark | Repeatable change batch (`--seed`, `--as-of`): on main | RDS PostgreSQL 16 parameter group; DSN from Secrets Manager | v0.3.0 (adapter), v0.5.0 (change batch) | No: the batch is a workload input |
-| Slot drill | `pg_switch_wal()` + `CHECKPOINT` as superuser | — | Adapter for RDS privileges (risk R-02) | v0.3.0 | No |
+| Slot drill | `pg_switch_wal()` + `CHECKPOINT` as superuser | — | Adapter drill: `pg_logical_emit_message`, `CHECKPOINT` only if permitted (R-02; verified locally) | v0.3.0 | No |
 | DuckLake lakehouse | Postgres catalog, Parquet on local path | — | Catalog on RDS; Parquet on S3 or task storage (ADR 0005) | v0.3.0 | No: `LAKEHOUSE_DATA_PATH` is the interface |
 | dbt models and tests | v3.5.0 rules version | Terminology join fix (8.2), compiler extraction (8.3), identity evaluation (8.4), names scenario (8.5), linkage and dedupe tuning (8.6, 8.7), birth date guard (8.11): on main | Unchanged workload in the pipeline image | v0.5.0 | No: the image changes, not the infrastructure |
 | Splink thresholds and quality gates | As in v3.5.0 | Tuned on main | Never modified here | v0.5.0 | No |

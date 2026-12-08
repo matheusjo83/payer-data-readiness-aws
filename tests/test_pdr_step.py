@@ -98,10 +98,15 @@ class PdrStepTest(unittest.TestCase):
         self.assertFalse(any(self.results.rglob("*.json")) if self.results.exists() else False)
         self.assertEqual(self.step("up").returncode, 2)
 
-    def test_unavailable_on_platform(self):
+    def test_slot_drill_uses_the_adapter_on_aws(self):
+        # The fake upstream has no scripts/slot_drill.py: the adapter fails importing it, which
+        # proves it ran instead of the make target (the real drill is an integration test).
         r = self.step("slot-drill", PDR_PLATFORM="aws")
-        self.assertEqual(r.returncode, 2)
-        self.assertIn("superuser", r.stderr)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("slot_drill", r.stderr)
+        self.assertEqual(self.result("slot-drill")["variant"], "adapter (D-28)")
+        r = self.step("slot-drill", PDR_SLOT_DRILL="adapter")
+        self.assertEqual(self.result("slot-drill")["variant"], "adapter (D-28)")
 
     def test_missing_upstream_is_exit_2(self):
         r = self.step("seed", PDR_UPSTREAM_DIR=self.tmp.name)

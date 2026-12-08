@@ -178,6 +178,29 @@ Measured locally against upstream v3.5.0's own functions (`tests/integration/tes
   local engine (`PDR_SERVICES_BACKEND=docker`). An ECS backend cannot be verified at USD 0.00, so
   it is built with the smoke test (v0.8.0) rather than shipped untested; this narrows §3.2.
 
+## 5c. Slot drill adapter, measured locally (0.3-05, 2026-12-07)
+
+Privileges measured on PostgreSQL 16 for a role with LOGIN and REPLICATION, not superuser:
+`pg_logical_emit_message` allowed; `pg_switch_wal()` denied; `CHECKPOINT` denied, allowed with
+`pg_checkpoint`. Upstream's drill as that role fails with "permission denied for function
+pg_switch_wal" (kept as a test).
+
+Same server (upstream's legacy image, `max_slot_wal_keep_size=1GB`, `max_wal_size=1GB`), same
+small dataset, same upstream checks (measured; one local run each, WSL2):
+
+| Variant | Role | Alert (round, retained) | Slot lost after | Result |
+|---|---|---|---|---|
+| Upstream `scripts/slot_drill.py` | superuser | 33, 517.3 MB, reserved | 72 rounds | passed |
+| Adapter, `CHECKPOINT` every 8 rounds | REPLICATION + `pg_checkpoint` | 33, 525.8 MB, reserved | 72 rounds | passed |
+| Adapter, server checkpoints | REPLICATION only | 33, 525.6 MB, reserved | 67 rounds (WAL-volume checkpoint) | passed |
+
+The adapter does not need `pg_checkpoint`: past the cap, the server's own checkpoint (triggered by
+`max_wal_size`) invalidates the slot. Its WAL budget is the cap plus twice `max_wal_size` plus
+512 MB, then it waits up to `checkpoint_timeout` + 60 s. On RDS, `max_wal_size` and
+`checkpoint_timeout` defaults differ from the container's (to read from the parameter group at the
+smoke test), so the drill time and WAL written there are not predicted here. Upstream's legacy
+image is built `FROM postgres:16` (a moving tag): pinned by digest with the images (0.3-01).
+
 ## 6. Decisions requested
 
 | ID | Proposal | Recommendation |
