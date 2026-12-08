@@ -12,8 +12,7 @@
 name: k6
 
 on:
-  push:
-    branches: [main]
+  push:  # every branch: a k6 change is checked where it is made
     paths:
       - images/k6/**
       - upstream.lock
