@@ -38,6 +38,18 @@ def load_json(path: Path):
     return json.loads(path.read_text()) if path.is_file() else None
 
 
+def keyed(value):
+    """Upstream's metric lists ({area, metric, dimension, value} items) keyed by name, so a value is
+    judged by its metric's name (timings, sizes) and matched across runs whatever its position."""
+    if isinstance(value, list) and value and all(isinstance(v, dict) and {"metric", "value"} <= set(v) for v in value):
+        return {f"{v.get('area', '')}.{v['metric']}.{v.get('dimension') or '-'}": keyed(v) for v in value}
+    if isinstance(value, dict):
+        return {k: keyed(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [keyed(v) for v in value]
+    return value
+
+
 def flatten(value, prefix=""):
     if isinstance(value, dict):
         for k, v in value.items():
@@ -141,7 +153,7 @@ def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
             out[rel] = {"equal": False, "missing_in": "reference" if r is None else "adapted"}
             all_equal = False
             continue
-        rf, af = dict(flatten(r)), dict(flatten(a))
+        rf, af = dict(flatten(keyed(r))), dict(flatten(keyed(a)))
         keys = sorted(set(rf) | set(af))
         excluded = [k for k in keys if volatile(k)]
         diffs, declared_hits = [], {}
@@ -166,7 +178,8 @@ def markdown(report: dict) -> str:
     lines = [f"# Equivalence report: {report['label']}", "",
              f"Result: **{'EQUIVALENT' if report['equivalent'] else 'NOT SHOWN EQUIVALENT'}** (measured). "
              + ("A difference counts against the adapted run only if it does not also occur between two runs "
-                "of upstream itself (the control)." if has_control else "No control run: every difference counts."), "",
+                "of upstream itself (the control, pooled with the other controls of the same workflow run: "
+                + str(report.get("pooled_controls", 0)) + " more)." if has_control else "No control run: every difference counts."), "",
              "| Check | Reference vs adapted | Also between two upstream runs | Unexplained |", "|---|---|---|---|"]
     st = report["steps"]
     lines.append(f"| Step outcomes | {'same' if st['equal'] else 'DIFFERENT'} | | "
@@ -252,11 +265,14 @@ def differences(pair: dict) -> dict[str, set]:
     }
 
 
-def judge(pair: dict, control: dict | None) -> dict:
+def judge(pair: dict, control: dict | None, pooled: list[dict] | None = None) -> dict:
     """Equivalent: same step outcomes and dbt results, and every data difference also occurs
     between two upstream runs (the control), i.e. it is upstream's own run-to-run variation."""
     found = differences(pair)
-    varies = differences(control) if control else {k: set() for k in found}
+    varies = {k: set() for k in found}
+    for c in ([control] if control else []) + list(pooled or []):
+        for k, items in differences(c).items():
+            varies[k] |= items
     verdict = {"steps": pair["steps"]["equal"], "dbt": pair["dbt"]["equal"]}
     for section, items in found.items():
         verdict[section] = {"differ": len(items), "also_between_upstream_runs": len(items & varies[section]),
@@ -271,14 +287,20 @@ def main(argv=None) -> int:
     ap.add_argument("--reference", type=Path, required=True)
     ap.add_argument("--adapted", type=Path, required=True)
     ap.add_argument("--control", type=Path, help="a second reference run: upstream's run-to-run variation")
+    ap.add_argument("--pool", action="append", default=[], metavar="REFERENCE,CONTROL",
+                    help="more upstream run pairs (same workflow run, other architecture or suite) whose "
+                         "differences also count as upstream's run-to-run variation")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--label", default="1x")
     args = ap.parse_args(argv)
     config = json.loads((HERE / "volatile.json").read_text())
     report = {"label": args.label, **compare_pair(args.reference, args.adapted, config)}
     control = compare_pair(args.reference, args.control, config) if args.control else None
-    report["control"] = None if control is None else {k: v for k, v in control.items()}
-    report["verdict"] = judge(report, control)
+    pooled = [compare_pair(Path(r), Path(c), config) for r, c in (x.split(",", 1) for x in args.pool)
+              if (Path(r) / "steps.json").is_file() and (Path(c) / "steps.json").is_file()]
+    report["control"] = control
+    report["pooled_controls"] = len(pooled)
+    report["verdict"] = judge(report, control, pooled)
     report["equivalent"] = report["verdict"]["equivalent"]
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "equivalence.json").write_text(json.dumps(report, indent=2, default=str) + "\n")

@@ -150,15 +150,12 @@ jobs:
           docker rm -f pdr-eq-legacy pdr-eq-catalog > /dev/null 2>&1 || true
 
   compare:
+    # One job for every architecture and suite: upstream's run-to-run variation is pooled from all
+    # four control pairs of this workflow run (compare.py --pool).
     needs: run
     if: always()
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [x86_64, arm64]
-        suite: [ci, scale]
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -169,17 +166,27 @@ jobs:
       - run: python -m pip install "$(grep '^duckdb==' tools/requirements-dev.txt)"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          pattern: eq-${{ matrix.suite }}-${{ matrix.arch }}-*
+          pattern: eq-*
           path: .build/eq
       - name: Compare
-        shell: bash  # -o pipefail: the exit code of compare.py, not of tee
+        shell: bash
         run: |
-          d=".build/eq/eq-${{ matrix.suite }}-${{ matrix.arch }}"
-          python tools/equivalence/compare.py --label "${{ matrix.suite }} 1x ${{ matrix.arch }}" \
-            --reference "$d-reference" --adapted "$d-adapted" --control "$d-control" \
-            --out ".build/eq/report-${{ matrix.suite }}-${{ matrix.arch }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          cd .build/eq
+          status=0
+          for suite in ci scale; do
+            for arch in x86_64 arm64; do
+              pools=()
+              for s2 in ci scale; do for a2 in x86_64 arm64; do
+                [ "$s2-$a2" = "$suite-$arch" ] || pools+=(--pool "eq-$s2-$a2-reference,eq-$s2-$a2-control")
+              done; done
+              python ../../tools/equivalence/compare.py --label "$suite 1x $arch" \
+                --reference "eq-$suite-$arch-reference" --adapted "eq-$suite-$arch-adapted" \
+                --control "eq-$suite-$arch-control" "${pools[@]}" --out "report-$suite-$arch" >> "$GITHUB_STEP_SUMMARY" || status=1
+            done
+          done
+          exit $status
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: equivalence-report-${{ matrix.suite }}-${{ matrix.arch }}
-          path: .build/eq/report-${{ matrix.suite }}-${{ matrix.arch }}
+          name: equivalence-reports
+          path: .build/eq/report-*

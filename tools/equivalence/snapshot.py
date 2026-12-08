@@ -48,6 +48,12 @@ def sorted_lines_sha256(path: Path) -> str:
     return "sorted-lines:" + h.hexdigest()
 
 
+def canonical_parameters_sha256(path: Path) -> str:
+    doc = json.loads(path.read_text())
+    doc["parameter"] = sorted(doc.get("parameter", []), key=lambda x: json.dumps(x, sort_keys=True))
+    return "sorted-parameters:" + hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
+
+
 # Not generated data: the gateway's own state, created when it starts with the time it started.
 NOT_DATASET_SCHEMAS = ("pas_notify",)
 
@@ -59,8 +65,10 @@ def fingerprint(upstream: Path, out: Path, files_only: bool = False) -> dict:
             if p.is_file():
                 # Synthea writes NDJSON from several threads: same lines, run-dependent order
                 # (measured). Those files are digested as sorted lines.
-                files[p.relative_to(upstream).as_posix()] = (sorted_lines_sha256(p) if p.suffix == ".ndjson"
-                                                             else sha256(p))
+                # Its bulk-import manifest (parameters.json) lists those files in write order too.
+                files[p.relative_to(upstream).as_posix()] = (
+                    sorted_lines_sha256(p) if p.suffix == ".ndjson"
+                    else canonical_parameters_sha256(p) if p.name == "parameters.json" else sha256(p))
     tables = {}
     if not files_only:
         tables = legacy_tables()

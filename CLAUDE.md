@@ -41,4 +41,7 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
 - `python tools/asl/harness.py infra/state-machines/NAME.asl.json --set key=value ...` — run a state
   machine locally (ECS tasks become `pdr-step`); tests in `tests/test_asl.py`.
 - `tools/lambda/build_slot_check.sh` — reproducible arm64 package of the slot check Lambda in `.build/lambda/`.
+- `tools/equivalence/run.py reference|adapted --suite ci|scale --upstream DIR --out DIR`, `snapshot.py`,
+  `compare.py --reference --adapted --control` — 1x equivalence (workflow `equivalence`; adapted side
+  needs `eval "$(tools/equivalence/bootstrap.sh)"` first). Exclusions only in `tools/equivalence/volatile.json`, with reasons.
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.
