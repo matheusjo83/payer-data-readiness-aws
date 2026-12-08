@@ -4,12 +4,12 @@ How each upstream area maps to this project, per upstream version. **Confirmed**
 source or documentation of a released tag. **Planned** means listed in the upstream backlog and not
 released: nothing planned is assumed to arrive as planned. Upstream `main` is never consumed.
 
-Pinned upstream: **v3.5.0** (`fb4d005`), see [`upstream.lock`](../upstream.lock). Upstream
-**v3.6.0** (`0f8e3d0`) was released on 2026-12-08 and read in full at its tag for the AWS v0.5.0
-[impact assessment](13-upstream-v3.6.0-impact.md); the pin moves only after that assessment is
-approved.
+Pinned upstream: **v3.6.0** (`0f8e3d0`), see [`upstream.lock`](../upstream.lock), since the AWS
+v0.5.0 [impact assessment](13-upstream-v3.6.0-impact.md) was approved (D-47, 2026-12-08). AWS
+releases v0.1.0 to v0.4.0 were built on v3.5.0 (`fb4d005`); the cross-version regression compares
+v3.5.0's pipeline with v3.6.0's on the same harness.
 
-| Area | v3.5.0 (pinned, confirmed) | v3.6.0 (released, confirmed at `0f8e3d0`) | After v3.6.0 (planned) | AWS component | AWS release that integrates it | Infrastructure redesign if it changes? |
+| Area | v3.5.0 (previous pin, confirmed) | v3.6.0 (pinned, confirmed at `0f8e3d0`) | After v3.6.0 (planned) | AWS component | AWS release that integrates it | Infrastructure redesign if it changes? |
 |---|---|---|---|---|---|---|
 | Runtime dependencies | `requirements.txt`, `docker-compose.yml` | Both unchanged (byte-identical) | — | Pipeline, API, dashboard and legacy-db images | v0.5.0 (rebuilt from the new source only) | No |
 | Legacy source and CDC | Postgres 16 + wal2json; slot with `max_slot_wal_keep_size=1GB`; peek/advance with LSN watermark; change batch picks rows with Postgres `random()` | No schema change (no `make reset`). The scale benchmark's change batch is repeatable: `--seed` and `--as-of`, rows taken in a fixed order, a synthetic clock (`make change-batch-test`). `make changes` and `cdc-check` still use the wall clock and are unseeded | — | RDS PostgreSQL 16 parameter group; DSN from Secrets Manager | v0.3.0 (adapter), v0.5.0 (repeatable batch in the comparison) | No: the batch is a workload input |

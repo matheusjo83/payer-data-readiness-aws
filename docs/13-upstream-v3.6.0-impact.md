@@ -473,3 +473,8 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   sides; `fhir-validate-all` exits 0 with 0 PAS Subscription errors on all six ci runs
   (reference, adapted, control; both architectures). The only step failing on both sides is the
   declared `dq-check` (upstream's history checks need upstream's own repository).
+- **v0.5.0 package prepared for the owner's decision (2026-12-08).** Regression run 48157774099
+  (commit ed6726c): NO REGRESSION on both sides, 0 pending, slot gate met. Evidence copied and
+  sanitized into `docs/evidence/v0.5.0/` (four equivalence reports of run 48151684690, both
+  regression reports); compatibility matrix header moved to the v3.6.0 pin; draft release notes in
+  [releases/v0.5.0.md](releases/v0.5.0.md), not released.
