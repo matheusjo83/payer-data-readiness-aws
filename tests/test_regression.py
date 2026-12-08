@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import ClassVar
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,6 +23,16 @@ def load(name, path):
 
 O = load("reg_overlay", ROOT / "tools" / "regression" / "overlay.py")
 K = load("reg_classify", ROOT / "tools" / "regression" / "classify.py")
+# The class E machinery is tested on the v3.5.0 -> v3.6.0 lineage (tag v0.5.0): the current pair,
+# v3.6.0 -> v3.7.0, changed no identity model and leaves class E empty (D-64).
+PAIR_V36_IDENTITY = {
+    "fct_pbm_claims", "fhir_explanation_of_benefit", "fhir_explanation_of_benefit_basis", "fhir_patient",
+    "fhir_view_parity", "identity_dedupe_quality", "identity_eval_metrics", "identity_match_quality",
+    "identity_matches_deterministic", "identity_matches_splink", "identity_pbm_duplicates_splink", "identity_people",
+    "identity_pr_curve", "identity_review_audit", "identity_review_queue", "member_xref", "pbm_duplicate_pairs",
+    "pbm_persons", "terminology_code_check", "vd_legacy__eob_items", "vd_legacy__eob_summary",
+    "vd_legacy__patient_demographics",
+}
 
 try:
     import duckdb  # noqa: F401
@@ -81,6 +92,7 @@ class OverlayTest(unittest.TestCase):
 
 
 class ClassesTest(unittest.TestCase):
+    @mock.patch.object(K, "IDENTITY", PAIR_V36_IDENTITY)
     def test_classes(self):
         self.assertEqual(K.klass("member_xref"), "E")
         self.assertEqual(K.klass("fhir_patient"), "E")
@@ -97,11 +109,16 @@ class ClassesTest(unittest.TestCase):
         lin = json.loads((ROOT / "tools" / "regression" / "lineage.json").read_text())
         lock = json.loads((ROOT / "upstream.lock").read_text())["pinned"]
         self.assertEqual(lin["upstream"]["commit"], lock["commit"])
-        self.assertTrue(lin["command"].startswith("dbt ls "))
-        for m in ("fhir_explanation_of_benefit", "fhir_explanation_of_benefit_basis", "vd_legacy__eob_items",
-                  "vd_legacy__eob_summary", "terminology_code_check"):
-            self.assertIn(m, K.IDENTITY)
-        self.assertTrue(set(lin["changed"]) <= set(lin["descendants"]))
+        if lin["changed"]:
+            self.assertTrue(lin["command"].startswith("dbt ls "))
+            self.assertTrue(set(lin["changed"]) <= set(lin["descendants"]))
+        else:
+            # v3.7.0 against v3.6.0 (D-64): no identity model changed, so class E is empty and an
+            # identity relation that differs is a regression, not an expected difference.
+            self.assertEqual(lin["descendants"], [])
+            self.assertEqual(K.IDENTITY, set())
+            self.assertEqual(K.klass("identity_people"), "R")
+            self.assertEqual(K.klass("terminology_code_check"), "T")
 
     def test_explanations_are_well_formed(self):
         x = json.loads((ROOT / "tools" / "regression" / "explained.json").read_text())
@@ -158,6 +175,11 @@ def write_side(base: Path, name: str, version: str, *, fct="(1, 'a')", ident=Non
 
 @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
 class ClassifyTest(unittest.TestCase):
+
+    def setUp(self):
+        patcher = mock.patch.object(K, "IDENTITY", PAIR_V36_IDENTITY)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def run_classify(self, **kw):
         with tempfile.TemporaryDirectory() as t:

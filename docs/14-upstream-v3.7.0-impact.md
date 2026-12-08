@@ -1,7 +1,7 @@
 # Upstream v3.7.0 impact assessment (AWS v0.6.0)
 
-Status: **proposal, for the owner's decision** (started under D-63, 2026-12-08). Nothing here is
-implemented; the pin stays at v3.6.0 (`0f8e3d0`) until the decisions of §8 are taken. No deploy,
+Status: **approved (D-64, 2026-12-08)**, A-47 to A-51 as recommended, with the conditions recorded in
+D-64; implementation log in §9. Pin v3.7.0 at `d2769990b8111a81a1b0d5be6f34f877a3569c25`. No deploy,
 AWS spend USD 0.00. Figures are labelled measured (by upstream or here), estimate or hypothesis.
 
 ## 1. What was read
@@ -95,3 +95,19 @@ already listed for v0.5.0.
 | A-49 | HAPI's database in the AWS profiles | A: keep H2 (upstream's default), the APIs at 1x as planned; B: HAPI on RDS PostgreSQL now; C: a PostgreSQL container in the API task | **A**: upstream left the decision to Phase 10 (not to be pre-empted, CLAUDE.md); H2 holds 1x, the only factor the campaigns run the APIs at. Record that the APIs at 10x and 30x need PostgreSQL (upstream's measurement) and revisit with upstream's Phase 10 |
 | A-50 | The k6 benchmark (9.3) | A: pin and scan the k6 image like the other bases (`upstream.lock`, Grype), map `fhir-perf` to the C3 load task later; not in the equivalence (upstream's CI does not run it, a report not a gate); B: run it in the equivalence too | **A** |
 | A-51 | Regression v3.6.0 → v3.7.0 | Same harness and criteria as v0.5.0 (D-48, D-52 to D-59), lineage and explanations rebuilt for the new pair; new relations as new in head with their item | Accept |
+
+## 9. Implementation log (v0.6.0, D-64)
+
+- **Pin (A-47).** `upstream.lock` at v3.7.0, full SHA `d2769990b8111a81a1b0d5be6f34f877a3569c25`
+  (release 2026-12-08T15:02:23Z, Latest, not a draft or prerelease; `main` pointed at the tag); v3.6.0
+  moved to `previous_pins`. Both patches apply unchanged; the 58 staged inputs verify against the
+  v3.7.0 sources with 0 mismatches. `release-gates.json` v0.6.0 `in_progress` with the commit;
+  CLAUDE.md authorizes v0.1.0 to v0.6.0, still with no deploy and AWS spend USD 0.00.
+- **Lineage (A-51).** `git diff v3.6.0 v3.7.0 -- dbt/` changes no identity model, so class E is
+  empty for this pair (`lineage.json`: changed and descendants empty) and an identity relation that
+  differs between v3.6.0 and v3.7.0 is a regression (class R) rather than an expected difference.
+  The class E machinery stays tested on the v3.5.0 to v3.6.0 lineage as a fixture. Upstream
+  published no identity figures for v3.7.0; the base run (v3.6.0's pipeline) is still checked
+  against v3.6.0's, and the head must equal the base.
+- **k6 image (A-50).** `grafana/k6:2.4.0` resolved here to the digest upstream pinned
+  (`sha256:d41bb79c…`, index for amd64 and arm64), added to `upstream.lock`.

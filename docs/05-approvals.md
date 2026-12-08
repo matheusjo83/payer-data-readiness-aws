@@ -71,6 +71,7 @@ Nothing open is acted on.
 | D-61 | A-39 done: the v0.3.0 GitHub release text now carries the correction section of releases/v0.3.0.md and the summary's link to it, links made absolute (to tag v0.5.0); no new tag, the v0.3.0 tag unchanged | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 | D-62 | A-37 in a narrower form, validated offline only (no plan, no apply): the watchdog reads its registry (`s3:GetObject` on the registry key of the guardrails state bucket), reads load balancers and deletes them under the tag and region conditions, inventories only the services of its actions (EC2, ELB, RDS, ECS), and loses the unused destructive `DestroyByName` statement (S3, ECR, Logs, Step Functions, Scheduler), which also allowed deleting the state bucket | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 | D-63 | Start the impact assessment of upstream v3.7.0 (`d276999`): read the tag without moving the pin; alternatives and a recommendation for the owner's decision; no deploy, AWS spend USD 0.00 | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-64 | A-47 to A-51 approved, for v0.6.0 on a branch, local and free CI only, no deploy, AWS spend USD 0.00 ([14](14-upstream-v3.7.0-impact.md) §8, §9). Prerequisite checked first: v0.5.0 published (tag at `91633b5`) and recorded `released` in the public gate; D-57 and D-58 (A-46, A-45) traceable at that tag; the gate file and `gate.py` unchanged. **A-47, A-51:** pin v3.7.0 at the full SHA `d2769990b8111a81a1b0d5be6f34f877a3569c25`; CLAUDE.md updated without widening the scope to deploy; regression v3.6.0 to v3.7.0 and equivalence adapted against upstream at v3.7.0; lineage and explanations regenerated for the pair, `mbr_p2p_rvk` in the CDC check. **A-48:** the shim extended only for the failure check's operations in the isolated environment; the check must show the failure during the outage and the recovery after it; the AWS adapter's logic validated against the fake cloud, real behaviour left to the authorized smoke test; test whether provisioning the new schemas beforehand spares the application role `CREATE` on the database. **A-49:** H2 at 1x only; a scenario that restarts HAPI validates the republish before declaring recovery; no extrapolation to 10x or 30x. **A-50:** the k6 image pinned and scanned, its report kept apart from the equivalence, the C3 run left for a later authorization | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 
 ## Open: architecture review (needed to close v0.1.0)
 
@@ -96,7 +97,7 @@ None. A-40 to A-44 and A-38 were approved on 2026-12-08 with conditions, now D-4
 
 ## Open: AWS v0.6.0 impact assessment (upstream v3.7.0)
 
-A-47 to A-51, with alternatives and recommendations, in [14-upstream-v3.7.0-impact.md](14-upstream-v3.7.0-impact.md) §8 (D-63). Nothing implemented; the pin stays at v3.6.0.
+A-47 to A-51 approved (D-64); v0.6.0 in progress on a branch, pin v3.7.0. Open points of the implementation in [14-upstream-v3.7.0-impact.md](14-upstream-v3.7.0-impact.md) §9.
 
 ## Open: later decisions (not needed for v0.1.0)
 

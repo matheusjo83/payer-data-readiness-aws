@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """The identity lineage of the pinned upstream release, from dbt itself (0.5-05, D-48 as refined).
 
+`changed` in lineage.json names the identity models the pinned release changed or added against
+the previous pin (none for v3.7.0 against v3.6.0: its dbt changes are the consent revocation,
+the new CDC table and cdc_latency, D-64); the descendants are dbt's answer.
+
     python tools/regression/lineage.py [--upstream .upstream] [--check | --write]
 
 Runs `dbt ls` on a copy of the pinned release's dbt project (the read-only clone is never
@@ -23,6 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 LINEAGE = HERE / "lineage.json"
+NO_CHANGE = "none: the pinned release changed no identity model (dbt ls not run)"
 
 
 def dbt_bin() -> str:
@@ -40,6 +45,8 @@ def command(changed: list[str]) -> list[str]:
 
 
 def generate(upstream: Path, changed: list[str]) -> list[str]:
+    if not changed:
+        return []  # a release that changed no identity model: `dbt ls --select` with nothing selects all
     with tempfile.TemporaryDirectory() as t:
         project = Path(t) / "dbt"
         shutil.copytree(upstream / "dbt", project, ignore=shutil.ignore_patterns("target", "logs", "dbt_packages"))
@@ -70,7 +77,7 @@ def main(argv=None) -> int:
     got = generate(args.upstream, doc["changed"])
     if args.write:
         doc.update({"upstream": {"tag": pinned["tag"], "commit": pinned["commit"]}, "dbt_core": dbt_version(),
-                    "command": " ".join(command(doc["changed"])), "descendants": got})
+                    "command": " ".join(command(doc["changed"])) if doc["changed"] else NO_CHANGE, "descendants": got})
         LINEAGE.write_text(json.dumps(doc, indent=2) + "\n")
         print(f"lineage.json: {len(got)} models")
         return 0

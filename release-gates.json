@@ -150,11 +150,10 @@
     {
       "version": "v0.6.0",
       "title": "Upstream v3.7.0 integration",
-      "status": "blocked",
-      "blocked_until": "upstream v3.7.0 officially released, impact assessment approved",
+      "status": "in_progress",
       "required_upstream": {
         "version": "v3.7.0",
-        "commit": null
+        "commit": "d2769990b8111a81a1b0d5be6f34f877a3569c25"
       },
       "required_previous_release": "v0.5.0",
       "required_tests": [

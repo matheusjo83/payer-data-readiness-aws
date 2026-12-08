@@ -7,12 +7,12 @@
     "Upgrades are never automatic: a new upstream release gets an impact assessment and an approval before this file changes."
   ],
   "pinned": {
-    "version": "v3.6.0",
-    "tag": "v3.6.0",
-    "commit": "0f8e3d0330012f742c8425f855debdc04d46b993",
-    "release_published_at": "2026-12-08T02:21:04Z",
+    "version": "v3.7.0",
+    "tag": "v3.7.0",
+    "commit": "d2769990b8111a81a1b0d5be6f34f877a3569c25",
+    "release_published_at": "2026-12-08T15:02:23Z",
     "verified_on": "2026-12-08",
-    "verified_how": "gh release list (v3.6.0 marked Latest, not a draft or prerelease); git ls-remote refs/tags/v3.6.0; impact assessment docs/13-upstream-v3.6.0-impact.md approved (D-47)",
+    "verified_how": "gh release list (v3.7.0 marked Latest, not a draft or prerelease); git ls-remote refs/tags/v3.7.0; impact assessment docs/14-upstream-v3.7.0-impact.md approved (D-64)",
     "container_images": {
       "status": "pinned by digest 2026-12-07 (AWS v0.3.0, 0.3-01): multi-arch indexes (amd64, arm64)",
       "resolved_with": "docker buildx imagetools inspect <tag> (registry metadata only)",
@@ -21,13 +21,15 @@
         "postgres:16": "sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
         "hapiproject/hapi:v8.12.0-2": "sha256:0ff86aac4c7bd13a1ee226444a70263bb46ed1c28ef543c30a44f865b80ca04e",
         "eclipse-temurin:17-jre": "sha256:d5ba8a33c5ed157816c148ec3010926438430d197cd435324c9ef17fd86df75f",
-        "anchore/syft:v1.33.0": "sha256:f94e5d9fce1f2278491a8e3a63bd5f6ddb81fdfdbb8bf7a1637565c1d5344357"
+        "anchore/syft:v1.33.0": "sha256:f94e5d9fce1f2278491a8e3a63bd5f6ddb81fdfdbb8bf7a1637565c1d5344357",
+        "grafana/k6:2.4.0": "sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276"
       },
       "notes": {
         "python:3.12-slim, postgres:16": "moving tags upstream (its Dockerfiles and Compose file); this project builds upstream's Dockerfiles unchanged with these digests substituted through BuildKit named contexts",
         "eclipse-temurin:17-jre": "added by this project: Java 17 for Synthea and the HL7 validator in the pipeline image (upstream CI uses setup-java temurin 17)",
         "anchore/syft:v1.33.0": "added by this project: SBOM generation in CI",
-        "apache/airflow:3.3.2-python3.12": "not used on AWS: replaced by Step Functions (ADR 0003)"
+        "apache/airflow:3.3.2-python3.12": "not used on AWS: replaced by Step Functions (ADR 0003)",
+        "grafana/k6:2.4.0": "upstream v3.7.0 Makefile K6_IMAGE (make fhir-perf, item 9.3), pinned by upstream at this digest; resolved here on 2026-12-08 to the same index (amd64, arm64). Scanned like the other bases (A-50, D-64); a report, not part of the equivalence"
       },
       "built_images": "pdr-pipeline, pdr-api, pdr-dashboard, pdr-legacy-db (images/build.sh); their digests and SBOMs are recorded per CI build (workflow images.yml artifacts), not here: builds are not bit-for-bit reproducible",
       "renewal_checked": "2026-12-08 (D-46): python:3.12-slim and postgres:16 resolve to the pinned digests (tags last pushed 2026-11-28 and 2026-11-26); no newer base image, nothing renewed. docs/evidence/v0.5.0/base-images.md"
@@ -44,18 +46,26 @@
     }
   },
   "observed_not_consumed": {
-    "main_head": "0f8e3d0330012f742c8425f855debdc04d46b993",
+    "main_head": "d2769990b8111a81a1b0d5be6f34f877a3569c25",
     "observed_on": "2026-12-08",
     "commits_after_pinned_release": 0,
-    "note": "main pointed at the v3.6.0 tag when it was pinned. Nothing from main is consumed."
+    "note": "main pointed at the v3.7.0 tag when it was pinned. Nothing from main is consumed."
   },
   "upstream_roadmap_as_verified": {
     "v3.5.0": "released 2026-11-16",
-    "v3.6.0": "released 2026-12-08 (pinned)",
-    "v3.7.0": "planned (upstream Phase 9, API reliability and performance): not released",
+    "v3.6.0": "released 2026-12-08",
+    "v3.7.0": "released 2026-12-08 (pinned)",
     "v3.8.0": "planned (upstream Phase 10, security and conformance): not released"
   },
   "previous_pins": [
+    {
+      "version": "v3.6.0",
+      "tag": "v3.6.0",
+      "commit": "0f8e3d0330012f742c8425f855debdc04d46b993",
+      "release_published_at": "2026-12-08T02:21:04Z",
+      "verified_on": "2026-12-08",
+      "pinned_until": "2026-12-08 (D-64)"
+    },
     {
       "version": "v3.5.0",
       "tag": "v3.5.0",
