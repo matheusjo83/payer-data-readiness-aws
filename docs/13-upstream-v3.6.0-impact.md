@@ -326,3 +326,19 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   removed, matching `dbt_models` and `dbt_tests pass` (+15). Still pending: `parquet_files`
   134 to 140 and the catalog size 12.7 to 13.0 MB (hypothesis: the new relations; not shown),
   and the terminology equivalence, which needs the rerun.
+- **Second regression run (run 48107033204, x86_64), measured; result: not shown free of
+  regression, 0 regressions, 2 items pending per side.** The classify job itself failed first
+  (implementation error, negative result): reading `quality_runs.run_at`, a timestamp with time
+  zone, made DuckDB import `pytz`, which the job does not install; fixed by reading the columns
+  as text in SQL, and the reports were produced from the run's artifacts with only the job's
+  `duckdb`. A regular expression of `explained.json` (`^eval_[a-z_]+$`) also missed the seven
+  `*_f1` evaluation metrics; corrected to allow digits. On both sides: same data exactly; every
+  run reproduces the published identity figures; upstream's terminology-equivalence equal on all
+  five runs (head and control: v3.5.0's model on the v3.6.0 build, 189,840 rows each way, 64
+  aggregate rows; base: v3.6.0's model on the v3.5.0 build, 189,754 rows; 0 rows differ, no
+  null codes); 103 EOBs differ (73 only in v3.6.0, 30 only in v3.5.0), all 103 linked to a
+  `member_xref` change, 0 rows of unchanged EOBs differ; no R regression. Pending, not explained:
+  reference side `parquet_files` (134 to 140) and the catalog size (12.8 to 13.0 MB), both
+  identical in head and control; adapted side the catalog size (12.7 to 13.0 MB) and
+  `cdc / slot_max_pending_mb` (0.21 to 0.40 MB; the reference side reads 0.65 on all three runs;
+  the adapted side has no control run of its own, so variation cannot be shown).

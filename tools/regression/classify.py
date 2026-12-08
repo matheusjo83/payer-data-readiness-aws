@@ -222,10 +222,12 @@ def quality_runs(run: Path) -> dict | None:
     if not p.is_file():
         return None
     import duckdb
-    cur = duckdb.connect().execute(f"SELECT * FROM read_parquet('{p}')")
-    names = [d[0] for d in cur.description]
-    rows = cur.fetchall()
-    return {c: [str(r[i]) for r in rows] for i, c in enumerate(names)}
+    con = duckdb.connect()
+    names = [d[0] for d in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{p}')").fetchall()]
+    # as text in SQL: Python timestamps with a time zone would need pytz, not installed in the job
+    cols = ", ".join(f'CAST("{c}" AS VARCHAR)' for c in names)
+    rows = con.execute(f"SELECT {cols} FROM read_parquet('{p}')").fetchall()
+    return {c: [r[i] for r in rows] for i, c in enumerate(names)}
 
 
 def checks(run: Path) -> dict | None:

@@ -291,6 +291,8 @@ class QualityItemsTest(unittest.TestCase):
         self.assertEqual(bad[0]["verdict"], "regression")
 
     def test_new_metric_only_in_head_and_unknown_is_pending(self):
+        x = json.loads((ROOT / "tools" / "regression" / "explained.json").read_text())
+        self.assertIsNotNone(K.match_entry(x["quality_metrics"], area="linkage", metric="eval_linkage_pair_f1", dimension="splink"))
         r = self.items([], [("linkage", "eval_f1", "splink", 0.9), ("misc", "x", "", 1.0)],
                        [("linkage", "eval_f1", "splink", 0.9), ("misc", "x", "", 1.0)], self.X)
         v = {i["item"]: i["verdict"] for i in r}
