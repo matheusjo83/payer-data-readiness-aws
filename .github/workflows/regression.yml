@@ -141,6 +141,20 @@ jobs:
           # inputs, restored with fail-on-cache-miss, so always a hit of that key
           EVIDENCE_TERMINOLOGY_CACHE: '{"key": "${{ needs.inputs.outputs.key }}", "hit": true}'
         run: python tools/equivalence/run.py "$SIDE" --suite scale --upstream "$EQ_UPSTREAM" --out "$OUT"
+      # Class T on the same inputs (D-48 as refined): upstream's own terminology-equivalence runs
+      # both versions of the terminology check against this run's built tables, as upstream's
+      # scale workflow does after its timed steps. Head and control: v3.5.0's model on the v3.6.0
+      # build; base: v3.6.0's model on the v3.5.0 build. The script takes the other version from
+      # git, so it is given the clone of this run's own release (GIT_DIR) with the other tag fetched.
+      - name: Terminology check, both model versions on this run's tables
+        continue-on-error: true
+        run: |
+          read -r head_tag prev_tag < <(python3 -I -c 'import json; l = json.load(open("upstream.lock")); print(l["pinned"]["tag"], l["previous_pins"][0]["tag"])')
+          if [ "$PIPELINE" = base ]; then gd="$PWD/.build/previous/.git"; other="$head_tag"; else gd="$PWD/.upstream/.git"; other="$prev_tag"; fi
+          git --git-dir="$gd" fetch --quiet --depth 1 origin "refs/tags/$other:refs/tags/$other"
+          out="$PWD/$OUT/terminology_equivalence.json"
+          cd "$EQ_UPSTREAM"
+          GIT_DIR="$gd" python scripts/terminology_equivalence.py --base "$other" --profiles-dir data/scale/profiles --out "$out"
       - name: Snapshot (gold relations, counts, reports)
         if: always()
         run: |

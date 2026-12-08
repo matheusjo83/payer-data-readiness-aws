@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -86,10 +87,32 @@ class ClassesTest(unittest.TestCase):
         self.assertEqual(K.klass("identity_eval_metrics"), "E")
         self.assertEqual(K.klass("terminology_code_check"), "T")
         self.assertEqual(K.klass("vd_legacy__eob_summary"), "T")
-        self.assertEqual(K.klass("vd_legacy__patient_demographics"), "E")  # depends on identity
+        self.assertEqual(K.klass("vd_legacy__patient_demographics"), "T")  # identity descendant, no same-input check
+        self.assertEqual(K.klass("fhir_explanation_of_benefit"), "E")
         self.assertEqual(K.klass("quality_history"), "Q")
         self.assertEqual(K.klass("fct_claims"), "R")
         self.assertEqual(K.relation("bronze._quality_metrics"), "_quality_metrics")
+
+    def test_lineage_is_dbts_and_has_the_relations_the_assessment_missed(self):
+        lin = json.loads((ROOT / "tools" / "regression" / "lineage.json").read_text())
+        lock = json.loads((ROOT / "upstream.lock").read_text())["pinned"]
+        self.assertEqual(lin["upstream"]["commit"], lock["commit"])
+        self.assertTrue(lin["command"].startswith("dbt ls "))
+        for m in ("fhir_explanation_of_benefit", "fhir_explanation_of_benefit_basis", "vd_legacy__eob_items",
+                  "vd_legacy__eob_summary", "terminology_code_check"):
+            self.assertIn(m, K.IDENTITY)
+        self.assertTrue(set(lin["changed"]) <= set(lin["descendants"]))
+
+    def test_explanations_are_well_formed(self):
+        x = json.loads((ROOT / "tools" / "regression" / "explained.json").read_text())
+        kinds = {"identity", "eob_net", "metric_count", "new", "removed", "release", "measurement", "dashboard_row", "pending"}
+        for section in ("quality_metrics", "quality_runs", "checks"):
+            for e in x[section]:
+                self.assertIn(e["kind"], kinds, e)
+                self.assertTrue(e["cause"].strip(), e)
+                for f in ("area", "metric", "dimension", "column", "check"):
+                    if f in e:
+                        self.assertTrue(e[f].startswith("^") and e[f].endswith("$"), e)  # anchored
 
 
 def write_side(base: Path, name: str, version: str, *, fct="(1, 'a')", ident=None, exact="x", queue=None):
@@ -158,6 +181,128 @@ class ClassifyTest(unittest.TestCase):
         e = next(i for i in r["items"] if i["item"] == "identity_match_quality")
         self.assertEqual(e["verdict"], "regression")
         self.assertFalse(r["passed"])
+
+
+def eob_side(d: Path, *, eobs, claims, xref, vd=None):
+    """gold relations of the EOB identity link: eobs {id: resource}, claims {rx_claim_id: (cardholder,
+    linked, ndc)}, xref {cardholder: (member, status)}, vd {eob_id: amount} (default: one row per EOB)."""
+    import duckdb
+    g = d / "gold"
+    g.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect()
+
+    def put(name, cols, rows):
+        con.execute(f"CREATE OR REPLACE TABLE t ({cols})")
+        if rows:
+            con.executemany(f"INSERT INTO t VALUES ({', '.join('?' * len(rows[0]))})", rows)
+        con.execute(f"COPY t TO '{g / f'{name}.parquet'}'")
+
+    put("fhir_explanation_of_benefit", "id VARCHAR, resource VARCHAR", list(eobs.items()))
+    put("fhir_explanation_of_benefit_basis", "id VARCHAR, resource VARCHAR", list(eobs.items()))
+    vd = vd if vd is not None else {k: 1.0 for k in eobs}
+    put("vd_legacy__eob_items", "eob_id VARCHAR, net_amount DOUBLE", list(vd.items()))
+    put("vd_legacy__eob_summary", "eob_id VARCHAR, paid_amount DOUBLE", list(vd.items()))
+    src = ", ".join(f"{c} VARCHAR" for c in K.PBM_SOURCE)
+    put("fct_pbm_claims", f"{src}, has_linked_member BOOLEAN, is_within_eligibility BOOLEAN",
+        [tuple([k, h, *[n] * (len(K.PBM_SOURCE) - 2)] + [linked, True]) for k, (h, linked, n) in claims.items()])
+    put("member_xref", "cardholder_id VARCHAR, member_id VARCHAR, status VARCHAR",
+        [(h, m, s) for h, (m, s) in xref.items()])
+    return d
+
+
+@unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+class EobLinkTest(unittest.TestCase):
+    CLAIMS: ClassVar[dict] = {"rx1": ("c1", True, "n"), "rx2": ("c2", True, "n"), "rx3": ("c3", False, "n")}
+
+    def run_link(self, base_kw, head_kw):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            return K.eob_links(eob_side(t / "b", **base_kw), eob_side(t / "h", **head_kw))
+
+    def test_identity_change_links_the_eob(self):
+        base = {"eobs": {"clm1": "x", "rx1": "a"}, "claims": self.CLAIMS,
+                "xref": {"c1": ("m1", "linked"), "c3": (None, "unlinked")}}
+        head = {"eobs": {"clm1": "x", "rx1": "a", "rx3": "c"},
+                "claims": {**self.CLAIMS, "rx3": ("c3", True, "n")},
+                "xref": {"c1": ("m1", "linked"), "c3": ("m3", "linked")}}
+        r = self.run_link(base, head)
+        self.assertTrue(r["passed"], r)
+        self.assertEqual((r["changed_eobs"], r["only_in_head"], r["net"]), (1, 1, 1))
+        self.assertEqual(r["keys"][0]["member_xref"]["head"], {"member_id": "m3", "status": "linked"})
+
+    def test_eob_without_identity_change_is_unlinked(self):
+        # rx3 appears in head but its cardholder's member_xref row did not change
+        base = {"eobs": {"rx1": "a"}, "claims": self.CLAIMS, "xref": {"c3": ("m3", "linked")}}
+        head = {"eobs": {"rx1": "a", "rx3": "c"}, "claims": {**self.CLAIMS, "rx3": ("c3", True, "n")},
+                "xref": {"c3": ("m3", "linked")}}
+        r = self.run_link(base, head)
+        self.assertFalse(r["passed"])
+        self.assertEqual(r["unlinked"], ["rx3"])
+
+    def test_source_column_change_is_unlinked(self):
+        base = {"eobs": {"rx1": "a"}, "claims": self.CLAIMS, "xref": {"c1": ("m1", "linked")}}
+        head = {"eobs": {"rx1": "b"}, "claims": {**self.CLAIMS, "rx1": ("c1", True, "other ndc")},
+                "xref": {"c1": ("m9", "linked")}}
+        r = self.run_link(base, head)
+        self.assertEqual(r["unlinked"], ["rx1"])
+        self.assertFalse(r["keys"][0]["pbm_source_unchanged"])
+
+    def test_row_of_an_unchanged_eob_must_be_identical(self):
+        common = {"eobs": {"clm1": "x"}, "claims": self.CLAIMS, "xref": {}}
+        r = self.run_link(common, dict(common, vd={"clm1": 2.0}))
+        self.assertFalse(r["passed"])
+        self.assertEqual(r["unconfined_rows"]["vd_legacy__eob_items"], 2)  # one row each way
+
+
+@unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+class QualityItemsTest(unittest.TestCase):
+    def metrics(self, d: Path, rows):
+        import duckdb
+        (d / "gold").mkdir(parents=True, exist_ok=True)
+        con = duckdb.connect()
+        con.execute("CREATE TABLE q (area VARCHAR, metric VARCHAR, dimension VARCHAR, value DOUBLE)")
+        if rows:
+            con.executemany("INSERT INTO q VALUES (?, ?, ?, ?)", rows)
+        con.execute(f"COPY q TO '{d / 'gold' / 'quality_history.parquet'}'")
+        return d
+
+    def items(self, base, head, control, explained):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            return K.quality_items(self.metrics(t / "b", base), self.metrics(t / "h", head),
+                                   self.metrics(t / "c", control), explained, {"passed": True, "net": 2})
+
+    X: ClassVar[dict] = {"quality_metrics": [
+        {"area": "^scale$", "metric": "^step_seconds$", "kind": "measurement", "cause": "wall time"},
+        {"area": "^volume$", "metric": "^eobs$", "kind": "eob_net", "cause": "identity EOBs"},
+        {"area": "^linkage$", "metric": "^eval_[a-z0-9_]+$", "kind": "new", "cause": "8.4"}]}
+
+    def test_measurement_needs_variation_in_the_control(self):
+        base, head = [("scale", "step_seconds", "a", 1.0)], [("scale", "step_seconds", "a", 2.0)]
+        varied = self.items(base, head, [("scale", "step_seconds", "a", 2.5)], self.X)
+        self.assertEqual(varied[0]["verdict"], "run-to-run variation")
+        steady = self.items(base, head, head, self.X)
+        self.assertEqual(steady[0]["verdict"], "unexplained")
+
+    def test_eob_net_must_match_the_linked_eobs(self):
+        ok = self.items([("volume", "eobs", "", 10.0)], [("volume", "eobs", "", 12.0)], [("volume", "eobs", "", 12.0)], self.X)
+        self.assertEqual(ok[0]["verdict"], "expected")
+        bad = self.items([("volume", "eobs", "", 10.0)], [("volume", "eobs", "", 13.0)], [("volume", "eobs", "", 13.0)], self.X)
+        self.assertEqual(bad[0]["verdict"], "regression")
+
+    def test_new_metric_only_in_head_and_unknown_is_pending(self):
+        r = self.items([], [("linkage", "eval_f1", "splink", 0.9), ("misc", "x", "", 1.0)],
+                       [("linkage", "eval_f1", "splink", 0.9), ("misc", "x", "", 1.0)], self.X)
+        v = {i["item"]: i["verdict"] for i in r}
+        self.assertEqual(v["linkage / eval_f1 / splink"], "explained")
+        self.assertEqual(v["misc / x / "], "unexplained")
+
+    def test_check_totals_move_by_the_checks_added(self):
+        bc = {"g | a": "1", "(summary) total": 1, "(summary) passed": 1, "(group) g total": 1, "(group) g passed": 1}
+        hc = {"g | a": "1", "g | b": "1", "(summary) total": 2, "(summary) passed": 2, "(group) g total": 2, "(group) g passed": 2}
+        self.assertEqual(K.summary_verdict("(summary) total", bc, hc, {"g | b"}, set())[0], "explained")
+        self.assertEqual(K.summary_verdict("(summary) total", bc, dict(hc, **{"(summary) passed": 1}), {"g | b"}, set())[0],
+                         "regression")  # a failing check
 
 
 if __name__ == "__main__":

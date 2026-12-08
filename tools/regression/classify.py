@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cross-version regression report: the previous upstream pipeline against the pinned one, on the
-same data, on one platform side (0.5-05, D-48; docs/13-upstream-v3.6.0-impact.md §6).
+same data, on one platform side (0.5-05, D-48 as refined; docs/13-upstream-v3.6.0-impact.md §6, §11).
 
     python tools/regression/classify.py --base DIR --head DIR --control DIR \\
         [--head-other DIR] --side reference|adapted --out DIR
@@ -8,15 +8,27 @@ same data, on one platform side (0.5-05, D-48; docs/13-upstream-v3.6.0-impact.md
 Every DIR is one run of tools/equivalence/run.py --suite scale plus snapshot.py export: --base the
 previous pipeline on the pinned harness (overlay.py), --head the pinned release, --control a
 second run of the pinned release on the reference side (upstream's run-to-run variation), and
---head-other the pinned release on the other side (condition (b) of the identity class).
+--head-other the pinned release on the other side (condition (b) of the identity class). A run
+directory may hold terminology_equivalence.json, upstream's own same-input terminology check.
 
 Classes, decided before any run:
-  E  identity (expected): the changed identity models and the relations that depend on them.
-     Accepted only if (a) the relation is in the class, (b) the pinned release gives the same
-     result on both sides there, (c) every run reproduces upstream's published 1x identity
-     figures (published.json). A divergence from (c) is to be investigated, never accepted.
-  T  no output change expected (terminology check, SQL on FHIR views): must be identical.
-  Q  quality metadata: listed, each matched by a written explanation in explained.json.
+  E  identity (expected): the changed identity models and every model downstream of them, as dbt
+     computes it (lineage.json, checked in CI). Accepted only if (a) the relation is in the
+     lineage, (b) the pinned release gives the same result on both sides there, (c) every run
+     reproduces upstream's published 1x identity figures (published.json). A divergence from (c)
+     is investigated, never accepted. The ExplanationOfBenefit relations must also pass the
+     identity link check below.
+  T  no output change expected (terminology check, SQL on FHIR views): identical across
+     versions. A T relation downstream of identity may differ only if it meets (a) to (c) and
+     shows, on the same inputs, that the difference comes from identity:
+       terminology_code_check  upstream's terminology-equivalence (both model versions on the
+                               same tables) equal on every run that has it, base and head, and
+                               its input EOBs pass the identity link check
+       vd_legacy__eob_*        rows of unchanged EOBs exactly identical; every other row's EOB
+                               linked, key by key, to an identity change (eob_links)
+     Any other T relation downstream of identity must be identical.
+  Q  quality metadata: compared item by item (metric, check, column); each difference matched by
+     a written explanation in explained.json, or verified by a recorded rule; otherwise pending.
   R  everything else: must be identical, except a difference that the control shows to be
      upstream's run-to-run variation in the same relation and columns.
 Before any of it: all runs must have the same data, exactly (the fingerprint's "exact" section:
@@ -38,17 +50,22 @@ _spec = importlib.util.spec_from_file_location("eq_compare", ROOT / "tools" / "e
 C = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(C)
 
-# dbt lineage at upstream v3.6.0 (docs/13-upstream-v3.6.0-impact.md §6)
-IDENTITY = {
-    "identity_matches_splink", "identity_pbm_duplicates_splink", "identity_people", "member_xref",
-    "pbm_duplicate_pairs", "identity_eval_metrics", "identity_pr_curve",
-    "identity_matches_deterministic", "identity_review_queue", "identity_review_audit",
-    "identity_match_quality", "identity_dedupe_quality", "pbm_persons", "fct_pbm_claims",
-    "fhir_patient", "vd_legacy__patient_demographics", "fhir_view_parity",
-}
+LINEAGE = json.loads((HERE / "lineage.json").read_text())
+IDENTITY = set(LINEAGE["changed"]) | set(LINEAGE["descendants"])
 UNCHANGED_OUTPUT = re.compile(r"^(terminology_code_check|vd_.+)$")
 QUALITY = {"quality_runs", "quality_history", "_quality_metrics"}
-QUALITY_REPORTS = re.compile(r"^(quality_snapshot\.json|quality_check\.json|scale/check\.json)$")
+METRIC_COUNTS = {"gold.quality_history", "bronze._quality_metrics"}
+CHECKS = "scale/check.json"
+
+EOB = "fhir_explanation_of_benefit"
+EOB_KEYS = {EOB: "id", "fhir_explanation_of_benefit_basis": "id",
+            "vd_legacy__eob_items": "eob_id", "vd_legacy__eob_summary": "eob_id"}
+# Upstream v3.6.0 macros/fhir_explanation_of_benefit.sql: a PBM claim becomes the EOB with
+# id = rx_claim_id when has_linked_member and is_within_eligibility. The claim's own columns
+# (silver PBM feed) must not move; only what identity resolution adds to it may.
+PBM_SOURCE = ["rx_claim_id", "cardholder_id", "fill_date", "ndc_code", "quantity", "days_supply",
+              "dispense_as_written_code", "refill_number", "refills_authorized", "pharmacy_id",
+              "network_status", "ingredient_cost", "patient_pay", "plan_paid", "claim_status", "processed_at"]
 
 
 def relation(item: str) -> str:
@@ -57,10 +74,10 @@ def relation(item: str) -> str:
 
 
 def klass(rel: str) -> str:
-    if rel in IDENTITY:
-        return "E"
     if UNCHANGED_OUTPUT.match(rel):
         return "T"
+    if rel in IDENTITY:
+        return "E"
     if rel in QUALITY:
         return "Q"
     return "R"
@@ -108,11 +125,266 @@ def exact_section(run: Path) -> dict:
     return (C.load_json(run / "fingerprint.json") or {}).get("exact") or {}
 
 
+# --- identity link of the ExplanationOfBenefit relations --------------------------------------
+
+def eob_links(base: Path, head: Path) -> dict:
+    """Every EOB that differs between the two runs, with the identity change that explains it.
+
+    An EOB key is linked when: it is a PBM claim in both runs with the same source columns; its
+    cardholder's member_xref row changed (member, or status); and the EOB exists in each run
+    exactly when that run's fct_pbm_claims says the claim is linked and within eligibility.
+    Rows of every other EOB must be identical in every EOB relation."""
+    import duckdb
+
+    need = [*EOB_KEYS, "fct_pbm_claims", "member_xref"]
+    missing = [f"{n}/{r}" for n, run in (("base", base), ("head", head)) for r in need
+               if not (run / "gold" / f"{r}.parquet").is_file()]
+    if missing:
+        return {"available": False, "missing": missing, "passed": False}
+    con = duckdb.connect()
+    for n, run in (("b", base), ("h", head)):
+        for r in need:
+            con.execute(f"CREATE VIEW {n}_{r} AS SELECT * FROM read_parquet('{run / 'gold' / f'{r}.parquet'}')")
+    q = lambda s: con.execute(s).fetchall()
+    con.execute(f"""CREATE TABLE changed AS
+        SELECT coalesce(b.id, h.id) AS id, b.id IS NOT NULL AS in_base, h.id IS NOT NULL AS in_head
+        FROM b_{EOB} b FULL JOIN h_{EOB} h ON b.id = h.id
+        WHERE b.id IS NULL OR h.id IS NULL OR b.resource::VARCHAR IS DISTINCT FROM h.resource::VARCHAR""")
+    unconfined, keys = {}, set()
+    for rel, key in EOB_KEYS.items():
+        for one, two in (("b", "h"), ("h", "b")):
+            diff = f"(SELECT * FROM {one}_{rel} EXCEPT ALL SELECT * FROM {two}_{rel})"
+            keys |= {r[0] for r in q(f"SELECT {key} FROM {diff}")}
+            unconfined[rel] = unconfined.get(rel, 0) + q(
+                f"SELECT count(*) FROM {diff} WHERE {key} NOT IN (SELECT id FROM changed)")[0][0]
+    con.execute("CREATE TABLE k AS SELECT unnest(?::VARCHAR[]) AS id", [sorted(keys)])
+    same_source = " AND ".join(f"b.{c} IS NOT DISTINCT FROM h.{c}" for c in PBM_SOURCE)
+    rows = q(f"""
+        SELECT k.id, b.cardholder_id,
+               k.id IN (SELECT id FROM b_{EOB}) AS eob_base, k.id IN (SELECT id FROM h_{EOB}) AS eob_head,
+               b.rx_claim_id IS NOT NULL AND h.rx_claim_id IS NOT NULL AS pbm_claim,
+               coalesce({same_source}, false) AS same_source,
+               coalesce(b.has_linked_member AND b.is_within_eligibility, false) AS exported_base,
+               coalesce(h.has_linked_member AND h.is_within_eligibility, false) AS exported_head,
+               bx.member_id, hx.member_id, bx.status, hx.status
+        FROM k
+        LEFT JOIN b_fct_pbm_claims b ON b.rx_claim_id = k.id
+        LEFT JOIN h_fct_pbm_claims h ON h.rx_claim_id = k.id
+        LEFT JOIN b_member_xref bx ON bx.cardholder_id = b.cardholder_id
+        LEFT JOIN h_member_xref hx ON hx.cardholder_id = h.cardholder_id
+        ORDER BY k.id""")
+    records, unlinked = [], []
+    for (eid, holder, in_b, in_h, pbm, same, exp_b, exp_h, mb, mh, sb, sh) in rows:
+        xref_changed = (mb, sb) != (mh, sh)
+        linked = bool(pbm and same and xref_changed and in_b == exp_b and in_h == exp_h)
+        records.append({"eob_id": eid, "cardholder_id": holder,
+                        "change": "only in head" if not in_b else ("only in base" if not in_h else "content"),
+                        "member_xref": {"base": {"member_id": mb, "status": sb}, "head": {"member_id": mh, "status": sh}},
+                        "pbm_source_unchanged": bool(same), "linked": linked})
+        if not linked:
+            unlinked.append(eid)
+    counts = {"changed_eobs": len(keys), "only_in_base": sum(r["change"] == "only in base" for r in records),
+              "only_in_head": sum(r["change"] == "only in head" for r in records),
+              "content": sum(r["change"] == "content" for r in records)}
+    return {"available": True, **counts, "net": counts["only_in_head"] - counts["only_in_base"],
+            "unconfined_rows": unconfined, "unlinked": unlinked, "keys": records,
+            "passed": not unlinked and not any(unconfined.values())}
+
+
+# --- upstream's same-input terminology check --------------------------------------------------
+
+def terminology_check(runs: dict[str, Path]) -> dict:
+    out = {}
+    for name, run in runs.items():
+        doc = C.load_json(run / "terminology_equivalence.json")
+        out[name] = ({"present": False} if doc is None else
+                     {"present": True, "equal": bool(doc.get("equal")), "base_ref": (doc.get("base") or {}).get("ref"),
+                      "rows": doc.get("rows"), "aggregate": doc.get("aggregate"),
+                      "model_changed_in_worktree": (doc.get("head") or {}).get("model_changed_in_worktree")})
+    needed = [n for n in ("base", "head", "head_other") if n in runs]
+    return {"runs": out, "passed": all(out[n].get("present") and out[n].get("equal") for n in needed)}
+
+
+# --- quality metadata, item by item -----------------------------------------------------------
+
+def quality_metrics(run: Path) -> dict | None:
+    p = run / "gold" / "quality_history.parquet"
+    if not p.is_file():
+        return None
+    import duckdb
+    rows = duckdb.connect().execute(
+        f"SELECT area, metric, coalesce(dimension, ''), value FROM read_parquet('{p}')").fetchall()
+    return {(a, m, d): v for a, m, d, v in rows}
+
+
+def quality_runs(run: Path) -> dict | None:
+    p = run / "gold" / "quality_runs.parquet"
+    if not p.is_file():
+        return None
+    import duckdb
+    cur = duckdb.connect().execute(f"SELECT * FROM read_parquet('{p}')")
+    names = [d[0] for d in cur.description]
+    rows = cur.fetchall()
+    return {c: [str(r[i]) for r in rows] for i, c in enumerate(names)}
+
+
+def checks(run: Path) -> dict | None:
+    doc = C.load_json(run / "reports" / "data" / CHECKS)
+    if doc is None:
+        return None
+    out = {f"{c.get('group')} | {c.get('check')}": C.normalized(json.dumps(
+        {k: c.get(k) for k in ("passed", "actual", "expected")}, sort_keys=True, default=str))
+        for c in doc.get("checks", [])}
+    out["(summary) passed"], out["(summary) total"] = doc.get("passed"), doc.get("total")
+    for g, v in (doc.get("groups") or {}).items():
+        out[f"(group) {g} passed"], out[f"(group) {g} total"] = v.get("passed"), v.get("total")
+    return out
+
+
+def diff_keys(a: dict | None, b: dict | None) -> dict:
+    a, b = a or {}, b or {}
+    return {k: (a.get(k), b.get(k)) for k in sorted(set(a) | set(b), key=str) if a.get(k) != b.get(k)}
+
+
+def match_entry(entries: list[dict], **fields) -> dict | None:
+    for e in entries:
+        if all(re.search(e[f], str(v)) for f, v in fields.items() if f in e):
+            return e
+    return None
+
+
+def _delta(base, head):
+    return head - base if isinstance(base, (int, float)) and isinstance(head, (int, float)) else None
+
+
+def _scalar(v):
+    """A number, or the single number a check's JSON value holds ({"actual": {"<run>": n}})."""
+    if isinstance(v, str):
+        try:
+            a = json.loads(v).get("actual")
+        except (ValueError, AttributeError):
+            return None
+        vals = list(a.values()) if isinstance(a, dict) else [a]
+        return vals[0] if len(vals) == 1 and isinstance(vals[0], (int, float)) else None
+    return v
+
+
+def judge_entry(e: dict | None, key, values, ctx: dict) -> tuple[str, str | None]:
+    """(verdict, detail) of one Q difference under its explanation entry."""
+    if e is None:
+        return "unexplained", None
+    base, head = values
+    kind, cause = e["kind"], e["cause"]
+    if kind == "pending":
+        return "unexplained", f"pending: {cause}"
+    if kind == "measurement":
+        if e["family"](key) in ctx["control_families"]:
+            return "run-to-run variation", f"{cause} (the control run varies in this metric)"
+        return "unexplained", f"{cause}; but the control run does not vary in this metric"
+    if kind == "new":
+        ok = base is None and head is not None
+        return ("explained", cause) if ok else ("unexplained", f"expected only in head: {cause}")
+    if kind == "removed":
+        ok = head is None and base is not None
+        return ("explained", cause) if ok else ("unexplained", f"expected only in base: {cause}")
+    if kind == "eob_net":
+        net = ctx["eob"].get("net") if ctx["eob"].get("passed") else None
+        d = _delta(base, head)
+        return ("expected" if net is not None and d == net else "regression"), \
+            f"{cause} (head - base = {d}; linked EOBs, head minus base: {net})"
+    if kind == "metric_count":
+        d = _delta(*(_scalar(v) for v in values))
+        return ("explained" if d == ctx["metric_net"] else "regression"), \
+            f"{cause} (delta {d}; metrics added minus removed: {ctx['metric_net']})"
+    if kind == "identity":
+        return "expected", cause
+    if kind == "release":
+        return "explained", cause
+    raise ValueError(f"unknown explanation kind {kind}")
+
+
+def family_of_metric(key) -> str:
+    return f"{key[0]}.{key[1]}"
+
+
+def quality_items(base: Path, head: Path, control: Path, explained: dict, eob: dict) -> list[dict]:
+    items = []
+    bm, hm, cm = quality_metrics(base), quality_metrics(head), quality_metrics(control)
+    metric_net = len(set(hm or {}) - set(bm or {})) - len(set(bm or {}) - set(hm or {}))
+    ctx = {"eob": eob, "metric_net": metric_net, "control_families": {family_of_metric(k) for k in diff_keys(hm, cm)}}
+    entries = [dict(e, family=family_of_metric) for e in explained.get("quality_metrics", [])]
+    for key, values in diff_keys(bm, hm).items():
+        e = match_entry(entries, area=key[0], metric=key[1], dimension=key[2])
+        verdict, detail = judge_entry(e, key, values, ctx)
+        items.append({"section": "quality metric", "item": " / ".join(key), "class": "Q", "verdict": verdict,
+                      "explanation": detail, "values": {"base": values[0], "head": values[1]}})
+
+    # gold.quality_runs, column by column
+    br, hr, cr = quality_runs(base), quality_runs(head), quality_runs(control)
+    ctx_runs = dict(ctx, control_families=set(diff_keys(hr, cr)))
+    run_entries = [dict(e, family=lambda k: k) for e in explained.get("quality_runs", [])]
+    for col, values in diff_keys(br, hr).items():
+        e = match_entry(run_entries, column=col)
+        vals = tuple(int(v[0]) if v and len(v) == 1 and v[0].lstrip("-").isdigit() else v for v in values)
+        verdict, detail = judge_entry(e, col, vals, ctx_runs)
+        items.append({"section": "quality_runs column", "item": col, "class": "Q", "verdict": verdict,
+                      "explanation": detail, "values": {"base": values[0], "head": values[1]}})
+
+    # upstream's scale check, check by check (its list grows between releases: positions are not compared)
+    bc, hc, cc = checks(base), checks(head), checks(control)
+    ctx_checks = dict(ctx, control_families=set(diff_keys(hc, cc)))
+    check_entries = [dict(e, family=lambda k: k) for e in explained.get("checks", [])]
+    added = {k for k in set(hc or {}) - set(bc or {}) if " | " in k}
+    removed = {k for k in set(bc or {}) - set(hc or {}) if " | " in k}
+    for key, values in diff_keys(bc, hc).items():
+        if key.startswith(("(summary)", "(group)")):
+            verdict, detail = summary_verdict(key, bc or {}, hc or {}, added, removed)
+        else:
+            e = match_entry(check_entries, check=key)
+            if e and e["kind"] == "dashboard_row":
+                verdict, detail = dashboard_row(values, bm, hm, e["cause"])
+            else:
+                verdict, detail = judge_entry(e, key, values, ctx_checks)
+        items.append({"section": "scale check", "item": key, "class": "Q", "verdict": verdict, "explanation": detail})
+    return items
+
+
+def summary_verdict(key: str, bc: dict, hc: dict, added: set, removed: set) -> tuple[str, str]:
+    """Totals of upstream's scale check: every check passed on both runs, and a total moves by
+    exactly the checks added minus removed (each judged on its own)."""
+    def all_pass(c):
+        return all(c.get(k[: -len(" total")] + " passed") == c.get(k)
+                   for k in c if k.startswith(("(summary)", "(group)")) and k.endswith(" total"))
+
+    group = key[len("(group) "):].rsplit(" ", 1)[0] if key.startswith("(group)") else None
+    count = lambda s: sum(1 for k in s if group is None or k.startswith(f"{group} | "))
+    d = _delta(bc.get(key), hc.get(key))
+    ok = all_pass(bc) and all_pass(hc) and d == count(added) - count(removed)
+    return ("explained" if ok else "regression"), \
+        f"every check passed on both runs; moves by checks added minus removed ({count(added)} - {count(removed)})"
+
+
+def dashboard_row(values, bm: dict | None, hm: dict | None, cause: str) -> tuple[str, str]:
+    """The dashboard row repeats the snapshot's values: each must equal the run's own metric
+    (judged one by one above); the run and the members unchanged."""
+    try:
+        rows = [next(iter(json.loads(v)["actual"].values())) for v in values]
+    except (TypeError, ValueError, StopIteration, AttributeError, KeyError):
+        return "unexplained", "dashboard row not readable"
+    want = [[m.get(("scale", "disk_mb", "lakehouse_parquet")), m.get(("scale", "candidate_pairs", "link")),
+             m.get(("linkage", "match_recall", "splink"))] for m in (bm or {}, hm or {})]
+    ok = rows[0][:2] == rows[1][:2] and all(r[2:5] == w for r, w in zip(rows, want, strict=True))
+    return ("explained" if ok else "regression"), cause
+
+
+# --- the report -------------------------------------------------------------------------------
+
 def classify(base: Path, head: Path, control: Path, head_other: Path | None, side: str,
              versions: dict[str, str]) -> dict:
     config = json.loads((ROOT / "tools" / "equivalence" / "volatile.json").read_text())
-    explained = json.loads((HERE / "explained.json").read_text())["explained"]
+    explained = json.loads((HERE / "explained.json").read_text())
     published = json.loads((HERE / "published.json").read_text())
+    reports_x, new_x, free_x = explained.get("reports", {}), explained.get("new_in_head", {}), explained.get("explained", {})
 
     runs = {"base": base, "head": head, "control": control, **({"head_other": head_other} if head_other else {})}
     exact = {n: exact_section(r) for n, r in runs.items()}
@@ -123,6 +395,10 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
     pair = C.compare_pair(base, head, config)
     ctl = C.compare_pair(head, control, config)
     other = C.compare_pair(head, head_other, config) if head_other else None
+    eob = eob_links(base, head)
+    term = terminology_check({n: r for n, r in runs.items() if n != "control"})
+    figures = figures_check(runs, versions, published)
+    figures_ok = all(f["status"] == "reproduced" for f in figures)
 
     items = []
 
@@ -132,83 +408,137 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
             return False
         return columns is not None and set(columns) <= set(t.get("differing_columns") or [])
 
+    def same_both_sides(key: str) -> bool:
+        if other is None:
+            return True
+        t = other["gold"]["tables"].get(key, {})
+        return t.get("equal", False) or varies_in_control(key, t.get("differing_columns"))
+
+    gold_verdict = {}
     for key, t in pair["gold"]["tables"].items():
-        if t["equal"]:
-            continue
         rel, cols = relation(key), t.get("differing_columns")
+        if t["equal"] or rel in ("quality_history", "quality_runs"):
+            continue  # the quality relations are compared item by item below
         k = klass(rel)
-        item = {"section": "gold", "item": key, "class": k, "differing_columns": cols,
-                "missing_in": t.get("missing_in")}
-        if k == "E":
-            same_both_sides = other is None or other["gold"]["tables"].get(key, {}).get("equal", False) or \
-                varies_in_control(key, (other["gold"]["tables"].get(key) or {}).get("differing_columns"))
-            item["verdict"] = "expected" if same_both_sides else "regression"
-            item["condition_b"] = "same on both sides" if same_both_sides else "the two sides differ"
+        item = {"section": "gold", "item": key, "class": k, "differing_columns": cols, "missing_in": t.get("missing_in")}
+        if k in ("E", "T") and rel in IDENTITY:
+            conds = {"(a) in the dbt lineage": True, "(b) same on both sides": same_both_sides(key),
+                     "(c) published figures reproduced": figures_ok}
+            if rel == "terminology_code_check":
+                conds["same-input terminology equivalence"] = term["passed"]
+                conds["its input EOBs linked to identity"] = eob["passed"]
+            elif rel in EOB_KEYS:
+                conds["unchanged EOBs identical, every other EOB linked to identity"] = eob["passed"]
+            elif k == "T":
+                conds["no same-input check for this relation: must be identical"] = False
+            item["verdict"] = "expected" if all(conds.values()) else "regression"
+            item["conditions"] = conds
         elif k == "T":
             item["verdict"] = "regression"
-        elif k == "Q":
-            why = next((r for pat, r in explained.items() if re.search(pat, f"gold {rel}")), None)
-            item["verdict"], item["explanation"] = ("explained", why) if why else ("unexplained", None)
+        elif varies_in_control(key, cols):
+            item["verdict"] = "run-to-run variation"
         else:
-            if varies_in_control(key, cols):
-                item["verdict"] = "run-to-run variation"
-            else:
-                why = next((r for pat, r in explained.items() if re.search(pat, f"gold {rel}")), None)
-                item["verdict"], item["explanation"] = ("explained", why) if why else ("regression", None)
+            why = next((r for pat, r in free_x.items() if re.search(pat, f"gold {rel}")), None)
+            item["verdict"], item["explanation"] = ("explained", why) if why else ("regression", None)
+        gold_verdict[rel] = item["verdict"]
         items.append(item)
 
-    for name in pair["counts"]["differences"]:
+    bm, hm = quality_metrics(base) or {}, quality_metrics(head) or {}
+    metric_net = len(set(hm) - set(bm)) - len(set(bm) - set(hm))
+    for name, c in pair["counts"]["differences"].items():
         rel = relation(name)
-        k = klass(rel)
-        verdict = "expected" if k == "E" else None
-        if verdict is None:
-            if name in ctl["counts"]["differences"]:
-                verdict = "run-to-run variation"
-            else:
-                why = next((r for pat, r in explained.items() if re.search(pat, f"count {name}")), None)
-                verdict = "explained" if why else ("unexplained" if k == "Q" else "regression")
-        items.append({"section": "counts", "item": name, "class": k, "verdict": verdict})
+        k = "Q" if name in METRIC_COUNTS else klass(rel)
+        b, h = c.get("reference"), c.get("adapted")
+        detail = None
+        if name in new_x:
+            ok = b is None and h is not None
+            verdict, detail = ("explained", new_x[name]) if ok else ("regression", f"expected only in head: {new_x[name]}")
+        elif name in METRIC_COUNTS:
+            verdict = "explained" if _delta(b, h) == metric_net else "regression"
+            detail = f"one row per metric: delta {_delta(b, h)}; metrics added minus removed: {metric_net}"
+        elif rel in gold_verdict and k in ("E", "T"):
+            verdict, detail = gold_verdict[rel], "as its relation"
+        elif k == "E":
+            verdict = "expected" if figures_ok else "regression"
+        elif name in ctl["counts"]["differences"]:
+            verdict = "run-to-run variation"
+        else:
+            why = next((r for pat, r in free_x.items() if re.search(pat, f"count {name}")), None)
+            verdict, detail = ("explained", why) if why else ("regression", None)
+        items.append({"section": "counts", "item": name, "class": k, "verdict": verdict, "explanation": detail,
+                      "values": {"base": b, "head": h}})
 
     ctl_paths = {f"{r} {p}" for r, x in ctl["reports"]["reports"].items() for p in (x.get("difference_paths") or [])}
     for rep, x in pair["reports"]["reports"].items():
-        paths = x.get("difference_paths") or ([] if x["equal"] else ["(missing)"])
-        for p in paths:
+        if rep == CHECKS:
+            continue  # compared check by check in quality_items
+        for p in x.get("difference_paths") or ([] if x["equal"] else ["(missing)"]):
             key = C.normalized(f"{rep} {p}")
-            k = "Q" if QUALITY_REPORTS.match(rep) else ("E" if re.search(r"identity|linkage|dedupe|splink|match_", p) else "R")
-            why = next((r for pat, r in explained.items() if re.search(pat, f"report {key}")), None)
+            e = next((v for pat, v in reports_x.items() if re.search(pat, key)), None)
             if f"{rep} {p}" in ctl_paths:
-                verdict = "run-to-run variation"
-            elif why:
-                verdict = "explained"
+                k, verdict, why = "R", "run-to-run variation", None
+            elif e:
+                k, why = e.get("class", "R"), e["cause"]
+                verdict = {"identity": "expected" if figures_ok else "regression", "release": "explained"}[e["kind"]]
             else:
-                verdict = {"Q": "unexplained", "E": "expected", "R": "regression"}[k]
+                k, verdict, why = "R", "regression", None
             items.append({"section": "reports", "item": key, "class": k, "verdict": verdict, "explanation": why})
 
-    figures = figures_check({n: r for n, r in runs.items() if n != "control"} | {"control": control},
-                            versions, published)
+    items += quality_items(base, head, control, explained, eob)
+
     failing = [i for i in items if i["verdict"] in ("regression", "unexplained")]
     investigate = [f for f in figures if f["status"] == "investigate"]
     steps_ok = pair["steps"]["equal"] and ctl["steps"]["equal"] and not pair["steps"].get("failed")
-    return {"side": side, "versions": versions, "same_data": same_data, "data_differences": data_diffs,
-            "items": items, "identity_figures": figures,
+    return {"side": side, "versions": versions, "lineage": {"upstream": LINEAGE["upstream"], "models": len(IDENTITY)},
+            "same_data": same_data, "data_differences": data_diffs,
+            "items": items, "identity_figures": figures, "eob_identity_link": eob, "terminology_equivalence": term,
             "steps": {"base": pair["steps"], "control": ctl["steps"]},
-            "regressions": [i["item"] for i in failing], "investigate": [f["run"] for f in investigate],
+            "regressions": [i["item"] for i in failing if i["verdict"] == "regression"],
+            "pending": [i["item"] for i in failing if i["verdict"] == "unexplained"],
+            "investigate": [f["run"] for f in investigate],
             "passed": same_data and not failing and not investigate and steps_ok}
 
 
 def markdown(r: dict) -> str:
     v = r["versions"]
     lines = [f"# Regression report ({r['side']} side): {v['base']} pipeline against {v['head']}", "",
-             f"Result: **{'NO REGRESSION' if r['passed'] else 'NOT SHOWN FREE OF REGRESSION'}** (measured).", "",
+             (f"Result: **{'NO REGRESSION' if r['passed'] else 'NOT SHOWN FREE OF REGRESSION'}** (measured): "
+             f"{len(r['regressions'])} regression(s), {len(r['pending'])} pending, "
+             f"{len(r['investigate'])} run(s) off the published figures."), "",
              "Same data on every run (initial dataset, change batch parameters, legacy tables after the batch): "
              + ("**yes**." if r["same_data"] else "**NO**: " + ", ".join(r["data_differences"][:20])), "",
+             (f"Identity lineage: {r['lineage']['models']} models, `dbt ls` on {r['lineage']['upstream']['tag']} "
+             "(tools/regression/lineage.json)."), "",
              "## Upstream's published identity figures (1x, seed 42, original names)", "",
              "| Run | Version | Status | Differences |", "|---|---|---|---|"]
     for f in r["identity_figures"]:
         lines.append(f"| {f['run']} | {f['version']} | {f['status']} | "
                      f"{json.dumps(f.get('differences') or f.get('detail') or '-')} |")
+    t = r["terminology_equivalence"]
+    lines += ["", "## Terminology check on the same tables (upstream's terminology-equivalence)", "",
+              f"Passed: **{'yes' if t['passed'] else 'NO'}**.", "",
+              "| Run | Present | Equal | Other model version | Rows (other / this) | Aggregate (other / built) |",
+              "|---|---|---|---|---|---|"]
+    for n, x in t["runs"].items():
+        rows, agg = x.get("rows") or {}, x.get("aggregate") or {}
+        lines.append(f"| {n} | {x.get('present')} | {x.get('equal', '-')} | {x.get('base_ref', '-')} | "
+                     f"{rows.get('base', '-')} / {rows.get('head', '-')} | {agg.get('base', '-')} / {agg.get('built', '-')} |")
+    e = r["eob_identity_link"]
+    lines += ["", "## ExplanationOfBenefit: identity link, key by key", ""]
+    if not e.get("available"):
+        lines.append(f"Not available: {', '.join(e.get('missing', []))}.")
+    else:
+        lines += [f"Passed: **{'yes' if e['passed'] else 'NO'}**. EOBs that differ: {e['changed_eobs']} "
+                  f"({e['only_in_head']} only in {v['head']}, {e['only_in_base']} only in {v['base']}, "
+                  f"{e['content']} changed); unlinked: {len(e['unlinked'])}; rows of unchanged EOBs that differ: "
+                  + ", ".join(f"`{k}` {n}" for k, n in e["unconfined_rows"].items()) + ".", "",
+                  "| EOB | Cardholder | Change | member_xref base | member_xref head | Linked |", "|---|---|---|---|---|---|"]
+        for k in e["keys"]:
+            mb, mh = k["member_xref"]["base"], k["member_xref"]["head"]
+            lines.append(f"| `{k['eob_id']}` | `{k['cardholder_id']}` | {k['change']} | {mb['member_id']} ({mb['status']}) | "
+                         f"{mh['member_id']} ({mh['status']}) | {'yes' if k['linked'] else '**NO**'} |")
     for title, cls in (("E: identity, expected", "E"), ("T: no output change expected", "T"),
-                       ("Q: quality metadata", "Q"), ("R: everything else", "R")):
+                       ("Q: quality metadata, item by item", "Q"), ("R: everything else", "R")):
         rows = [i for i in r["items"] if i["class"] == cls]
         lines += ["", f"## {title} ({len(rows)})", ""]
         if not rows:
@@ -216,8 +546,11 @@ def markdown(r: dict) -> str:
             continue
         lines += ["| Section | Item | Verdict | Detail |", "|---|---|---|---|"]
         for i in rows:
-            detail = i.get("explanation") or i.get("condition_b") or ", ".join(i.get("differing_columns") or []) \
-                or i.get("missing_in") or ""
+            detail = i.get("explanation") or (json.dumps(i["conditions"]) if i.get("conditions") else None) \
+                or ", ".join(i.get("differing_columns") or []) or i.get("missing_in") or ""
+            vals = i.get("values")
+            if vals and cls == "Q":
+                detail = f"{detail} [{vals['base']} → {vals['head']}]"
             lines.append(f"| {i['section']} | `{i['item']}` | {i['verdict']} | {detail} |")
     return "\n".join(lines) + "\n"
 

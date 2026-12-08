@@ -291,3 +291,38 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
     public-names scenario, built though the scenario is out of this cycle), Splink candidate pairs
     in the benchmark summary, and 117 quality-metadata items (scale check and quality history).
 
+- **Regression criterion refined, stricter (D-52), and implemented.** A difference must be shown to
+  come from identity, not only to sit downstream of it:
+  - Lineage: `tools/regression/lineage.json` is `dbt ls --select <changed>+` on the pinned tag
+    (22 models, dbt-core 1.12.5), with its command; `tools/regression/lineage.py --check` runs in
+    CI (job `adapters`) and fails when dbt and the file disagree. Class E reads it.
+  - `terminology_code_check`: the `regression` workflow runs upstream's
+    `scripts/terminology_equivalence.py` after the benchmark on every run, as upstream's scale
+    workflow does: head and control check v3.5.0's model on the v3.6.0 build, base checks
+    v3.6.0's model on the v3.5.0 build (the script reads the other version from git, so it is
+    given the clone of the run's own release with the other tag fetched). Equal on base and head,
+    on both sides, plus the identity link of its input EOBs; otherwise a regression.
+  - EOB relations (`fhir_explanation_of_benefit`, its basis, `vd_legacy__eob_*`): rows of
+    unchanged EOBs exactly equal; each other EOB recorded by key and linked only if it is a PBM
+    claim with unchanged source columns in both versions, its cardholder's `member_xref` row
+    changed, and the EOB exists in each version exactly when that version's `fct_pbm_claims`
+    marks the claim linked and within eligibility (upstream's export rule). Any other EOB is a
+    regression. Identity descendants of class T without a same-input check
+    (`vd_legacy__patient_demographics`) must be identical.
+  - Quality metadata compared item by item: metric by metric (`gold.quality_history`), column by
+    column (`gold.quality_runs`), check by check by name (upstream's scale check; its list grows,
+    so positions are no longer compared: most of the 117 items were index shifts). Each item needs
+    an entry in `tools/regression/explained.json` with its upstream cause; counts are verified
+    (metric rows move by the metrics added minus removed, EOB volumes and terminology code counts
+    by the linked EOBs' net, check totals by the checks added minus removed). A duration or
+    resource reading is accepted as run-to-run variation only if the control run varies in the
+    same metric. Unexplained items stay pending and fail the report.
+- **The refined classifier on run 48079452121's reference artifacts (measured; no terminology
+  report yet, so not a result):** EOB identity link passed: 103 EOBs differ (73 only in v3.6.0,
+  30 only in v3.5.0, none changed in content), all 103 linked, 0 rows of unchanged EOBs differ in
+  any of the four EOB relations. The new seed `silver.first_name_nicknames_public` (item 8.5) is
+  read by `identity_people` only when the dbt var `name_scenario` is `public`; the run uses
+  original names. dbt ls counts 68 models and 289 tests at v3.5.0, 70 and 304 at v3.6.0, none
+  removed, matching `dbt_models` and `dbt_tests pass` (+15). Still pending: `parquet_files`
+  134 to 140 and the catalog size 12.7 to 13.0 MB (hypothesis: the new relations; not shown),
+  and the terminology equivalence, which needs the rerun.

@@ -44,7 +44,7 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
 - `tools/equivalence/run.py reference|adapted --suite ci|scale --upstream DIR --out DIR`, `snapshot.py`,
   `compare.py --reference --adapted --control` — 1x equivalence (workflow `equivalence`; adapted side
   needs `eval "$(tools/equivalence/bootstrap.sh)"` first). Exclusions only in `tools/equivalence/volatile.json`, with reasons.
-- `tools/regression/overlay.py --base DIR --harness DIR --out DIR [--patches]`, `classify.py --base --head --control
+- `tools/regression/overlay.py --base DIR --harness DIR --out DIR [--patches]`, `lineage.py --check|--write` (identity lineage from `dbt ls`, `lineage.json`), `classify.py --base --head --control
   [--head-other] --side --out` — cross-version regression (workflow `regression`): previous pin's pipeline on the pinned
   harness, classes E/T/Q/R, upstream's published 1x identity figures (`published.json`); explanations only in `explained.json`.
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.
