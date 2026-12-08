@@ -121,6 +121,11 @@ def export(upstream: Path, out: Path) -> dict:
         except Exception as exc:  # noqa: BLE001 - recorded, compared as a difference
             counts[f"{schema}.{name}"] = f"error: {type(exc).__name__}: {exc}"
     (out / "counts.json").write_text(json.dumps(counts, indent=2, sort_keys=True) + "\n")
+    try:
+        doc = storage(con, upstream)
+    except Exception as exc:  # noqa: BLE001 - diagnostic only, recorded
+        doc = {"error": f"{type(exc).__name__}: {exc}"}
+    (out / "lakehouse_storage.json").write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
     copied = []
     for rel in REPORTS:
         src = upstream / rel
@@ -132,6 +137,56 @@ def export(upstream: Path, out: Path) -> dict:
     print(f"exported {len(list(gold_dir.glob('*.parquet')))} gold relations, {len(counts)} counts, "
           f"{len(copied)} reports")
     return counts
+
+
+METADATA = "__ducklake_metadata_lakehouse"
+CATALOG_SIZES = ("SELECT c.relname, pg_total_relation_size(c.oid) FROM pg_class c "
+                 "JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND n.nspname = 'public'")
+
+
+def _table_entry(tables: dict, key: str) -> dict:
+    return tables.setdefault(key, {"data_files": 0, "active_data_files": 0, "delete_files": 0,
+                                   "table_versions": 0, "inlined_rows": 0})
+
+
+def storage(con, upstream: Path) -> dict:
+    """Where the lakehouse keeps each table (regression diagnostics, docs/13 §11): per table its
+    Parquet data files (all, and those of the current snapshot), delete files and rows inlined in
+    the catalog database; the catalog's relations and their sizes; the Parquet files on local
+    disk, as upstream's benchmark counts them (none on the adapted side: object storage)."""
+    m = METADATA
+
+    def q(sql):
+        return con.execute(sql).fetchall()
+
+    tables = {}
+    for schema, name, files, active, dels in q(f"""
+            SELECT s.schema_name, t.table_name,
+                   (SELECT count(*) FROM {m}.ducklake_data_file f WHERE f.table_id = t.table_id),
+                   (SELECT count(*) FROM {m}.ducklake_data_file f
+                     WHERE f.table_id = t.table_id AND f.end_snapshot IS NULL),
+                   (SELECT count(*) FROM {m}.ducklake_delete_file d WHERE d.table_id = t.table_id)
+            FROM {m}.ducklake_table t JOIN {m}.ducklake_schema s ON s.schema_id = t.schema_id"""):
+        e = _table_entry(tables, f"{schema}.{name}")
+        e["data_files"] += files
+        e["active_data_files"] += active
+        e["delete_files"] += dels
+        e["table_versions"] += 1
+    for schema, name, rel in q(f"""
+            SELECT s.schema_name, t.table_name, i.table_name FROM {m}.ducklake_inlined_data_tables i
+            JOIN {m}.ducklake_table t ON t.table_id = i.table_id
+            JOIN {m}.ducklake_schema s ON s.schema_id = t.schema_id"""):
+        _table_entry(tables, f"{schema}.{name}")["inlined_rows"] += q(f'SELECT count(*) FROM {m}."{rel}"')[0][0]
+    sql = CATALOG_SIZES.replace("'", "''")
+    catalog = {r: int(b) for r, b in q(f"SELECT * FROM postgres_query('{m}', '{sql}')")}
+    disk = upstream / "data" / "lakehouse"
+    return {"tables": dict(sorted(tables.items())),
+            "totals": {k: sum(t[k] for t in tables.values())
+                       for k in ("data_files", "active_data_files", "delete_files", "inlined_rows")},
+            "catalog_relations": {"count": len(catalog), "bytes": sum(catalog.values()),
+                                  "inlined_data_relations": sum(r.startswith("ducklake_inlined_data_") for r in catalog),
+                                  "sizes": dict(sorted(catalog.items()))},
+            "local_parquet_files": len(list(disk.rglob("*.parquet"))) if disk.is_dir() else None}
 
 
 def after_scale(upstream: Path, out: Path, scenario: str) -> dict:
