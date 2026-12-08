@@ -29,7 +29,8 @@
         "anchore/syft:v1.33.0": "added by this project: SBOM generation in CI",
         "apache/airflow:3.3.2-python3.12": "not used on AWS: replaced by Step Functions (ADR 0003)"
       },
-      "built_images": "pdr-pipeline, pdr-api, pdr-dashboard, pdr-legacy-db (images/build.sh); their digests and SBOMs are recorded per CI build (workflow images.yml artifacts), not here: builds are not bit-for-bit reproducible"
+      "built_images": "pdr-pipeline, pdr-api, pdr-dashboard, pdr-legacy-db (images/build.sh); their digests and SBOMs are recorded per CI build (workflow images.yml artifacts), not here: builds are not bit-for-bit reproducible",
+      "renewal_checked": "2026-12-08 (D-46): python:3.12-slim and postgres:16 resolve to the pinned digests (tags last pushed 2026-11-28 and 2026-11-26); no newer base image, nothing renewed. docs/evidence/v0.5.0/base-images.md"
     },
     "tool_versions": {
       "duckdb": "1.5.6",
