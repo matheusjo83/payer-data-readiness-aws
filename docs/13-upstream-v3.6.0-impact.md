@@ -453,3 +453,14 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   slot's confirmation after sync 2 against the consumed position; `classify.py` replaces the open
   item by the slot gate (CDC content identical on every run of the report, both conditions on
   each run; missing evidence fails), `slot_max_pending_mb` reported as a diagnostic.
+- **D-57 and D-58 validated on branch `a45-a46-slot-gate-pas-index` (measured).** Equivalence run
+  48144038453: `fhir-validate-all` exits 0 with 0 errors on the PAS Subscription on all six CI
+  runs (reference, adapted and control; x86_64 and arm64; packages installed on fresh runners).
+  Three of four reports EQUIVALENT; `ci-arm64` NOT SHOWN EQUIVALENT on one report value,
+  `fhir_prior_auth.json notifications.y_retry_gaps[4]` (reference 33, adapted 32, control 33 s):
+  upstream's notification retry gaps, wall-clock seconds rounded, which upstream's own check
+  accepts within -1 to +3 s; independent of the package index; left as found (no exclusion added
+  without approval). Regression run 48144044905: NO REGRESSION on both sides, 0 pending; slot
+  gate met on every run (captured CDC content identical across all runs of both sides; loader and
+  probe backlog equal; `confirmed_flush_lsn` after sync 2 equal to the consumed position). CI run
+  48144111074 green.
