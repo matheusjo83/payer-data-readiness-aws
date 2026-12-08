@@ -34,6 +34,9 @@ ACTIONS = {
     "load-balancer": "elasticloadbalancing:DeleteLoadBalancer",
     "elastic-ip": "ec2:ReleaseAddress",
 }
+# D-62: the services of the resources in ACTIONS, the only ones the watchdog reads (its role has
+# no other read permission); everything else is left to terraform destroy and the residual audit.
+INVENTORY = ("ec2", "elbv2", "rds", "ecs")
 SKIP_STATES = {"STOPPED", "DEPROVISIONING", "deleted", "deleting", "deleting-db-instance"}
 
 
@@ -90,7 +93,7 @@ def run(session, registry: Registry, now: dt.datetime, mode: str = "dry-run") ->
     for dep in registry.deployments:
         if dep.status not in ("active", "destroyed"):
             continue  # audited clean: nothing left to watch
-        inv = inventory.collect(session, dep.region, dep.deployment_id, dep.name_prefix)
+        inv = inventory.collect(session, dep.region, dep.deployment_id, dep.name_prefix, services=INVENTORY)
         plan.errors.update({f"{dep.deployment_id}/{k}": v for k, v in inv.errors.items()})
         for r in select(inv.resources, now, plan, dep.deployment_id):
             if mode == "act":

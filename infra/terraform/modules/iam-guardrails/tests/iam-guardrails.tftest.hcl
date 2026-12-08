@@ -78,6 +78,25 @@ run "watchdog_destroys_only_project_resources" {
     }
     error_message = "tag-based destruction needs both the project tag and the region condition"
   }
+  assert {
+    condition = alltrue([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement :
+    !anytrue([for a in s.Action : startswith(a, "s3:") && a != "s3:GetObject"])])
+    error_message = "the watchdog never deletes or lists S3 (D-62): only the registry is read"
+  }
+  assert {
+    condition = one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "Registry"]).Resource == [
+      "arn:aws:s3:::pdr-tfstate-*/registry/deployments.json"
+    ]
+    error_message = "the watchdog reads the registry object only"
+  }
+  assert {
+    condition     = contains(one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DestroyTaggedOnly"]).Action, "elasticloadbalancing:DeleteLoadBalancer")
+    error_message = "load balancers (an hourly charge, ADR 0008) are deleted under the tag and region conditions"
+  }
+  assert {
+    condition     = length([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DestroyByName"]) == 0
+    error_message = "no destruction by name pattern (D-62)"
+  }
 }
 
 run "environment_wildcard_refused" {

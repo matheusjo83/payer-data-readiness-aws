@@ -165,32 +165,33 @@ locals {
   watchdog_policy = {
     Version = "2012-10-17"
     Statement = [
-      { Sid = "Inventory", Effect = "Allow", Action = ["tag:GetResources", "ec2:Describe*", "rds:Describe*", "ecs:Describe*", "ecs:List*", "s3:ListAllMyBuckets"], Resource = "*" },
+      # D-62: the watchdog inventories only the services of its own actions (EC2, ELB, RDS, ECS:
+      # lifecycle/pdr_lifecycle/watchdog.py INVENTORY); reads only.
+      { Sid = "Inventory", Effect = "Allow", Action = ["tag:GetResources", "ec2:Describe*", "rds:Describe*", "rds:ListTagsForResource", "ecs:Describe*", "ecs:List*",
+      "elasticloadbalancing:DescribeLoadBalancers", "elasticloadbalancing:DescribeTargetGroups", "elasticloadbalancing:DescribeTags"], Resource = "*" },
+      {
+        # D-62: the deployment registry (ADR 0008), one object in the guardrails state bucket; read only
+        Sid      = "Registry"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = ["arn:${local.p}:s3:::pdr-tfstate-*/registry/deployments.json"]
+      },
       {
         Sid    = "DestroyTaggedOnly"
         Effect = "Allow"
         Action = ["ec2:DeleteNatGateway", "ec2:ReleaseAddress", "ec2:DeleteVpcEndpoints", "ec2:DeleteSubnet", "ec2:DeleteRouteTable",
           "ec2:DisassociateRouteTable", "ec2:DetachInternetGateway", "ec2:DeleteInternetGateway", "ec2:DeleteSecurityGroup",
           "ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress", "ec2:DeleteVpc",
-        "rds:DeleteDBInstance", "rds:DeleteDBSubnetGroup", "rds:DeleteDBParameterGroup", "ecs:StopTask", "ecs:DeleteCluster"]
+          "rds:DeleteDBInstance", "rds:DeleteDBSubnetGroup", "rds:DeleteDBParameterGroup", "ecs:StopTask", "ecs:DeleteCluster",
+        "elasticloadbalancing:DeleteLoadBalancer"]
         Resource = "*"
         # Merge the inner maps: a shallow merge of the two conditions would let the region
         # condition replace the tag condition (both use the StringEquals key).
         Condition = { StringEquals = merge(local.tagged.StringEquals, local.in_region.StringEquals) }
       },
-      {
-        Sid    = "DestroyByName"
-        Effect = "Allow"
-        Action = ["s3:ListBucket", "s3:ListBucketVersions", "s3:DeleteObject", "s3:DeleteObjectVersion", "s3:DeleteBucket",
-        "ecr:DeleteRepository", "logs:DeleteLogGroup", "states:StopExecution", "states:DeleteStateMachine", "scheduler:DeleteSchedule"]
-        Resource = [
-          "arn:${local.p}:s3:::pdr-*", "arn:${local.p}:s3:::pdr-*/*",
-          "arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-*",
-          "arn:${local.p}:logs:${local.reg}:${local.acct}:log-group:/pdr/*",
-          "arn:${local.p}:states:${local.reg}:${local.acct}:stateMachine:pdr-*", "arn:${local.p}:states:${local.reg}:${local.acct}:execution:pdr-*",
-          "arn:${local.p}:scheduler:${local.reg}:${local.acct}:schedule/*/pdr-*",
-        ]
-      },
+      # D-62: no destruction by name. The watchdog stops or deletes only the hourly charges of ADR 0008,
+      # under the tag and region conditions above; S3, ECR, Logs, Step Functions and Scheduler are
+      # left to terraform destroy (the former statement also matched the state bucket, pdr-tfstate-*).
       {
         Sid      = "OwnLogs"
         Effect   = "Allow"

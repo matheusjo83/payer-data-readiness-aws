@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lifecycle"))
@@ -88,6 +89,21 @@ class WatchdogTest(FakeCloudCase):
         self.assertGreater(plan.not_expired, 0)  # d-live's resources
         self.assertEqual(plan.done, [])
         self.assertEqual(self.kinds("d-expired", "pdr-sim-a"), before)
+
+    def test_inventory_limited_to_the_services_of_its_actions(self):
+        # D-62: the watchdog role reads only EC2, ELB, RDS and ECS; a wider inventory would only fail
+        seen = []
+        real = inventory.collect
+
+        def spy(*a, **kw):
+            seen.append(kw.get("services"))
+            return real(*a, **kw)
+        with mock.patch.object(inventory, "collect", spy):
+            plan = watchdog.run(self.s, self.reg, NOW)
+        self.assertTrue(seen)
+        self.assertTrue(all(sv == ("ec2", "elbv2", "rds", "ecs") for sv in seen))
+        self.assertEqual(plan.errors, {})
+        self.assertEqual(len(plan.selected), 7)  # the same selection as the full inventory
 
     def test_unknown_mode_is_a_dry_run(self):
         self.assertEqual(watchdog.run(self.s, self.reg, NOW, mode="ACT").mode, "dry-run")

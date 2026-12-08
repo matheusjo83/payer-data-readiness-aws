@@ -68,6 +68,9 @@ Nothing open is acted on.
 | D-58 | A-45 approved: `slot_max_pending_mb` kept in the report as a diagnostic, no numeric tolerance. The gate requires the CDC data exact, the probe's and the loader's backlog compared at the same logical point, and the slot's confirmation right after sync 2 judged against the position sync 2 actually consumed (the loader's watermark), not the server's current LSN; the slot's start and its `confirmed_flush_lsn` before and after recorded separately; missing evidence for any condition fails the gate. The earlier peaks stay documented as unexplained. CI of the proposal commit does not replace the tests after implementation | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 | D-59 | Declare upstream's notification retry gaps (`fhir_prior_auth.json notifications.x_retry_gaps` and `y_retry_gaps`) as wall-clock timing values in `tools/equivalence/volatile.json`, with the reason; the backoff stays compared through upstream's own check, which must pass on both sides; rerun the equivalence. Local and free CI, AWS spend USD 0.00 | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 | D-60 | Release v0.5.0 (Upstream v3.6.0 integration) as drafted in [releases/v0.5.0.md](releases/v0.5.0.md), AWS spend USD 0.00 | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-61 | A-39 done: the v0.3.0 GitHub release text now carries the correction section of releases/v0.3.0.md and the summary's link to it, links made absolute (to tag v0.5.0); no new tag, the v0.3.0 tag unchanged | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-62 | A-37 in a narrower form, validated offline only (no plan, no apply): the watchdog reads its registry (`s3:GetObject` on the registry key of the guardrails state bucket), reads load balancers and deletes them under the tag and region conditions, inventories only the services of its actions (EC2, ELB, RDS, ECS), and loses the unused destructive `DestroyByName` statement (S3, ECR, Logs, Step Functions, Scheduler), which also allowed deleting the state bucket | Approved by Matheus Julio de Oliveira, 2026-12-08 |
+| D-63 | Start the impact assessment of upstream v3.7.0 (`d276999`): read the tag without moving the pin; alternatives and a recommendation for the owner's decision; no deploy, AWS spend USD 0.00 | Approved by Matheus Julio de Oliveira, 2026-12-08 |
 
 ## Open: architecture review (needed to close v0.1.0)
 
@@ -85,10 +88,7 @@ None. Items A-19 to A-25 ([11-runtime-adapters-design.md](11-runtime-adapters-de
 
 Items A-28 to A-36 ([12-devsecops-lifecycle-design.md](12-devsecops-lifecycle-design.md)) were approved as recommended on 2026-12-08 and are now D-36 to D-44. The repository settings of its §5 are the owner's to set. Found while building it (§7), for the owner:
 
-| ID | Question | Recommendation | Needed by |
-|---|---|---|---|
-| A-37 | The watchdog's registry has no storage and the v0.2.0 watchdog role can neither read a registry nor delete load balancers (ADR 0008 lists them) | Registry as one JSON object in the guardrails state bucket under its own prefix; add `s3:GetObject` on that key and `elasticloadbalancing:DeleteLoadBalancer` (tag-conditioned like the role's other deletions) to the watchdog role; then enable the schedule in dry-run | before v0.8.0 |
-| A-39 | Publish the v0.3.0 equivalence correction ([releases/v0.3.0.md](releases/v0.3.0.md#correction-2026-12-08)) on the GitHub release page too | Edit the v0.3.0 release text to add the correction section; no new tag | owner's choice |
+None open: A-37 is D-62 and A-39 is D-61 (2026-12-08).
 
 ## Open: AWS v0.5.0 impact assessment (upstream v3.6.0)
 

@@ -180,6 +180,14 @@ What differs from §3, and what was measured. Figures are measured unless labell
   has no storage yet and the role cannot read one; the role cannot delete load balancers
   (`elasticloadbalancing:DeleteLoadBalancer`), one of ADR 0008's hourly charges. Interface VPC
   endpoints (hourly, ADR 0004) were added to the watchdog's actions; the role already allows it.
+  **Decided 2026-12-08 (D-62), validated offline only:** the role reads the registry object
+  (`s3:GetObject` on `pdr-tfstate-*/registry/deployments.json`), reads and deletes load balancers
+  under the tag and region conditions, and lost its `DestroyByName` statement (S3, ECR, Logs, Step
+  Functions, Scheduler), which the code never used and which also matched the state bucket; the
+  watchdog now inventories only EC2, ELB, RDS and ECS (`watchdog.INVENTORY`), the services of its
+  actions, so its role needs no other read. The schedule stays disabled and `PDR_REGISTRY_URI` unset
+  until a campaign is authorized. Not verifiable offline: whether `DeleteDBInstance` with
+  `DeleteAutomatedBackups` needs another permission (smoke test).
 - **Dependency scan (D-37), a negative result kept.** OSV-Scanner's own resolution of unpinned
   transitive dependencies reported versions that are not installed (pillow 9.5.0 and pyarrow 9.0.0
   where the images hold 11.3.0 and 25.0.1; 61 findings in upstream's dashboard requirements alone).
