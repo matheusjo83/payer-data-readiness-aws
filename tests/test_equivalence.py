@@ -199,3 +199,30 @@ class CompareTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExportURLExclusionTest(unittest.TestCase):
+    """volatile.json: only the restart check's per-URL values (random job ID) are excluded."""
+
+    def test_pattern(self):
+        import re
+        pats = json.loads((ROOT / "tools" / "equivalence" / "volatile.json").read_text())["report_values"]
+        pat = next(p for p in pats if "export-file" in p)
+        url = "http://localhost:8092/fhir/$export-file/5354c52562d140ddb26e6c1d636bfd6f/Patient.ndjson"
+        for key in (f"fhir_provider_api.json checks[156].actual.{url}[1]", f"fhir_provider_api.json checks[7].expected.{url}[0]"):
+            self.assertTrue(re.search(pat, key), key)
+        for key in ("fhir_provider_api.json checks[156].passed", "fhir_provider_api.json export_expiry.restart.state_at_kill",
+                    f"fhir_provider_api.json checks[156].actual.{url.replace('5354c525', 'zz')}[1]"):
+            self.assertFalse(re.search(pat, key), key)
+
+
+class ExportJobsDiagnosticTest(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("psycopg"), "psycopg not installed")
+    def test_unreachable_database_is_recorded_not_raised(self):
+        import os
+        from unittest import mock
+        spec = importlib.util.spec_from_file_location("eq_snapshot", ROOT / "tools" / "equivalence" / "snapshot.py")
+        S = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(S)
+        with mock.patch.dict(os.environ, {"LEGACY_PG_DSN": "host=127.0.0.1 port=1 dbname=x user=x connect_timeout=1"}):
+            self.assertIn("error", S.export_jobs())

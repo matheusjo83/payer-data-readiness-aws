@@ -196,6 +196,24 @@ already listed for v0.5.0.
   502, 503 and 504 at most five times (Retry-After honoured, at most 120 s a wait); every input is
   still verified against its pin or lock.
 
+- Equivalence run 48175672274 (commit caa8daa, measured): steps the same on both sides; the scale
+  suite equivalent on both architectures; the outage proxy proof passed on both (cut closed the
+  open connection, three new requests unanswered, 0 connections to HAPI while cut, 200 after open,
+  HAPI neither restarted nor republished). Regression 48176207606 on the same commit: passed.
+  The ci suite NOT SHOWN EQUIVALENT on two values of item 9.1's restart check:
+  - the per-file values of "after the restart: its files served, the same bytes": keyed by URLs
+    that carry the random job ID, their bytes differing between two upstream runs too; excluded in
+    `volatile.json` with that evidence, the check's own verdict still compared (true on every side).
+  - `export_expiry.restart.state_at_kill`: `accepted` on both adapted runs, `in-progress` on the
+    two reference, two control and the earlier reference run. **Not excluded.** Upstream's check
+    accepts both and reads the state right after the POST, racing the gateway's runner claiming
+    the job; `attempts` is 2 on every side, so every job was claimed before the kill and run again.
+    Hypothesis, not measured: the adapted gateway reaches the legacy database through the host's
+    published port (as the task would reach RDS) where the reference reaches it on the Compose
+    network, delaying the claim. `snapshot.py` now records each export job's claim delay
+    (`export_jobs.json`, not compared) so the next run measures it on each side; the decision on
+    this value follows that measurement.
+
 ## 10. Open points of the implementation (for the owner's decision)
 
 | ID | Question | Alternatives | Recommendation |

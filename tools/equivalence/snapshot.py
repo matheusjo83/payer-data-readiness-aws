@@ -103,6 +103,30 @@ def legacy_tables() -> dict:
     return tables
 
 
+def export_jobs() -> dict:
+    """The gateway's export jobs (legacy database, schema bulk_export, v3.7.0 item 9.1), in the
+    order they were accepted: how long each waited between accepted and its runner's claim, and
+    how long it ran. Diagnostic only, not compared: it measures the race behind provider_api_check's
+    state_at_kill (read right after the POST, while the runner claims the job). A job run again
+    after a restart keeps only its last claim."""
+    import psycopg
+
+    try:
+        with psycopg.connect(os.environ.get("LEGACY_PG_DSN", DEFAULT_LEGACY)) as con:
+            rows = con.execute(
+                "SELECT kind, state, attempts, "
+                "round(extract(epoch FROM started_at - accepted_at) * 1000), "
+                "round(extract(epoch FROM ended_at - started_at) * 1000) "
+                "FROM bulk_export.job ORDER BY accepted_at").fetchall()
+    except Exception as exc:  # noqa: BLE001 - diagnostic only, recorded
+        return {"error": f"{type(exc).__name__}: {exc}"}
+    jobs = [{"kind": k, "state": st, "attempts": a, "claim_ms": c, "run_ms": r} for k, st, a, c, r in rows]
+    claims = sorted(j["claim_ms"] for j in jobs if j["claim_ms"] is not None and j["attempts"] == 1)
+    return {"jobs": jobs, "claim_ms_single_run": {
+        "n": len(claims), "min": claims[0] if claims else None,
+        "median": claims[len(claims) // 2] if claims else None, "max": claims[-1] if claims else None}}
+
+
 def export(upstream: Path, out: Path) -> dict:
     sys.path.insert(0, str(upstream / "ingestion"))
     import lakehouse  # upstream's module (patched copy on the adapted side)
@@ -140,6 +164,7 @@ def export(upstream: Path, out: Path) -> dict:
         slot = {"error": f"{type(exc).__name__}: {exc}"}
     (out / "cdc_slot_status.json").write_text(json.dumps(slot, indent=2, default=str) + "\n")
     (out / "cdc_capture.json").write_text(json.dumps(cdc_capture(con), indent=2, default=str) + "\n")
+    (out / "export_jobs.json").write_text(json.dumps(export_jobs(), indent=2, default=str) + "\n")
     copied = []
     for rel in REPORTS:
         src = upstream / rel
