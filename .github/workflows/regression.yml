@@ -79,11 +79,15 @@ jobs:
         include:
           - side: reference
             pipeline: control
-          # D-53: a second run of the pinned release on the adapted side, on its own fresh runner
-          # (same architecture, commit, lock, images, data and seeded change batch as adapted-head),
-          # to measure that side's run-to-run variation; it does not change which control judges
-          - side: adapted
-            pipeline: control
+          # D-53, D-54: five more runs of the pinned release on the adapted side, each on its own
+          # fresh runner (same architecture, commit, lock, images, data and seeded change batch as
+          # adapted-head), to measure that side's run-to-run variation; reported only, they do not
+          # change which control judges. Control 1 is the side control of the adapted report.
+          - {side: adapted, pipeline: control, rep: 1}
+          - {side: adapted, pipeline: control, rep: 2}
+          - {side: adapted, pipeline: control, rep: 3}
+          - {side: adapted, pipeline: control, rep: 4}
+          - {side: adapted, pipeline: control, rep: 5}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -92,7 +96,8 @@ jobs:
       PDR_INPUTS: ${{ github.workspace }}/.inputs
       SIDE: ${{ matrix.side }}
       PIPELINE: ${{ matrix.pipeline }}
-      OUT: .build/reg/${{ matrix.side }}-${{ matrix.pipeline }}
+      RUN_NAME: ${{ matrix.side }}-${{ matrix.pipeline }}${{ matrix.rep && format('-{0}', matrix.rep) || '' }}
+      OUT: .build/reg/${{ matrix.side }}-${{ matrix.pipeline }}${{ matrix.rep && format('-{0}', matrix.rep) || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -139,6 +144,14 @@ jobs:
       - name: Adapted infrastructure (databases as RDS, S3 emulator)
         if: matrix.side == 'adapted'
         run: tools/equivalence/bootstrap.sh
+      # D-54: read-only probe of the legacy server (WAL position, slot confirmation, pg_stat_wal,
+      # pg_stat_bgwriter) every 0.5 s while the benchmark runs; no checkpoint forced.
+      - name: Start the WAL probe of the legacy server
+        run: |
+          if [ "$SIDE" = adapted ]; then dsn="$LEGACY_PG_DSN"; else dsn="host=127.0.0.1 port=5433 dbname=payer_legacy user=legacy password=legacy"; fi
+          mkdir -p "$OUT"
+          nohup python tools/regression/wal_probe.py --dsn "$dsn" --out "$OUT/wal_probe.jsonl" --interval 0.5 \
+            --stop "$RUNNER_TEMP/wal_probe.stop" > "$RUNNER_TEMP/wal_probe.log" 2>&1 &
       - name: Run upstream's scale benchmark at 1x
         continue-on-error: true
         env:
@@ -161,6 +174,9 @@ jobs:
           out="$PWD/$OUT/terminology_equivalence.json"
           cd "$EQ_UPSTREAM"
           GIT_DIR="$gd" python scripts/terminology_equivalence.py --base "$other" --profiles-dir data/scale/profiles --out "$out"
+      - name: Stop the WAL probe
+        if: always()
+        run: touch "$RUNNER_TEMP/wal_probe.stop" && sleep 2 && cat "$RUNNER_TEMP/wal_probe.log" || true
       - name: Snapshot (gold relations, counts, reports)
         if: always()
         run: |
@@ -170,7 +186,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: reg-${{ matrix.side }}-${{ matrix.pipeline }}
+          name: reg-${{ env.RUN_NAME }}
           path: ${{ env.OUT }}
           if-no-files-found: error
       - name: Stop containers
@@ -207,8 +223,12 @@ jobs:
             --control reg-reference-control --head-other reg-adapted-head --side-control reg-reference-control \
             --out report-reference >> "$GITHUB_STEP_SUMMARY" || status=1
           python ../../tools/regression/classify.py --side adapted --base reg-adapted-base --head reg-adapted-head \
-            --control reg-reference-control --head-other reg-reference-head --side-control reg-adapted-control \
+            --control reg-reference-control --head-other reg-reference-head --side-control reg-adapted-control-1 \
             --out report-adapted >> "$GITHUB_STEP_SUMMARY" || status=1
+          # D-54, informational: every run's slot backlog, WAL advanced against slot confirmed
+          runs=()
+          for d in reg-*; do runs+=(--run "${d#reg-}=$d"); done
+          python ../../tools/regression/wal_report.py "${runs[@]}" --out report-slot >> "$GITHUB_STEP_SUMMARY" || true
           exit $status
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()

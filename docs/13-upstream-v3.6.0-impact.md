@@ -396,3 +396,14 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   change batch. Which server activity differs on the adapted side is not shown (hypothesis, for
   example checkpoints and their full-page images). The item stays open: two readings per run and
   a handful of runs are not enough for a tolerance.
+- **WAL instrumentation and five adapted controls (D-54), implemented.** `tools/regression/wal_probe.py`
+  polls the legacy server every 0.5 s during the benchmark, read only (no forced checkpoint): local
+  and server time, `pg_current_wal_lsn()`, each slot's `confirmed_flush_lsn` and `restart_lsn`, raw
+  `pg_stat_wal` and `pg_stat_bgwriter`; failed samples (the benchmark recreates the server) are
+  kept. `tools/regression/wal_report.py` places the same points in every run from the loader's own
+  observations (A before sync 1, B sync 1 confirmed, C before sync 2, D sync 2 confirmed) and
+  reports, between B and C, the WAL advanced against the slot confirmed, with the counter deltas;
+  associations with full-page images and checkpoints are listed as associations only. The
+  workflow runs five adapted controls of v3.6.0 (`reg-adapted-control-1` to `-5`, control 1 being
+  the adapted report's side control) and publishes the report for every run, extremes included,
+  without a verdict.
