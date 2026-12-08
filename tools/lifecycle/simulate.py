@@ -216,16 +216,40 @@ def stage_export(c: Campaign, args) -> int:
     # the last meter reading at the moment of export, on the real clock
     m = meter(c, max(now(), dt.datetime.fromisoformat(c.state["deployed_at"])))
     pin = json.loads((ROOT / "upstream.lock").read_text())["pinned"]
-    facts = evidence.aws_facts(inv.resources, VERSION, {"version": pin["version"], "commit": pin["commit"][:7]}, REGION,
-                               c.state["deployment_id"], images={"pipeline": "registry.example/pipeline:sim"})
-    (out / "aws-facts.json").write_text(json.dumps(facts, indent=2) + "\n")
-    (out / "inventory.json").write_text(json.dumps([{**r.summary(), "tags": r.tags} for r in inv.resources],
-                                                   indent=2, default=str) + "\n")
-    (out / "meter.json").write_text(json.dumps(m, indent=2) + "\n")
-    for f in ("state.json", "preflight.json", "watchdog-dry-run.json", "meter.jsonl"):
+    aws = evidence.aws_facts(inv.resources, VERSION, {"version": pin["version"], "commit": pin["commit"][:7]}, REGION,
+                             c.state["deployment_id"], images={"pipeline": "registry.example/pipeline:sim"})
+    sim = "simulation: the fake cloud ran no workload"
+    facts = {
+        "aws.release": evidence.fact(VERSION, "recorded"),
+        "aws.region": evidence.fact(REGION, "recorded"),
+        "aws.deployment_id": evidence.fact(c.state["deployment_id"], "recorded"),
+        "aws.tasks": evidence.fact(aws["tasks"], "recorded", "inventory at export"),
+        "aws.databases": evidence.fact(aws["databases"], "recorded", "inventory at export"),
+        "aws.images": evidence.fact(aws["images"], "recorded"),
+        "upstream.pinned": evidence.fact(aws["upstream"], "derived_from_commit", "upstream.lock"),
+        # D-49: written by pdr-step inside the pipeline task (results/scale.json "memory")
+        "memory.process_peak": evidence.fact(None, "not_recorded", sim),
+        "memory.container_limit": evidence.fact(None, "not_recorded", sim),
+        "memory.duckdb_memory_limit": evidence.fact(None, "not_recorded", sim),
+    }
+    results = {"inventory.json": json.dumps([{**r.summary(), "tags": r.tags} for r in inv.resources],
+                                            indent=2, default=str) + "\n",
+               "meter.json": json.dumps(m, indent=2) + "\n"}
+    for f in ("state.json", "preflight.json", "watchdog-dry-run.json"):
         if (c.dir / f).exists():
-            shutil.copy(c.dir / f, out / f)
-    counts = evidence.seal(out)
+            results[f] = c.dir / f
+    logs = {"meter.jsonl": c.dir / "meter.jsonl"} if (c.dir / "meter.jsonl").exists() else {}
+    reproduce = (f"python tools/lifecycle/simulate.py STAGE --dir DIR --scenario {c.scenario}\n\n"
+                 "for STAGE in preflight, deploy, smoke, benchmark, export, destroy, audit, reconcile "
+                 "(the fake cloud at a loopback AWS_ENDPOINT_URL)")
+    _, problems = evidence.package(out, facts, results, logs, nested={}, reproduce=reproduce, limitations=[
+        "A lifecycle simulation against the fake cloud: no AWS resource existed and no cost was incurred.",
+        "No upstream package is nested: the simulation runs no workload.",
+        "Figures from the cost meter are estimates at list prices, not billed amounts."])
+    if problems:
+        c.record("export", "failure", problems=problems)
+        return 1
+    counts = json.loads((out / evidence.MANIFEST).read_text())["sanitized"]
     bucket = f"{c.prefix}-evidence"
     for p in sorted(out.rglob("*")):
         if p.is_file():

@@ -68,21 +68,22 @@ class ReconcileTest(unittest.TestCase):
 
 
 class EvidenceTest(unittest.TestCase):
-    def test_seal_sanitizes_then_verify_detects_tampering(self):
+    def test_package_sanitizes_then_verify_detects_tampering(self):
         account = "4" * 4 + "5" * 4 + "6" * 4
         with tempfile.TemporaryDirectory() as t:
-            d = Path(t)
-            (d / "log.txt").write_text("task arn:aws:ecs:us-east-1:" + account + ":task/c/abc\n")
-            (d / "sub").mkdir()
-            (d / "sub" / "facts.json").write_text("{}\n")
-            counts = evidence.seal(d)
-            self.assertEqual(counts["replacements"], {"arn": 1})
-            self.assertNotIn(account, (d / "log.txt").read_text())
+            d = Path(t) / "pkg"
+            m, problems = evidence.package(
+                d, {"aws.region": evidence.fact("us-east-1", "recorded")},
+                {"sub/facts.json": "{}\n"}, {"log.txt": "task arn:aws:ecs:us-east-1:" + account + ":task/c/abc\n"},
+                {}, "run it", ["a limitation"])
+            self.assertEqual(problems, [])
+            self.assertEqual(m["sanitized"]["replacements"], {"arn": 1})
+            self.assertNotIn(account, (d / "logs" / "log.txt").read_text())
             self.assertEqual(evidence.verify(d), [])
-            (d / "sub" / "facts.json").write_text('{"changed": true}\n')
+            (d / "results" / "sub" / "facts.json").write_text('{"changed": true}\n')
             (d / "added.txt").write_text("x")
             problems = evidence.verify(d)
-            self.assertIn("checksum mismatch: sub/facts.json", problems)
+            self.assertIn("checksum mismatch: results/sub/facts.json", problems)
             self.assertIn("not in SHA256SUMS: added.txt", problems)
 
     def test_facts_hold_digests_not_arns(self):

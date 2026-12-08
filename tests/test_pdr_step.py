@@ -24,6 +24,7 @@ changes:
 \t@command -v docker > $(OUT)/which-docker && docker stats --no-stream payer-legacy-db
 scale:
 \t@echo "$(SCALE)" > $(OUT)/scale-arg
+\t@mkdir -p data/scale/$(firstword $(SCALE))x && echo '{"steps": [{"step": "dbt_full", "peak_rss_mb": 900.0}], "machine": {"duckdb_memory_limit": "10991MB"}}' > data/scale/$(firstword $(SCALE))x/benchmark.json
 pa-review:
 \t@echo "$$DQ_COMMIT $$EVIDENCE_PIPELINE_COMMIT $$DQ_RELEASE" > $(OUT)/ident
 """
@@ -73,6 +74,17 @@ class PdrStepTest(unittest.TestCase):
         # a value set by the caller wins
         r = self.step("pa-review", OUT=self.tmp.name, DQ_COMMIT="c" * 40)
         self.assertEqual((Path(self.tmp.name) / "ident").read_text().split()[0], "c" * 40)
+
+    def test_scale_records_the_memory_facts_apart(self):
+        fhir = self.up / "data" / "synthea" / "fhir"
+        fhir.mkdir(parents=True)
+        (fhir / "Patient.ndjson").write_text("{}\n")
+        r = self.step("scale", "SCALE=1", OUT=self.tmp.name)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        mem = self.result("scale")["memory"]
+        self.assertEqual(mem["duckdb_memory_limit"]["as_written"], "10991MB")
+        self.assertEqual(mem["process_peak"]["by_step_mb"]["dbt_full"], 900.0)
+        self.assertIn("effective", mem["container_limit"])
 
     def test_failure_is_exit_1(self):
         r = self.step("dbt")

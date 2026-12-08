@@ -128,3 +128,8 @@ jobs:
           path: .build/lifecycle
       - name: Every path reaches Export, Destroy, Audit and Reconcile
         run: python tools/lifecycle/simulate.py verify --dir .build/lifecycle
+      - name: The exported package passes upstream's own check (D-50)
+        run: |
+          if [ ! -d .build/lifecycle/evidence ]; then echo "nothing exported (nothing deployed)"; exit 0; fi
+          tools/upstream/fetch.sh
+          python -I .upstream/scripts/evidence.py verify .build/lifecycle/evidence

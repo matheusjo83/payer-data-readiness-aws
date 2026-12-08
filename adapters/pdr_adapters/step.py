@@ -30,7 +30,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import environment, inputs, sampling
+from . import environment, inputs, memory, sampling
 from .common import CONFIG_ERROR, FAILURE, OK, PRECONDITION, TIMEOUT, ConfigError
 from .lock import DbtBuildLock, LockBusy
 
@@ -156,6 +156,18 @@ def platform_facts(step: str, make_vars: list[str], facts_file: Path) -> dict | 
         else:
             out["unpaired"] = f"{len(storage)} measurement(s) for scenarios {scenarios}"
     return out
+
+
+def scale_memory(upstream: Path, make_vars: list[str]) -> dict:
+    """D-49: the process peak, the container's effective limit and DuckDB's memory_limit, apart,
+    read inside the task (the cgroup, the ECS task metadata endpoint when ECS sets it)."""
+    factor = next((v.split("=", 1)[1] for v in make_vars if v.startswith("SCALE=")), "1").split()[0]
+    bench = upstream / "data" / "scale" / f"{factor}x" / "benchmark.json"
+    try:
+        doc = json.loads(bench.read_text())
+    except (OSError, ValueError) as exc:
+        return {"error": f"no benchmark.json for {factor}x: {exc.__class__.__name__}"}
+    return memory.facts(doc, ecs=memory.ecs_limits(os.environ))
 
 
 def now() -> str:
@@ -299,6 +311,8 @@ def execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, fi
     facts = platform_facts(step, make_vars, facts_file) or {}
     facts["platform"] = environment.platform_facts(cpu_model())
     measured["platform_facts"] = {plat: facts}
+    if step == "scale" and upstream_code == 0:
+        measured["memory"] = scale_memory(upstream, make_vars)
     if timed_out.is_set():
         return finish(TIMEOUT, error=f"stopped after {timeout_s:g} s", **measured)
     return finish(OK if upstream_code == 0 else FAILURE, **measured)
