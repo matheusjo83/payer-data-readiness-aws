@@ -342,3 +342,25 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   identical in head and control; adapted side the catalog size (12.7 to 13.0 MB) and
   `cdc / slot_max_pending_mb` (0.21 to 0.40 MB; the reference side reads 0.65 on all three runs;
   the adapted side has no control run of its own, so variation cannot be shown).
+- **Storage items investigated (run 48111549901, measured).** `snapshot.py export` now records
+  DuckLake's own metadata per table (`lakehouse_storage.json`). Upstream's benchmark counts every
+  `.parquet` under `data/lakehouse` and runs `dbt_build` then `dbt_rebuild` with no snapshot
+  cleanup, so a table built twice keeps two files. The +6 files are the three new relations of
+  v3.6.0 (`identity_eval_metrics`, `identity_pr_curve`, the seed `first_name_nicknames_public`),
+  two files each; every table present in both versions has the same files. The three counts
+  agree: benchmark 134 to 140, disk at export 135 to 141, metadata without dbt's `__dbt_backup`
+  copies 139 to 145 (their metadata rows outnumber the files on disk). Catalog size: the only
+  table present in both versions that stores differently is `bronze._quality_metrics` (+21
+  inlined rows, the metrics v3.6.0 adds); the rest is the new relations' metadata (231 to 235
+  catalog relations). The catalog's bytes also differ between head and control (16 KB, page
+  granular). Both items are now verified per run (`storage_files`, `storage_catalog` in
+  `explained.json`): the benchmark's file delta must equal the metadata's, and every table that
+  stores differently must be new in head, an identity relation, or quality metadata moving by
+  exactly the metrics added. With that rule, the run's reports: 0 regressions, 0 pending, on both
+  sides.
+- **`cdc / slot_max_pending_mb` on the adapted side varies between runs of the same pipeline
+  (measured, negative result for single-run judgement).** v3.5.0: 0.21, 3.09, 0.21 MB; v3.6.0:
+  0.40, 0.40, 0.21 MB (runs 48107033204, 48110763711, 48111549901); the reference side reads
+  0.65 MB on all nine runs. It was absent from run 48111549901's report only because the two
+  readings coincided. A single regression run cannot show this on the adapted side, which has no
+  control run of its own; the item is not closed by that run's result.

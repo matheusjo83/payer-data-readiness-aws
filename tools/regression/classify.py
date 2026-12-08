@@ -298,6 +298,21 @@ def judge_entry(e: dict | None, key, values, ctx: dict) -> tuple[str, str | None
         d = _delta(*(_scalar(v) for v in values))
         return ("explained" if d == ctx["metric_net"] else "regression"), \
             f"{cause} (delta {d}; metrics added minus removed: {ctx['metric_net']})"
+    if kind in ("storage_files", "storage_catalog"):
+        st = ctx.get("storage") or {}
+        if not st.get("available"):
+            return "unexplained", f"{cause}; no lakehouse_storage.json on both runs"
+        tables = ", ".join(f"{k} ({v['accounted']})" for k, v in st["differing"].items())
+        ok = not st["unaccounted"]
+        if kind == "storage_files":
+            d = _delta(base, head)
+            ok = ok and d == st["file_delta"]
+            detail = f"{cause} (benchmark delta {d}; DuckLake metadata delta {st['file_delta']}; tables that differ: {tables})"
+        else:
+            detail = f"{cause} (tables that differ: {tables}; catalog relations {st['catalog_relations']['base']} to {st['catalog_relations']['head']})"
+        if st["unaccounted"]:
+            detail += f"; NOT accounted for: {', '.join(st['unaccounted'])}"
+        return ("explained" if ok else "unexplained"), detail
     if kind == "identity":
         return "expected", cause
     if kind == "release":
@@ -309,11 +324,47 @@ def family_of_metric(key) -> str:
     return f"{key[0]}.{key[1]}"
 
 
+def storage_diff(base: Path, head: Path, metric_net: int) -> dict:
+    """The lakehouse's storage, table by table, from DuckLake's metadata (snapshot.py export,
+    lakehouse_storage.json): which tables store differently, and whether each is new in head,
+    an identity relation or quality metadata. dbt's __dbt_backup copies are counted with their
+    table, and left out of the file count (their metadata rows outnumber the files on disk)."""
+    b, h = (C.load_json(r / "lakehouse_storage.json") or {} for r in (base, head))
+    if "tables" not in b or "tables" not in h:
+        return {"available": False}
+    bt, ht = b["tables"], h["tables"]
+
+    def files(t):
+        return sum(v["data_files"] + v["delete_files"] for k, v in t.items() if not k.endswith("__dbt_backup"))
+
+    differing, unaccounted = {}, []
+    for name in sorted(set(bt) | set(ht)):
+        if bt.get(name) == ht.get(name):
+            continue
+        rel = relation(name).removesuffix("__dbt_backup")
+        if name not in bt:
+            why = "new in head"
+        elif rel in IDENTITY:
+            why = "identity"
+        elif rel in QUALITY and _delta(bt[name]["inlined_rows"], ht[name]["inlined_rows"]) == metric_net \
+                and {k: v for k, v in bt[name].items() if k != "inlined_rows"} == \
+                {k: v for k, v in ht[name].items() if k != "inlined_rows"}:
+            why = "quality metrics added"
+        else:
+            why = None
+            unaccounted.append(name)
+        differing[name] = {"base": bt.get(name), "head": ht.get(name), "accounted": why}
+    return {"available": True, "file_delta": files(ht) - files(bt), "differing": differing,
+            "unaccounted": unaccounted,
+            "catalog_relations": {"base": b["catalog_relations"]["count"], "head": h["catalog_relations"]["count"]}}
+
+
 def quality_items(base: Path, head: Path, control: Path, explained: dict, eob: dict) -> list[dict]:
     items = []
     bm, hm, cm = quality_metrics(base), quality_metrics(head), quality_metrics(control)
     metric_net = len(set(hm or {}) - set(bm or {})) - len(set(bm or {}) - set(hm or {}))
-    ctx = {"eob": eob, "metric_net": metric_net, "control_families": {family_of_metric(k) for k in diff_keys(hm, cm)}}
+    ctx = {"eob": eob, "metric_net": metric_net, "control_families": {family_of_metric(k) for k in diff_keys(hm, cm)},
+           "storage": storage_diff(base, head, metric_net)}
     entries = [dict(e, family=family_of_metric) for e in explained.get("quality_metrics", [])]
     for key, values in diff_keys(bm, hm).items():
         e = match_entry(entries, area=key[0], metric=key[1], dimension=key[2])

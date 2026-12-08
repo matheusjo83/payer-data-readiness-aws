@@ -105,7 +105,7 @@ class ClassesTest(unittest.TestCase):
 
     def test_explanations_are_well_formed(self):
         x = json.loads((ROOT / "tools" / "regression" / "explained.json").read_text())
-        kinds = {"identity", "eob_net", "metric_count", "new", "removed", "release", "measurement", "dashboard_row", "pending"}
+        kinds = {"identity", "eob_net", "metric_count", "new", "removed", "release", "measurement", "dashboard_row", "storage_files", "storage_catalog", "pending"}
         for section in ("quality_metrics", "quality_runs", "checks"):
             for e in x[section]:
                 self.assertIn(e["kind"], kinds, e)
