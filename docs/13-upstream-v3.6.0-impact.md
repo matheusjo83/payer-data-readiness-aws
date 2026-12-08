@@ -468,3 +468,8 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   are wall-clock seconds rounded to whole seconds; declared in `tools/equivalence/volatile.json`
   with the reason. The backoff stays compared through upstream's check `provider Y: retries after
   2, 4, 8, 16, 32 and 64 s (backoff)`, which must pass on both sides.
+- **Equivalence after D-57 and D-59, on `main` (run 48151684690, commit f518b35, measured).** All
+  four reports EQUIVALENT (ci and scale, x86_64 and arm64), step outcomes the same on both
+  sides; `fhir-validate-all` exits 0 with 0 PAS Subscription errors on all six ci runs
+  (reference, adapted, control; both architectures). The only step failing on both sides is the
+  declared `dq-check` (upstream's history checks need upstream's own repository).
