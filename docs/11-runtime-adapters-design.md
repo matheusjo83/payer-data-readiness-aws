@@ -1,10 +1,10 @@
 # AWS v0.3.0 — Runtime and data platform adapters: design for approval
 
-Status: **proposed, for approval** (2026-12-07). Upstream baseline v3.5.0 (`fb4d005`). Scope:
+Status: **approved** 2026-12-07 (D-26 to D-32 in [05-approvals.md](05-approvals.md)). Upstream baseline v3.5.0 (`fb4d005`). Scope:
 backlog items 0.3-01 to 0.3-11 in [04-release-plan.md](04-release-plan.md), implementing the
 [workload contract](06-workload-contract.md). **AWS spend USD 0.00:** everything runs locally or on
-free GitHub-hosted runners; no AWS account, no AWS API call. Nothing is implemented before the
-decisions in section 6 are approved.
+free GitHub-hosted runners; no AWS account, no AWS API call. The decisions in section 6 were
+approved as recommended.
 
 ## 1. What v0.3.0 must prove
 

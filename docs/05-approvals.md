@@ -33,6 +33,13 @@ Nothing open is acted on.
 | D-23 | Deployment profiles as `.tfvars.json`, cross-checked against the cost model (former A-16) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 | D-24 | Toolchain pinned: Terraform 1.17.3, AWS provider 6.75, TFLint 0.66.0, Checkov 3.4.14; local tools in git-ignored `.tools/` with checksum verification (former A-17) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 | D-25 | Deployment guards in the repository checks: no plan or apply outside tests, no OIDC token, no AWS credential action, partial backend, placeholder account IDs only (former A-18) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-26 | Upstream enters the images through a SHA-verified fetch script and a Docker named build context (former A-19) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-27 | `pdr-step` entry point and a `docker` shim on PATH; upstream code unmodified, patches only if unavoidable and listed (former A-20) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-28 | Slot drill adapter without `pg_switch_wal`: WAL by writes, checkpoint if permitted or wait for `checkpoint_timeout`; compared with the upstream drill locally (former A-21) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-29 | moto server as the S3 emulator, plus local disk (former A-22) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-30 | Own interpreter for the ASL subset used, enforced by `check_repo.py` (former A-23) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-31 | One pipeline image for batch steps; API family as a multi-container task; `ecs` module extended (former A-24) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
+| D-32 | 1x equivalence on GitHub-hosted x86 and arm64 runners, manual and on release tags (former A-25) | Approved by Matheus Julio de Oliveira, 2026-12-07 |
 
 ## Open: architecture review (needed to close v0.1.0)
 
@@ -42,19 +49,9 @@ None. Items A-02 to A-12 were approved as recommended on 2026-12-07 and are now 
 
 None. Items A-13 to A-18 ([10-iac-design.md](10-iac-design.md)) were approved as recommended on 2026-12-07 and are now D-20 to D-25.
 
-## Open: AWS v0.3.0 design (needed before implementation)
+## Open: AWS v0.3.0 design
 
-Proposed in [11-runtime-adapters-design.md](11-runtime-adapters-design.md), with alternatives and reasons.
-
-| ID | Proposal | Alternatives | Recommendation | Reference |
-|---|---|---|---|---|
-| A-19 | Upstream enters the images through a SHA-verified fetch script and a Docker named build context | Clone inside the Dockerfile; git submodule | Fetch script | §3.1 |
-| A-20 | `pdr-step` entry point and a `docker` shim on PATH; upstream code unmodified | Build-time patches; re-implementation | Shim | §2, §3.2 |
-| A-21 | Slot drill adapter without `pg_switch_wal`: WAL by writes, checkpoint if permitted or wait | Skip the drill on AWS | Adapter drill | §3.3, R-02 |
-| A-22 | moto server as the S3 emulator, plus local disk | MinIO; LocalStack | moto | §3.4 |
-| A-23 | Own interpreter for the ASL subset used, enforced by `check_repo.py` | Step Functions Local; LocalStack | Own interpreter | §3.5 |
-| A-24 | One pipeline image; API family as a multi-container task; `ecs` module extended | One image per step | Accept | §3.6 |
-| A-25 | 1x equivalence on GitHub-hosted x86 and arm64 runners, manual and on release tags | Developer machine only | Accept | §3.7 |
+None. Items A-19 to A-25 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md)) were approved as recommended on 2026-12-07 and are now D-26 to D-32.
 
 ## Open: later decisions (not needed for v0.1.0)
 
