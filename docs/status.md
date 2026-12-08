@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-08 (v0.5.0 released; v0.6.0 blocked until upstream releases v3.7.0).
+Last updated: 2026-12-08 (v0.5.0 released; upstream v3.7.0 released, its impact assessment open: A-47 to A-51).
 
 ## Where the project stands
 

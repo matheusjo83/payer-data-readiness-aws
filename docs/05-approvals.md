@@ -94,6 +94,10 @@ None open: A-37 is D-62 and A-39 is D-61 (2026-12-08).
 
 None. A-40 to A-44 and A-38 were approved on 2026-12-08 with conditions, now D-46 to D-51. The approval covers integration and local tests only: no deployment and no AWS spend. A-45 and A-46 were approved on 2026-12-08 with conditions, now D-58 and D-57.
 
+## Open: AWS v0.6.0 impact assessment (upstream v3.7.0)
+
+A-47 to A-51, with alternatives and recommendations, in [14-upstream-v3.7.0-impact.md](14-upstream-v3.7.0-impact.md) §8 (D-63). Nothing implemented; the pin stays at v3.6.0.
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |
