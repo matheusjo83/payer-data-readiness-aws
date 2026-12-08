@@ -183,6 +183,19 @@ already listed for v0.5.0.
   byte); a validated digest needs a registry push, which C3's authorization covers. C3 stays
   blocked until then (D-65).
 
+- **Missed by this assessment (negative result, kept):** item 9.1's check in
+  `fhir/provider_api_check.py` kills the gateway (`docker kill payer-fhir-gateway`) while an export
+  runs, then starts it. §3 did not list the call; the shim refused it (exit 2) and the adapted
+  `fhir-provider-api-check` failed in equivalence run 48167405921 on both architectures (two
+  checks of "export jobs: restart"; the reference side passed). The shim now sends `kill` without
+  options to the services backend, like `stop`/`start`, and refuses it with options or without a
+  backend. An inventory of every `docker` call in the pinned upstream found no other unmapped one
+  (`evidence.py`'s `inspect` and `version` predate v3.7.0; `scale_api.py` and k6 are not steps).
+- Input staging: HTTP 429 from a public host failed the inputs job of three runs on 2026-12-08
+  (the input cache key changes with `upstream.lock`). `tools/inputs/stage.py` now retries 429,
+  502, 503 and 504 at most five times (Retry-After honoured, at most 120 s a wait); every input is
+  still verified against its pin or lock.
+
 ## 10. Open points of the implementation (for the owner's decision)
 
 | ID | Question | Alternatives | Recommendation |

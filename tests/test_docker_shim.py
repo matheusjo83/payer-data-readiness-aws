@@ -189,6 +189,20 @@ class ShimTest(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertEqual(self.fake_calls(), [])
 
+    def test_gateway_kill_and_start_go_to_the_services_backend(self):
+        # v3.7.0 item 9.1: provider_api_check kills the gateway while an export runs, then starts it
+        for verb in ("kill", "start"):
+            r = self.docker(verb, "payer-fhir-gateway", PDR_SERVICES_BACKEND="docker")
+            self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual([c["argv"] for c in self.fake_calls()],
+                         [["kill", "payer-fhir-gateway"], ["start", "payer-fhir-gateway"]])
+
+    def test_kill_refused_with_options_or_without_a_backend(self):
+        self.assertEqual(self.docker("kill", "--signal", "HUP", "payer-fhir-gateway",
+                                     PDR_SERVICES_BACKEND="docker").returncode, 2)
+        self.assertEqual(self.docker("kill", "payer-fhir-gateway").returncode, 2)
+        self.assertEqual(self.fake_calls(), [])
+
     def test_fhir_server_outage_calls_pass_through_the_local_engine(self):
         calls = [["inspect", "--format", "{{json .NetworkSettings.Networks}}", "payer-fhir-server-provider"],
                  ["network", "disconnect", "payer_default", "payer-fhir-server-provider"],

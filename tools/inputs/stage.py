@@ -31,6 +31,8 @@ import json
 import re
 import sys
 import tarfile
+import time
+import urllib.error
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
@@ -48,9 +50,30 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def fetch(url: str) -> tuple[bytes, str | None]:
-    with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=600) as r:
-        return r.read(), r.headers.get("Last-Modified")
+# Rate limits and gateway errors are retried a bounded number of times (HTTP 429 from a public
+# host failed the regression's input staging on 2026-12-08); every input is still verified.
+RETRY_STATUS = (429, 502, 503, 504)
+RETRIES, MAX_WAIT = 5, 120
+
+
+def retry_wait(exc: urllib.error.HTTPError, attempt: int) -> float:
+    after = (exc.headers or {}).get("Retry-After", "")
+    wait = float(after) if after.strip().isdigit() else 10.0 * 2 ** attempt
+    return min(wait, MAX_WAIT)
+
+
+def fetch(url: str, sleep=time.sleep) -> tuple[bytes, str | None]:
+    for attempt in range(RETRIES + 1):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=600) as r:
+                return r.read(), r.headers.get("Last-Modified")
+        except urllib.error.HTTPError as exc:
+            if exc.code not in RETRY_STATUS or attempt == RETRIES:
+                raise
+            wait = retry_wait(exc, attempt)
+            print(f"  HTTP {exc.code} from {url}: retry {attempt + 1}/{RETRIES} in {wait:.0f} s", flush=True)
+            sleep(wait)
+    raise AssertionError("unreachable")
 
 
 # --- What upstream pins ---------------------------------------------------------------------
@@ -120,7 +143,6 @@ def validator_packages(up: Path) -> list[str]:
 
 
 def fetch_package(name: str, version: str) -> tuple[bytes, str] | None:
-    import urllib.error
     for registry in REGISTRIES:
         try:
             return fetch(f"{registry}/{name}/{version}")[0], f"{registry}/{name}/{version}"

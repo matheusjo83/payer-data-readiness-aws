@@ -223,6 +223,11 @@ def aws(args: list[str]) -> int:
         return failures.legacy_outage(cmd, rest[0], real_docker=real_docker())
     if cmd in ("stop", "start", "restart"):
         return services(args, f"docker {cmd}")
+    if cmd == "kill":
+        # v3.7.0 item 9.1: provider_api_check kills the gateway while an export runs, then starts it
+        if not rest or any(a.startswith("-") for a in rest):
+            raise ConfigError("docker kill options are not supported by the shim")
+        return services(args, f"docker kill {' '.join(rest)}")
     if cmd in ("inspect", "network"):
         if failure_check_network_call(args):
             control = os.environ.get("PDR_FHIR_OUTAGE_CONTROL", "")

@@ -122,3 +122,49 @@ class UpstreamPinsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FetchRetryTest(unittest.TestCase):
+    """stage.fetch retries rate limits and gateway errors a bounded number of times (loopback)."""
+
+    def serve(self, statuses: list[int], retry_after: str | None = None):
+        import http.server
+        import threading
+        served = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                code = statuses[len(served)] if len(served) < len(statuses) else 200
+                served.append(code)
+                self.send_response(code)
+                if code != 200 and retry_after is not None:
+                    self.send_header("Retry-After", retry_after)
+                self.end_headers()
+                self.wfile.write(b"payload" if code == 200 else b"")
+
+            def log_message(self, *a):
+                pass
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        return f"http://127.0.0.1:{srv.server_port}/x", served
+
+    def test_retries_429_then_succeeds_honouring_retry_after(self):
+        url, served = self.serve([429, 503], retry_after="3")
+        waits = []
+        self.assertEqual(stage.fetch(url, sleep=waits.append)[0], b"payload")
+        self.assertEqual((served, waits), ([429, 503, 200], [3.0, 3.0]))
+
+    def test_gives_up_after_the_bound_and_never_retries_404(self):
+        import urllib.error
+        url, served = self.serve([429] * 10)
+        waits = []
+        with self.assertRaises(urllib.error.HTTPError):
+            stage.fetch(url, sleep=waits.append)
+        self.assertEqual(len(served), stage.RETRIES + 1)
+        self.assertTrue(all(w <= stage.MAX_WAIT for w in waits))
+        url, served = self.serve([404])
+        with self.assertRaises(urllib.error.HTTPError):
+            stage.fetch(url, sleep=waits.append)
+        self.assertEqual(served, [404])
