@@ -126,6 +126,17 @@ def export(upstream: Path, out: Path) -> dict:
     except Exception as exc:  # noqa: BLE001 - diagnostic only, recorded
         doc = {"error": f"{type(exc).__name__}: {exc}"}
     (out / "lakehouse_storage.json").write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
+    # Raw replication slot observations (one per CDC sync, upstream ingestion/cdc_legacy.py), the
+    # readings behind gold.cdc_slot_lag; every row, none dropped (regression open item, D-53).
+    try:
+        cur = con.execute("SELECT CAST(observed_at AS VARCHAR), slot_name, active, wal_status, retained_bytes, "
+                          "pending_bytes, safe_wal_size, action FROM lakehouse.bronze._cdc_slot_status ORDER BY observed_at")
+        names = [d[0] for d in cur.description]
+        names[0] = "observed_at"
+        slot = {"observations": [dict(zip(names, r, strict=True)) for r in cur.fetchall()]}
+    except Exception as exc:  # noqa: BLE001 - diagnostic only, recorded
+        slot = {"error": f"{type(exc).__name__}: {exc}"}
+    (out / "cdc_slot_status.json").write_text(json.dumps(slot, indent=2, default=str) + "\n")
     copied = []
     for rel in REPORTS:
         src = upstream / rel

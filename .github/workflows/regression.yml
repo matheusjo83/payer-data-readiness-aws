@@ -6,7 +6,8 @@
 #             harness, upstream's own pipeline_ref method (tools/regression/overlay.py): the same
 #             repeatable change batch for every pipeline
 #   head      the pinned release
-#   control   the pinned release again on the reference side: upstream's run-to-run variation
+#   control   the pinned release again on the reference side: upstream's run-to-run variation,
+#             and on the adapted side (D-53): that side's variation, reported, never used to accept
 #
 # Each on the reference side (upstream unmodified, Docker Compose) and the adapted side (pdr-step,
 # patched copy, the S3 emulator). Scale suite only, at 1x: its change batch is seeded, so every run
@@ -77,6 +78,11 @@ jobs:
         pipeline: [base, head]
         include:
           - side: reference
+            pipeline: control
+          # D-53: a second run of the pinned release on the adapted side, on its own fresh runner
+          # (same architecture, commit, lock, images, data and seeded change batch as adapted-head),
+          # to measure that side's run-to-run variation; it does not change which control judges
+          - side: adapted
             pipeline: control
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -198,9 +204,11 @@ jobs:
           status=0
           # control: two reference runs of the pinned release; head-other: the same release on the other side
           python ../../tools/regression/classify.py --side reference --base reg-reference-base --head reg-reference-head \
-            --control reg-reference-control --head-other reg-adapted-head --out report-reference >> "$GITHUB_STEP_SUMMARY" || status=1
+            --control reg-reference-control --head-other reg-adapted-head --side-control reg-reference-control \
+            --out report-reference >> "$GITHUB_STEP_SUMMARY" || status=1
           python ../../tools/regression/classify.py --side adapted --base reg-adapted-base --head reg-adapted-head \
-            --control reg-reference-control --head-other reg-reference-head --out report-adapted >> "$GITHUB_STEP_SUMMARY" || status=1
+            --control reg-reference-control --head-other reg-reference-head --side-control reg-adapted-control \
+            --out report-adapted >> "$GITHUB_STEP_SUMMARY" || status=1
           exit $status
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()

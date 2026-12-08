@@ -432,15 +432,42 @@ def dashboard_row(values, bm: dict | None, hm: dict | None, cause: str) -> tuple
 
 # --- the report -------------------------------------------------------------------------------
 
+def open_items(runs: dict[str, Path], sides: dict[str, str], versions: dict[str, str], explained: dict,
+               side: str = "adapted") -> list[dict]:
+    """Items declared open in explained.json for this side: pending on every run, whatever this run
+    shows, with each run's reading and its raw observations side by side, none dropped (D-53)."""
+    out = []
+    for e in explained.get("open", []):
+        if side not in e.get("sides", ["reference", "adapted"]):
+            continue
+        readings = []
+        for name, run in runs.items():
+            m = quality_metrics(run) or {}
+            peak = {" / ".join(k): v for k, v in m.items()
+                    if re.search(e["area"], k[0]) and re.search(e["metric"], k[1])}
+            raw = C.load_json(run / e["raw"]) if e.get("raw") else None
+            obs = (raw or {}).get("observations")
+            readings.append({"run": name, "side": sides[name], "version": versions[name], "reading": peak,
+                             "raw": None if obs is None else [{k: o.get(k) for k in e.get("raw_fields", list(o))} for o in obs],
+                             "raw_error": (raw or {}).get("error") if raw is not None else "not exported"})
+        values = [v for r in readings for v in r["reading"].values()]
+        out.append({"section": "open item", "item": e["name"], "class": "Q", "verdict": "unexplained",
+                    "explanation": f"open: {e['cause']}", "readings": readings,
+                    "distinct_readings": sorted({v for v in values if v is not None})})
+    return out
+
+
 def classify(base: Path, head: Path, control: Path, head_other: Path | None, side: str,
-             versions: dict[str, str]) -> dict:
+             versions: dict[str, str], side_control: Path | None = None) -> dict:
     config = json.loads((ROOT / "tools" / "equivalence" / "volatile.json").read_text())
     explained = json.loads((HERE / "explained.json").read_text())
     published = json.loads((HERE / "published.json").read_text())
     reports_x, new_x, free_x = explained.get("reports", {}), explained.get("new_in_head", {}), explained.get("explained", {})
 
     runs = {"base": base, "head": head, "control": control, **({"head_other": head_other} if head_other else {})}
-    exact = {n: exact_section(r) for n, r in runs.items()}
+    # a control of this side (D-53): its data must be the same too; it measures variation only
+    checked = {**runs, **({"side_control": side_control} if side_control else {})}
+    exact = {n: exact_section(r) for n, r in checked.items()}
     ref_exact = exact["head"]
     same_data = bool(ref_exact) and all(e == ref_exact for e in exact.values())
     data_diffs = sorted({k for e in exact.values() for k in set(e) | set(ref_exact) if e.get(k) != ref_exact.get(k)})
@@ -537,7 +564,14 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
                 k, verdict, why = "R", "regression", None
             items.append({"section": "reports", "item": key, "class": k, "verdict": verdict, "explanation": why})
 
-    items += quality_items(base, head, control, explained, eob)
+    opened = [(re.compile(e["area"]), re.compile(e["metric"])) for e in explained.get("open", [])
+              if side in e.get("sides", ["reference", "adapted"])]
+    items += [i for i in quality_items(base, head, control, explained, eob)
+              if not (i["section"] == "quality metric" and any(
+                  a.search(i["item"].split(" / ")[0]) and m.search(i["item"].split(" / ")[1]) for a, m in opened))]
+    other = "reference" if side == "adapted" else "adapted"
+    sides = {"base": side, "head": side, "control": "reference", "head_other": other, "side_control": side}
+    items += open_items(checked, sides, {**versions, "side_control": versions["head"]}, explained, side)
 
     failing = [i for i in items if i["verdict"] in ("regression", "unexplained")]
     investigate = [f for f in figures if f["status"] == "investigate"]
@@ -590,6 +624,13 @@ def markdown(r: dict) -> str:
             mb, mh = k["member_xref"]["base"], k["member_xref"]["head"]
             lines.append(f"| `{k['eob_id']}` | `{k['cardholder_id']}` | {k['change']} | {mb['member_id']} ({mb['status']}) | "
                          f"{mh['member_id']} ({mh['status']}) | {'yes' if k['linked'] else '**NO**'} |")
+    for o in [i for i in r["items"] if i["section"] == "open item"]:
+        lines += ["", f"## Open item: `{o['item']}` (pending on every run)", "", o["explanation"], "",
+                  "| Run | Side | Version | Reading (peak) | Raw observations |", "|---|---|---|---|---|"]
+        for x in o["readings"]:
+            raw = x["raw"] if x["raw"] is not None else x["raw_error"]
+            lines.append(f"| {x['run']} | {x['side']} | {x['version']} | {json.dumps(x['reading'])} | `{json.dumps(raw)}` |")
+        lines.append(f"\nDistinct readings across these runs: {o['distinct_readings']}.")
     for title, cls in (("E: identity, expected", "E"), ("T: no output change expected", "T"),
                        ("Q: quality metadata, item by item", "Q"), ("R: everything else", "R")):
         rows = [i for i in r["items"] if i["class"] == cls]
@@ -613,13 +654,14 @@ def main(argv=None) -> int:
     for a in ("base", "head", "control"):
         ap.add_argument(f"--{a}", type=Path, required=True)
     ap.add_argument("--head-other", type=Path)
+    ap.add_argument("--side-control", type=Path, help="a second run of the pinned release on this side (D-53)")
     ap.add_argument("--side", choices=["reference", "adapted"], required=True)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
     lock = json.loads((ROOT / "upstream.lock").read_text())
     head_v, base_v = lock["pinned"]["version"], lock["previous_pins"][0]["version"]
     versions = {"base": base_v, "head": head_v, "control": head_v, "head_other": head_v}
-    r = classify(args.base, args.head, args.control, args.head_other, args.side, versions)
+    r = classify(args.base, args.head, args.control, args.head_other, args.side, versions, args.side_control)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "regression.json").write_text(json.dumps(r, indent=2, default=str) + "\n")
     (args.out / "regression.md").write_text(markdown(r))

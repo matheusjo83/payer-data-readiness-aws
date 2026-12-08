@@ -299,6 +299,21 @@ class QualityItemsTest(unittest.TestCase):
         self.assertEqual(v["linkage / eval_f1 / splink"], "explained")
         self.assertEqual(v["misc / x / "], "unexplained")
 
+    def test_open_item_stays_pending_even_when_runs_agree(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            rows = [("cdc", "slot_max_pending_mb", "s", 0.21)]
+            runs = {n: self.metrics(t / n, rows) for n in ("base", "head")}
+            (runs["head"] / "cdc_slot_status.json").write_text(json.dumps(
+                {"observations": [{"action": "sync", "pending_bytes": 1}, {"action": "sync", "pending_bytes": 999999}]}))
+            x = {"open": [{"name": "slot", "area": "^cdc$", "metric": "^slot_max_pending_mb$", "raw": "cdc_slot_status.json",
+                           "cause": "varies"}]}
+            (o,) = K.open_items(runs, {"base": "adapted", "head": "adapted"}, {"base": "v3.5.0", "head": "v3.6.0"}, x)
+            self.assertEqual(o["verdict"], "unexplained")
+            self.assertEqual(o["distinct_readings"], [0.21])
+            self.assertEqual(len(o["readings"][1]["raw"]), 2)  # every observation kept, the outlier too
+            self.assertEqual(o["readings"][0]["raw_error"], "not exported")
+
     def test_check_totals_move_by_the_checks_added(self):
         bc = {"g | a": "1", "(summary) total": 1, "(summary) passed": 1, "(group) g total": 1, "(group) g passed": 1}
         hc = {"g | a": "1", "g | b": "1", "(summary) total": 2, "(summary) passed": 2, "(group) g total": 2, "(group) g passed": 2}

@@ -364,3 +364,13 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   0.65 MB on all nine runs. It was absent from run 48111549901's report only because the two
   readings coincided. A single regression run cannot show this on the adapted side, which has no
   control run of its own; the item is not closed by that run's result.
+- **Adapted control run (D-53), implemented.** The `regression` workflow adds `run (adapted,
+  control)`: a fresh GitHub-hosted runner, same architecture (ubuntu-24.04 x86_64), commit, lock,
+  images, dataset and seeded change batch as `run (adapted, head)`; its data must match exactly
+  like every other run's. It measures the adapted side's variation and is reported only: the
+  control that accepts run-to-run variation stays the reference one. `snapshot.py export` now
+  writes every raw slot observation (`cdc_slot_status.json`, one per CDC sync, as upstream's
+  loader records it). `explained.json` section `open` declares
+  `cdc / slot_max_pending_mb` open on the adapted side: pending on every run whatever the run
+  shows, with each run's peak and its raw observations side by side, none dropped, until there is
+  evidence for an objective criterion.
