@@ -54,3 +54,42 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}  # rate limit for tflint --init only
         run: tools/terraform/check.sh
+
+  adapters:
+    # Object-storage patches (D-33) against PostgreSQL 16 and the moto S3 emulator. Local services
+    # only: no cloud credentials, no AWS calls.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      catalog:
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_USER: lakehouse
+          POSTGRES_PASSWORD: lakehouse
+          POSTGRES_DB: lakehouse
+        ports:
+          - 55434:5432
+        options: >-
+          --health-cmd "pg_isready -U lakehouse -d lakehouse"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check -r tools/requirements-dev.txt
+      - name: Fetch pinned upstream and apply the listed patches
+        run: tools/upstream/fetch.sh && tools/upstream/prepare.sh
+      - name: Start the S3 emulator
+        run: |
+          moto_server -H 127.0.0.1 -p 55555 > "$RUNNER_TEMP/moto.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:55555/ > /dev/null && break; sleep 1; done
+      - name: Integration tests
+        env:
+          PDR_INTEGRATION: "1"
+          PDR_TEST_CATALOG: host=127.0.0.1 port=55434 dbname=lakehouse user=lakehouse password=lakehouse
+          PDR_TEST_S3_ENDPOINT: 127.0.0.1:55555
+        run: python -m unittest discover -s tests/integration -t . -v

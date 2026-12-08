@@ -28,4 +28,6 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
 - `tools/terraform/install.sh` — pinned IaC toolchain into `.tools/` (checksum-verified).
 - `tools/terraform/check.sh` — offline fmt, validate, `terraform test` with mocks, TFLint, Checkov.
   Never `terraform plan`/`apply` against AWS, never `init` with a backend.
+- `tools/upstream/fetch.sh && tools/upstream/prepare.sh` — pinned upstream into `.upstream/` (read-only)
+  and the patched build copy in `.build/upstream` (listed patches in `patches/upstream/`).
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.
