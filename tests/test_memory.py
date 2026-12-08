@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "adapters"))
-from pdr_adapters import memory  # noqa: E402
+from pdr_adapters import memory
 
 GIB = 1024 ** 3
 # upstream v3.6.0's 30x release figures: peak 9,749 MiB; limit written as 10991MB on a ~15.7 GiB runner

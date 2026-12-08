@@ -1,0 +1,4 @@
+{
+  "description": "Written explanations of cross-version differences of class Q (quality metadata) and of any other listed change, each tied to an upstream v3.6.0 item. Keys are regular expressions over 'gold <relation>', 'count <schema.relation>' or 'report <file> <path>'; a difference without a matching entry is unexplained (Q) or a regression (R). Entries are added only after reading the difference and its upstream cause, never to make a run pass.",
+  "explained": {}
+}

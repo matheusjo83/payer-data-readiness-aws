@@ -1,0 +1,17 @@
+{
+  "description": "Identity figures upstream published for its consolidated benchmark (item 8.8) at 1x, seed 42, original names, Splink by the model alone (no reviewer decisions): every figure the same in the three runs of a stage. Condition (c) of the identity class (D-48): a run must reproduce them exactly; a divergence calls for an investigation, never a looser threshold.",
+  "source": "https://github.com/matheusjo83/payer-data-readiness/blob/v3.6.0/docs/results.md#consolidated-benchmark-item-88",
+  "relations": "gold.identity_match_quality (method 'splink', scope 'all': recall, linked_wrong, in_review) and gold.identity_dedupe_quality (method 'splink': recall, precision); upstream's quality history names in_review 'match_in_review'",
+  "figures": {
+    "v3.5.0": {
+      "stage": "rerun baseline (pipeline fb4d005)",
+      "linkage_recall": 0.9629, "linkage_wrong_links": 0, "linkage_review_queue": 122,
+      "dedupe_recall": 0.6702, "dedupe_precision": 1.0
+    },
+    "v3.6.0": {
+      "stage": "release",
+      "linkage_recall": 0.9733, "linkage_wrong_links": 0, "linkage_review_queue": 93,
+      "dedupe_recall": 0.9681, "dedupe_precision": 1.0
+    }
+  }
+}

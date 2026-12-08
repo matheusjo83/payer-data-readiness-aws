@@ -13,7 +13,7 @@
 #   eval "$(tools/equivalence/bootstrap.sh)"      (after tools/upstream/prepare.sh)
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-UP="$ROOT/.build/upstream"
+UP="${EQ_UPSTREAM:-$ROOT/.build/upstream}"  # the copy the adapted side runs (regression: the overlay)
 PG_IMAGE="postgres:16@$(python3 -c "import json;print(json.load(open('$ROOT/upstream.lock'))['pinned']['container_images']['by_digest']['postgres:16'])")"
 LEGACY_PORT=55433 CATALOG_PORT=55435 S3_PORT=55555 BUCKET=pdr-equivalence
 pw() { python3 -c "import secrets;print(secrets.token_hex(16))"; }
