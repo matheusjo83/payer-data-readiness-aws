@@ -5,6 +5,11 @@
                   and each legacy table's row count and an order-independent digest of its rows
                   (LEGACY_PG_DSN, else upstream's default). Both runs must match before any
                   other result is compared (design §4).
+    after-scale   scale suite, after upstream's benchmark (D-48, D-49): adds to fingerprint.json an
+                  "exact" section, the initial dataset's fingerprint upstream records in its
+                  evidence package, the change batch's parameters, and the legacy tables after the
+                  batch was applied; writes memory.json (the process peak, the container's limit and
+                  DuckDB's memory_limit, apart: adapters/pdr_adapters/memory.py)
     export        every gold table and view of the lakehouse as Parquet (upstream's own
                   ingestion/lakehouse.py, so local and S3 data paths both work), row counts of
                   every schema, and copies of upstream's reports (the files its CI uploads).
@@ -129,16 +134,51 @@ def export(upstream: Path, out: Path) -> dict:
     return counts
 
 
+def after_scale(upstream: Path, out: Path, scenario: str) -> dict:
+    """The exact data items of the scale suite and the memory facts of its run."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "adapters"))
+    from pdr_adapters import memory
+
+    run_dir = upstream / "data" / "scale" / scenario
+    manifest = json.loads((run_dir / "evidence" / "manifest.json").read_text())
+    facts = manifest["facts"]
+
+    def value(name):
+        f = facts.get(name)
+        return f.get("value") if isinstance(f, dict) else None
+
+    exact = {"upstream dataset.fingerprint": value("dataset.fingerprint")}
+    for name in ("seeds.change_batch", "parameters.as_of", "parameters.change_batch_clock",
+                 "parameters.change_batch_events", "parameters.events_per_row", "parameters.names"):
+        exact[f"change batch {name}"] = value(name)
+    for table, t in legacy_tables().items():
+        exact[f"legacy after change batch {table}"] = t
+    path = out / "fingerprint.json"
+    doc = json.loads(path.read_text()) if path.is_file() else {}
+    doc.pop("digest", None)
+    doc["exact"] = exact
+    doc["digest"] = hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
+    path.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
+    bench = json.loads((run_dir / "benchmark.json").read_text())
+    (out / "memory.json").write_text(json.dumps(memory.facts(bench), indent=2) + "\n")
+    print(f"exact data: initial dataset {exact['upstream dataset.fingerprint']}, "
+          f"{sum(k.startswith('legacy after') for k in exact)} legacy tables after the change batch")
+    return doc
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("what", choices=["fingerprint", "export"])
+    ap.add_argument("what", choices=["fingerprint", "after-scale", "export"])
     ap.add_argument("--upstream", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--files-only", action="store_true", help="fingerprint: generated files only")
+    ap.add_argument("--scenario", default=f"{os.environ.get('SCALE', '1')}x", help="after-scale: the factor's directory")
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     if args.what == "fingerprint":
         fingerprint(args.upstream.resolve(), args.out.resolve(), args.files_only)
+    elif args.what == "after-scale":
+        after_scale(args.upstream.resolve(), args.out.resolve(), args.scenario)
     else:
         export(args.upstream.resolve(), args.out.resolve())
     return 0

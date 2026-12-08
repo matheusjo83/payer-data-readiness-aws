@@ -24,6 +24,8 @@ changes:
 \t@command -v docker > $(OUT)/which-docker && docker stats --no-stream payer-legacy-db
 scale:
 \t@echo "$(SCALE)" > $(OUT)/scale-arg
+pa-review:
+\t@echo "$$DQ_COMMIT $$EVIDENCE_PIPELINE_COMMIT $$DQ_RELEASE" > $(OUT)/ident
 """
 
 
@@ -59,6 +61,18 @@ class PdrStepTest(unittest.TestCase):
         for key in ("started_at", "ended_at", "seconds", "peak_rss_mb", "cpu_model", "cpu_count", "architecture"):
             self.assertIn(key, res)
         self.assertEqual(json.loads(r.stdout.splitlines()[-1])["exit_code"], 0)
+
+    def test_pinned_identity_reaches_upstream_evidence(self):
+        # v3.6.0's evidence packages read the commit from git; the build copy has none (D-50)
+        for k in ("DQ_COMMIT", "EVIDENCE_PIPELINE_COMMIT", "DQ_RELEASE"):
+            os.environ.pop(k, None)
+        r = self.step("pa-review", OUT=self.tmp.name)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        sha = "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8"
+        self.assertEqual((Path(self.tmp.name) / "ident").read_text().split(), [sha, sha, "v3.5.0"])
+        # a value set by the caller wins
+        r = self.step("pa-review", OUT=self.tmp.name, DQ_COMMIT="c" * 40)
+        self.assertEqual((Path(self.tmp.name) / "ident").read_text().split()[0], "c" * 40)
 
     def test_failure_is_exit_1(self):
         r = self.step("dbt")

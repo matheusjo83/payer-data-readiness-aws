@@ -82,6 +82,11 @@ def main(argv=None) -> int:
         code = subprocess.run(cmd, cwd=upstream).returncode
         results.append({"step": step, "exit": code, "seconds": round(time.monotonic() - started, 1)})
         print(f"::endgroup::\n{step}: exit {code}", flush=True)
+        if step == "scale" and code == 0:
+            # D-48: the same initial dataset and the same applied change batch on every side.
+            rc = subprocess.run([sys.executable, str(ROOT / "tools" / "equivalence" / "snapshot.py"), "after-scale",
+                                 "--upstream", str(upstream), "--out", str(out)]).returncode
+            results.append({"step": "exact-data", "exit": rc, "seconds": 0.0})
         if step == "synthea":
             # In the scale suite no legacy database exists yet (the benchmark creates it).
             subprocess.run([sys.executable, str(ROOT / "tools" / "equivalence" / "snapshot.py"), "fingerprint",

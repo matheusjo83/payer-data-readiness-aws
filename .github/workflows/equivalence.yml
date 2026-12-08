@@ -112,6 +112,9 @@ jobs:
           if [ "$SIDE" != adapted ]; then
             mkdir -p .build/reference && cp -a .upstream/. .build/reference/ && rm -rf .build/reference/.git
             echo "EQ_UPSTREAM=$PWD/.build/reference" >> "$GITHUB_ENV"
+            # upstream's evidence packages read the commit from git, absent in this copy (as in
+            # the adapted side's build copy, where pdr-step passes the same identity)
+            python3 -c 'import json; p = json.load(open("upstream.lock"))["pinned"]; c = p["commit"]; print("DQ_COMMIT=" + c); print("EVIDENCE_PIPELINE_COMMIT=" + c); print("DQ_RELEASE=" + p["tag"])' >> "$GITHUB_ENV"
           else
             tools/upstream/prepare.sh
             echo "EQ_UPSTREAM=$PWD/.build/upstream" >> "$GITHUB_ENV"

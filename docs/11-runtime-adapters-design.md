@@ -308,7 +308,7 @@ and in Synthea's write order (NDJSON lines, its `parameters.json` manifest; once
 `AllergyIntolerance`). A single reference run cannot separate that from the adapters, so the
 workflow runs upstream twice (reference and control) and a difference counts only if it never
 occurred between two upstream runs, pooled over the run's four control pairs and the committed
-catalogue of earlier runs ([upstream_variation.json](../tools/equivalence/upstream_variation.json)).
+catalogue of earlier runs ([upstream_variation/v3.5.0.json](../tools/equivalence/upstream_variation/v3.5.0.json), measured on upstream v3.5.0).
 Run 47989698432: equivalent for both suites on both architectures; same step outcomes; dbt
 results identical (360 nodes); 35 of 43 gold relations (`ci`) and 24 of 43 (`scale`) identical
 row for row; the others differ also between upstream runs. Limit: the judgement is per relation,

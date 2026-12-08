@@ -15,6 +15,13 @@ Compared, in order (nothing else is compared if the datasets differ):
 Exclusions are explicit: tools/equivalence/volatile.json lists, per gold relation, columns known
 to differ between any two runs (load timestamps, run ids) with the reason; they are reported.
 
+Exact items (D-48): in the scale suite the fingerprint's "exact" section (the initial dataset's
+fingerprint upstream records, the change batch's parameters, and the legacy tables after the
+batch was applied) must be identical between reference and adapted and between reference and
+every control; such a difference is never accepted as run-to-run variation. Upstream's
+run-to-run variation is read from tools/equivalence/upstream_variation/<pinned version>.json:
+a catalogue measured on one upstream version never applies to another.
+
     python tools/equivalence/compare.py --reference DIR --adapted DIR --out DIR
 """
 
@@ -27,6 +34,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+EXACT = "exact "  # fingerprint items that may never differ (D-48)
 # Keys of report values that measure time, resources or the run itself, not the data.
 VOLATILE_KEYS = re.compile(
     r"(^|_)(seconds|secs|elapsed|duration|time|timestamp|ts|ms|started|finished|generated|created|updated"
@@ -193,6 +202,15 @@ def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
     return {"equal": all_equal and bool(names), "reports": out}
 
 
+BASIS = {
+    "scale": "Data basis: upstream's scale benchmark at 1x with its repeatable change batch (seed and as-of); "
+             "the same initial dataset and the same applied batch on every side, checked exactly (D-48).",
+    "ci": "Data basis: upstream's CI sequence, whose `make changes` and `cdc-check` simulate changes unseeded "
+          "on the wall clock. A CI test of the adapters: differences are judged against upstream's run-to-run "
+          "variation; **not evidence of exact equivalence** (D-48).",
+}
+
+
 def markdown(report: dict) -> str:
     v = report["verdict"]
     has_control = report.get("control") is not None
@@ -201,6 +219,7 @@ def markdown(report: dict) -> str:
              + ("A difference counts against the adapted run only if it does not also occur between two runs "
                 "of upstream itself (the control, pooled with the other controls of the same workflow run: "
                 + str(report.get("pooled_controls", 0)) + " more, and upstream_variation.json from earlier runs)." if has_control else "No control run: every difference counts."), "",
+             BASIS.get(report.get("suite"), ""), "",
              "| Check | Reference vs adapted | Also between two upstream runs | Unexplained |", "|---|---|---|---|"]
     st = report["steps"]
     lines.append(f"| Step outcomes | {'same' if st['equal'] else 'DIFFERENT'} | | "
@@ -213,6 +232,14 @@ def markdown(report: dict) -> str:
         x = v[key]
         lines.append(f"| {title} | {x['differ']} differ | {x['also_between_upstream_runs'] if has_control else 'n/a'} | "
                      f"{', '.join(x['unexplained'][:12]) + (' ...' if len(x['unexplained']) > 12 else '') or '-'} |")
+    exact = v.get("exact_data") or {}
+    if report.get("suite") == "scale" or exact.get("adapted") or exact.get("controls"):
+        lines += ["", "## Same data, exactly (D-48)", "",
+                  "Initial dataset (upstream's `dataset.fingerprint`), change batch parameters and the legacy "
+                  "tables after the batch was applied: "
+                  + ("**identical on every side**." if not exact.get("adapted") and not exact.get("controls") else
+                     "**DIFFERENT**: " + ", ".join(exact.get("adapted", []) + [f"control: {x}" for x in exact.get("controls", [])])
+                     + ". Never accepted as run-to-run variation.")]
     known = st.get("failed_on_both_sides_known") or {}
     if known:
         lines += ["", "## Steps that fail on both sides for a listed environment reason", ""]
@@ -263,6 +290,7 @@ def fingerprint_diff(ref: dict, ada: dict) -> dict:
         out = {f"file {k}": v for k, v in (doc.get("files") or {}).items()}
         tables = doc.get("legacy_tables")
         out.update({f"legacy {k}": v for k, v in tables.items()} if isinstance(tables, dict) else {"legacy": tables})
+        out.update({f"{EXACT}{k}": v for k, v in (doc.get("exact") or {}).items()})
         return out
     r, a = flat(ref), flat(ada)
     differ = sorted(k for k in set(r) | set(a) if r.get(k) != a.get(k))
@@ -317,7 +345,11 @@ def differences(pair: dict) -> dict[str, set]:
     }
 
 
-CATALOGUE = HERE / "upstream_variation.json"
+def pinned_version() -> str:
+    return json.loads((ROOT / "upstream.lock").read_text())["pinned"]["version"]
+
+
+CATALOGUE = HERE / "upstream_variation" / f"{pinned_version()}.json"
 
 
 def load_catalogue() -> dict[str, dict[str, list[str]]]:
@@ -334,14 +366,14 @@ def load_catalogue() -> dict[str, dict[str, list[str]]]:
 
 def record_variation(controls: list[dict], run_label: str) -> None:
     doc = json.loads(CATALOGUE.read_text()) if CATALOGUE.is_file() else {
-        "description": "Items that differed between two runs of upstream v3.5.0 unmodified (reference and "
+        "description": f"Items that differed between two runs of upstream {pinned_version()} unmodified (reference and "
                        "control of tools/equivalence), by section, with the workflow runs where observed. "
                        "Written by compare.py --record-variation; measured, not edited by hand.",
         "observed": {}}
     for c in controls:
         for section, items in differences(c).items():
             bucket = doc["observed"].setdefault(section, {})
-            for item in items:
+            for item in sorted(i for i in items if not i.startswith(EXACT)):  # never variation
                 runs = bucket.setdefault(item, [])
                 if run_label not in runs:
                     runs.append(run_label)
@@ -364,14 +396,19 @@ def judge(pair: dict, control: dict | None, pooled: list[dict] | None = None,
         if k in from_catalogue:
             from_catalogue[k] = (found[k] & set(items)) - varies[k]
             varies[k] |= set(items)
-    verdict = {"steps": pair["steps"]["equal"], "dbt": pair["dbt"]["equal"]}
+    varies["fingerprint"] = {i for i in varies["fingerprint"] if not i.startswith(EXACT)}
+    basis = sorted({i for c in ([control] if control else []) + list(pooled or [])
+                    for i in differences(c)["fingerprint"] if i.startswith(EXACT)})
+    verdict = {"steps": pair["steps"]["equal"], "dbt": pair["dbt"]["equal"],
+               "exact_data": {"adapted": sorted(i for i in found["fingerprint"] if i.startswith(EXACT)),
+                              "controls": basis}}
     for section, items in found.items():
         verdict[section] = {"differ": len(items), "also_between_upstream_runs": len(items & varies[section]),
                             "accepted_from_earlier_runs": {i: (catalogue or {})[section][i]
                                                            for i in sorted(from_catalogue[section])},
                             "unexplained": sorted(items - varies[section])}
     verdict["equivalent"] = verdict["steps"] and verdict["dbt"] and pair["gold"]["relations"] > 0 and all(
-        not verdict[s]["unexplained"] for s in found)
+        not verdict[s]["unexplained"] for s in found) and not basis
     return verdict
 
 
@@ -389,7 +426,9 @@ def main(argv=None) -> int:
     ap.add_argument("--label", default="1x")
     args = ap.parse_args(argv)
     config = json.loads((HERE / "volatile.json").read_text())
-    report = {"label": args.label, **compare_pair(args.reference, args.adapted, config)}
+    report = {"label": args.label, **compare_pair(args.reference, args.adapted, config),
+              "suite": (load_json(args.reference / "steps.json") or {}).get("suite"),
+              "upstream": pinned_version()}
     control = compare_pair(args.reference, args.control, config) if args.control else None
     pooled = [compare_pair(Path(r), Path(c), config) for r, c in (x.split(",", 1) for x in args.pool)
               if (Path(r) / "steps.json").is_file() and (Path(c) / "steps.json").is_file()]

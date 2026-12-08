@@ -154,6 +154,37 @@ class CompareTest(unittest.TestCase):
             con.execute(f"COPY (SELECT * FROM (VALUES ('y', 1)) t(metric, v)) TO '{a / 'h.parquet'}'")
             self.assertFalse(C.compare_gold(r, a, {}, rows)["equal"])
 
+    @staticmethod
+    def pair(fp_differing=()):
+        return {"steps": {"equal": True}, "dbt": {"equal": True},
+                "fingerprint": {"differing": list(fp_differing)},
+                "gold": {"relations": 1, "tables": {}}, "counts": {"differences": []},
+                "reports": {"reports": {}}}
+
+    def test_exact_data_differences_are_never_variation(self):
+        item = "exact legacy after change batch public.clm_hdr"
+        # the control differs on the same item: still not accepted (D-48)
+        v = C.judge(self.pair([item]), self.pair([item]))
+        self.assertFalse(v["equivalent"])
+        self.assertEqual(v["fingerprint"]["unexplained"], [item])
+        # a control that differs on exact data breaks the basis even if the adapted side does not
+        v = C.judge(self.pair(), self.pair([item]))
+        self.assertFalse(v["equivalent"])
+        self.assertEqual(v["exact_data"]["controls"], [item])
+        # an ordinary fingerprint item that varies between upstream runs is still accepted
+        v = C.judge(self.pair(["file data/pbm/x.csv"]), self.pair(["file data/pbm/x.csv"]))
+        self.assertTrue(v["equivalent"])
+
+    def test_exact_section_is_flattened(self):
+        d = C.fingerprint_diff({"digest": "1", "exact": {"upstream dataset.fingerprint": "sha256:a"}},
+                               {"digest": "2", "exact": {"upstream dataset.fingerprint": "sha256:b"}})
+        self.assertEqual(d["differing"], ["exact upstream dataset.fingerprint"])
+
+    def test_catalogue_is_per_pinned_upstream_version(self):
+        pinned = json.loads((ROOT / "upstream.lock").read_text())["pinned"]["version"]
+        self.assertEqual(C.CATALOGUE.name, f"{pinned}.json")
+        self.assertEqual(C.CATALOGUE.parent.name, "upstream_variation")
+
     def test_run_ids_are_normalized_for_the_catalogue(self):
         self.assertEqual(C.normalized("scale/check.json checks[21].actual.ci-47996891019-1x"),
                          "scale/check.json checks[21].actual.ci-<run>-1x")

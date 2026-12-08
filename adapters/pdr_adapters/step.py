@@ -36,7 +36,7 @@ from .lock import DbtBuildLock, LockBusy
 
 BIN = Path(__file__).resolve().parents[1] / "bin"
 
-# Batch targets of the upstream Makefile (v3.5.0). Not steps: the targets that start or stop
+# Batch targets of the upstream Makefile (v3.5.0, and v3.6.0's below). Not steps: the targets that start or stop
 # services (up, down, reset, fhir-up, dashboard-up, airflow-*), the continuous `cdc` loop and the
 # interactive `docs` server; on AWS those are the platform's job.
 STEPS = {
@@ -47,6 +47,10 @@ STEPS = {
     "fhir-clients", "fhir-publish", "fhir-api-check", "fhir-security-check",
     "fhir-prior-auth-check", "pa-review", "fhir-provider-api-check",
     "dq-snapshot", "dq-history", "dq-check", "scale", "scale-check", "docs-static",
+    # v3.6.0: evidence packages (8.1), the repeatable change batch, the terminology check against
+    # an earlier version (8.2), the validation's self-test. Not steps: the public-names targets
+    # (out of this cycle, D-51) and the quality history archive's (it stays in GitHub).
+    "evidence-verify", "evidence-test", "change-batch-test", "terminology-equivalence", "fhir-validate-test",
 }
 # Tasks of upstream's Airflow DAGs (airflow/dags/payer_lakehouse.py, v3.5.0) that are not make
 # targets, with the DAG's own commands; run by the Step Functions definitions (ADR 0003).
@@ -216,6 +220,14 @@ def run(step: str, args: list[str]) -> int:
         record["dsn_from_parts"] = built
     env["PATH"] = f"{BIN}{os.pathsep}{env.get('PATH', '')}"
     env["PDR_UPSTREAM_DIR"] = str(upstream)
+    # Upstream's evidence packages (v3.6.0, scripts/evidence.py) take the commit from git; the
+    # patched build copy is a `git archive` export, so its pinned identity is passed instead.
+    ident = upstream_identity(upstream)
+    if ident["commit"]:
+        env.setdefault("DQ_COMMIT", ident["commit"])
+        env.setdefault("EVIDENCE_PIPELINE_COMMIT", ident["commit"])
+    if ident["tag"]:
+        env.setdefault("DQ_RELEASE", ident["tag"])
     env.setdefault("PDR_DOCKER_LOG", str(results / f"{step}.docker-calls.jsonl"))
     facts_file = Path(env.setdefault("PDR_PLATFORM_FACTS", str(results / f"{step}.platform-facts.jsonl")))
     results.mkdir(parents=True, exist_ok=True)
