@@ -42,6 +42,20 @@ None. Items A-02 to A-12 were approved as recommended on 2026-12-07 and are now 
 
 None. Items A-13 to A-18 ([10-iac-design.md](10-iac-design.md)) were approved as recommended on 2026-12-07 and are now D-20 to D-25.
 
+## Open: AWS v0.3.0 design (needed before implementation)
+
+Proposed in [11-runtime-adapters-design.md](11-runtime-adapters-design.md), with alternatives and reasons.
+
+| ID | Proposal | Alternatives | Recommendation | Reference |
+|---|---|---|---|---|
+| A-19 | Upstream enters the images through a SHA-verified fetch script and a Docker named build context | Clone inside the Dockerfile; git submodule | Fetch script | §3.1 |
+| A-20 | `pdr-step` entry point and a `docker` shim on PATH; upstream code unmodified | Build-time patches; re-implementation | Shim | §2, §3.2 |
+| A-21 | Slot drill adapter without `pg_switch_wal`: WAL by writes, checkpoint if permitted or wait | Skip the drill on AWS | Adapter drill | §3.3, R-02 |
+| A-22 | moto server as the S3 emulator, plus local disk | MinIO; LocalStack | moto | §3.4 |
+| A-23 | Own interpreter for the ASL subset used, enforced by `check_repo.py` | Step Functions Local; LocalStack | Own interpreter | §3.5 |
+| A-24 | One pipeline image; API family as a multi-container task; `ecs` module extended | One image per step | Accept | §3.6 |
+| A-25 | 1x equivalence on GitHub-hosted x86 and arm64 runners, manual and on release tags | Developer machine only | Accept | §3.7 |
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |

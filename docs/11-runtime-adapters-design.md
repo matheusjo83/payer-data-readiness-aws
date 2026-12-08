@@ -1,0 +1,144 @@
+# AWS v0.3.0 — Runtime and data platform adapters: design for approval
+
+Status: **proposed, for approval** (2026-12-07). Upstream baseline v3.5.0 (`fb4d005`). Scope:
+backlog items 0.3-01 to 0.3-11 in [04-release-plan.md](04-release-plan.md), implementing the
+[workload contract](06-workload-contract.md). **AWS spend USD 0.00:** everything runs locally or on
+free GitHub-hosted runners; no AWS account, no AWS API call. Nothing is implemented before the
+decisions in section 6 are approved.
+
+## 1. What v0.3.0 must prove
+
+That the upstream v3.5.0 workload, **unchanged**, runs through the interfaces the AWS deployment
+will use (a step entry point, a lakehouse on object storage, databases reached as a non-superuser
+like RDS's master user, an orchestrator that is not Airflow, no Docker daemon next to the
+workload) and produces the **same results** as the upstream local run at 1x: the same dbt test
+results, the same gold tables (EXCEPT ALL both ways), the same dataset fingerprints. A difference
+is a finding and is reported, not smoothed (methodology, [09](09-experimental-methodology.md)).
+
+Constraints kept from the plan: no upstream performance or identity change re-implemented; no
+Splink threshold or quality gate modified; FHIR authorization not redesigned; no new
+interoperability semantics; the upstream repository is only read.
+
+## 2. What the workload expects from its host (upstream v3.5.0, read 2026-12-07)
+
+Upstream reaches its environment in two ways that do not exist on ECS Fargate:
+
+| Dependency | Where (v3.5.0) | Used for |
+|---|---|---|
+| `docker compose` (`up`, `down`, `config --format json`, arbitrary args) | `Makefile`, `scripts/scale_benchmark.py` | Starting the stack; the benchmark's reset |
+| `docker volume rm` | `scripts/scale_benchmark.py` | Benchmark reset from empty databases |
+| `docker stats --no-stream --format json` | `scripts/scale_benchmark.py` | Memory and CPU samples of the databases |
+| `docker exec <container> psql …` / `python -c …` | `scripts/scale_benchmark.py`, `scale_check.py`, `quality_check.py`, `fhir/provider_api_check.py` | SQL inside the database container; import checks inside the app container |
+| `docker stop/start/restart <container>` | `fhir/prior_auth_check.py`, `fhir/provider_api_check.py` | Failure drills on the gateways |
+| `pg_switch_wal()`, `CHECKPOINT` (superuser) | `scripts/slot_drill.py` | Forcing WAL past `max_slot_wal_keep_size` |
+
+Every `docker` call goes through `subprocess` with `docker` as the program name, resolved on
+`PATH`. The two SQL calls are not interceptable that way.
+
+## 3. Alternatives and recommendations
+
+### 3.1 How the upstream code enters the images (0.3-01)
+
+| Option | For | Against |
+|---|---|---|
+| **A. Fetch script + Docker named build context** | `tools/upstream/fetch.sh` clones the tag into git-ignored `.upstream/`, verifies `git rev-parse HEAD` equals the SHA in `upstream.lock`, and `docker buildx build --build-context upstream=.upstream` copies it in; no network inside the Dockerfile; same source tree for the local reference run | One more script |
+| B. `git clone` inside the Dockerfile | Self-contained Dockerfile | Network during build; SHA check harder to enforce and to cache |
+| C. Git submodule | Familiar | Submodules drift easily and are easy to update by accident, against the "never upgrade without approval" rule |
+
+**Recommendation: A.**
+
+### 3.2 How the workload is adapted without modifying it (0.3-04, 0.3-06, 0.3-08, 0.3-09, 0.3-10)
+
+| Option | For | Against |
+|---|---|---|
+| **A. `pdr-step` entry point + a `docker` shim on PATH** | Upstream code runs byte-identical; the shim implements exactly the subcommands of section 2, mapping each to an execution backend (`local`: passes through to the real Docker CLI, so the reference run is unaffected; `aws`: `psql` with the DSN for `exec … psql`, cgroup v2 sampling for `stats`, database drop/recreate for the benchmark reset, ECS `StopTask`/`RunTask` for stop/start/restart); unknown subcommands fail loudly with exit code 2 | The shim must reproduce the output formats upstream parses (for example `docker stats` JSON); covered by contract tests against the real CLI output |
+| B. Patches applied to the upstream copy at build time | Direct | Upstream code no longer what was released; every patch must be re-reviewed at each upstream upgrade; blurs the "never modify upstream" line |
+| C. Re-implement the steps | Full control | Forbidden by the plan's constraints; results would no longer be upstream's |
+
+**Recommendation: A.** Any unavoidable patch is listed in the release notes with its reason; the
+target is zero.
+
+### 3.3 Slot drill without a superuser (0.3-05, risk R-02)
+
+RDS gives no superuser; whether its master user can run `pg_switch_wal()` and `CHECKPOINT` is part
+of R-02 and verifiable only on AWS (PostgreSQL 15+ has a `pg_checkpoint` predefined role for
+`CHECKPOINT`; RDS membership is to be checked, not assumed).
+
+| Option | For | Against |
+|---|---|---|
+| **A. An adapter drill step that generates WAL by writes, then checkpoints if permitted or waits for `checkpoint_timeout`** | Needs only ordinary privileges; same observable outcome as upstream (alert, slot lost, recovery path); both variants run locally against the upstream drill for comparison | Slower than `pg_switch_wal` (minutes); writes about 1 GB of throwaway WAL |
+| B. Skip the drill on AWS | Simple | Loses the evidence the drill exists for |
+
+**Recommendation: A.** Equivalence criterion: the same alert, the same slot loss, the same recovery
+result as the upstream drill, locally, with the non-superuser role.
+
+### 3.4 S3 emulator for the storage adapter (0.3-03)
+
+| Option | For | Against |
+|---|---|---|
+| **A. moto server** (Python, Apache-2.0, pinned with pip like Checkov) | Light, no extra image, in-process for tests; supports path-style requests that DuckDB `httpfs` can use | Emulation fidelity for edge cases (multipart, consistency) not guaranteed |
+| B. MinIO | High S3 fidelity | Separate server image; AGPL licence; distribution terms to verify |
+| C. LocalStack | Broad AWS emulation | Heavy; several services behind paid tiers |
+
+**Recommendation: A**, plus the same 1x pipeline on local disk; S3 behaviour itself stays on the
+"verifiable only on AWS" list (R-03 covers DuckDB reading through the task role).
+
+### 3.5 Local harness for the state machines (0.3-07)
+
+| Option | For | Against |
+|---|---|---|
+| **A. A small interpreter for the ASL subset we use** (Task with `ecs:runTask.sync` and `lambda:invoke` mapped to the local backend, Retry, Catch, timeouts, Succeed/Fail, Choice) | Runs the exact committed definitions against Compose; no AWS; the subset is enforced by `check_repo.py`, so a definition cannot use what the harness does not implement | Not the service: semantics are ours (documented in ADR 0003 already) |
+| B. AWS Step Functions Local | Closer to the service | Its support status and feature parity are to be verified; Java and Docker dependency |
+| C. LocalStack | Broad | Heavy; fidelity unknown |
+
+**Recommendation: A.** The harness also enforces the `dbt_build` advisory lock behaviour (ADR 0003).
+
+### 3.6 Images and the API task (0.3-01, 0.3-10)
+
+| Option | For | Against |
+|---|---|---|
+| **A. One pipeline image (Python 3.12, Java 17, pinned requirements, DuckDB extensions pre-installed, non-root) for every batch step; the API family as one multi-container task** (two HAPI containers from the upstream image mirrored by digest, the SMART server and the gateways from one Python image) | Matches the workload contract (image + step); matches upstream's Compose services; HAPI is not rebuilt | The `ecs` module of v0.2.0 is single-container: it gains multi-container families (a module change, tested like the rest) |
+| B. One image per step | Smaller images | Many images to build, scan and pin for the same code |
+
+**Recommendation: A.** Images for amd64 and arm64; digests and SBOMs recorded in `upstream.lock`.
+
+### 3.7 Where the 1x equivalence runs (0.3-09, 0.3-11)
+
+| Option | For | Against |
+|---|---|---|
+| **A. GitHub-hosted runners on manual dispatch and on release tags**: `ubuntu-24.04` (x86) and the arm64 hosted runner, both free for public repositories (availability to verify) | Same machine class as upstream's own CI (4 CPU, ~16 GB), reproducible, evidence attached to the run | A 1x run takes tens of minutes per architecture |
+| B. The developer machine only | No CI time | Not reproducible by a reviewer; WSL2 resource limits |
+
+**Recommendation: A**, with the same commands runnable locally. If no native arm64 runner is
+available, arm64 runs under QEMU emulation and its timings are excluded from any comparison.
+
+## 4. Equivalence report (the main evidence of v0.3.0)
+
+Two runs at 1x from the same inputs (dataset fingerprints must match first):
+
+1. **Reference:** upstream's own path (`make` targets, Docker Compose, superuser), unmodified.
+2. **Adapted:** `pdr-step` through the shim, non-superuser roles, lakehouse on the S3 emulator,
+   orchestrated by the ASL harness.
+
+Compared: dbt test results; every gold table by EXCEPT ALL in both directions; quality snapshot
+metrics other than time, memory and CPU; CDC reconciliation; slot drill outcome; API, security and
+prior-authorization check results. Timings are recorded but not compared (different paths).
+Repeated on arm64 (0.3-11).
+
+## 5. Not verifiable locally (carried to the release notes and the smoke test)
+
+wal2json on RDS PostgreSQL 16 (R-01); the RDS master user's privileges for the drill (R-02); DuckDB
+reading S3 through the Fargate task role (R-03); the real Step Functions service semantics; ECS
+stop/start timing in the checks; S3 behaviour beyond the emulator; any performance figure.
+
+## 6. Decisions requested
+
+| ID | Proposal | Recommendation |
+|---|---|---|
+| A-19 | Upstream enters the images through a SHA-verified fetch script and a Docker named build context (3.1) | Accept |
+| A-20 | `pdr-step` entry point and a `docker` shim on PATH; upstream code unmodified, patches only if unavoidable and listed (3.2) | Accept |
+| A-21 | Slot drill adapter: WAL by writes, checkpoint if permitted or wait for `checkpoint_timeout`; compared with the upstream drill locally (3.3) | Accept |
+| A-22 | moto server as the S3 emulator, plus local disk (3.4) | Accept |
+| A-23 | Own interpreter for the ASL subset used, enforced by `check_repo.py` (3.5) | Accept |
+| A-24 | One pipeline image for batch steps; API family as a multi-container task; `ecs` module extended for it (3.6) | Accept |
+| A-25 | 1x equivalence on GitHub-hosted x86 and arm64 runners, manual and on release tags (3.7) | Accept |

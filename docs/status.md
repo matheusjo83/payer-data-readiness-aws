@@ -24,9 +24,11 @@ Last updated: 2026-12-07 (v0.2.0 released).
   validated offline only (mocked providers). Design in [10-iac-design.md](10-iac-design.md),
   D-20 to D-25, ADR 0009. Open follow-ups: narrow the deploy role from CloudTrail after the smoke
   test; check whether AWS Budgets and SNS add cost before deploying the guardrails.
-- **Next: v0.3.0** (runtime and data platform adapters, local execution, USD 0.00): pipeline and
-  API images, the three state machine definitions, the in-VPC slot-check Lambda, local
-  equivalence at 1x against upstream v3.5.0. Design first, per the release plan.
+- **v0.3.0 design proposed** ([11-runtime-adapters-design.md](11-runtime-adapters-design.md)):
+  decisions A-19 to A-25 open in [05-approvals.md](05-approvals.md); nothing implemented until
+  approved. Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
+  `docker` on PATH (compose, exec, stats, volume rm, stop/start/restart), so a shim can adapt it
+  without modifying it; the slot drill's `pg_switch_wal()`/`CHECKPOINT` need their own adapter.
 
 ## Results of the review package (summary given to the reviewer)
 
