@@ -1,0 +1,19 @@
+# tools/release/gate.py v0.4.0 --commit 7abe8b95fba10fdbc6dab312ae6ad0475d64f282
+PASS  release not blocked: status released
+PASS  human approval recorded: release already marked released
+PASS  previous release released: v0.3.0: released, tag present
+PASS  upstream pin: upstream.lock v3.5.0 fb4d005, required v3.5.0 fb4d005
+PASS  AWS spend: recorded 0, maximum 0, must be 0 with cloud deployment not permitted before v0.8.0
+PASS  test ci-green: ci run 48027940861 (76b2f05): 1 job(s) succeeded; ci run 48027940861 (76b2f05): 1 job(s) succeeded; ci run 48027940861 (76b2f05): 1 job(s) succeeded; ci run 48027940861 (76b2f05): 1 job(s) succeeded; ci run 48027940861 (76b2f05): 1 job(s) succeeded
+PASS  test security-scans: ci run 48027940861 (76b2f05): 1 job(s) succeeded; images run 48006416149 (46a548b): 2 job(s) succeeded
+PASS  test policy-tests: ci run 48027940861 (76b2f05): 1 job(s) succeeded; ci run 48027940861 (76b2f05): 1 job(s) succeeded
+PASS  test lifecycle-simulation-success: lifecycle[success] run 48005398804 (8c22a4c): 1 job(s) succeeded
+PASS  test lifecycle-simulation-failure: lifecycle[failure] run 48005403916 (8c22a4c): 1 job(s) succeeded
+PASS  test lifecycle-simulation-cancel: lifecycle[cancel] run 48005408734 (8c22a4c): 1 job(s) succeeded
+PASS  test lifecycle-simulation-timeout: lifecycle[timeout] run 48005413095 (8c22a4c): 1 job(s) succeeded
+PASS  test release-gate-check: ci run 48027940861 (76b2f05): 1 job(s) succeeded
+PASS  test deploy-blocked-by-default: ci run 48027940861 (76b2f05): 1 job(s) succeeded; ci run 48027940861 (76b2f05): 1 job(s) succeeded
+PASS  evidence lifecycle simulation reports: docs/evidence/v0.4.0/lifecycle-success.md present at 7abe8b9; docs/evidence/v0.4.0/lifecycle-failure.md present at 7abe8b9; docs/evidence/v0.4.0/lifecycle-cancel.md present at 7abe8b9; docs/evidence/v0.4.0/lifecycle-timeout.md present at 7abe8b9; docs/evidence/v0.4.0/lifecycle-cost-shutdown.md present at 7abe8b9
+PASS  evidence scan reports: ci run 48027940861: scan-deps; images run 48006416149: images-amd64, images-arm64; docs/evidence/v0.4.0/scans.md present at 7abe8b9
+PASS  evidence release gate check output: docs/evidence/v0.4.0/release-gate-v0.4.0.txt: this check's output (--out)
+v0.4.0 at 7abe8b9: may be released
