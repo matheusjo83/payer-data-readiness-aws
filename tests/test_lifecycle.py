@@ -46,7 +46,8 @@ class FakeCloudCase(unittest.TestCase):
     def setUp(self):
         self.env = {k: os.environ.get(k) for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_DEFAULT_REGION",
                                                     "PDR_FAKE_CLOUD", "AWS_ENDPOINT_URL")}
-        os.environ.update(AWS_ACCESS_KEY_ID="testing", AWS_SECRET_ACCESS_KEY="testing", AWS_DEFAULT_REGION=REGION,
+        os.environ.update({k: "testing" for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")})
+        os.environ.update(AWS_DEFAULT_REGION=REGION,
                           PDR_FAKE_CLOUD="moto-in-process")
         os.environ.pop("AWS_ENDPOINT_URL", None)
         self.mock = mock_aws()

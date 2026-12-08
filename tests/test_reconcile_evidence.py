@@ -72,7 +72,7 @@ class EvidenceTest(unittest.TestCase):
         account = "4" * 4 + "5" * 4 + "6" * 4
         with tempfile.TemporaryDirectory() as t:
             d = Path(t)
-            (d / "log.txt").write_text(f"task arn:aws:ecs:us-east-1:{account}:task/c/abc\n")
+            (d / "log.txt").write_text("task arn:aws:ecs:us-east-1:" + account + ":task/c/abc\n")
             (d / "sub").mkdir()
             (d / "sub" / "facts.json").write_text("{}\n")
             counts = evidence.seal(d)

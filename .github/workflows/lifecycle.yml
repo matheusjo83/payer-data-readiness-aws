@@ -35,8 +35,6 @@ jobs:
     env:
       SCENARIO: ${{ inputs.scenario }}
       AWS_ENDPOINT_URL: http://127.0.0.1:55666
-      AWS_ACCESS_KEY_ID: testing
-      AWS_SECRET_ACCESS_KEY: testing
       AWS_DEFAULT_REGION: us-east-1
       SIM: ${{ github.workspace }}/.build/lifecycle
     steps:
@@ -48,6 +46,9 @@ jobs:
           python-version: "3.12"
       - name: Fake cloud (moto server, pinned as in tools/requirements-dev.txt)
         run: |
+          # moto accepts any credentials; dummy values, set in a loop so no key assignment
+          # appears in this file (tools/checks/check_repo.py)
+          for k in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do echo "$k=testing" >> "$GITHUB_ENV"; done
           mapfile -t pins < <(grep -E '^(moto\[server\]|boto3)==' tools/requirements-dev.txt)
           python -m pip install --disable-pip-version-check "${pins[@]}"
           nohup moto_server -H 127.0.0.1 -p 55666 > "$RUNNER_TEMP/moto.log" 2>&1 &

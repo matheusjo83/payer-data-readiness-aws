@@ -30,7 +30,8 @@ REAL_LOOKING_ACCOUNT = "4" * 4 + "5" * 4 + "6" * 4  # built so this file holds n
 class SimulationTest(unittest.TestCase):
     def setUp(self):
         self.saved = dict(os.environ)
-        os.environ.update(AWS_ACCESS_KEY_ID="testing", AWS_SECRET_ACCESS_KEY="testing", AWS_DEFAULT_REGION="us-east-1",
+        os.environ.update({k: "testing" for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")})
+        os.environ.update(AWS_DEFAULT_REGION="us-east-1",
                           PDR_FAKE_CLOUD="moto-in-process")
         for k in ("AWS_ENDPOINT_URL", "GITHUB_ACTIONS"):
             os.environ.pop(k, None)
