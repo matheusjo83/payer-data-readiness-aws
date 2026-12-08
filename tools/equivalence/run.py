@@ -34,6 +34,8 @@ SEQUENCE = [
     "fhir-prior-auth-check", "fhir-validate-all", "cdc-check", "dq-snapshot", "dq-history",
     "dashboard-up", "dq-check",
 ]
+# Upstream v3.5.0 .github/workflows/scale.yml (one factor): the benchmark creates its databases.
+SCALE_SEQUENCE = ["synthea", "scale", "dq-history", "dashboard-up", "scale-check"]
 # The Compose commands of the service targets (upstream Makefile), with the adapted override.
 SERVICE_TARGETS = {
     # The databases are infrastructure (bootstrap.sh, as RDS); upstream's `make up` command goes
@@ -46,8 +48,9 @@ SERVICE_TARGETS = {
 
 
 def command(mode: str, step: str, upstream: Path) -> list[str]:
+    extra = [f"SCALE={os.environ.get('SCALE', '1')}"] if step == "scale" else []
     if mode == "reference":
-        return ["make", step]
+        return ["make", step, *extra]
     if step in SERVICE_TARGETS:
         args = SERVICE_TARGETS[step]
         if step == "up":
@@ -56,7 +59,7 @@ def command(mode: str, step: str, upstream: Path) -> list[str]:
         if step == "fhir-up":
             (upstream / "data" / "fhir_auth" / "endpoints").mkdir(parents=True, exist_ok=True)
         return ["docker", "compose", "-f", "docker-compose.yml", "-f", str(override), *args]
-    return [str(ROOT / "adapters" / "bin" / "pdr-step"), step]
+    return [str(ROOT / "adapters" / "bin" / "pdr-step"), step, *extra]
 
 
 def main(argv=None) -> int:
@@ -64,12 +67,15 @@ def main(argv=None) -> int:
     ap.add_argument("mode", choices=["reference", "adapted"])
     ap.add_argument("--upstream", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--steps", nargs="*", default=SEQUENCE)
+    ap.add_argument("--suite", choices=["ci", "scale"], default="ci",
+                    help="ci: upstream CI's sequence; scale: its scale benchmark at SCALE (default 1)")
+    ap.add_argument("--steps", nargs="*")
     args = ap.parse_args(argv)
+    steps = args.steps or (SCALE_SEQUENCE if args.suite == "scale" else SEQUENCE)
     upstream, out = args.upstream.resolve(), args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     results = []
-    for step in args.steps:
+    for step in steps:
         cmd = command(args.mode, step, upstream)
         print(f"::group::{step}", flush=True)
         started = time.monotonic()
@@ -77,9 +83,11 @@ def main(argv=None) -> int:
         results.append({"step": step, "exit": code, "seconds": round(time.monotonic() - started, 1)})
         print(f"::endgroup::\n{step}: exit {code}", flush=True)
         if step == "synthea":
+            # In the scale suite no legacy database exists yet (the benchmark creates it).
             subprocess.run([sys.executable, str(ROOT / "tools" / "equivalence" / "snapshot.py"), "fingerprint",
-                            "--upstream", str(upstream), "--out", str(out)], check=False)
-        (out / "steps.json").write_text(json.dumps({"mode": args.mode, "steps": results}, indent=2) + "\n")
+                            "--upstream", str(upstream), "--out", str(out),
+                            *(["--files-only"] if args.suite == "scale" else [])], check=False)
+        (out / "steps.json").write_text(json.dumps({"mode": args.mode, "suite": args.suite, "steps": results}, indent=2) + "\n")
     failed = [r["step"] for r in results if r["exit"] != 0]
     print("failed steps:", failed or "none")
     return 1 if failed else 0

@@ -27,7 +27,7 @@ DEFAULT_LEGACY = "host=localhost port=5433 dbname=payer_legacy user=legacy passw
 REPORTS = [
     "data/sof_conformance.json", "data/slot_drill.json", "data/fhir_publish.json", "data/fhir_publish_provider.json",
     "data/fhir_api.json", "data/fhir_provider_api.json", "data/fhir_security.json", "data/fhir_prior_auth.json",
-    "data/cdc_reconcile.json", "data/quality_snapshot.json", "data/quality_check.json", "data/dbt_run_results.json",
+    "data/cdc_reconcile.json", "data/scale/summary.json", "data/scale/check.json", "data/quality_snapshot.json", "data/quality_check.json", "data/dbt_run_results.json",
     *[f"data/fhir_validation_{m}/summary.json" for m in
       ("carin-bb", "pdex", "provider-access", "payer-to-payer", "prior-auth")],
 ]
@@ -41,14 +41,25 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def fingerprint(upstream: Path, out: Path) -> dict:
-    import psycopg
-
+def fingerprint(upstream: Path, out: Path, files_only: bool = False) -> dict:
     files = {}
     for sub in ("data/synthea/fhir", "data/pbm"):
         for p in sorted((upstream / sub).rglob("*")):
             if p.is_file():
                 files[p.relative_to(upstream).as_posix()] = sha256(p)
+    tables = {}
+    if not files_only:
+        tables = legacy_tables()
+    doc = {"files": files, "legacy_tables": tables if not files_only else "not taken (scale suite)"}
+    doc["digest"] = hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
+    (out / "fingerprint.json").write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
+    print(f"fingerprint {doc['digest']} ({len(files)} files, {len(tables)} legacy tables)")
+    return doc
+
+
+def legacy_tables() -> dict:
+    import psycopg
+
     tables = {}
     with psycopg.connect(os.environ.get("LEGACY_PG_DSN", DEFAULT_LEGACY)) as con:
         names = con.execute("SELECT table_schema, table_name FROM information_schema.tables "
@@ -59,11 +70,7 @@ def fingerprint(upstream: Path, out: Path) -> dict:
             count, digest = con.execute(
                 f"SELECT count(*), md5(coalesce(string_agg(md5(t::text), '' ORDER BY md5(t::text)), '')) FROM {q} t").fetchone()
             tables[f"{schema}.{name}"] = {"rows": count, "digest": digest}
-    doc = {"files": files, "legacy_tables": tables}
-    doc["digest"] = hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
-    (out / "fingerprint.json").write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
-    print(f"fingerprint {doc['digest']} ({len(files)} files, {len(tables)} legacy tables)")
-    return doc
+    return tables
 
 
 def export(upstream: Path, out: Path) -> dict:
@@ -104,9 +111,13 @@ def main(argv=None) -> int:
     ap.add_argument("what", choices=["fingerprint", "export"])
     ap.add_argument("--upstream", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--files-only", action="store_true", help="fingerprint: generated files only")
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
-    (fingerprint if args.what == "fingerprint" else export)(args.upstream.resolve(), args.out.resolve())
+    if args.what == "fingerprint":
+        fingerprint(args.upstream.resolve(), args.out.resolve(), args.files_only)
+    else:
+        export(args.upstream.resolve(), args.out.resolve())
     return 0
 
 

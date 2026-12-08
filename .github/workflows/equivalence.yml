@@ -7,7 +7,8 @@
 #               non-superuser roles, lakehouse on the moto S3 emulator, upstream's services with
 #               tools/equivalence/compose.adapted.yml (tools/equivalence/run.py adapted)
 #
-# Both read the same staged inputs (one cache entry, staged once). compare.py then checks the
+# Two suites: `ci` (upstream's CI sequence) and `scale` (its scale benchmark at 1x through the
+# adapters, 0.3-09). Both sides read the same staged inputs (one cache entry, staged once). compare.py then checks the
 # dataset fingerprint, step outcomes, dbt results, every gold relation (EXCEPT ALL both ways),
 # row counts and upstream's reports. Local services only: no cloud credentials, no AWS calls.
 name: equivalence
@@ -69,6 +70,7 @@ jobs:
       matrix:
         arch: [x86_64, arm64]
         side: [reference, adapted]
+        suite: [ci, scale]
         include:
           - arch: x86_64
             runner: ubuntu-24.04
@@ -120,7 +122,7 @@ jobs:
       - name: Run upstream CI's sequence
         id: run
         continue-on-error: true
-        run: python tools/equivalence/run.py ${{ matrix.side }} --upstream "$EQ_UPSTREAM" --out ".build/eq/${{ matrix.side }}"
+        run: python tools/equivalence/run.py ${{ matrix.side }} --suite ${{ matrix.suite }} --upstream "$EQ_UPSTREAM" --out ".build/eq/${{ matrix.side }}"
       - name: Snapshot (gold relations, counts, reports)
         if: always()
         run: python tools/equivalence/snapshot.py export --upstream "$EQ_UPSTREAM" --out ".build/eq/${{ matrix.side }}"
@@ -136,7 +138,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: eq-${{ matrix.arch }}-${{ matrix.side }}
+          name: eq-${{ matrix.suite }}-${{ matrix.arch }}-${{ matrix.side }}
           path: .build/eq/${{ matrix.side }}
           if-no-files-found: error
       - name: Stop containers
@@ -152,6 +154,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [x86_64, arm64]
+        suite: [ci, scale]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -164,15 +167,16 @@ jobs:
       - run: python -m pip install "$(grep '^duckdb==' tools/requirements-dev.txt)"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          pattern: eq-${{ matrix.arch }}-*
+          pattern: eq-${{ matrix.suite }}-${{ matrix.arch }}-*
           path: .build/eq
       - name: Compare
         run: |
-          python tools/equivalence/compare.py --label "1x ${{ matrix.arch }}" \
-            --reference ".build/eq/eq-${{ matrix.arch }}-reference" --adapted ".build/eq/eq-${{ matrix.arch }}-adapted" \
-            --out ".build/eq/report-${{ matrix.arch }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          d=".build/eq/eq-${{ matrix.suite }}-${{ matrix.arch }}"
+          python tools/equivalence/compare.py --label "${{ matrix.suite }} 1x ${{ matrix.arch }}" \
+            --reference "$d-reference" --adapted "$d-adapted" \
+            --out ".build/eq/report-${{ matrix.suite }}-${{ matrix.arch }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: equivalence-report-${{ matrix.arch }}
-          path: .build/eq/report-${{ matrix.arch }}
+          name: equivalence-report-${{ matrix.suite }}-${{ matrix.arch }}
+          path: .build/eq/report-${{ matrix.suite }}-${{ matrix.arch }}

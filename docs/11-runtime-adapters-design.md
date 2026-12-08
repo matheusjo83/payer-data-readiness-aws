@@ -259,6 +259,49 @@ password. Options:
 **Recommendation: A.** Until decided, the campaign root does not deploy `cdc-slot-monitor` or the
 function (variable validation), and the handler accepts only `LEGACY_PG_DSN`.
 
+## 5e. The 1x equivalence run as built (0.3-09, 0.3-10, 0.3-11, 2026-12-07)
+
+[.github/workflows/equivalence.yml](../.github/workflows/equivalence.yml), manual dispatch and
+release tags, on `ubuntu-24.04` (x86_64) and `ubuntu-24.04-arm` (arm64), two suites:
+
+| Suite | Sequence (upstream v3.5.0) |
+|---|---|
+| `ci` | its CI workflow: up, fhir-up, seed, pbm, synthea, ingest, slot-drill, dbt, conformance, fhir-publish, the four API checks, fhir-validate-all, cdc-check, dq-snapshot, dq-history, dashboard-up, dq-check |
+| `scale` | its scale workflow at one factor: synthea, `scale SCALE=1`, dq-history, dashboard-up, scale-check |
+
+| Side | How |
+|---|---|
+| reference | `make` in an unmodified copy of upstream; Compose; superuser roles; local data path |
+| adapted | `pdr-step` on the patched build copy; the docker shim; legacy and catalog servers bootstrapped as RDS will be (admin user creates non-superuser roles: `pdr_legacy` with REPLICATION and `pg_monitor`, `pdr_lakehouse`); lakehouse on the moto S3 emulator; `make up` through the shim |
+
+Both sides read the same staged inputs (one cache entry per input lock and ISO week, so the
+unlocked NDC Directory is the same snapshot). The pipeline steps run on the runner, not inside the
+pipeline image: the image's contents are checked by `images/smoke.sh`, and running the batch steps
+inside it needs the services' shared files (below) on a volume, which is the next step's design.
+
+**Services (0.3-10).** Upstream's services run unchanged with
+[compose.adapted.yml](../tools/equivalence/compose.adapted.yml), the local stand-in for the API
+task definition. What it had to change is what the API family on ECS must provide:
+
+- `fhir-gateway` writes prior authorization requests to the legacy database (its own
+  `LEGACY_PG_DSN`, and a Compose dependency on `legacy-db`): the API task needs the legacy
+  database's endpoint and a role that may write `pa_req`.
+- `quality-dashboard` reads the lakehouse (catalog and data path; upstream mounts
+  `data/lakehouse` read-only): on AWS it needs the catalog endpoint, the S3 data path and read
+  access to the lakehouse bucket.
+- `fhir-auth` reads the SMART clients that the `fhir-clients` step writes to `data/fhir_auth/`,
+  and the gateway reads `data/fhir_auth/endpoints/`: a batch task and the API task share files.
+  On ECS this needs a shared store (for example the evidence bucket, or EFS), not designed yet.
+- The checks stop, start and restart the gateway containers and `docker exec` into the dashboard
+  (R-18): locally through the shim's services backend; on ECS deferred to the smoke test.
+
+**Comparison** ([compare.py](../tools/equivalence/compare.py)): dataset fingerprint first (Synthea
+and PBM files by SHA-256, every legacy table by an order-independent digest); then step outcomes,
+dbt results per node, every gold relation by EXCEPT ALL both ways (differing columns named), row
+counts of every relation, and every value of upstream's reports except timings, resources and run
+identity. Exclusions are explicit ([volatile.json](../tools/equivalence/volatile.json)), each with
+its reason and evidence. Results: below, per run.
+
 ## 6. Decisions requested
 
 | ID | Proposal | Recommendation |
