@@ -114,6 +114,14 @@ def evidence_ok(gh, commit: str, ref: str) -> tuple[bool, str]:
     return False, f"unknown evidence kind {kind}"
 
 
+def approval_row(approvals: str, version: str) -> str | None:
+    """The decision ID of a row of the decisions table that approves this release:
+    | D-nn | Release vX.Y.Z ... | Approved by <name>, YYYY-MM-DD |"""
+    m = re.search(rf"^\| (D-\d+) \| Release {re.escape(version)}(?![\w.]).*\| Approved by [^|,]+, \d{{4}}-\d{{2}}-\d{{2}} \|\s*$",
+                  approvals, re.MULTILINE)
+    return m.group(1) if m else None
+
+
 def check(version: str, commit: str, gh=None, gates=None, requirements=None, approvals=None, tags=None) -> dict:
     # Policy (gates, requirement map, approvals) from the working tree, so a released version can
     # be checked again under today's rules; facts (upstream pin, evidence files) from COMMIT.
@@ -133,10 +141,15 @@ def check(version: str, commit: str, gh=None, gates=None, requirements=None, app
         add("release defined", False, f"{version} is not in release-gates.json")
         return {"version": version, "commit": commit, "ok": False, "results": results}
     add("release not blocked", rel["status"] != "blocked", f"status {rel['status']}")
-    approved = rel["status"] == "released" or re.search(rf"[Rr]elease {re.escape(version)}\b.*Approved by", approvals)
-    add("human approval recorded", (not rel.get("human_approval_required")) or bool(approved),
-        "release already marked released" if rel["status"] == "released" else
-        ("approval row found" if approved else f"no approval row for release {version} in docs/05-approvals.md"))
+    # Always read the row: a status of "released" is set by the same edit and proves nothing.
+    row = approval_row(approvals, version)
+    if row:
+        detail = f"approval row {row}"
+    else:
+        detail = f"no approval row for release {version} in docs/05-approvals.md"
+        if rel["status"] == "released":
+            detail += " (marked released; releases before the gate check, D-40, have none)"
+    add("human approval recorded", (not rel.get("human_approval_required")) or bool(row), detail)
     prev = rel.get("required_previous_release")
     add("previous release released", prev is None or (releases.get(prev, {}).get("status") == "released" and prev in tags),
         f"{prev}: {releases.get(prev, {}).get('status')}, tag {'present' if prev in tags else 'missing'}" if prev else "none")

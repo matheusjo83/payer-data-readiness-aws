@@ -98,6 +98,22 @@ class ReleaseGateTest(unittest.TestCase):
                                      {"name": "checks (b)", "conclusion": "cancelled"}]})
         self.assertIn("checks (b): cancelled", failed(run(gh=gh))["test ci-green"])
 
+    def test_released_status_does_not_replace_the_approval_row(self):
+        gates = json.loads(json.dumps(GATES))
+        next(r for r in gates["releases"] if r["version"] == "v0.4.0")["status"] = "released"
+        out = failed(run(gates=gates, approvals=""))
+        self.assertEqual(list(out), ["human approval recorded"])
+        self.assertIn("marked released", out["human approval recorded"])
+
+    def test_only_a_decision_row_approves(self):
+        for text in ("Release v0.4.0 was Approved by nobody yet\n",                          # not a table row
+                     "| A-99 | Release v0.4.0 | Approved by the owner, 2026-12-09 |\n",           # an open question
+                     "| D-99 | Release v0.4.0.1 | Approved by the owner, 2026-12-09 |\n",         # another version
+                     "| D-99 | Release v0.4.0 | Approved by the owner |\n"):                       # no date
+            with self.subTest(text=text):
+                self.assertIsNone(gate.approval_row(text, "v0.4.0"))
+        self.assertEqual(gate.approval_row(APPROVED, "v0.4.0"), "D-99")
+
     def test_approval_previous_release_and_blocked(self):
         self.assertEqual(list(failed(run(approvals=""))), ["human approval recorded"])
         self.assertEqual(list(failed(run(tags=()))), ["previous release released"])
