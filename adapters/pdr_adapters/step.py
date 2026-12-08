@@ -12,6 +12,7 @@ PATH. Writes results/<step>.json and returns the contract's exit codes: 0 succes
   PDR_PLATFORM       local (reference run) or aws (see docker_shim)
   PDR_LOG_FORMAT     plain (default) or json: every output line as a JSON object on stdout
   PDR_DBT_LOCK       on (default) or off: the advisory lock of steps that run dbt build (lock.py)
+  PDR_INPUTS         staged inputs (directory or s3:// prefix) placed before the step (inputs.py)
   <PREFIX>HOST ...   DSN parts when LEGACY_PG_DSN / LAKEHOUSE_CATALOG are not given (environment.py)
 """
 
@@ -29,7 +30,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import environment, sampling
+from . import environment, inputs, sampling
 from .common import CONFIG_ERROR, FAILURE, OK, PRECONDITION, TIMEOUT, ConfigError
 from .lock import DbtBuildLock, LockBusy
 
@@ -192,6 +193,14 @@ def run(step: str, args: list[str]) -> int:
     reason = precondition(step, upstream)
     if reason:
         return finish(PRECONDITION, error=reason)
+    try:
+        placed = inputs.materialize(step, upstream)
+    except inputs.MissingInput as exc:
+        return finish(PRECONDITION, error=str(exc))
+    except ConfigError as exc:
+        return finish(CONFIG_ERROR, error=str(exc))
+    if placed:
+        record["inputs_placed"] = placed
     timeout = os.environ.get("PDR_STEP_TIMEOUT")
     try:
         timeout_s = float(timeout) if timeout else None

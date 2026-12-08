@@ -21,3 +21,5 @@ terraform.tfvars
 .build/
 # Pinned upstream checkout (tools/upstream/fetch.sh), read-only
 .upstream/
+# Staged inputs (tools/inputs/stage.py), mirror of the input bucket
+.inputs/

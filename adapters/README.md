@@ -33,7 +33,11 @@ On an `s3://` data path, the shim measures the prefix when upstream's `sizes()` 
 size (upstream itself reads 0 MB there) and `pdr-step` records it under
 `platform_facts.<platform>.lakehouse_object_storage`, per scale factor (`pdr_adapters/storage.py`).
 
-Not yet here (v0.3.0 backlog): input staging, the ASL harness, the images.
+With `PDR_INPUTS` (a staged input directory or `s3://` prefix, `tools/inputs/stage.py`), `pdr-step`
+places the inputs a step needs into upstream's own cache paths after checking their SHA-256
+(`inputs.py`), so upstream does not download.
+
+Not yet here (v0.3.0 backlog): the ASL harness, the images.
 
 Tests: `tests/test_docker_shim.py`, `tests/test_pdr_step.py` (unit, fake programs);
 `tests/integration/test_shim_databases.py` (upstream's own functions against PostgreSQL and moto);
