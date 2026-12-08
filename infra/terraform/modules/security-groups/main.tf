@@ -18,7 +18,7 @@ resource "aws_security_group" "lambda" {
   description = "Lambda functions: no inbound, HTTPS and PostgreSQL outbound"
   vpc_id      = var.vpc_id
   tags        = { Name = "${var.name_prefix}-lambda" }
-  # checkov:skip=CKV2_AWS_5: attached by the Lambda functions, 0.2-12, through a module output, which Checkov does not follow across module boundaries
+  # checkov:skip=CKV2_AWS_5: for the in-VPC slot-check Lambda of ADR 0003, built in v0.3.0; unattached until then
 }
 
 resource "aws_security_group" "db" {

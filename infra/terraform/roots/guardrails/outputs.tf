@@ -8,3 +8,9 @@ output "deploy_role_arn" {
   value       = module.iam.deploy_role_arn
   sensitive   = true
 }
+
+output "state_bucket" {
+  description = "Terraform state bucket for the campaign backend (never published, D-18)."
+  value       = module.budget_guardrails.state_bucket
+  sensitive   = true
+}

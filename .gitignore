@@ -17,3 +17,5 @@ crash.log
 terraform.tfvars
 # Pinned IaC toolchain (tools/terraform/install.sh)
 .tools/
+# Terraform build artifacts (zipped Lambda code)
+.build/

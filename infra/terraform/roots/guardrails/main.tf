@@ -19,3 +19,10 @@ module "iam" {
   account_id = var.account_id
   region     = var.region
 }
+
+module "budget_guardrails" {
+  source = "../../modules/budget-guardrails"
+
+  account_id        = var.account_id
+  watchdog_role_arn = module.iam.watchdog_role_arn
+}
