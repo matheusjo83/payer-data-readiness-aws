@@ -53,6 +53,12 @@ None. Items A-13 to A-18 ([10-iac-design.md](10-iac-design.md)) were approved as
 
 None. Items A-19 to A-25 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md)) were approved as recommended on 2026-12-07 and are now D-26 to D-32.
 
+## Open: finding during v0.3.0 implementation
+
+| ID | Proposal | Alternatives | Recommendation | Reference |
+|---|---|---|---|---|
+| A-26 | Upstream v3.5.0 cannot use an S3 data path unmodified: apply a small, listed build-time patch to `ingestion/lakehouse.py` and `dbt/profiles.yml` (path handling only), and propose object-storage support upstream | EFS as a shared POSIX data path (zero patches, new infrastructure and cost) | Patch + propose upstream | 11-runtime-adapters-design.md §5a, ADR 0005, D-12, D-27, D-29 |
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |

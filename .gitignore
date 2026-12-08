@@ -19,3 +19,5 @@ terraform.tfvars
 .tools/
 # Terraform build artifacts (zipped Lambda code)
 .build/
+# Pinned upstream checkout (tools/upstream/fetch.sh), read-only
+.upstream/

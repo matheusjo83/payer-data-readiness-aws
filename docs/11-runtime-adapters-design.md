@@ -131,6 +131,30 @@ wal2json on RDS PostgreSQL 16 (R-01); the RDS master user's privileges for the d
 reading S3 through the Fargate task role (R-03); the real Step Functions service semantics; ECS
 stop/start timing in the checks; S3 behaviour beyond the emulator; any performance figure.
 
+## 5a. Finding after approval: upstream v3.5.0 cannot use an S3 data path unmodified
+
+Found on 2026-12-07 while implementing 0.3-03, reading the pinned tag (upstream `main` is the same):
+
+- `ingestion/lakehouse.py` builds the data path with `Path(os.environ["LAKEHOUSE_DATA_PATH"]).resolve()`,
+  so `s3://bucket/prefix` becomes a local directory named `s3:`; it also calls `mkdir` on it and
+  never loads `httpfs`/`aws` or creates a DuckDB secret.
+- `dbt/profiles.yml` passes the variable through, but loads only `ducklake` and `postgres`.
+- The benchmark measures Parquet size by walking a local directory and resets by deleting it
+  (`scripts/scale_benchmark.py`); on S3 these would report zero and leave old files behind.
+
+ADR 0005 (D-12) and D-29 assumed the environment variable was enough. It is not, so one of the
+approved assumptions changes. Options:
+
+| Option | Upstream code | Infrastructure | For | Against |
+|---|---|---|---|---|
+| **1. A small, listed build-time patch** of `ingestion/lakehouse.py` (keep `s3://` URIs as strings, skip `mkdir`, load `httpfs`/`aws`, create a secret from the credential chain) and of `dbt/profiles.yml` (same extensions and secret); the adapter measures S3 size and clears the prefix on reset, recorded under `platform.aws.*` | Patched copy, path handling only; no semantics | As approved (S3, ADR 0005) | Keeps the approved architecture and cost model; DuckLake is designed for object storage; the patch is tested locally (moto against local disk) | Breaks the zero-patch target of D-27; must be re-applied and re-reviewed at every upstream upgrade; upstream's own size metric reads zero on S3 |
+| 2. EFS as the shared data path | Unmodified | New EFS module, NFS rule, new cost lines (not yet priced) | Upstream runs exactly as on a Compose volume; zero patches | NFS performance unknown; new cost to price; ADR 0005's S3 data path dropped (S3 only for inputs and evidence) |
+| 3. Either of the above now, and the change proposed upstream (object-storage data path) for a future release | — | — | The patch disappears once upstream releases it | A decision for the upstream repository, outside this project |
+
+**Recommendation: option 1, together with option 3** (the patch is about where files live, not what
+the pipeline does; it keeps the approved architecture and its estimates). Option 2 remains the
+zero-patch fallback.
+
 ## 6. Decisions requested
 
 | ID | Proposal | Recommendation |

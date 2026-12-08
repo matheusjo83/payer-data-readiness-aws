@@ -25,7 +25,8 @@ Last updated: 2026-12-07 (v0.2.0 released).
   D-20 to D-25, ADR 0009. Open follow-ups: narrow the deploy role from CloudTrail after the smoke
   test; check whether AWS Budgets and SNS add cost before deploying the guardrails.
 - **v0.3.0 design approved** 2026-12-07 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md),
-  D-26 to D-32); implementation in progress. Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
+  D-26 to D-32); implementation in progress. **Blocked on A-26:** upstream v3.5.0 cannot use an
+  S3 lakehouse path unmodified (§5a of the design); 0.3-01 started (`tools/upstream/fetch.sh`). Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
   `docker` on PATH (compose, exec, stats, volume rm, stop/start/restart), so a shim can adapt it
   without modifying it; the slot drill's `pg_switch_wal()`/`CHECKPOINT` need their own adapter.
 
