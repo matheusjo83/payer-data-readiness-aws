@@ -74,9 +74,11 @@ jobs:
           fi
           docker run --rm pdr-k6:local version
       - name: SBOM
+        env:
+          IMAGE: ${{ matrix.image }}
         run: |
           mkdir -p out
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$SYFT" "docker:$K6_IMAGE" -o spdx-json > "out/k6-${{ matrix.image }}.spdx.json"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$SYFT" "docker:$K6_IMAGE" -o spdx-json > "out/k6-$IMAGE.spdx.json"
           docker image inspect "$K6_IMAGE" --format '{{.Id}}' | tee out/image-id.txt
       - name: Grype (no unwaived Critical, no expired waiver; D-37)
         run: |
