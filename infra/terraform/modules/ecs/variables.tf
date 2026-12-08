@@ -66,3 +66,14 @@ variable "enable_spot" {
   type        = bool
   default     = false
 }
+
+variable "test_profile" {
+  description = <<-EOT
+    Test profile (A-52, D-66): the api family gains the outage proxy container (loopback only, no
+    port mapping, control socket on a task volume) that upstream's failure check switches to take
+    the Provider Access FHIR server out of the gateway's reach without restarting it. Never in a
+    default deployment; the default profile's api task has no proxy (tests/ecs.tftest.hcl).
+  EOT
+  type        = bool
+  default     = false
+}

@@ -192,8 +192,8 @@ already listed for v0.5.0.
 
 ## 11. Design note: the Provider Access FHIR outage through a local proxy (A-52, D-65)
 
-Status: **design, for approval before code**. Local and free CI only; no network change, no
-deploy, nothing on AWS.
+Status: **approved (D-66) and implemented**, test profile only; evidence in "Implementation"
+below. Local and free CI only; no network change, no deploy, nothing on AWS.
 
 **Purpose.** Upstream's failure check takes the Provider Access HAPI server out of the gateway's
 reach and expects: before, an export and a read succeed; during, a new export and a read answer
@@ -243,3 +243,54 @@ tracked connections, ENIs); that is not claimed.
 **Alternatives kept out.** ECS Service Connect with a separate HAPI service (D-65: changes the
 architecture, and a security group change may not drop tracked connections); restarting HAPI
 (empties H2: a republish in the middle changes what the check measures).
+
+**Implementation (D-66).**
+
+- `adapters/pdr_adapters/outage_proxy.py`: the proxy (asyncio, standard library). `cut` aborts
+  both sides of every established connection and closes the listener; `open` listens again on the
+  same address. Counters: connections accepted, connections opened to the upstream, those opened
+  while cut (must stay 0), connections closed at a cut, cuts, opens. Control: Unix socket, its
+  directory created or tightened to 0700 and refused if another user owns it, the socket 0600,
+  each control connection's peer checked with `SO_PEERCRED` to be the proxy's own user.
+- Shim: `PDR_FHIR_OUTAGE_CONTROL=proxy:<socket>`; upstream's `inspect` gets the placeholder
+  network `pdr-outage-proxy`, its `network disconnect` cuts, its `network connect --alias
+  fhir-server-provider` opens; no Docker call reaches the engine, so HAPI is never stopped.
+- Local test profile: `tools/equivalence/compose.outage-proxy.yml` (python:3.12-slim at the locked
+  digest, read-only, the runner's user, control directory of the runner's, mode 0700, port on
+  loopback), added to `fhir-up` by `run.py` when the variable is set; `bootstrap.sh` sets it for
+  the adapted side. The Provider Access gateway's `UPSTREAM_FHIR_URL` is the proxy; nothing else
+  changes.
+- Proof: `tools/outage/drill.py`, run by `run.py --around fhir-failure-check=...` on the adapted
+  side of the ci suite (not a step, not compared; `hooks.json`), then judged by its own step of
+  the equivalence workflow, artifact `outage-proxy-<arch>`. Conditions as in "Validation" above,
+  every one required.
+- ECS: `modules/ecs` `test_profile` (default false) adds the `fhir-outage-proxy` container to the
+  api family only: not essential, no port mapping, loopback, user 10001, read-only root, the
+  control socket on its own task volume. `terraform test` with mocks: the default profile has no
+  proxy container and no control volume; the test profile has exactly one proxy, on api only. The
+  API image carries the proxy (`/opt/pdr/outage_proxy.py`, smoke-tested). The gateway's
+  `UPSTREAM_FHIR_URL` in the task is set when the API family becomes multi-container (A-24, smoke
+  test design); not done here.
+
+**Measured locally (2026-12-08, amd64)**, against upstream's HAPI image at its locked digest and
+the proxy in containers of their own (upstream's failure check itself not run here: its shim
+calls replayed, its report stubbed):
+
+- Through the shim, upstream's three calls cut and reopened the proxy; HAPI's container id, start
+  time and restart count (0) and its resource counts (3 patients) the same before and after.
+- Explicit cut: a connection with an answered request was closed by the cut (`closed: 1`, the
+  client read end of stream); three new connections, each with a request, got no answer; the
+  proxy opened **0** connections to HAPI during the cut; after `open` a new request was answered
+  (200). **Negative result, kept:** from the host, the new connections were not refused: Docker's
+  port publisher accepts the handshake and then closes it, finding nothing behind it. The drill
+  therefore requires "no answer" (refused or closed without a byte) and judges "never reached HAPI"
+  by the proxy's count, not by the refusal. On the task's loopback, and from the gateway's
+  container, nothing accepts the handshake.
+- Control: the drill does not pass when it should not: with HAPI restarted between `before` and
+  `after` (a restart the test made on purpose), the start time changed and the counts went from 3
+  to 0, and conditions 2 and 4 failed.
+- Unit tests (`tests/test_outage_proxy.py`, `tests/test_docker_shim.py`): byte-for-byte
+  forwarding (200 KB), the cut closing an open connection on both sides, three new connections
+  refused with the upstream's accept count unchanged, recovery, idempotent switches, socket and
+  directory modes, a peer of another user refused with nothing switched, a foreign-owned
+  directory refused, the run.py hooks outside steps.json and failing the run.

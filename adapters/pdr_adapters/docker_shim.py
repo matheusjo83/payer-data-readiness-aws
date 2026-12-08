@@ -17,7 +17,9 @@ PDR_PLATFORM selects the backend:
                                                             failure check (failures.py, PDR_LEGACY_DB_CONTROL)
                      inspect of the Provider Access FHIR server's networks, network disconnect/connect
                        of that server (the failure check's FHIR server outage, exactly as upstream
-                       issues them)                          -> the services backend
+                       issues them)                          -> the services backend, or with
+                       PDR_FHIR_OUTAGE_CONTROL=proxy:<socket> the test profile's outage proxy
+                       (outage_proxy.py: disconnect cuts, connect opens; HAPI untouched)
                      stop/start/restart, exec in other containers -> the services backend
 
 PDR_SERVICES_BACKEND selects how other containers are controlled on the aws platform:
@@ -35,7 +37,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import failures, reset
+from . import failures, outage_proxy, reset
 from .common import CONFIG_ERROR, ConfigError, dsn_dbname, log_call
 
 # Upstream container and Compose service names (docker-compose.yml, scripts/scale_benchmark.py).
@@ -48,6 +50,9 @@ SERVICES = {service: (container, env) for container, (service, env) in DATABASES
 # alias; only these exact calls are passed on (A-48, D-64).
 FHIR_SERVER, FHIR_ALIAS = "payer-fhir-server-provider", "fhir-server-provider"
 NETWORKS_FORMAT = "{{json .NetworkSettings.Networks}}"
+# The placeholder network the proxy mapping answers with (A-52, D-66): upstream disconnects the
+# server from whatever network inspect names, so that name is the proxy's.
+PROXY_NETWORK = "pdr-outage-proxy"
 
 
 def failure_check_network_call(args: list[str]) -> bool:
@@ -220,9 +225,37 @@ def aws(args: list[str]) -> int:
         return services(args, f"docker {cmd}")
     if cmd in ("inspect", "network"):
         if failure_check_network_call(args):
+            control = os.environ.get("PDR_FHIR_OUTAGE_CONTROL", "")
+            if control:
+                return proxy_outage(args, control)
             return services(args, f"docker {cmd} {FHIR_SERVER}")
         raise ConfigError(f"docker {cmd}: only the failure check's calls on {FHIR_SERVER} are supported")
     raise ConfigError(f"docker {cmd}: not supported by the shim")
+
+
+def proxy_outage(args: list[str], control: str) -> int:
+    """The failure check's FHIR server outage through the test profile's proxy (A-52, D-66):
+    inspect names the proxy's placeholder network, disconnect cuts, connect opens. HAPI itself is
+    never stopped or restarted."""
+    kind, _, path = control.partition(":")
+    if kind != "proxy" or not path:
+        raise ConfigError("PDR_FHIR_OUTAGE_CONTROL: expected proxy:<control socket>")
+    if args[0] == "inspect":
+        print(json.dumps({PROXY_NETWORK: {}}))
+        log_call({"backend": "proxy", "op": "inspect"})
+        return 0
+    network = args[2] if args[1] == "disconnect" else args[4]
+    if network != PROXY_NETWORK:
+        raise ConfigError(f"docker network {args[1]} {network}: the proxy mapping answers only {PROXY_NETWORK}")
+    verb, want = ("cut", "cut") if args[1] == "disconnect" else ("open", "open")
+    try:
+        answer = outage_proxy.command(path, verb)
+    except (OSError, ValueError) as exc:
+        log_call({"backend": "proxy", "op": verb, "error": str(exc)})
+        print(f"docker (pdr shim): outage proxy {verb}: {exc}", file=sys.stderr)
+        return 1
+    log_call({"backend": "proxy", "op": verb, "state": answer.get("state"), "closed": answer.get("closed")})
+    return 0 if answer.get("state") == want else 1
 
 
 def main(argv: list[str] | None = None) -> int:

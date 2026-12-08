@@ -141,7 +141,29 @@ jobs:
           EVIDENCE_TERMINOLOGY_CACHE: '{"key": "${{ needs.inputs.outputs.key }}", "hit": true}'
         run: |
           if [ "$SIDE" = adapted ]; then mode=adapted; else mode=reference; fi
-          python tools/equivalence/run.py "$mode" --suite "$SUITE" --upstream "$EQ_UPSTREAM" --out ".build/eq/$SIDE"
+          around=()
+          if [ "$SIDE" = adapted ] && [ "$SUITE" = ci ]; then
+            # The proxy proof around upstream's failure check (A-52, D-66): not a step, not compared.
+            around=(--around "fhir-failure-check=python $PWD/tools/outage/drill.py --out $PWD/.build/outage")
+          fi
+          python tools/equivalence/run.py "$mode" --suite "$SUITE" --upstream "$EQ_UPSTREAM" --out ".build/eq/$SIDE" "${around[@]}"
+      - name: Outage proxy proof (cut closes an open connection, refuses new ones; recovery, HAPI untouched)
+        if: always() && matrix.side == 'adapted' && matrix.suite == 'ci'
+        run: |
+          python3 -I - <<'PY'
+          import json, sys
+          hooks = json.load(open(".build/eq/adapted/hooks.json"))
+          after = json.load(open(".build/outage/outage_after.json"))
+          print(json.dumps({"hooks": hooks, "conditions": after["conditions"]}, indent=1))
+          ok = len(hooks) == 2 and all(h["exit"] == 0 for h in hooks) and after["passed"]
+          sys.exit(0 if ok else 1)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always() && matrix.side == 'adapted' && matrix.suite == 'ci'
+        with:
+          name: outage-proxy-${{ matrix.arch }}
+          path: .build/outage
+          if-no-files-found: error
       - name: Snapshot (gold relations, counts, reports)
         if: always()
         run: python tools/equivalence/snapshot.py export --upstream "$EQ_UPSTREAM" --out ".build/eq/$SIDE"
@@ -164,7 +186,7 @@ jobs:
         if: always()
         run: |
           (cd "$EQ_UPSTREAM" && docker compose --profile api --profile dashboard down -v) || true
-          docker rm -f pdr-eq-legacy pdr-eq-catalog > /dev/null 2>&1 || true
+          docker rm -f pdr-eq-legacy pdr-eq-catalog pdr-fhir-outage-proxy > /dev/null 2>&1 || true
 
   compare:
     name: compare

@@ -31,6 +31,7 @@ A=pdr-api:local
 check "api: non-root, packages import" 0 $A sh -c 'test "$(id -u)" = 10001 && python -c "import jwt, cryptography, psycopg"'
 check "api: gateway and authorization server present" 0 $A sh -c 'test -f /opt/gateway/gateway.py && test -f /opt/auth/server.py'
 check "api: gateway starts (--help)" 0 $A python -I /opt/gateway/gateway.py --help
+check "api: outage proxy of the test profile present (--help)" 0 $A python -I /opt/pdr/outage_proxy.py --help
 check "dashboard: streamlit and extensions offline" 0 pdr-dashboard:local python -c \
   "import streamlit, duckdb; c = duckdb.connect(); c.execute('SET autoinstall_known_extensions = false'); c.execute('LOAD ducklake'); c.execute('LOAD postgres')"
 check "legacy-db: PostgreSQL 16 with wal2json" 0 pdr-legacy-db:local sh -c \

@@ -41,6 +41,49 @@ run "task_definitions" {
   }
 }
 
+run "default_profile_has_no_outage_proxy" {
+  command = plan
+
+  assert {
+    condition = alltrue([for t in aws_ecs_task_definition.this : alltrue([for c in jsondecode(t.container_definitions) :
+    c.name != "fhir-outage-proxy"])])
+    error_message = "the outage proxy exists only in the test profile (A-52, D-66)"
+  }
+  assert {
+    condition     = length(jsondecode(aws_ecs_task_definition.this["api"].container_definitions)) == 1
+    error_message = "the default api task has one container"
+  }
+  assert {
+    condition     = alltrue([for t in aws_ecs_task_definition.this : alltrue([for v in t.volume : v.name != "outage-control"])])
+    error_message = "no outage control volume in the default profile"
+  }
+}
+
+run "test_profile_adds_the_proxy_to_api_only" {
+  command = plan
+  variables { test_profile = true }
+
+  assert {
+    condition     = length(jsondecode(aws_ecs_task_definition.this["pipeline"].container_definitions)) == 1
+    error_message = "only the api family gets the proxy"
+  }
+  assert {
+    condition = alltrue([for c in jsondecode(aws_ecs_task_definition.this["api"].container_definitions) :
+      c.essential == false && length(c.portMappings) == 0 && c.user == "10001" && c.readonlyRootFilesystem == true &&
+      c.command[4] == "127.0.0.1:8099" && c.mountPoints[0].sourceVolume == "outage-control"
+    if c.name == "fhir-outage-proxy"])
+    error_message = "the proxy: not essential, no port mapping, loopback only, non-root, read-only root, control on its volume"
+  }
+  assert {
+    condition     = length([for c in jsondecode(aws_ecs_task_definition.this["api"].container_definitions) : c if c.name == "fhir-outage-proxy"]) == 1
+    error_message = "the test profile's api task has the proxy"
+  }
+  assert {
+    condition     = contains([for v in aws_ecs_task_definition.this["api"].volume : v.name], "outage-control")
+    error_message = "the control socket's volume on the api task"
+  }
+}
+
 run "spot_only_when_enabled" {
   command = plan
   variables { enable_spot = true }

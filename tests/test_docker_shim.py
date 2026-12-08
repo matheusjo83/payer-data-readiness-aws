@@ -215,6 +215,40 @@ class ShimTest(unittest.TestCase):
             self.assertEqual(r.returncode, 2, args)
         self.assertEqual(self.fake_calls(), [])
 
+    def test_fhir_server_outage_through_the_proxy(self):
+        import time
+
+        from pdr_adapters import outage_proxy
+        sock = self.dir / "outage" / "control.sock"
+        proxy = subprocess.Popen([sys.executable, "-I", str(ROOT / "adapters" / "pdr_adapters" / "outage_proxy.py"),
+                                  "--listen", "127.0.0.1:0", "--upstream", "127.0.0.1:9", "--control", str(sock)],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(proxy.wait, 10)
+        self.addCleanup(proxy.terminate)
+        for _ in range(500):
+            if sock.exists():
+                break
+            time.sleep(0.01)
+        env = {"PDR_FHIR_OUTAGE_CONTROL": f"proxy:{sock}", "PDR_SERVICES_BACKEND": "docker"}
+        r = self.docker("inspect", "--format", "{{json .NetworkSettings.Networks}}", "payer-fhir-server-provider", **env)
+        self.assertEqual((r.returncode, json.loads(r.stdout)), (0, {"pdr-outage-proxy": {}}), r.stderr)
+        r = self.docker("network", "disconnect", "pdr-outage-proxy", "payer-fhir-server-provider", **env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(outage_proxy.command(str(sock), "status")["state"], "cut")
+        r = self.docker("network", "connect", "--alias", "fhir-server-provider", "pdr-outage-proxy",
+                        "payer-fhir-server-provider", **env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(outage_proxy.command(str(sock), "status")["state"], "open")
+        r = self.docker("network", "disconnect", "payer_default", "payer-fhir-server-provider", **env)
+        self.assertEqual(r.returncode, 2)  # only the placeholder network the proxy named
+        self.assertEqual(self.fake_calls(), [])  # never the Docker engine: HAPI untouched
+
+    def test_proxy_unreachable_is_a_failure(self):
+        r = self.docker("network", "disconnect", "pdr-outage-proxy", "payer-fhir-server-provider",
+                        PDR_FHIR_OUTAGE_CONTROL=f"proxy:{self.dir / 'none.sock'}")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("outage proxy cut", r.stderr)
+
     def test_unknown_subcommands_refused(self):
         for args in (["ps"], ["run", "x"], ["image", "rm", "x"], []):
             self.assertEqual(self.docker(*args).returncode, 2, args)

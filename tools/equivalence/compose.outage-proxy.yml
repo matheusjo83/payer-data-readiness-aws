@@ -1,0 +1,31 @@
+# Test profile of the adapted side (A-52, D-66): the Provider Access gateway reaches its HAPI server
+# through the outage proxy (adapters/pdr_adapters/outage_proxy.py), so upstream's failure check can
+# take the server out of reach without restarting it (the docker shim maps its network calls to the
+# proxy). Used with docker-compose.yml and compose.adapted.yml (-f all three) only when
+# PDR_FHIR_OUTAGE_CONTROL is proxy:<socket>; the default stack has no proxy. Values come from
+# tools/equivalence/bootstrap.sh. The control socket's directory is the runner's, mode 0700, and
+# the proxy runs as the runner's user: only the proxy and the test runner can switch it.
+services:
+  fhir-outage-proxy:
+    profiles: [api]
+    # python:3.12-slim pinned as in upstream.lock (checked by tests/test_outage_proxy.py)
+    image: python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    container_name: pdr-fhir-outage-proxy
+    user: "${PDR_OUTAGE_UID:?run tools/equivalence/bootstrap.sh}:${PDR_OUTAGE_GID:?}"
+    read_only: true
+    depends_on: [fhir-server-provider]
+    command: ["python", "-I", "/opt/pdr/outage_proxy.py", "--listen", "0.0.0.0:8080",
+              "--upstream", "fhir-server-provider:8080", "--control", "/run/pdr-outage/control.sock"]
+    volumes:
+      - ${PDR_OUTAGE_PROXY_SRC:?}:/opt/pdr/outage_proxy.py:ro
+      - ${PDR_OUTAGE_DIR:?}:/run/pdr-outage
+    # Loopback only: the drill (tools/outage/drill.py) reads HAPI through it.
+    ports:
+      - "127.0.0.1:${PDR_OUTAGE_PORT:?}:8080"
+
+  fhir-gateway:
+    depends_on: !override
+      - fhir-outage-proxy
+      - fhir-auth
+    environment:
+      UPSTREAM_FHIR_URL: http://fhir-outage-proxy:8080/fhir

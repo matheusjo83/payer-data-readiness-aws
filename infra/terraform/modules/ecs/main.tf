@@ -49,7 +49,14 @@ resource "aws_ecs_task_definition" "this" {
     name = "scratch"
   }
 
-  container_definitions = jsonencode([{
+  dynamic "volume" {
+    for_each = var.test_profile && each.key == "api" ? ["outage-control"] : []
+    content {
+      name = volume.value
+    }
+  }
+
+  container_definitions = jsonencode(concat([{
     name                   = each.key
     image                  = each.value.image
     essential              = true
@@ -66,5 +73,32 @@ resource "aws_ecs_task_definition" "this" {
         "awslogs-stream-prefix" = each.key
       }
     }
-  }])
+  }], var.test_profile && each.key == "api" ? [local.outage_proxy[each.key]] : []))
+}
+
+locals {
+  # The outage proxy of the test profile (A-52, D-66): the API image's /opt/pdr/outage_proxy.py,
+  # listening on loopback in front of the Provider Access HAPI server; switched over a Unix socket
+  # on a task volume, by the proxy's own user only. Not essential: its exit never stops the task.
+  outage_proxy = { for k, f in var.families : k => {
+    name                   = "fhir-outage-proxy"
+    image                  = f.image
+    essential              = false
+    stopTimeout            = 120
+    user                   = "10001"
+    readonlyRootFilesystem = true
+    privileged             = false
+    command = ["python", "-I", "/opt/pdr/outage_proxy.py", "--listen", "127.0.0.1:8099",
+    "--upstream", "127.0.0.1:8080", "--control", "/run/pdr-outage/control.sock"]
+    portMappings = []
+    mountPoints  = [{ sourceVolume = "outage-control", containerPath = "/run/pdr-outage", readOnly = false }]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        "awslogs-group"         = var.log_group_names[k]
+        "awslogs-region"        = var.region
+        "awslogs-stream-prefix" = "fhir-outage-proxy"
+      }
+    }
+  } if k == "api" }
 }

@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -57,10 +58,14 @@ def command(mode: str, step: str, upstream: Path) -> list[str]:
         args = SERVICE_TARGETS[step]
         if step == "up":
             return [str(ROOT / "adapters" / "bin" / "docker"), "compose", *args]
-        override = ROOT / "tools" / "equivalence" / "compose.adapted.yml"
+        files = ["-f", "docker-compose.yml", "-f", str(ROOT / "tools" / "equivalence" / "compose.adapted.yml")]
         if step == "fhir-up":
             (upstream / "data" / "fhir_auth" / "endpoints").mkdir(parents=True, exist_ok=True)
-        return ["docker", "compose", "-f", "docker-compose.yml", "-f", str(override), *args]
+            if os.environ.get("PDR_FHIR_OUTAGE_CONTROL", "").startswith("proxy:"):
+                # Test profile (A-52, D-66): the Provider Access gateway reaches HAPI through the proxy.
+                files += ["-f", str(ROOT / "tools" / "equivalence" / "compose.outage-proxy.yml")]
+                args = [*args, "fhir-outage-proxy"]
+        return ["docker", "compose", *files, *args]
     return [str(ROOT / "adapters" / "bin" / "pdr-step"), step, *extra]
 
 
@@ -72,18 +77,36 @@ def main(argv=None) -> int:
     ap.add_argument("--suite", choices=["ci", "scale"], default="ci",
                     help="ci: upstream CI's sequence; scale: its scale benchmark at SCALE (default 1)")
     ap.add_argument("--steps", nargs="*")
+    ap.add_argument("--around", action="append", default=[], metavar="STEP=COMMAND",
+                    help="run COMMAND before (argument 'before') and after ('after') STEP, from the upstream "
+                         "copy's directory; not a step: recorded in OUT/hooks.json, a failure fails the run")
     args = ap.parse_args(argv)
     steps = args.steps or (SCALE_SEQUENCE if args.suite == "scale" else SEQUENCE)
     upstream, out = args.upstream.resolve(), args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    results = []
+    results, hooks = [], []
+    around = {}
+    for spec in args.around:
+        step, _, cmd = spec.partition("=")
+        if not cmd:
+            ap.error(f"--around {spec!r}: expected STEP=COMMAND")
+        around[step] = shlex.split(cmd)
+
+    def hook(step: str, phase: str) -> None:
+        if step in around:
+            rc = subprocess.run([*around[step], phase], cwd=upstream).returncode
+            hooks.append({"step": step, "phase": phase, "exit": rc})
+            (out / "hooks.json").write_text(json.dumps(hooks, indent=2) + "\n")
+
     for step in steps:
         cmd = command(args.mode, step, upstream)
+        hook(step, "before")
         print(f"::group::{step}", flush=True)
         started = time.monotonic()
         code = subprocess.run(cmd, cwd=upstream).returncode
         results.append({"step": step, "exit": code, "seconds": round(time.monotonic() - started, 1)})
         print(f"::endgroup::\n{step}: exit {code}", flush=True)
+        hook(step, "after")
         if step == "scale" and code == 0:
             # D-48: the same initial dataset and the same applied change batch on every side.
             rc = subprocess.run([sys.executable, str(ROOT / "tools" / "equivalence" / "snapshot.py"), "after-scale",
@@ -96,8 +119,11 @@ def main(argv=None) -> int:
                             *(["--files-only"] if args.suite == "scale" else [])], check=False)
         (out / "steps.json").write_text(json.dumps({"mode": args.mode, "suite": args.suite, "steps": results}, indent=2) + "\n")
     failed = [r["step"] for r in results if r["exit"] != 0]
+    failed_hooks = [f"{h['step']} ({h['phase']})" for h in hooks if h["exit"] != 0]
     print("failed steps:", failed or "none")
-    return 1 if failed else 0
+    if around:
+        print("failed hooks:", failed_hooks or "none")
+    return 1 if failed or failed_hooks else 0
 
 
 if __name__ == "__main__":

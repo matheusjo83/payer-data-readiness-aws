@@ -80,6 +80,17 @@ emit PDR_SERVICES_BACKEND docker
 # Upstream's failure check (v3.7.0 item 9.4) stops and starts the legacy database: here, the
 # container that plays RDS (the shim's failures.py; on AWS rds:<instance>, smoke test only).
 emit PDR_LEGACY_DB_CONTROL docker:pdr-eq-legacy
+# Test profile of the failure check's FHIR server outage (A-52, D-66): the Provider Access gateway
+# reaches HAPI through the outage proxy (compose.outage-proxy.yml), switched over a Unix socket in a
+# directory of this user's, mode 0700; the proxy runs as this user too.
+OUTAGE_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/pdr-outage.XXXXXX")"
+chmod 700 "$OUTAGE_DIR"
+emit PDR_OUTAGE_DIR "$OUTAGE_DIR"
+emit PDR_FHIR_OUTAGE_CONTROL "proxy:$OUTAGE_DIR/control.sock"
+emit PDR_OUTAGE_UID "$(id -u)"
+emit PDR_OUTAGE_GID "$(id -g)"
+emit PDR_OUTAGE_PORT 55580
+emit PDR_OUTAGE_PROXY_SRC "$ROOT/adapters/pdr_adapters/outage_proxy.py"
 emit PDR_UPSTREAM_DIR "$UP"
 emit PDR_INPUTS "$ROOT/.inputs"
 emit PDR_DOCKER_LOG "$ROOT/.build/eq/adapted/docker-calls.jsonl"

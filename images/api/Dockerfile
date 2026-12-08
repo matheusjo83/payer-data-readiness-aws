@@ -12,6 +12,9 @@ RUN pip install --no-cache-dir --disable-pip-version-check pyjwt==2.15.1 cryptog
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin pdr
 COPY --from=upstream fhir/gateway /opt/gateway
 COPY --from=upstream fhir/auth /opt/auth
+# The outage proxy of the test profile (A-52, D-66): run only when the task definition is rendered
+# with test_profile (modules/ecs); standard library only.
+COPY adapters/pdr_adapters/outage_proxy.py /opt/pdr/outage_proxy.py
 USER 10001
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8080
