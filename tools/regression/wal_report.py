@@ -18,7 +18,8 @@ and the two terms are reported apart. Points, the same in every run:
   S  the first sample with the slot     C  the last sample before sync 2 (the loader's observed_at)
 Every run starts from a fresh server with the same dataset, so absolute LSNs are comparable
 between runs. Counter deltas (pg_stat_wal, pg_stat_bgwriter) between S and C; associations are
-listed as associations, never as causes. Informational: no verdict, no tolerance, exit 0.
+listed as associations, never as causes. Autovacuum and autoanalyze runs per table
+(pg_stat_user_tables, D-55) are placed against the same points. Informational: no verdict, no tolerance, exit 0.
 """
 
 from __future__ import annotations
@@ -85,6 +86,25 @@ def run_points(run: Path) -> dict:
     if c is None:
         out["error"] = "no sample with the slot before sync 2"
         return out
+    # D-55: autovacuum and autoanalyze runs per table, placed against the slot's creation (S)
+    # and sync 2 (C): each counter increase between two consecutive samples, with the WAL the
+    # server wrote between those samples (association only)
+    events, prev = [], None
+    for x in ok:
+        av = x.get("autovacuum")
+        if av is not None and prev is not None and prev.get("autovacuum") is not None:
+            for table, cur in av.items():
+                old = prev["autovacuum"].get(table) or {}
+                for k in ("autovacuum_count", "autoanalyze_count"):
+                    if (cur.get(k) or 0) > (old.get(k) or 0):
+                        when = "before the slot" if x["_t"] <= s["_t"] else (
+                            "between slot creation and sync 2" if x["_t"] <= c["_t"] else "after sync 2")
+                        events.append({"sample_time": x["local_time"], "table": table, "counter": k,
+                                       "increase": cur[k] - (old.get(k) or 0), "when": when,
+                                       "last_time": cur.get(k.replace("_count", "").replace("auto", "last_auto")),
+                                       "wal_bytes_since_previous_sample": x["wal_lsn_bytes"] - prev["wal_lsn_bytes"]})
+        prev = x
+    out["autovacuum_events"] = events if any("autovacuum" in x for x in ok) else None
     start = slot_of(c, slot)["confirmed_flush_bytes"]
     same = all(c[v].get("stats_reset") == s[v].get("stats_reset") for v in ("pg_stat_wal", "pg_stat_bgwriter"))
     out["decomposition"] = {
@@ -135,6 +155,20 @@ def markdown(runs: dict) -> str:
             continue
         lines.append(f"| {label} | " + " | ".join(str(d.get(k)) for k, _ in COLUMNS)
                      + f" | {r['samples']} ({r['samples_failed']}) |")
+    lines += ["", "## Autovacuum and autoanalyze runs (pg_stat_user_tables, D-55; association only)", "",
+              ("Counter increases between consecutive probe samples, placed against the slot's creation and sync 2, with "
+              "the WAL the server wrote between those two samples (all writers, not only the autovacuum worker)."), "",
+              "| Run | Before the slot | Between slot creation and sync 2 | After sync 2 |", "|---|---|---|---|"]
+    for label, r in runs.items():
+        ev = r.get("autovacuum_events")
+        if ev is None:
+            lines.append(f"| {label} | not recorded | | |")
+            continue
+        cell = {w: "; ".join(f"{e['table']} {e['counter'].split('_')[0]} @{e['sample_time'][11:22]} "
+                             f"(+{e['wal_bytes_since_previous_sample']} B)" for e in ev if e["when"] == w) or "-"
+                for w in ("before the slot", "between slot creation and sync 2", "after sync 2")}
+        lines.append(f"| {label} | {cell['before the slot']} | {cell['between slot creation and sync 2']} | "
+                     f"{cell['after sync 2']} |")
     groups: dict[str, list[dict]] = {}
     for label, r in runs.items():
         if r.get("decomposition"):

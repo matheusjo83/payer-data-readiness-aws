@@ -418,3 +418,7 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   interval on any run. Hypothesis: background activity on the legacy server whose timing against
   the syncs varies. The earlier 2.92 and 3.09 MB readings are not reproduced here. The item
   stays open.
+- **Autovacuum and autoanalyze counters in the probe (D-55), implemented.** The probe also reads,
+  read only, each table's `autovacuum_count`, `autoanalyze_count` and last times
+  (`pg_stat_user_tables`); the report places every increase against the slot's creation and
+  sync 2, with the WAL the server wrote between the two samples (all writers). Association only.

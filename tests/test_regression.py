@@ -351,6 +351,24 @@ class WalReportTest(unittest.TestCase):
         self.assertEqual((x["backlog_probe"], x["backlog_loader"]), (4000, 4000))
         self.assertEqual((x["wal_fpi_delta_S_to_C"], x["checkpoints_timed_delta_S_to_C"], x["seconds_S_to_C"]), (7, 1, 6.0))
         self.assertEqual(r["samples_failed"], 1)  # kept and counted, never dropped
+        self.assertIsNone(r["autovacuum_events"])  # an older probe without the counters
+
+    def test_autovacuum_runs_placed_against_the_slot(self):
+        def av(n):
+            return {"public.clm_hdr": {"autovacuum_count": 0, "autoanalyze_count": n, "last_autoanalyze": "t"}}
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            probe = [dict(self.sample(2, 1500), autovacuum=av(0)), dict(self.sample(3, 1600, 1600), autovacuum=av(0)),
+                     dict(self.sample(5, 3600, 1600), autovacuum=av(1)),   # autoanalyze after the slot exists
+                     dict(self.sample(9, 5600, 1600), autovacuum=av(1))]
+            (d / "wal_probe.jsonl").write_text("\n".join(json.dumps(x) for x in probe) + "\n")
+            (d / "cdc_slot_status.json").write_text(json.dumps({"observations": [
+                {"observed_at": "2026-12-08 14:29:03.5-03", "slot_name": "s", "action": "sync", "pending_bytes": 0},
+                {"observed_at": "2026-12-08 14:29:09.5-03", "slot_name": "s", "action": "sync", "pending_bytes": 4000}]}))
+            (e,) = W.run_points(d)["autovacuum_events"]
+        self.assertEqual((e["table"], e["counter"], e["when"]), ("public.clm_hdr", "autoanalyze_count",
+                                                                   "between slot creation and sync 2"))
+        self.assertEqual(e["wal_bytes_since_previous_sample"], 2000)
 
     def test_missing_files_reported(self):
         with tempfile.TemporaryDirectory() as t:

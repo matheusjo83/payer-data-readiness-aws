@@ -5,7 +5,8 @@
 
 Polls the server until the stop file exists (or SIGTERM), one JSON line per sample: the local
 time (UTC) and the server's clock, pg_current_wal_lsn(), every replication slot's
-confirmed_flush_lsn and restart_lsn, and the raw counters of pg_stat_wal and pg_stat_bgwriter.
+confirmed_flush_lsn and restart_lsn, the raw counters of pg_stat_wal and pg_stat_bgwriter, and
+each table's autovacuum and autoanalyze counters and last times (pg_stat_user_tables, D-55).
 LSNs are also given as bytes from 0/0, so deltas are plain subtractions. Read only: it forces no
 checkpoint and writes no WAL (statistics views and LSN functions only). A sample that fails (the
 benchmark recreates the server) is recorded with its error, never dropped.
@@ -33,7 +34,11 @@ SELECT json_build_object(
               'restart_lsn_bytes', pg_wal_lsn_diff(restart_lsn, '0/0')::bigint) ORDER BY slot_name), '[]'::json)
             FROM pg_replication_slots),
   'pg_stat_wal', (SELECT row_to_json(w) FROM pg_stat_wal w),
-  'pg_stat_bgwriter', (SELECT row_to_json(b) FROM pg_stat_bgwriter b))
+  'pg_stat_bgwriter', (SELECT row_to_json(b) FROM pg_stat_bgwriter b),
+  'autovacuum', (SELECT coalesce(json_object_agg(schemaname || '.' || relname, json_build_object(
+                   'autovacuum_count', autovacuum_count, 'autoanalyze_count', autoanalyze_count,
+                   'last_autovacuum', last_autovacuum, 'last_autoanalyze', last_autoanalyze)), '{}'::json)
+                 FROM pg_stat_user_tables))
 """
 
 
