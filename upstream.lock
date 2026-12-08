@@ -29,7 +29,7 @@
         "eclipse-temurin:17-jre": "added by this project: Java 17 for Synthea and the HL7 validator in the pipeline image (upstream CI uses setup-java temurin 17)",
         "anchore/syft:v1.33.0": "added by this project: SBOM generation in CI",
         "apache/airflow:3.3.2-python3.12": "not used on AWS: replaced by Step Functions (ADR 0003)",
-        "grafana/k6:2.4.0": "upstream v3.7.0 Makefile K6_IMAGE (make fhir-perf, item 9.3), pinned by upstream at this digest; resolved here on 2026-12-08 to the same index (amd64, arm64). Scanned like the other bases (A-50, D-64); a report, not part of the equivalence"
+        "grafana/k6:2.4.0": "upstream v3.7.0 Makefile K6_IMAGE (make fhir-perf, item 9.3), pinned by upstream at this digest; resolved here on 2026-12-08 to the same index (amd64, arm64). Kept for reproduction; its Grype scan fails on zlib 1.3.2-r0 CVE-2026-4738 (Critical), kept visible in the k6 workflow, apart from the images gate (D-65). No official fixed image of k6 2.4.0 on 2026-12-08 (the 2.4.0, v2 and latest tags were pushed 2026-11-12). images/k6 derives from this digest with only zlib upgraded to 1.4-r0 (the k6 binary byte-identical, checked per build). C3 stays blocked until a k6 digest with the fixed zlib is validated; the report stays out of the equivalence"
       },
       "built_images": "pdr-pipeline, pdr-api, pdr-dashboard, pdr-legacy-db (images/build.sh); their digests and SBOMs are recorded per CI build (workflow images.yml artifacts), not here: builds are not bit-for-bit reproducible",
       "renewal_checked": "2026-12-08 (D-46): python:3.12-slim and postgres:16 resolve to the pinned digests (tags last pushed 2026-11-28 and 2026-11-26); no newer base image, nothing renewed. docs/evidence/v0.5.0/base-images.md"

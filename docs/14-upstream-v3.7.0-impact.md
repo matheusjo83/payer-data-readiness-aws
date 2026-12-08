@@ -167,6 +167,21 @@ already listed for v0.5.0.
   gate on it, in a step of its own; the report stays out of the equivalence; `fhir-perf` is not a
   step until C3 is authorized. Measured locally on 2026-12-08: **1 Critical**, zlib 1.3.2-r0
   CVE-2026-4738 (fixed in 1.4-r0), 32 High: the gate fails on it with no waiver. Decision in §10.
+- **k6 after D-65 (A-53).** No waiver. The k6 scan left the images workflow (its gate covers the
+  images v0.6.0 builds) for a workflow of its own, `k6`: job `upstream` scans upstream's digest,
+  kept in `upstream.lock` for reproduction, and fails while the Critical is there, so it stays
+  visible; job `derived` builds `images/k6` and runs the same gate. No official fixed image of k6
+  2.4.0 exists (Docker Hub, 2026-12-08: `2.4.0`, `v2` and `latest` pushed 2026-11-12, `2.4.0`
+  still at upstream's digest), so the derived image is upstream's digest with `apk upgrade zlib`
+  alone. Measured locally (amd64): the package lists differ by `zlib-1.3.2-r0` to `zlib-1.4-r0`
+  only; `/usr/bin/k6` byte-identical (SHA-256 `ae93e9a5…`), `k6 v2.4.0 (commit/dd9395906d)`;
+  user, working directory and entrypoint the base's; Grype: 0 Critical (31 High, 27 Medium, 8 Low,
+  1 Unknown, against 1, 32, 27, 8, 1). A first attempt, `apk add --upgrade "zlib=1.4-r0"`, also
+  upgraded musl (1.2.6-r2 to r3): the workflow's check (only zlib may differ) caught it, and the
+  Dockerfile upgrades zlib alone and asserts its version. Still open for C3: the derived image has
+  a local image ID only (the build fetches the Alpine index, so it is not reproducible to the
+  byte); a validated digest needs a registry push, which C3's authorization covers. C3 stays
+  blocked until then (D-65).
 
 ## 10. Open points of the implementation (for the owner's decision)
 
@@ -174,3 +189,57 @@ already listed for v0.5.0.
 |---|---|---|---|
 | A-52 | The FHIR server outage of the failure check on AWS (the security group mapping of A-48 B does not apply to one multi-container task) | A: run the Provider Access HAPI as its own ECS service in the API family, reached through ECS Service Connect; the outage becomes a security group change, as Docker's network disconnect (no restart, no republish); B: keep one task; the outage stops the HAPI container through a restart policy and ECS Exec, then republishes and checks the republish before recovery (A-49); upstream's check expects the same data back, so the mapping must hold the reconnect until the republish is verified; C: no AWS mapping; that group of the check runs only in the isolated environment | **A**: the only one that keeps what upstream's check measures (the server out of reach, its data intact) without a republish in the middle; it changes the API family's layout (two task definitions, Service Connect) and needs its own design note before code. Validated offline and against the fake cloud only, like the rest |
 | A-53 | The Critical finding in the pinned k6 image (zlib CVE-2026-4738) | A: waiver for `image:k6` (zlib 1.3.2-r0, this ID only), reason "load generator, not built or deployed, not in the data path; run only in C3, which is not authorized", owner the repository owner, expiry 2027-03-08 or C3's authorization, whichever first; B: pin a newer k6 image with the fix, against upstream's pin (the benchmark tool then differs from upstream's); C: rebuild k6 with the zlib upgrade (a modified image) | **A**, with the re-check at C3's authorization: nothing runs k6 before then, and the benchmark stays upstream's. B or C if C3 is authorized before upstream renews its pin |
+
+## 11. Design note: the Provider Access FHIR outage through a local proxy (A-52, D-65)
+
+Status: **design, for approval before code**. Local and free CI only; no network change, no
+deploy, nothing on AWS.
+
+**Purpose.** Upstream's failure check takes the Provider Access HAPI server out of the gateway's
+reach and expects: before, an export and a read succeed; during, a new export and a read answer
+503 with `Retry-After`; after, the server is reachable again and an export completes. It
+disconnects the container from the Docker network precisely so that HAPI is not restarted (H2
+keeps its data in memory). On the API task (one multi-container task, A-24, kept by D-65) there is
+no network between the gateway and HAPI to cut. A proxy in between, in the test profile only,
+gives the same three phases with HAPI untouched. **What it shows:** the application's reaction to
+an unreachable FHIR server. **What it does not show:** a network failure on AWS (security groups,
+tracked connections, ENIs); that is not claimed.
+
+**Shape.**
+
+- A TCP proxy, a small Python program (standard library, asyncio) in the API image, run as one
+  more container of the API task **only when the task definition is rendered with the test
+  profile**; the default profile has no proxy and the gateway talks to HAPI as today.
+- In the test profile the Provider Access gateway's `UPSTREAM_FHIR_URL` points at the proxy
+  (`http://localhost:<proxy port>/fhir`), which forwards to HAPI (`localhost:8080`). Upstream's
+  code is unchanged; only that variable, which upstream's Compose file already sets per service.
+- Two states. `open`: forward. `cut`: close every established connection (both directions, so no
+  connection survives the cut, unlike a security group change) and refuse new ones. Switching is
+  idempotent and reported (state, connections closed, time).
+- Control on loopback only (a Unix socket in a volume shared inside the task), so nothing outside
+  the task can reach it and no port is opened in any security group. The failure check, in the
+  test profile, then runs **inside the API task** (one-off container of the same task definition
+  family) rather than in a batch task, for the same reason.
+- Shim mapping, `PDR_FHIR_OUTAGE_CONTROL=proxy:<socket>`: `docker inspect --format '{{json
+  .NetworkSettings.Networks}}' payer-fhir-server-provider` answers one placeholder network;
+  `docker network disconnect <it> payer-fhir-server-provider` sets `cut`; `docker network connect
+  --alias fhir-server-provider <it> payer-fhir-server-provider` sets `open`. Unset: as today
+  (local engine passthrough, or refused).
+
+**Validation (local, then free CI), before any AWS use.**
+
+1. Unit tests of the proxy: forwarding byte for byte, `cut` closes established connections and
+   refuses new ones, `open` restores, repeated switches.
+2. The adapted equivalence side with the proxy in front of the Provider Access HAPI (a Compose
+   override of the test profile): upstream's `fhir-failure-check` passes all its "FHIR server
+   down" assertions through the proxy mapping, its other groups unchanged.
+3. HAPI untouched, checked by the run: the container's start time and restart count equal before
+   and after; the Provider Access server's resource counts equal before and after; no publish
+   step between them. A failed check is a failed run.
+4. The default profile unchanged: without the test profile the rendered API task definition has
+   no proxy container and the gateway's `UPSTREAM_FHIR_URL` points at HAPI (Terraform test with
+   mocks).
+
+**Alternatives kept out.** ECS Service Connect with a separate HAPI service (D-65: changes the
+architecture, and a security group change may not drop tracked connections); restarting HAPI
+(empties H2: a republish in the middle changes what the check measures).

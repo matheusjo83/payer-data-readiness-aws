@@ -1,0 +1,90 @@
+# k6 image (A-50, A-53; D-64, D-65): upstream v3.7.0's load generator (make fhir-perf, item 9.3).
+# Kept apart from the images workflow, whose gate covers the images v0.6.0 builds: k6 is neither
+# built into them nor run before C3 is authorized, and C3 stays blocked until a k6 image with the
+# fixed zlib is validated here.
+#
+#   upstream  Grype on upstream's digest (upstream.lock), kept for reproduction: it fails while the
+#             Critical finding (zlib CVE-2026-4738) is there, so the finding stays visible.
+#   derived   images/k6: the same image with only zlib upgraded. Checks that the k6 binary is
+#             byte-identical to the base's and that zlib is the only package that differs, then
+#             the same Grype gate as the images (no unwaived Critical).
+# No registry push, no cloud credentials, no AWS calls.
+name: k6
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - images/k6/**
+      - upstream.lock
+      - tools/security/**
+      - .github/workflows/k6.yml
+  schedule:
+    - cron: "27 6 * * 1"  # weekly, as the images workflow
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: k6-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SYFT: anchore/syft:v1.33.0@sha256:f94e5d9fce1f2278491a8e3a63bd5f6ddb81fdfdbb8bf7a1637565c1d5344357
+
+jobs:
+  scan:
+    name: ${{ matrix.image }} (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [upstream, derived]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          base="grafana/k6:2.4.0@$(python3 -I -c 'import json; print(json.load(open("upstream.lock"))["pinned"]["container_images"]["by_digest"]["grafana/k6:2.4.0"])')"
+          docker pull -q "$base"
+          if [ "$IMAGE" = upstream ]; then
+            echo "K6_IMAGE=$base" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          docker build -q -t pdr-k6:local images/k6
+          echo "K6_IMAGE=pdr-k6:local" >> "$GITHUB_ENV"
+          # The derived image differs from the base by zlib alone, with the same k6 binary.
+          sum() { docker run --rm --entrypoint sha256sum "$1" /usr/bin/k6 | cut -d' ' -f1; }
+          pkgs() { docker run --rm --entrypoint apk "$1" info -v | sort; }
+          [ "$(sum "$base")" = "$(sum pdr-k6:local)" ] || { echo "::error::k6 binary differs from the base image"; exit 1; }
+          changed="$(diff <(pkgs "$base") <(pkgs pdr-k6:local) | grep -E '^[<>]' || true)"
+          echo "$changed"
+          [ "$(echo "$changed" | grep -c '^>')" = 1 ] && echo "$changed" | grep -q '^> zlib-1.4-r0$' \
+            || { echo "::error::packages other than zlib differ from the base image"; exit 1; }
+          docker run --rm pdr-k6:local version
+      - name: SBOM
+        run: |
+          mkdir -p out
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$SYFT" "docker:$K6_IMAGE" -o spdx-json > "out/k6-${{ matrix.image }}.spdx.json"
+          docker image inspect "$K6_IMAGE" --format '{{.Id}}' | tee out/image-id.txt
+      - name: Grype (no unwaived Critical, no expired waiver; D-37)
+        run: |
+          tools/security/install.sh
+          PATH="$PWD/.tools/bin:$PATH" python3 tools/security/scan.py images --out out/scan out/k6-*.spdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: k6-${{ matrix.image }}-${{ matrix.arch }}
+          path: out/
+          retention-days: 30
