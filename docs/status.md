@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-08 (v0.4.0 released; v0.5.0 integration in progress).
+Last updated: 2026-12-08 (v0.5.0 released; v0.6.0 blocked until upstream releases v3.7.0).
 
 ## Where the project stands
 
@@ -24,13 +24,14 @@ Last updated: 2026-12-08 (v0.4.0 released; v0.5.0 integration in progress).
   validated offline only (mocked providers). Design in [10-iac-design.md](10-iac-design.md),
   D-20 to D-25, ADR 0009. Open follow-ups: narrow the deploy role from CloudTrail after the smoke
   test; check whether AWS Budgets and SNS add cost before deploying the guardrails.
-- **AWS v0.5.0 (upstream v3.6.0 integration): in progress**, local and free CI only, no AWS
-  spend. Assessment approved with conditions (D-46 to D-51); pin at v3.6.0 `0f8e3d0`; no newer
-  base images existed (digests unchanged). Built: exact-data equivalence (the change batch
-  actually applied, not only the initial dataset), a separate cross-version `regression`
-  workflow (classes E, T, Q, R; upstream's published identity figures), memory facts kept apart
-  (process peak, container limit, DuckDB's `memory_limit`), the AWS evidence as an outer package
-  in upstream's format (accepted by upstream's own `verify`). Findings so far in
+- **AWS v0.5.0 (upstream v3.6.0 integration) released 2026-12-08** ([release notes](releases/v0.5.0.md),
+  tag `v0.5.0`, D-60), local and free CI only, AWS spend USD 0.00. Pin at v3.6.0 `0f8e3d0`
+  (D-46 to D-51). Equivalence to upstream on x86_64 and arm64 (run 48151684690, four of four);
+  cross-version regression, classes E, T, Q, R, no regression on either side (run 48157774099).
+  Found and fixed: the PAS Subscription validation failure, an incomplete index in a published
+  FHIR package (D-57); the CDC slot backlog, now a diagnostic under a gate on what the slot
+  confirmed (D-53 to D-55, D-58). Not explained, documented: a 22.6 KB write and earlier 2.92 and
+  3.09 MB slot readings. Findings in
   [§11 of the assessment](13-upstream-v3.6.0-impact.md#11-as-built-integration-local-and-free-ci-only).
   USD 29.32 remains a revised estimate, not a measured cost.
 - **AWS v0.4.0 (DevSecOps, FinOps and lifecycle controls) released 2026-12-08**
