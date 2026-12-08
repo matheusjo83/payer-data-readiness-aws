@@ -69,8 +69,9 @@ jobs:
           [ "$(sum "$base")" = "$(sum pdr-k6:local)" ] || { echo "::error::k6 binary differs from the base image"; exit 1; }
           changed="$(diff <(pkgs "$base") <(pkgs pdr-k6:local) | grep -E '^[<>]' || true)"
           echo "$changed"
-          [ "$(echo "$changed" | grep -c '^>')" = 1 ] && echo "$changed" | grep -q '^> zlib-1.4-r0$' \
-            || { echo "::error::packages other than zlib differ from the base image"; exit 1; }
+          if [ "$(echo "$changed" | grep -c '^>')" != 1 ] || ! echo "$changed" | grep -q '^> zlib-1.4-r0$'; then
+            echo "::error::packages other than zlib differ from the base image"; exit 1
+          fi
           docker run --rm pdr-k6:local version
       - name: SBOM
         run: |
