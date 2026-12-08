@@ -49,6 +49,9 @@ ROOT = HERE.parents[1]
 _spec = importlib.util.spec_from_file_location("eq_compare", ROOT / "tools" / "equivalence" / "compare.py")
 C = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(C)
+_wspec = importlib.util.spec_from_file_location("reg_wal_report", HERE / "wal_report.py")
+W = importlib.util.module_from_spec(_wspec)
+_wspec.loader.exec_module(W)
 
 LINEAGE = json.loads((HERE / "lineage.json").read_text())
 IDENTITY = set(LINEAGE["changed"]) | set(LINEAGE["descendants"])
@@ -461,6 +464,42 @@ def open_items(runs: dict[str, Path], sides: dict[str, str], versions: dict[str,
     return out
 
 
+def slot_gate_item(runs: dict[str, Path], sides: dict[str, str], versions: dict[str, str], explained: dict,
+                   same_data: bool) -> dict | None:
+    """The slot gate (A-45). slot_max_pending_mb stays in the report as a diagnostic, without a
+    numeric tolerance; the gate requires, on every run of the report: the CDC data exact (the
+    fingerprint's exact section, and the content the loader captured identical between runs), the
+    loader's and the probe's backlog at the same point, and the slot confirmed after sync 2 up to
+    what sync 2 consumed (wal_report.slot_gate). Missing evidence fails the gate."""
+    e = explained.get("slot_gate")
+    if not e:
+        return None
+    captures = {n: C.load_json(r / "cdc_capture.json") for n, r in runs.items()}
+    changes = {n: (c or {}).get("changes") for n, c in captures.items()}
+    ref = changes.get("head")
+    missing = sorted(n for n, c in changes.items() if not c)
+    differ = sorted(n for n, c in changes.items() if c and ref and c != ref)
+    cdc_ok = same_data and not missing and not differ
+    cdc_detail = ("fingerprint exact and captured CDC content identical on every run" if cdc_ok else "; ".join(
+        x for x in (None if same_data else "fingerprint's exact section differs",
+                    f"missing evidence: CDC capture not exported on {', '.join(missing)}" if missing else None,
+                    f"captured CDC content differs from head on {', '.join(differ)}" if differ else None) if x))
+    readings, passed = [], cdc_ok
+    for name, run in runs.items():
+        m = quality_metrics(run) or {}
+        peak = {" / ".join(k): v for k, v in m.items() if re.search(e["area"], k[0]) and re.search(e["metric"], k[1])}
+        g = W.slot_gate(run)
+        passed = passed and all(c["passed"] for c in g["conditions"].values())
+        readings.append({"run": name, "side": sides[name], "version": versions[name], "reading": peak, **g})
+    values = [v for r in readings for v in r["reading"].values()]
+    return {"section": "slot gate", "item": e["name"], "class": "Q",
+            "verdict": "diagnostic" if passed else "unexplained",
+            "explanation": ("gate conditions met on every run; " if passed else "gate conditions NOT met; ")
+            + f"CDC data exact: {cdc_detail}. {e['cause']}",
+            "cdc_exact": {"passed": cdc_ok, "detail": cdc_detail}, "readings": readings,
+            "distinct_readings": sorted({v for v in values if v is not None})}
+
+
 def classify(base: Path, head: Path, control: Path, head_other: Path | None, side: str,
              versions: dict[str, str], side_control: Path | None = None) -> dict:
     config = json.loads((ROOT / "tools" / "equivalence" / "volatile.json").read_text())
@@ -570,12 +609,17 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
 
     opened = [(re.compile(e["area"]), re.compile(e["metric"])) for e in explained.get("open", [])
               if side in e.get("sides", ["reference", "adapted"])]
+    if explained.get("slot_gate"):  # judged by the gate below, on every run, not by the difference
+        opened.append((re.compile(explained["slot_gate"]["area"]), re.compile(explained["slot_gate"]["metric"])))
     items += [i for i in quality_items(base, head, control, explained, eob)
               if not (i["section"] == "quality metric" and any(
                   a.search(i["item"].split(" / ")[0]) and m.search(i["item"].split(" / ")[1]) for a, m in opened))]
     other = "reference" if side == "adapted" else "adapted"
     sides = {"base": side, "head": side, "control": "reference", "head_other": other, "side_control": side}
     items += open_items(checked, sides, {**versions, "side_control": versions["head"]}, explained, side)
+    gate = slot_gate_item(checked, sides, {**versions, "side_control": versions["head"]}, explained, same_data)
+    if gate:
+        items.append(gate)
 
     failing = [i for i in items if i["verdict"] in ("regression", "unexplained")]
     investigate = [f for f in figures if f["status"] == "investigate"]
@@ -635,6 +679,22 @@ def markdown(r: dict) -> str:
             raw = x["raw"] if x["raw"] is not None else x["raw_error"]
             lines.append(f"| {x['run']} | {x['side']} | {x['version']} | {json.dumps(x['reading'])} | `{json.dumps(raw)}` |")
         lines.append(f"\nDistinct readings across these runs: {o['distinct_readings']}.")
+    for o in [i for i in r["items"] if i["section"] == "slot gate"]:
+        lines += ["", f"## Slot gate: `{o['item']}` ({'conditions met' if o['verdict'] == 'diagnostic' else '**NOT MET**'})",
+                  "", o["explanation"], "",
+                  ("| Run | Side | Version | Reading (diagnostic) | Slot start | Confirmed before | Consumed | "
+                  "Confirmed after | Backlog loader | Backlog probe | Same point | Confirmed after sync 2 |"),
+                  "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for x in o["readings"]:
+            p, c = x["positions"], x["conditions"]
+
+            def mark(k, c=c):
+                return "yes" if c[k]["passed"] else f"**NO**: {c[k]['detail']}"
+            lines.append(f"| {x['run']} | {x['side']} | {x['version']} | {json.dumps(x['reading'])} | {p.get('slot start')} | "
+                         f"{p.get('confirmed before')} | {p.get('consumed')} | {p.get('confirmed after')} | "
+                         f"{p.get('backlog, loader')} | {p.get('backlog, probe at C')} | {mark(W.SLOT_GATE[0])} | "
+                         f"{mark(W.SLOT_GATE[1])} |")
+        lines.append(f"\nDistinct readings across these runs (diagnostic): {o['distinct_readings']}.")
     for title, cls in (("E: identity, expected", "E"), ("T: no output change expected", "T"),
                        ("Q: quality metadata, item by item", "Q"), ("R: everything else", "R")):
         rows = [i for i in r["items"] if i["class"] == cls]

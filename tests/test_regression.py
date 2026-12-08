@@ -115,7 +115,26 @@ class ClassesTest(unittest.TestCase):
                         self.assertTrue(e[f].startswith("^") and e[f].endswith("$"), e)  # anchored
 
 
-def write_side(base: Path, name: str, version: str, *, fct="(1, 'a')", ident=None, exact="x", queue=None):
+def write_slot_evidence(d: Path, *, consumed=5600, final=5600, loader=4000, capture="c1", probe=True):
+    """A run's slot gate evidence: probe samples, the loader's two sync observations, the capture."""
+    def sample(t, lsn, confirmed):
+        return {"local_time": f"2026-12-08T17:29:{t:06.3f}+00:00", "wal_lsn": "x", "wal_lsn_bytes": lsn,
+                "slots": [] if confirmed is None else [{"slot_name": "s", "confirmed_flush_bytes": confirmed}],
+                "pg_stat_wal": {"wal_records": 0, "wal_fpi": 0, "wal_bytes": 0, "stats_reset": "r"},
+                "pg_stat_bgwriter": {"checkpoints_timed": 0, "checkpoints_req": 0, "buffers_checkpoint": 0,
+                                     "buffers_clean": 0, "buffers_backend": 0, "stats_reset": "r"}}
+    if probe:
+        rows = [sample(2, 1500, None), sample(3, 1600, 1600), sample(9, 5600, 1600), sample(10, 5600, final)]
+        (d / "wal_probe.jsonl").write_text("\n".join(json.dumps(x) for x in rows) + "\n")
+    (d / "cdc_slot_status.json").write_text(json.dumps({"observations": [
+        {"observed_at": "2026-12-08 14:29:03.5-03", "slot_name": "s", "action": "sync", "pending_bytes": 0},
+        {"observed_at": "2026-12-08 14:29:09.5-03", "slot_name": "s", "action": "sync", "pending_bytes": loader}]}))
+    cap = {"state": [] if consumed is None else [{"slot_name": "s", "snapshot_lsn": 1600, "last_commit_lsn": consumed}],
+           "changes": {"legacy_prv_changes": {"rows": 2, "digest": capture}}}
+    (d / "cdc_capture.json").write_text(json.dumps(cap))
+
+
+def write_side(base: Path, name: str, version: str, *, fct="(1, 'a')", ident=None, exact="x", queue=None, slot=None):
     import duckdb
     d = base / name
     (d / "reports" / "data").mkdir(parents=True)
@@ -133,6 +152,7 @@ def write_side(base: Path, name: str, version: str, *, fct="(1, 'a')", ident=Non
     (d / "steps.json").write_text(json.dumps({"steps": [{"step": "scale", "exit": 0}]}))
     (d / "counts.json").write_text(json.dumps({"gold.fct_claims": 1}))
     (d / "reports" / "data" / "dbt_run_results.json").write_text(json.dumps({"results": []}))
+    write_slot_evidence(d, **(slot or {}))
     return d
 
 
@@ -154,6 +174,47 @@ class ClassifyTest(unittest.TestCase):
         self.assertTrue(all(f["status"] == "reproduced" for f in r["identity_figures"]))
         # identity relations differ between versions by design: expected, not a regression
         self.assertTrue(all(i["verdict"] == "expected" for i in r["items"] if i["class"] == "E"))
+
+    def slot_gate(self, **kw):
+        r = self.run_classify(**kw)
+        (g,) = [i for i in r["items"] if i["section"] == "slot gate"]
+        return r, g
+
+    def test_slot_gate_met_is_a_diagnostic(self):
+        r, g = self.slot_gate()
+        self.assertEqual(g["verdict"], "diagnostic")
+        self.assertNotIn(g["item"], r["pending"])
+        x = g["readings"][0]["positions"]
+        self.assertEqual((x["slot start"], x["confirmed before"], x["consumed"], x["confirmed after"]),
+                         (1600, 1600, 5600, 5600))
+
+    def test_slot_gate_fails_without_evidence(self):
+        for slot in ({"consumed": None}, {"probe": False}):
+            r, g = self.slot_gate(control={"slot": slot})
+            self.assertEqual(g["verdict"], "unexplained", slot)
+            self.assertIn(g["item"], r["pending"])
+            self.assertFalse(r["passed"])
+
+    def test_slot_gate_confirmation_judged_on_the_consumed_position(self):
+        # the server's WAL is at 5600 but sync 2 consumed up to 5500: confirming 5500 passes
+        _, g = self.slot_gate(head={"slot": {"consumed": 5500, "final": 5500}})
+        self.assertEqual(g["verdict"], "diagnostic")
+        # confirmed short of what was consumed, or past it, fails
+        for slot in ({"consumed": 5600, "final": 5500}, {"consumed": 5500, "final": 5600}):
+            _, g = self.slot_gate(head={"slot": slot})
+            self.assertEqual(g["verdict"], "unexplained", slot)
+
+    def test_slot_gate_loader_and_probe_at_the_same_point(self):
+        _, g = self.slot_gate(base={"slot": {"loader": 9000}})  # implies 10600, outside the probe's [5600, 5600]
+        self.assertEqual(g["verdict"], "unexplained")
+
+    def test_slot_gate_cdc_content_must_be_exact(self):
+        _, g = self.slot_gate(control={"slot": {"capture": "c2"}})
+        self.assertEqual((g["verdict"], g["cdc_exact"]["passed"]), ("unexplained", False))
+
+    def test_slot_reading_differences_are_not_judged_as_metrics(self):
+        _, g = self.slot_gate()
+        self.assertIn("A-45", g["explanation"])
 
     def test_other_data_stops_the_comparison(self):
         r = self.run_classify(base={"exact": "y"})

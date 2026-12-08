@@ -48,7 +48,8 @@ class PlacementTest(unittest.TestCase):
             "validator/v.jar": ({"kind": "validator", "target": "tools/v.jar"}, b"jar"),
             "fhir-packages/p#1.0.0.tgz": ({"kind": "fhir-packages", "target": "~/.fhir/packages/p#1.0.0/",
                                            "extract": "fhir-package"},
-                                          tgz({"package/package.json": b'{"name":"p"}', "../evil": b"x"})),
+                                          tgz({"package/package.json": b'{"name":"p"}', "package/.index.json": b'{"files": []}',
+                                               "package/StructureDefinition-x.json": b"{}", "../evil": b"x"})),
             "terminology/ndctext.zip": ({"kind": "ndc", "target": "data/terminology/ndctext.zip",
                                          "last_modified": "Mon, 07 Dec 2026 09:15:36 GMT"}, b"zip"),
             "terminology/icd10cm_fy2026.zip": ({"kind": "icd10cm", "target": "data/terminology/icd10cm_fy2026.zip"},
@@ -68,6 +69,9 @@ class PlacementTest(unittest.TestCase):
         self.assertEqual((self.up / "tools/v.jar").read_bytes(), b"jar")
         self.assertTrue((self.home / ".fhir/packages/p#1.0.0/package/package.json").is_file())
         self.assertFalse((self.home / ".fhir/packages/evil").exists())
+        pkg = self.home / ".fhir/packages/p#1.0.0/package"
+        self.assertFalse((pkg / ".index.json").exists(), "shipped index dropped, the validator rebuilds it (A-46)")
+        self.assertTrue((pkg / "StructureDefinition-x.json").is_file())
         self.assertEqual(self.place("fhir-validate-all"), [], "already in place")
 
     def test_terminology_with_release_date(self):

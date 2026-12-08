@@ -96,6 +96,11 @@ def materialize(step: str, upstream: Path, source: str | None = None, home: Path
                         if not Path(m.name).is_absolute() and ".." not in Path(m.name).parts
                         and (m.isfile() or m.isdir())]
                 tar.extractall(tmp, members=safe, filter="data")
+            # A-46: drop the package's shipped index in the installed copy only (the tarball, its
+            # SHA-256 checked above, is unchanged), so the HL7 validator rebuilds it from the files,
+            # as its own installer does. The published hl7.fhir.uv.subscriptions-backport.r4#1.1.0
+            # ships an index listing 0 of its 23 resources; kept, the validator loads none of them.
+            (tmp / "package" / ".index.json").unlink(missing_ok=True)
             shutil.rmtree(dest, ignore_errors=True)
             tmp.rename(dest)
         else:

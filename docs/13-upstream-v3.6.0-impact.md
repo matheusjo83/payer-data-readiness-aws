@@ -442,3 +442,14 @@ Order of execution as approved: base images, then v3.5.0's equivalence, then v3.
   staged installation keeps it and the validator then loads none of the extensions. With the
   validator's own installation, or with that index removed, the Subscription validates with 0
   errors. Fix proposed as A-46; criterion for `slot_max_pending_mb` proposed as A-45.
+- **D-57 and D-58, implemented (pending validation in CI).** D-57: `pdr_adapters/inputs.py` drops
+  a staged FHIR package's shipped `package/.index.json` in the installed copy, after the
+  tarball's SHA-256 check; the `fhir-validate-all` exclusion is removed from
+  `tools/equivalence/volatile.json`. D-58: `snapshot.py` exports `cdc_capture.json` (the
+  loader's watermark, `bronze._cdc_state.last_commit_lsn`, and per change table the row count and
+  an order-independent digest of the captured content without `_lsn` and load metadata);
+  `wal_report.slot_gate` judges, per run, the loader's and the probe's backlog at the same point
+  (the loader's implied WAL position within the probe's samples around its observation) and the
+  slot's confirmation after sync 2 against the consumed position; `classify.py` replaces the open
+  item by the slot gate (CDC content identical on every run of the report, both conditions on
+  each run; missing evidence fails), `slot_max_pending_mb` reported as a diagnostic.

@@ -123,6 +123,97 @@ def run_points(run: Path) -> dict:
     return out
 
 
+SLOT_GATE = ("loader and probe at the same point", "slot confirmed after sync 2")
+
+
+def slot_gate(run: Path) -> dict:
+    """The per-run conditions of the slot gate (A-45); the cross-run condition, the CDC data exact,
+    is judged by classify.py. Each condition is passed: true or false, never assumed: a missing
+    piece of evidence (probe, loader observation, watermark) fails it with the reason.
+
+    Positions, recorded separately (bytes from 0/0):
+      slot start           the slot's confirmed_flush_lsn when the probe first sees it (sync 1
+                           creates the slot)
+      confirmed before     the slot's confirmed_flush_lsn at C, the last sample before sync 2's
+                           loader observation
+      confirmed after      the slot's confirmed_flush_lsn at the probe's last sample, after sync 2
+      consumed             what sync 2 actually consumed: the loader's watermark (bronze._cdc_state
+                           last_commit_lsn, the commit LSN it stored with the changes and advanced
+                           the slot to), not the server's current LSN, which includes writes that
+                           are not part of the batch
+    Conditions:
+      loader and probe at the same point  the loader's backlog is current LSN - confirmed_flush_lsn
+          at its observation; with the probe's confirmed_flush_lsn at C, the LSN it implies lies
+          between the probe's WAL position at C and at the first sample after the observation
+      slot confirmed after sync 2         after the observation the probe sees the slot's
+          confirmed_flush_lsn only move forward, never past the consumed position, and end on it
+    """
+    out: dict = {"positions": {}, "conditions": {}}
+    cond = out["conditions"]
+
+    def fail_all(why):
+        for c in SLOT_GATE:
+            cond.setdefault(c, {"passed": False, "detail": why})
+        return out
+
+    probe_path, obs_path, cap_path = run / "wal_probe.jsonl", run / "cdc_slot_status.json", run / "cdc_capture.json"
+    missing = [p.name for p in (probe_path, obs_path) if not p.is_file()]
+    if missing:
+        return fail_all(f"missing evidence: {', '.join(missing)}")
+    ok = [x for x in (json.loads(ln) for ln in probe_path.read_text().splitlines() if ln.strip()) if "error" not in x]
+    for x in ok:
+        x["_t"] = ts(x["local_time"])
+    obs = [o for o in (json.loads(obs_path.read_text()).get("observations") or []) if o.get("action") == "sync"]
+    if len(obs) < 2:
+        return fail_all(f"missing evidence: {len(obs)} sync observations, two expected")
+    slot, t2, pending = obs[-1]["slot_name"], ts(obs[-1]["observed_at"]), obs[-1].get("pending_bytes")
+    with_slot = [x for x in ok if slot_of(x, slot)]
+    c = next((x for x in reversed(with_slot) if x["_t"] <= t2), None)
+    nxt = next((x for x in ok if x["_t"] > t2), None)
+    after = [x for x in with_slot if x["_t"] > t2]
+    cap = json.loads(cap_path.read_text()) if cap_path.is_file() else {}
+    state = next((r for r in cap.get("state") or [] if r.get("slot_name") == slot), None)
+    consumed = state and state.get("last_commit_lsn")
+    pos = out["positions"]
+    pos["slot start"] = slot_of(with_slot[0], slot)["confirmed_flush_bytes"] if with_slot else None
+    pos["confirmed before"] = slot_of(c, slot)["confirmed_flush_bytes"] if c else None
+    pos["confirmed after"] = slot_of(after[-1], slot)["confirmed_flush_bytes"] if after else None
+    pos["consumed"] = consumed
+    pos["WAL at C"] = c and c["wal_lsn_bytes"]
+    pos["WAL after the observation"] = nxt and nxt["wal_lsn_bytes"]
+    pos["backlog, loader"] = pending
+    pos["backlog, probe at C"] = c and c["wal_lsn_bytes"] - slot_of(c, slot)["confirmed_flush_bytes"]
+
+    if c is None or nxt is None or pending is None:
+        cond[SLOT_GATE[0]] = {"passed": False, "detail": "missing evidence: no probe sample "
+                              + ("before" if c is None else "after" if nxt is None else "(loader backlog missing)")
+                              + " the loader's sync 2 observation"}
+    else:
+        implied = pos["confirmed before"] + pending
+        okb = c["wal_lsn_bytes"] <= implied <= nxt["wal_lsn_bytes"]
+        cond[SLOT_GATE[0]] = {"passed": okb, "detail": (
+            f"loader's implied WAL position {implied} {'within' if okb else 'outside'} the probe's "
+            f"[{c['wal_lsn_bytes']}, {nxt['wal_lsn_bytes']}]; backlog loader {pending}, probe at C {pos['backlog, probe at C']}")}
+
+    if consumed is None:
+        why = cap.get("state_error") or ("cdc_capture.json not exported" if not cap_path.is_file() else "no watermark row")
+        cond[SLOT_GATE[1]] = {"passed": False, "detail": f"missing evidence: consumed position ({why})"}
+    elif not after:
+        cond[SLOT_GATE[1]] = {"passed": False, "detail": "missing evidence: no probe sample with the slot after sync 2"}
+    else:
+        seq = [slot_of(x, slot)["confirmed_flush_bytes"] for x in after]
+        forward = all(b >= a for a, b in zip([pos["confirmed before"], *seq], seq, strict=False))
+        within = max(seq) <= consumed
+        ends = seq[-1] == consumed
+        reached = next((x for x in after if slot_of(x, slot)["confirmed_flush_bytes"] == consumed), None)
+        pos["seconds to confirm"] = reached and round(reached["_t"] - t2, 2)
+        cond[SLOT_GATE[1]] = {"passed": forward and within and ends, "detail": (
+            f"confirmed_flush_lsn after sync 2 ends at {seq[-1]}, consumed {consumed}"
+            + ("" if forward else "; moved backward") + ("" if within else "; went past the consumed position")
+            + (f"; reached {pos['seconds to confirm']} s after the observation" if reached else "; never reached"))}
+    return out
+
+
 def pearson(xs, ys):
     pairs = [(x, y) for x, y in zip(xs, ys, strict=True) if x is not None and y is not None]
     if len(pairs) < 3:

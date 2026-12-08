@@ -137,6 +137,7 @@ def export(upstream: Path, out: Path) -> dict:
     except Exception as exc:  # noqa: BLE001 - diagnostic only, recorded
         slot = {"error": f"{type(exc).__name__}: {exc}"}
     (out / "cdc_slot_status.json").write_text(json.dumps(slot, indent=2, default=str) + "\n")
+    (out / "cdc_capture.json").write_text(json.dumps(cdc_capture(con), indent=2, default=str) + "\n")
     copied = []
     for rel in REPORTS:
         src = upstream / rel
@@ -158,6 +159,40 @@ CATALOG_SIZES = ("SELECT c.relname, pg_total_relation_size(c.oid) FROM pg_class 
 def _table_entry(tables: dict, key: str) -> dict:
     return tables.setdefault(key, {"data_files": 0, "active_data_files": 0, "delete_files": 0,
                                    "table_versions": 0, "inlined_rows": 0})
+
+
+def cdc_capture(con) -> dict:
+    """What the CDC loader consumed (A-45): its watermark (bronze._cdc_state: the commit LSN the
+    last sync stored and advanced the slot to) and, per change table, the row count and an
+    order-independent digest of the captured content. The digest covers the source columns, the
+    operation and the position in the transaction; it leaves out the WAL position (_lsn), which
+    background writes on the server shift between runs, and the load metadata (_commit_ts,
+    _loaded_at, _run_id). Errors are recorded, never raised: a missing part fails the slot gate."""
+    out: dict = {}
+    try:
+        cur = con.execute("SELECT slot_name, snapshot_lsn, last_commit_lsn FROM lakehouse.bronze._cdc_state")
+        out["state"] = [dict(zip([d[0] for d in cur.description], r, strict=True)) for r in cur.fetchall()]
+    except Exception as exc:  # noqa: BLE001
+        out["state_error"] = f"{type(exc).__name__}: {exc}"
+    tables = {}
+    try:
+        names = [r[0] for r in con.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_catalog = 'lakehouse' "
+            "AND table_schema = 'bronze' AND table_name LIKE 'legacy\\_%\\_changes' ESCAPE '\\' ORDER BY 1").fetchall()]
+        for name in names:
+            cols = [r[0] for r in con.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_catalog = 'lakehouse' "
+                "AND table_schema = 'bronze' AND table_name = ? ORDER BY ordinal_position", [name]).fetchall()]
+            keep = [c for c in cols if not c.startswith("_")] + [c for c in ("_op", "_seq") if c in cols]
+            row = ", ".join(f'CAST("{c}" AS VARCHAR)' for c in keep)
+            n, digest = con.execute(
+                f"SELECT count(*), md5(coalesce(string_agg(h, '' ORDER BY h), '')) FROM "
+                f"(SELECT md5(CAST(list_value({row}) AS VARCHAR)) AS h FROM lakehouse.bronze.{name})").fetchone()
+            tables[name] = {"rows": n, "digest": digest, "columns": keep}
+    except Exception as exc:  # noqa: BLE001
+        out["changes_error"] = f"{type(exc).__name__}: {exc}"
+    out["changes"] = tables
+    return out
 
 
 def storage(con, upstream: Path) -> dict:

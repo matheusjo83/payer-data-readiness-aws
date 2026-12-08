@@ -182,24 +182,11 @@
     "silver.first_name_nicknames_public": "the public-names scenario's nickname seed (item 8.5, dbt/seeds/first_name_nicknames_public.csv); loaded in every scenario, read by identity_people only when the dbt var name_scenario is public (upstream identity_people.sql), and this run uses original names (exact data: change batch parameters.names)"
   },
   "explained": {},
-  "open": [
-    {
-      "name": "cdc / slot_max_pending_mb (adapted side varies between runs)",
-      "area": "^cdc$",
-      "metric": "^slot_max_pending_mb$",
-      "raw": "cdc_slot_status.json",
-      "raw_fields": [
-        "observed_at",
-        "slot_name",
-        "action",
-        "pending_bytes",
-        "retained_bytes",
-        "wal_status"
-      ],
-      "cause": "the CDC loader's largest backlog at the start of a sync (gold.cdc_slot_lag, max of pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn) over the syncs of bronze._cdc_slot_status). Measured on the adapted side, same pipeline, different runs: v3.5.0 0.21, 3.09, 0.21 MB; v3.6.0 0.40, 0.40, 0.21 MB (runs 48107033204, 48110763711, 48111549901); reference side 0.65 MB on all nine. Not deterministic in this scenario; no tolerance defined: one repetition shows variation but is not enough for an objective criterion. Kept open on every run (D-53), whatever the run shows",
-      "sides": [
-        "adapted"
-      ]
-    }
-  ]
+  "open": [],
+  "slot_gate": {
+    "name": "cdc / slot_max_pending_mb",
+    "area": "^cdc$",
+    "metric": "^slot_max_pending_mb$",
+    "cause": "slot_max_pending_mb (gold.cdc_slot_lag, the largest of pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn) over the syncs) is a diagnostic, not gated, without a numeric tolerance (A-45): it measures when background writes (the post-load autovacuum and autoanalyze, about 205 KB; an unidentified write of about 22.6 KB) fall against slot creation and sync 2 (docs/evidence/v0.5.0/slot-backlog.md). Not explained and kept documented: the 22.6 KB write and the 2.92 and 3.09 MB readings of v3.5.0 adapted runs 48110763711 and 48118217967 (before the probe)"
+  }
 }
