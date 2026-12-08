@@ -123,9 +123,17 @@ variable "enable_spot" {
 }
 
 variable "state_machines" {
-  description = "States Language definitions by name (ADR 0003); empty until v0.3.0 builds them."
-  type        = map(string)
-  default     = {}
+  description = <<-EOT
+    State machines to deploy, by definition name in infra/state-machines/ (ADR 0003); the
+    environment values (cluster, task definition, subnet, security group) are filled in here.
+    cdc-slot-monitor waits for its Lambda, whose database connection is open decision A-27.
+  EOT
+  type        = set(string)
+  default     = ["legacy-cdc-refresh", "lakehouse-full-refresh", "scale-benchmark"]
+  validation {
+    condition     = alltrue([for n in var.state_machines : contains(["legacy-cdc-refresh", "lakehouse-full-refresh", "scale-benchmark"], n)])
+    error_message = "state_machines: one of legacy-cdc-refresh, lakehouse-full-refresh, scale-benchmark (cdc-slot-monitor after decision A-27)."
+  }
 }
 
 variable "schedules" {

@@ -212,6 +212,53 @@ The adapter does not need `pg_checkpoint`: past the cap, the server's own checkp
 smoke test), so the drill time and WAL written there are not predicted here. Upstream's legacy
 image is built `FROM postgres:16` (a moving tag): pinned by digest with the images (0.3-01).
 
+## 5d. State machines and the local harness (0.3-07, 2026-12-07)
+
+The four definitions are in [infra/state-machines/](../infra/state-machines/) and run unchanged in
+the harness ([tools/asl/harness.py](../tools/asl/harness.py), option A of §3.5); `check_repo.py`
+refuses any state type, field, resource or intrinsic the harness does not implement. Tested
+(`tests/test_asl.py`, mutation-checked): DAG order; two retries one minute apart, as Airflow;
+failure after the third attempt; a task timeout (exit 124) treated as `States.Timeout`; lock busy
+(exit 3) retried; one run at a time; the slot monitor's alert without retry; the benchmark's
+factors reaching `make scale`.
+
+| Upstream (Airflow) | Here | Note |
+|---|---|---|
+| Task retries 2, 1 minute | `Retry` MaxAttempts 2, IntervalSeconds 60, BackoffRate 1 | same |
+| `slot_check` without retries | no `Retry`; a failed execution is the alert | same |
+| `dbt_build` in a 1-slot pool | advisory lock taken by `pdr-step` (D-30); exit 3 when busy, then retried | ADR 0003 |
+| `max_active_runs=1`: a second run is **queued** | a second execution **ends at once** (`SkippedAnotherRunActive`, `Succeed`); the next tick runs | **deviation**: Step Functions has no queue; with schedules every 30 and 5 minutes a skipped tick is recovered by the next one. Needs `states:ListExecutions` on the campaign's own state machines (IAM test) |
+| task timeouts (DAG defaults) | per task `TimeoutSeconds`, execution timeout 2 h (CDC refresh), 6 h (full refresh), 12 h (benchmark), 5 min (monitor) | estimates, to be checked against the 1x and 10x durations |
+
+Environment values (cluster, task definition, subnet, security group, function name) are
+`${...}` placeholders filled by the campaign root with `templatefile`; a plan test asserts every
+definition renders with none left. `LaunchType` is omitted, so tasks follow the cluster's default
+capacity provider strategy (FARGATE; Spot only where the profile enables it).
+
+**Slot check Lambda** ([infra/lambda/slot_check](../infra/lambda/slot_check/handler.py)): calls
+upstream's own `cdc_legacy.check_slot` with its default threshold (512 MB) and raises when it
+returns 1. Integration tests (`tests/integration/test_slot_check_lambda.py`): missing slot is an
+alert, healthy slot passes, and **a LOGIN role with no privilege is enough** (it reads
+`pg_replication_slots`). Packaging finding: upstream's module imports duckdb and psycopg at module
+level (and `common` imports duckdb), so the package carries both: 25.3 MB zipped, 78 MB unpacked
+(measured), within Lambda's 50 MB direct-upload and 250 MB unpacked limits. The duckdb 1.5.6
+aarch64 wheel is `manylinux_2_28` only; the python3.12 runtime (Amazon Linux 2023, glibc 2.34)
+accepts it. `tools/lambda/build_slot_check.sh` gives the same archive SHA-256 on repeated builds
+(measured).
+
+**Open (A-27): how the function reaches the database.** The function is in private subnets with no
+route to the internet (ADR 0004), so it cannot call the Secrets Manager API that holds the RDS
+password. Options:
+
+| Option | For | Against |
+|---|---|---|
+| **A. RDS IAM database authentication** for a dedicated LOGIN role (`rds_iam`, no other privilege); the token is signed locally from the function's role, no API call | No endpoint, no secret, no cost; least privilege (proven above) | One more grant in the database bootstrap; `iam_database_authentication_enabled` on the instance; token signing code in the handler (not upstream's) |
+| B. Secrets Manager interface endpoint | Reuses the managed secret | USD 0.01 per endpoint-hour per AZ plus USD 0.01/GB (gross list, estimate), a new resource in every profile |
+| C. Run the check as a utility ECS task instead of a Lambda | Same network as the pipeline | About a minute of start-up per 5-minute check; Fargate per-minute minimum; changes ADR 0003 |
+
+**Recommendation: A.** Until decided, the campaign root does not deploy `cdc-slot-monitor` or the
+function (variable validation), and the handler accepts only `LEGACY_PG_DSN`.
+
 ## 6. Decisions requested
 
 | ID | Proposal | Recommendation |
@@ -223,3 +270,4 @@ image is built `FROM postgres:16` (a moving tag): pinned by digest with the imag
 | A-23 | Own interpreter for the ASL subset used, enforced by `check_repo.py` (3.5) | Accept |
 | A-24 | One pipeline image for batch steps; API family as a multi-container task; `ecs` module extended for it (3.6) | Accept |
 | A-25 | 1x equivalence on GitHub-hosted x86 and arm64 runners, manual and on release tags (3.7) | Accept |
+| A-27 | Slot check Lambda reaches RDS with IAM database authentication and a LOGIN role without other privilege (§5d) | Accept |

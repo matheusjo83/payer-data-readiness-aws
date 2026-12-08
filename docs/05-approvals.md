@@ -54,6 +54,10 @@ None. Items A-13 to A-18 ([10-iac-design.md](10-iac-design.md)) were approved as
 
 None. Items A-19 to A-25 ([11-runtime-adapters-design.md](11-runtime-adapters-design.md)) were approved as recommended on 2026-12-07 and are now D-26 to D-32.
 
+| ID | Decision | Recommendation | Needed by |
+|---|---|---|---|
+| A-27 | How the in-VPC slot check Lambda reaches the database (no route to Secrets Manager): RDS IAM authentication, a Secrets Manager endpoint, or an ECS task ([§5d](11-runtime-adapters-design.md#5d-state-machines-and-the-local-harness-03-07-2026-12-07)) | A: IAM database authentication, LOGIN role without other privilege | deployment of `cdc-slot-monitor` (v0.5.0 smoke test) |
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |

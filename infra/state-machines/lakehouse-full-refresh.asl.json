@@ -1,0 +1,356 @@
+{
+  "Comment": "Upstream DAG lakehouse_full_refresh (v3.5.0): on demand, cdc_sync, load_fhir, load_pbm, load_terminology, views_check, dbt_build, dbt_coverage; retries 2 (ADR 0003).",
+  "StartAt": "OneRunAtATime",
+  "TimeoutSeconds": 21600,
+  "States": {
+    "OneRunAtATime": {
+      "Type": "Task",
+      "Comment": "Airflow max_active_runs=1: count this state machine's running executions (this one included)",
+      "Resource": "arn:aws:states:::aws-sdk:sfn:listExecutions",
+      "Parameters": {
+        "StateMachineArn.$": "$$.StateMachine.Id",
+        "StatusFilter": "RUNNING",
+        "MaxResults": 2
+      },
+      "ResultSelector": {
+        "running.$": "States.ArrayLength($.Executions)"
+      },
+      "ResultPath": "$.guard",
+      "TimeoutSeconds": 60,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "Next": "AnotherRunActive"
+    },
+    "AnotherRunActive": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.guard.running",
+          "NumericGreaterThan": 1,
+          "Next": "SkippedAnotherRunActive"
+        }
+      ],
+      "Default": "CdcSync"
+    },
+    "SkippedAnotherRunActive": {
+      "Type": "Succeed",
+      "Comment": "Airflow would queue this run; here it is skipped and the next schedule tick runs"
+    },
+    "CdcSync": {
+      "Type": "Task",
+      "Comment": "pdr-step cdc-sync in the pipeline image (ECS RunTask, waits for the task)",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "cdc-sync"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 1800,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "Next": "LoadFhir"
+    },
+    "LoadFhir": {
+      "Type": "Task",
+      "Comment": "pdr-step load-fhir in the pipeline image (ECS RunTask, waits for the task)",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "load-fhir"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 1800,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "Next": "LoadPbm"
+    },
+    "LoadPbm": {
+      "Type": "Task",
+      "Comment": "pdr-step load-pbm in the pipeline image (ECS RunTask, waits for the task)",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "load-pbm"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 1800,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "Next": "LoadTerminology"
+    },
+    "LoadTerminology": {
+      "Type": "Task",
+      "Comment": "pdr-step load-terminology in the pipeline image (ECS RunTask, waits for the task)",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "load-terminology"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 1800,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "Next": "ViewsCheck"
+    },
+    "ViewsCheck": {
+      "Type": "Task",
+      "Comment": "pdr-step views-check in the pipeline image (ECS RunTask, waits for the task)",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "views-check"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 600,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "Next": "DbtBuild"
+    },
+    "DbtBuild": {
+      "Type": "Task",
+      "Comment": "pdr-step dbt-build in the pipeline image (ECS RunTask, waits for the task)",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "dbt-build"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 4500,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "Next": "DbtCoverage"
+    },
+    "DbtCoverage": {
+      "Type": "Task",
+      "Comment": "pdr-step dbt-coverage in the pipeline image (ECS RunTask, waits for the task)",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "dbt-coverage"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 1800,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "End": true
+    }
+  }
+}

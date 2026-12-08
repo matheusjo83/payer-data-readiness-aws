@@ -61,6 +61,12 @@ run "scoped_access" {
   command = plan
 
   assert {
+    condition = alltrue([for r in flatten([one([for s in jsondecode(aws_iam_role_policy.this["states"].policy).Statement : s if s.Sid == "OneRunAtATime"]).Resource]) :
+    endswith(r, ":stateMachine:${var.name_prefix}-*")])
+    error_message = "the single-run guard may list executions of the campaign's own state machines only"
+  }
+
+  assert {
     condition     = one([for s in jsondecode(aws_iam_role_policy.this["states"].policy).Statement : s if s.Sid == "PassTaskRoles"]).Condition.StringEquals["iam:PassedToService"] == "ecs-tasks.amazonaws.com"
     error_message = "PassRole must be limited to ECS tasks"
   }

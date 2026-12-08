@@ -143,6 +143,12 @@ locals {
             Resource = ["arn:${local.partition}:events:${var.region}:${var.account_id}:rule/StepFunctionsGetEventsForECSTaskRule"]
           },
           {
+            Sid      = "OneRunAtATime"
+            Effect   = "Allow"
+            Action   = ["states:ListExecutions"]
+            Resource = ["arn:${local.partition}:states:${var.region}:${var.account_id}:stateMachine:${var.name_prefix}-*"]
+          },
+          {
             Sid      = "InvokeCampaignFunctions"
             Effect   = "Allow"
             Action   = ["lambda:InvokeFunction"]

@@ -145,7 +145,20 @@ def asl_findings(path: str, text: str) -> list[str]:
         for t in targets:
             if t is not None and t not in siblings:
                 found.append(f"{label}: transition to unknown state {t!r}")
+    if path.startswith("infra/state-machines/"):
+        # Deployed definitions stay inside what the local harness implements and tests (D-30).
+        found += [f"{path}: {p}" for p in _harness().subset_findings(doc)]
     return found
+
+
+def _harness():
+    import importlib.util
+    if "asl_harness" not in sys.modules:
+        spec = importlib.util.spec_from_file_location("asl_harness", ROOT / "tools" / "asl" / "harness.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["asl_harness"] = module  # dataclasses need the module registered
+        spec.loader.exec_module(module)
+    return sys.modules["asl_harness"]
 
 
 WORKFLOW_FORBIDDEN = {

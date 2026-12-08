@@ -12,6 +12,28 @@ mock_provider "aws" {
   }
 }
 
+# Values the state machine definitions embed, known at plan so their rendering can be asserted.
+override_resource {
+  target          = module.ecs.aws_ecs_cluster.this
+  override_during = plan
+  values          = { arn = "arn:aws:ecs:us-east-1:111111111111:cluster/placeholder" }
+}
+override_resource {
+  target          = module.ecs.aws_ecs_task_definition.this
+  override_during = plan
+  values          = { arn = "arn:aws:ecs:us-east-1:111111111111:task-definition/placeholder:1" }
+}
+override_resource {
+  target          = module.network.aws_subnet.public
+  override_during = plan
+  values          = { id = "subnet-placeholder" }
+}
+override_resource {
+  target          = module.security_groups.aws_security_group.tasks
+  override_during = plan
+  values          = { id = "sg-placeholder" }
+}
+
 variables {
   account_id          = "111111111111"
   experiment_id       = "profile-test"
@@ -36,6 +58,15 @@ run "profile_plans" {
   assert {
     condition     = length(module.ecs.task_definition_arns) == length(var.task_sizes)
     error_message = "every sized family gets a task definition when its image is supplied"
+  }
+  assert {
+    condition = alltrue([for name, d in module.step_functions.definitions : jsondecode(d).StartAt != "" &&
+    !strcontains(d, "$${")])
+    error_message = "every state machine definition renders with no placeholder left"
+  }
+  assert {
+    condition     = length(module.step_functions.definitions) == length(var.state_machines)
+    error_message = "every selected state machine is deployed"
   }
   assert {
     condition     = var.environment == "ha" || (!var.enable_nat && !var.enable_alb && !var.db_multi_az && var.db_ephemeral)

@@ -38,4 +38,7 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
   machine (bases pinned by digest in `upstream.lock`) and smoke-test them offline.
 - `python tools/inputs/stage.py` — stage every external input into `.inputs/` (mirror of the input
   bucket), verified against upstream pins and `tools/inputs/inputs.lock.json` (`--update-lock` to change it).
+- `python tools/asl/harness.py infra/state-machines/NAME.asl.json --set key=value ...` — run a state
+  machine locally (ECS tasks become `pdr-step`); tests in `tests/test_asl.py`.
+- `tools/lambda/build_slot_check.sh` — reproducible arm64 package of the slot check Lambda in `.build/lambda/`.
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.

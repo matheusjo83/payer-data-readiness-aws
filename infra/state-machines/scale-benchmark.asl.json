@@ -1,0 +1,114 @@
+{
+  "Comment": "Upstream scale benchmark (make synthea, then make scale SCALE=<factors>), the benchmark campaign's run (v0.3.0 0.3-07, 0.3-09). Input: {\"factors\": \"1\"}. No retries: the benchmark starts from empty databases each time and a failure is a result.",
+  "StartAt": "OneRunAtATime",
+  "TimeoutSeconds": 43200,
+  "States": {
+    "OneRunAtATime": {
+      "Type": "Task",
+      "Comment": "Airflow max_active_runs=1: count this state machine's running executions (this one included)",
+      "Resource": "arn:aws:states:::aws-sdk:sfn:listExecutions",
+      "Parameters": {
+        "StateMachineArn.$": "$$.StateMachine.Id",
+        "StatusFilter": "RUNNING",
+        "MaxResults": 2
+      },
+      "ResultSelector": {
+        "running.$": "States.ArrayLength($.Executions)"
+      },
+      "ResultPath": "$.guard",
+      "TimeoutSeconds": 60,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "Next": "AnotherRunActive"
+    },
+    "AnotherRunActive": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.guard.running",
+          "NumericGreaterThan": 1,
+          "Next": "SkippedAnotherRunActive"
+        }
+      ],
+      "Default": "Synthea"
+    },
+    "SkippedAnotherRunActive": {
+      "Type": "Succeed",
+      "Comment": "Airflow would queue this run; here it is skipped and the next schedule tick runs"
+    },
+    "Synthea": {
+      "Type": "Task",
+      "Comment": "pdr-step synthea in the pipeline image (ECS RunTask, waits for the task)",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "synthea"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 3600,
+      "ResultPath": null,
+      "Next": "Scale"
+    },
+    "Scale": {
+      "Type": "Task",
+      "Comment": "pdr-step scale in the pipeline image (ECS RunTask, waits for the task)",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command.$": "States.Array('scale', States.Format('SCALE={}', $.factors))"
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 36000,
+      "ResultPath": null,
+      "End": true
+    }
+  }
+}

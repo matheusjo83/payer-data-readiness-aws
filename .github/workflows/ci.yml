@@ -75,6 +75,8 @@ jobs:
           psql --version
       - name: Fetch pinned upstream and apply the listed patches
         run: tools/upstream/fetch.sh && tools/upstream/prepare.sh
+      - name: Slot check Lambda package (arm64, reproducible)
+        run: tools/lambda/build_slot_check.sh
       - name: Start PostgreSQL 16 (legacy and catalog) and the S3 emulator
         env:
           PG_IMAGE: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a

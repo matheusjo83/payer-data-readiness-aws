@@ -1,0 +1,21 @@
+{
+  "Comment": "Upstream DAG cdc_slot_monitor (v3.5.0): every 5 minutes, slot_check, no retries; a failed execution is the alert. The check runs in a Lambda in the VPC that reads only Postgres (ADR 0003).",
+  "StartAt": "SlotCheck",
+  "TimeoutSeconds": 300,
+  "States": {
+    "SlotCheck": {
+      "Type": "Task",
+      "Comment": "Upstream's cdc_legacy.check_slot through infra/lambda/slot_check",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${slot_check_function}",
+        "Payload": {}
+      },
+      "ResultSelector": {
+        "slot.$": "$.Payload"
+      },
+      "TimeoutSeconds": 60,
+      "End": true
+    }
+  }
+}

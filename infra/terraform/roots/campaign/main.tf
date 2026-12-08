@@ -99,7 +99,15 @@ module "step_functions" {
   name_prefix   = module.context.name_prefix
   role_arn      = module.iam.role_arns["states"]
   log_group_arn = module.observability.log_group_arns["states"]
-  definitions   = var.state_machines
+  definitions = {
+    for name in var.state_machines : name => templatefile("${path.module}/../../../state-machines/${name}.asl.json", {
+      cluster                  = module.ecs.cluster_arn
+      pipeline_task_definition = try(module.ecs.task_definition_arns["pipeline"], "")
+      task_subnet_id           = module.network.public_subnet_id
+      tasks_security_group_id  = module.security_groups.tasks_security_group_id
+      slot_check_function      = "${module.context.name_prefix}-slot-check"
+    })
+  }
 }
 
 module "scheduler" {
