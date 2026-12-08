@@ -34,7 +34,8 @@ Last updated: 2026-12-07 (v0.2.0 released).
   functions verified through it as non-superuser roles. Findings in §5b of the design: `pg_monitor`
   needed (R-02), RDS database names fixed to upstream's, service control on ECS deferred to the
   smoke test (R-18). Slot drill adapter (0.3-05, D-28): same alert, loss and recovery as upstream's
-  drill with a REPLICATION-only role, compared in CI (§5c). Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
+  drill with a REPLICATION-only role, compared in CI (§5c). Lakehouse size on S3 measured at the
+  moment upstream measures it, recorded as a platform fact per scale factor (§5b'). Key finding: upstream v3.5.0 reaches Docker only through `subprocess` calls to
   `docker` on PATH (compose, exec, stats, volume rm, stop/start/restart), so a shim can adapt it
   without modifying it; the slot drill's `pg_switch_wal()`/`CHECKPOINT` need their own adapter.
 

@@ -19,8 +19,11 @@ through a local engine (no ECS backend before the smoke test, R-18).
 `pdr-step slot-drill` runs the adapter drill (`pdr_adapters/slot_drill.py`, D-28) instead of
 upstream's on the aws platform, or anywhere with `PDR_SLOT_DRILL=adapter`.
 
-Not yet here (v0.3.0 backlog): S3 size measurement for the benchmark,
-input staging, the ASL harness, the images.
+On an `s3://` data path, the shim measures the prefix when upstream's `sizes()` asks the catalog's
+size (upstream itself reads 0 MB there) and `pdr-step` records it under
+`platform_facts.<platform>.lakehouse_object_storage`, per scale factor (`pdr_adapters/storage.py`).
+
+Not yet here (v0.3.0 backlog): input staging, the ASL harness, the images.
 
 Tests: `tests/test_docker_shim.py`, `tests/test_pdr_step.py` (unit, fake programs);
 `tests/integration/test_shim_databases.py` (upstream's own functions against PostgreSQL and moto);
