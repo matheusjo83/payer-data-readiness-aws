@@ -49,17 +49,26 @@ KEY="$(docker run --rm --network none --entrypoint python $A -c \
   'from cryptography.hazmat.primitives import serialization as s; from cryptography.hazmat.primitives.asymmetric import ec; print(ec.generate_private_key(ec.SECP384R1()).private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption()).decode(), end="")')"
 kd_down() { PDR_KEY_GATEWAY_PROVIDER_ACCESS=x "${KD[@]}" down -v --remove-orphans > /dev/null 2>&1 || true; }
 kd_down
-if out="$(PDR_KEY_GATEWAY_PROVIDER_ACCESS="$KEY" "${KD[@]}" up --abort-on-container-exit --exit-code-from gateway 2>&1)" \
-   && grep -q "signed an assertion: True" <<< "$out" && ! grep -q "PRIVATE KEY" <<< "$out"; then
+# `compose run`: starts pdr-keys first and the reader only if it completed successfully (ECS
+# dependsOn SUCCESS); its exit code is the reader's.
+kd_started() {  # whether any reader container ever started (none or never started: no)
+  local c
+  for c in $(docker ps -aq --filter label=com.docker.compose.project=pdr-key-delivery --filter label=com.docker.compose.service=gateway); do
+    [[ "$(docker inspect -f '{{.State.StartedAt}}' "$c")" != 0001-01-01T00:00:00Z ]] && { echo yes; return; }
+  done
+  echo no
+}
+if out="$(PDR_KEY_GATEWAY_PROVIDER_ACCESS="$KEY" "${KD[@]}" run --rm gateway 2>&1)" \
+   && out+="$(docker logs pdr-key-delivery-pdr-keys-1 2>&1)" \
+   && grep -q "signed an assertion: True" <<< "$out" && grep -q '"key_init": "done"' <<< "$out" && ! grep -q "PRIVATE KEY" <<< "$out"; then
   echo "ok   key delivery: init writes 0400, the reader starts after it and reads through a read-only volume"
 else echo "FAIL key delivery (valid key): ${out: -600}"; fail=1; fi
 kd_down
-out="$(PDR_KEY_GATEWAY_PROVIDER_ACCESS="not a key ${KEY:40:24}" "${KD[@]}" up gateway 2>&1)" && rc=0 || rc=$?
-started="$(docker inspect -f '{{.State.StartedAt}}' pdr-key-delivery-gateway-1 2>/dev/null || echo none)"
+out="$(PDR_KEY_GATEWAY_PROVIDER_ACCESS="not a key ${KEY:40:24}" "${KD[@]}" run --rm gateway 2>&1)" && rc=0 || rc=$?
 out+="$(docker logs pdr-key-delivery-pdr-keys-1 2>&1)"
-if [[ "$rc" != 0 && ( "$started" == none || "$started" == 0001-01-01T00:00:00Z ) ]] && grep -q "not one PEM private key" <<< "$out" \
-   && ! grep -qF "${KEY:40:24}" <<< "$out"; then
+started="$(kd_started)"
+if [[ "$rc" != 0 && "$started" == no ]] && grep -q "not one PEM private key" <<< "$out" && ! grep -qF "${KEY:40:24}" <<< "$out"; then
   echo "ok   key delivery: an invalid key stops the init container, the reader never starts, the value is not logged"
-else echo "FAIL key delivery (invalid key; exit $rc, reader started $started): ${out: -600}"; fail=1; fi
+else echo "FAIL key delivery (invalid key; exit $rc, reader started: $started): ${out: -600}"; fail=1; fi
 kd_down
 exit $fail

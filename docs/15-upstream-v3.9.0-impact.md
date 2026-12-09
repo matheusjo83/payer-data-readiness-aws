@@ -198,69 +198,171 @@ from the chosen store.
   `fhir-publish-check` after `cdc-check`); a step run twice is compared per run (`dbt#2`).
   `traceability` and `fhir-publish-check` are steps; `fhir-reset`, `fhir-auth-rotate`,
   `fhir-revocation-bench` and the spikes are not.
+- **SMART client keys (A-58, D-69).** Implemented as decided (section 10): one secret per key, an
+  init container per key family, one execution role per key set, no task role reading a key.
+  Local and offline evidence in section 10.4; the AWS checks pending a separate authorization.
+- **First CI runs on this branch (commit `cd849b6`, before A-58).** `ci` 48367517144 and `images`
+  48367523755 passed; `ducklake-stress` 48367690738 (commit `fbd4c50`) passed. Equivalence
+  48367463786 failed on the adapted side of the `ci` suite on both architectures: upstream v3.9.0's
+  `fhir-up` creates `data/fhir_auth/gateway` before `docker compose up`, the adapted `fhir-up`
+  (`run.py`) did not, so Docker created the bind-mount source as root and `fhir-clients` could not
+  write the gateway keys (`PermissionError`); every later FHIR step failed with it. Fixed by
+  creating the same directories as upstream's target (tested against the Makefile). Regression
+  48367471011 found **0 regressions** and failed on stale explanations: `explained.json` still
+  declared v3.7.0's item 9.2 (the table, source, models and tests v3.7.0 added) as new in the
+  head, which they no longer are against a v3.7.0 base. Re-based (the v3.6.0 to v3.7.0 entries stay
+  at tag v0.6.0); the only remaining differences, the release tag in two evidence checks, are
+  explained with the seeds and rules version measured equal. Reclassified offline on that run's
+  own artifacts: **no regression** on both sides, the same data on every run, the slot gate's
+  conditions met. Both reruns on the final commit are recorded below (A-62).
 
-## 10. Design note: the SMART keys and shared files on AWS (A-58, D-68)
+## 10. The SMART client keys on AWS (A-58, D-68, D-69)
 
-Status: **for the owner's review; no code until approved** (D-68). Secrets Manager is the approved
-store. Local and fake cloud only; nothing on AWS.
+Status: **implemented locally (D-69)**; nothing on AWS. Secrets Manager is the store (D-68). The
+owner's decisions (D-69) replaced the proposal reviewed here before code (a polling sidecar, one
+pipeline role reading every client key): the keys reach a task **at its start**, through an init
+container, and each set of keys has its own task family. Code: `infra/smart-keys.json` (the single
+source), `modules/smart-keys`, `modules/iam-campaign`, `modules/ecs`, `adapters/pdr_adapters/key_init.py`
+and `smart_keys.py`, `pdr-step` (`PDR_SMART_KEYS`, `PDR_SMART_SECRETS`).
 
 **What upstream writes and who reads it** (read in `fhir/auth/clients.py`, `fhir/auth/server.py`,
-`fhir/gateway/smart.py`, `gateway.py` and `prior_auth.py` at v3.9.0):
+`fhir/gateway/smart.py`, `gateway.py` and the checks at v3.9.0; the key sets are asserted against
+upstream's code by `tests/test_smart_keys.py`):
 
 | File (under `data/fhir_auth/`) | Secret? | Written by | Read by | When read |
 |---|---|---|---|---|
-| `keys/<client>.pem` (ES384, PKCS#8): providers, payers, the two admin clients | yes | `fhir-clients` (batch) | the batch steps acting as those clients: `fhir-publish`, the API checks, `fhir-publish-check` | at each assertion |
-| `gateway/gateway-patient-access.pem` | yes | `fhir-clients` | the Patient Access gateway | at each assertion (introspection, revocation list) |
-| `gateway/gateway-provider-access.pem` | yes | `fhir-clients` | the Provider Access gateway and the expiry gateway | same |
-| `clients.json` (registrations, public JWKs) | no | `fhir-clients` | `fhir-auth` | whenever its mtime changes (imported into `smart_auth.client`) |
-| `endpoints/notification_endpoints.json` | no | `fhir-clients` | the Provider Access gateway (PAS) | per notification |
+| `keys/<client>.pem` (ES384, PKCS#8): the admin clients, the two payers, `failure-check`, one per provider | yes | `fhir-clients` | the steps acting as those clients (matrix below) | at each assertion |
+| `gateway/gateway-patient-access.pem` | yes | `fhir-clients` | the Patient Access gateway | at each assertion (revocation list or introspection) |
+| `gateway/gateway-provider-access.pem` | yes | `fhir-clients` | the Provider Access and expiry gateways; `fhir-security-check` | same |
+| `clients.json` (registrations, public JWKs) | no | `fhir-clients` | `fhir-auth` | when its mtime changes |
+| `endpoints/notification_endpoints.json` | no | `fhir-clients` | the Provider Access gateway | per notification |
 
-Two facts shape the design: the files appear **after** the API task started (upstream's order:
-`fhir-up`, then `dbt`, then `fhir-clients` inside `fhir-publish`), and every reader reads them
-lazily, so they must reach the running task without restarting it (upstream does not restart it).
+### 10.1 Decision 1: delivery at task start, through an init container
 
-**Proposal.**
-
-1. **Writer.** After upstream's `clients.py`, the `fhir-clients` step (pdr-step post-step, this
-   repository's code) stores each private key it created as its own secret,
-   `<prefix>/smart/<client>` (tags of ADR 0007, the AWS managed key `aws/secretsmanager`), and the
-   two non-secret files under the run's prefix of the evidence bucket. Keys already stored are
-   never overwritten (upstream keeps existing keys too). Nothing is logged but secret names.
-2. **Batch readers.** A pdr-step pre-step places the client keys a step needs, fetched by name,
-   in the task's scratch storage (mode 0600), as `inputs.py` places inputs; deleted when the step
-   ends. Only `fhir-clients` may create secrets: it runs in the utility family, whose role alone
-   has `secretsmanager:CreateSecret`/`PutSecretValue` on `<prefix>/smart/*`; the pipeline role has
-   `GetSecretValue` on `<prefix>/smart/*` minus the gateway keys.
-3. **API task readers.** A non-essential sidecar of this repository's API image (`pdr-sync`)
-   polls every 5 s (the auth server's own reload period) and writes: the Patient Access key into
-   a task volume mounted read-only only into `fhir-gateway-patient`; the Provider Access key into
-   another, mounted only into `fhir-gateway` and `fhir-gateway-expiry`; `clients.json` into the
-   volume of `fhir-auth`; the endpoints file into `fhir-gateway`'s. Files are replaced atomically
-   (write, then rename), mode 0400, owned by the reading container's user. The gateways run
-   upstream's command unchanged with `GATEWAY_KEY_FILE` pointing into their volume.
-4. **How a key reaches the process.** Secrets Manager → the sidecar (task role) → a file on a
-   task volume → upstream's `read_bytes()` at each assertion. Not through ECS `secrets`: they
-   become environment variables fixed at container start, and the keys do not exist yet then.
+1. **Store.** One secret per key, `<prefix>/smart/<name>` (`modules/smart-keys`); the provider
+   keys, whose number comes from gold, are one secret holding a JSON object of client id to PEM
+   (64 KiB limit checked by the writer). Terraform creates the secrets **without any version**: no
+   key and no placeholder is ever in the configuration, the plan or the state. A task whose secret
+   has no value yet does not start (ECS cannot inject it).
+2. **Writer.** `fhir-clients` runs in the family `smart-clients`: upstream's `clients.py` makes the
+   keys, then `pdr-step`'s post-step (`smart_keys store`) puts each key in its secret; the version's
+   request token is derived from the public keys, so storing the same keys again makes no new
+   version. The writer has no init container and never reads a key: each run of `fhir-clients`
+   on AWS makes new keys (upstream reuses existing key files; on AWS there are none at a task's
+   start), so **the API task is started, or replaced, after `fhir-clients`**, and `fhir-publish`
+   runs with `make -o fhir-clients` (`PDR_SMART_KEYS=volume`) so it does not remake them.
+3. **Delivery.** In every task that needs keys, an init container `pdr-keys` (the family's own
+   image: `/opt/pdr/key_init.py` in the API image, the adapters in the pipeline image) is the only
+   container ECS injects the family's secrets into (`secrets`, as `PDR_KEY_<NAME>`). It checks
+   **every** value first (one PEM, an EC P-384 private key, unencrypted; a bundle's client ids
+   against `^provider-...$`; paths under the root), then writes them atomically, files `0400` and
+   directories `0500`, owned by user 10001, on task volumes mounted at `<root>/keys` and
+   `<root>/gateway`, and exits. Errors name the variable and the reason only; the output reports
+   each file with the RFC 7638 thumbprint of its public key (which key version a task received),
+   never a value.
+4. **Start order.** The main container `dependsOn` the init container with condition `SUCCESS`: a
+   missing or invalid key stops the task before upstream's program starts. The init container is
+   not essential (it exits) and runs read-only as user 10001.
+5. **Mounts.** The key volumes are mounted read-only in the main container only (`readOnly: true`;
+   not in the outage proxy of the test profile, A-52), at the paths upstream reads
+   (`/opt/upstream/data/fhir_auth/...` in the pipeline image; `/run/pdr/fhir_auth/...` in the API
+   image, where upstream's `--gateway-key` / `GATEWAY_KEY_FILE` will point once the API task's
+   gateway containers are defined). The directories exist in both images,
+   owned by 10001 with mode 0700, so the volumes start with the reading user as owner.
+6. **Values stay out** of code, Terraform state, logs and artifacts: tests use synthetic keys
+   made at run time; `check_repo.py` refuses PEM private keys and `sanitize.py` removes them whole
+   (A-60), and the tests assert that no output of `key_init`, the writer or the authorization
+   server contains a key.
 
 **Limits, stated.** Fargate has no tmpfs: the files sit on the task's ephemeral storage, which
-Fargate encrypts (AES-256, AWS managed; to confirm in the smoke test). The task role is shared by
-every container of a task, so any container could call Secrets Manager with it: the per-gateway
-separation is by volume mounts, not by IAM. The pipeline role can read client keys it does not
-need in a given step (per-step IAM would need one task family per step).
+Fargate encrypts (AES-256, AWS managed; to confirm in the smoke test). A task volume is the task's;
+within the task, a container that mounts it can read it, so only the main container mounts it. The
+API task is still one container in `modules/ecs` (the gateways, the authorization server and HAPI
+become separate containers when the API task definition is completed, v0.8.0); the mount is then
+restricted per gateway: the Patient Access key only to its gateway, the Provider Access key to the
+Provider Access and expiry gateways. `clients.json` and the endpoints file (not secrets) still need
+a path to the API task on AWS (proposal: the writer puts them in the lakehouse bucket, which the
+API role reads, and the init container places them): open for v0.8.0, recorded in section 9.
 
-**Rotation, and how it is validated.**
+### 10.2 Decision 2: one task family per set of keys
 
-- *Signing keys of the authorization server:* in `smart_auth` (upstream), rotated by the one-off
-  task of A-57; upstream's own `fhir-security-check` asserts both keys published and tokens of
-  both accepted. Locally that check runs in the equivalence; on AWS in the smoke test.
-- *Gateway and client keys:* upstream never rotates them. Proposed validation, beyond upstream, in
-  a local test with moto (Secrets Manager) and the adapted API containers: a new secret version
-  and an updated `clients.json` are picked up by the sidecar; the gateway's next introspection
-  call succeeds with the new key; once the registration drops the old key, an assertion signed by
-  it is refused (401). The sidecar's lag (at most one poll) is measured and reported.
-- *Smoke test (separate authorization):* the same sequence against real Secrets Manager; the IAM
-  actions above verified by CloudTrail.
+Steps with the same key set share a family; different sets have their own identities. The
+general pipeline role reads no key.
 
-**Questions for the owner.** (a) The sidecar (above) against EFS shared by the batch and API tasks
-(simpler file semantics, a mount target per subnet, a network and cost item). (b) Whether the
-pipeline role may read every client key (proposed) or one task family per key-using step.
+| Family | Steps (pdr-step) | Execution role reads (ECS injection) | Task role on the keys | Key volumes |
+|---|---|---|---|---|
+| `pipeline`, `utility`, `load` | every other step | none (shared execution role) | none | none |
+| `smart-clients` | `fhir-clients` | none | `PutSecretValue`, `UpdateSecretVersionStage`, `DescribeSecret` on all 8 secrets; **no** `GetSecretValue` | none (writes its own files) |
+| `smart-publish` | `fhir-publish`, `fhir-publish-check` | `admin-patient-access`, `admin-provider-access` | none | `keys` |
+| `smart-api-check` | `fhir-api-check` | `admin-patient-access` | none | `keys` |
+| `smart-prior-auth` | `fhir-prior-auth-check` | `admin-patient-access`, `providers` | none | `keys` |
+| `smart-provider-api` | `fhir-provider-api-check` | `admin-provider-access`, `payer-new-payer`, `payer-other-payer`, `providers` | none | `keys` |
+| `smart-security` | `fhir-security-check` | `admin-provider-access`, `gateway-provider-access`, `payer-new-payer`, `payer-other-payer`, `providers` | none | `keys`, `gateway` |
+| `smart-failure` | `fhir-failure-check` | `failure-check`, `providers` | none | `keys` |
+| `api` | the API task (gateways) | `gateway-patient-access`, `gateway-provider-access` | none | `gateway` |
+
+Each family with keys has its own execution role (`exec-<family>`), whose only secret statement
+is `GetSecretValue` on the exact ARNs of its family's secrets; the shared execution role and the
+general roles (pipeline, utility, load, states, lambda, scheduler) name no key. The key families
+run the pipeline image at the pipeline's size: the steps moved out of the pipeline family, they
+were not added (the same task-seconds).
+
+**What prevents access across families.**
+
+- *No role can make a definition of its own.* No campaign role has `ecs:RegisterTaskDefinition`,
+  `DeregisterTaskDefinition`, `CreateService`/`UpdateService`/`DeleteService`,
+  `states:CreateStateMachine`/`UpdateStateMachine`, `secretsmanager:PutResourcePolicy`,
+  `CreateSecret`/`DeleteSecret` or any IAM action but `iam:PassRole` (asserted by
+  `iam-campaign.tftest.hcl`). The permissions boundary allows none of them either. Only the deploy
+  role (GitHub OIDC, one repository and environment) registers task definitions; it may create and
+  delete the key secrets but never read or write a value (`iam-guardrails.tftest.hcl`).
+- *The secrets a task receives are fixed by its task definition.* ECS injects only the secrets the
+  definition's `secrets` name, with the definition's execution role. A `RunTask` override can
+  change commands, environment and roles, but not `secrets`: running another family's definition,
+  or overriding a definition's execution role, does not bring a secret the definition does not
+  name.
+- *Only the states role passes roles, by exact ARN.* It may run only the named families'
+  definitions (`task-definition/<prefix>-<family>:*`, `orchestrated_families`, default every
+  family) and pass only those families' task and execution roles (no wildcard). No task role
+  reads a key, so a task-role override never gives one.
+- *Residual risk, stated.* A command override on a key family's own task could print that family's
+  keys; among the campaign roles only the states role can start tasks, and it runs the state machine definitions the deploy
+  role deployed from this repository (reviewed code). The writer's role can overwrite keys
+  (integrity, not confidentiality): a wrong key fails the readers' calls, and the next
+  `fhir-clients` rewrites them.
+
+### 10.3 Rotation: a new key to a running API, in upstream's supported flow
+
+Upstream's authorization server accepts a client assertion signed by any key of the client's
+`jwks` (`fhir/auth/server.py`, `authenticate_backend`) and imports the registration file when it
+changes; a gateway reads its key file at each assertion. The sequence for a gateway or client key:
+
+1. **Stage.** The new key stored as a new version labelled `AWSPENDING`
+   (`smart_keys stage`): running tasks keep theirs, and a task started now still receives
+   `AWSCURRENT`, the old key.
+2. **Register the new public key** next to the old one (`smart_keys register-key`); the server
+   accepts both.
+3. **Promote** the new version to `AWSCURRENT` (`smart_keys promote`).
+4. **Replace the task.** The ECS service starts a replacement task (`update-service
+   --force-new-deployment`, or the stop of the running task under A-57); its init container
+   receives the new key. **Validate** with a functional call signed by the new key (the gateway's
+   revocation list read or introspection succeeds), before the old task stops.
+5. **Retire the old public key** (`smart_keys retire-key`) once the old task has stopped; an
+   assertion signed by the old key is then refused (401).
+
+The signing keys of the authorization server stay in `smart_auth` (upstream) and are rotated by
+the one-off task of A-57; upstream's `fhir-security-check` asserts both keys published and tokens
+of both accepted.
+
+### 10.4 What is tested, and what still needs ECS
+
+| Acceptance (D-69) | Tested locally (measured 2026-12-09) | Still needs ECS (smoke test, separate authorization) |
+|---|---|---|
+| 1. The gateway starts only after the init container; a missing or invalid key stops the start, its content not logged | `tests/test_smart_keys.py` (missing, garbage, RSA, P-256, encrypted, two keys, bad bundle ids, paths: exit 3, nothing written, no value in any output); `images/smoke.sh` key delivery with the API image (compose `service_completed_successfully` for ECS `dependsOn SUCCESS`: the reader never starts on an invalid key); `ecs.tftest.hcl` (`dependsOn` `SUCCESS`, init not essential) | ECS's own `dependsOn` behaviour and the task's stopped reason when the init container fails; a secret without a value failing the task start |
+| 2. Read-only PEMs, file modes compatible with the gateway's user | `tests/test_smart_keys.py` (0400, 0500, owner = the writing user, upstream's `jwt.encode` with the file); smoke: user 10001, `0400`, write refused, read-only volume, assertion signed; `ecs.tftest.hcl` (main container `readOnly`, proxy without mount) | The volume's initial owner on Fargate (taken from the image directory, as Docker's named volumes do here) |
+| 3. ARN scope, no direct read by the general pipeline role, isolation between key sets | `iam-campaign.tftest.hcl` (each execution role exactly its family's ARNs; no other role names a key; no task role reads one; the writer never reads; no role defines tasks, services, state machines or IAM; PassRole only by exact ARN; a subset of families bounds RunTask and PassRole), with two mutations seen failing; `ecs.tftest.hcl` (only the init container receives secrets, exactly its family's); `tests/test_smart_keys.py` (families against upstream's code) | IAM evaluation itself (CloudTrail during the smoke test, Access Analyzer) |
+| 4. Rotation: a replacement task's start and a functional call with the new key | `tests/integration/test_key_rotation.py`: upstream's authorization server on PostgreSQL, the gateway's call from upstream's `smart.py`, moto's Secrets Manager; stage, register, promote, replacement start (init with `AWSCURRENT`), call with the new key, old task working until retired, retired key refused | The service replacing the task and its health checks; the execution role's `GetSecretValue` at start; that ECS injects the promoted version (moto 5.2.7 keeps answering an unversioned read with the first version after a promotion: the tests read the version the stages name) |
+| 5. A-60 check and sanitization still pass; no private PEM in logs or published artifacts | `tests/test_sanitize.py`, `check_repo.py` (0 findings); every key test asserts no key in its outputs | CloudWatch Logs of a real run, sanitized before export (`sanitize.py`) |
+
+The cost model counts the eight secrets (prorated; about USD 0.03 to 0.05 more per campaign with
+contingency, estimate; [02](02-cost-estimate.md)).

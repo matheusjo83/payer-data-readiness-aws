@@ -26,6 +26,14 @@ Environment on the aws platform: `LEGACY_PG_DSN`, `LAKEHOUSE_CATALOG` (databases
 `LAKEHOUSE_S3_ENDPOINT` (emulator), `PDR_SERVICES_BACKEND=docker` to control service containers
 through a local engine (no ECS backend before the smoke test, R-18).
 
+The SMART client keys on AWS (A-58, D-69; [15 §10](../docs/15-upstream-v3.9.0-impact.md#10-the-smart-client-keys-on-aws-a-58-d-68-d-69)),
+from `infra/smart-keys.json`: `pdr_adapters/key_init.py` is the init container of a task that
+needs keys (it checks every key ECS injected into it, writes them read-only on task volumes and
+exits; standard library and `cryptography`); `pdr_adapters/smart_keys.py` stores the writer's keys
+after `fhir-clients` (`PDR_SMART_SECRETS`), and stages, promotes, registers and retires a key in a
+planned rotation. With `PDR_SMART_KEYS=volume`, `pdr-step fhir-publish` does not remake
+`fhir-clients` (its keys come from the task volume).
+
 `pdr-step slot-drill` runs the adapter drill (`pdr_adapters/slot_drill.py`, D-28) instead of
 upstream's on the aws platform, or anywhere with `PDR_SLOT_DRILL=adapter`.
 

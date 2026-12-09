@@ -55,5 +55,7 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
   (patterns shared with `check_repo.py`) before any log or evidence leaves a run.
 - `python tools/release/gate.py VERSION [--commit REF] [--offline] [--out FILE]` — release gate check; run it before every
   `gh release create` (D-40); the `release` workflow runs it on `v*` tags.
+- `python -m pdr_adapters.smart_keys store|stage|promote|register-key|retire-key` (with `PYTHONPATH=adapters`) — the SMART
+  client keys on AWS (A-58): writer post-step and planned rotation; families and secrets in `infra/smart-keys.json`.
 - `python tools/lifecycle/simulate.py STAGE --dir DIR --scenario success|failure|cancel|timeout|cost-shutdown` —
   lifecycle against the fake cloud only (moto at a loopback `AWS_ENDPOINT_URL`); workflow `lifecycle`.
