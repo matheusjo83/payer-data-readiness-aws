@@ -181,6 +181,7 @@
       "required_previous_release": "v0.6.0",
       "required_tests": [
         "local-regression",
+        "local-1x-equivalence",
         "security-architecture-review"
       ],
       "required_evidence": [
