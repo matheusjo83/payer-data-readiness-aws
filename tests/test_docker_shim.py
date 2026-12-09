@@ -167,6 +167,37 @@ class ShimTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.fake_calls(), [{"prog": "docker", "argv": ["restart", "payer-fhir-gateway-expiry"]}])
 
+    # --- upstream v3.8.0 / v3.9.0 API checks (A-57, D-68) -------------------------------
+
+    def test_log_check_and_restarts_pass_to_the_local_engine(self):
+        calls = [["ps", "--format", "{{.Names}}", "--filter", "name=payer-"],
+                 ["logs", "payer-fhir-auth"],
+                 ["restart", "payer-fhir-auth"],
+                 ["restart", "payer-fhir-server", "payer-fhir-server-provider"],
+                 ["exec", "payer-fhir-auth", "python", "-I", "/opt/auth/server.py", "--rotate-key"]]
+        for args in calls:
+            r = self.docker(*args, PDR_SERVICES_BACKEND="docker")
+            self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual([c["argv"] for c in self.fake_calls()], calls)
+
+    def test_other_ps_and_logs_forms_refused(self):
+        for args in (["ps"], ["ps", "-a"], ["ps", "--format", "{{.Names}}"], ["logs", "-f", "payer-fhir-auth"],
+                     ["logs", "payer-fhir-auth", "payer-fhir-server"], ["logs", "pdr-eq-legacy"]):
+            with self.subTest(args=args):
+                self.assertEqual(self.docker(*args, PDR_SERVICES_BACKEND="docker").returncode, 2)
+        self.assertEqual(self.fake_calls(), [])
+
+    def test_log_check_needs_a_backend(self):
+        self.assertEqual(self.docker("ps", "--format", "{{.Names}}", "--filter", "name=payer-").returncode, 2)
+        self.assertEqual(self.docker("logs", "payer-fhir-auth").returncode, 2)
+
+    def test_ecs_control_maps_only_the_rotation_exec(self):
+        r = self.docker("exec", "payer-fhir-auth", "python", "-c", "print(1)", PDR_SERVICES_BACKEND="docker",
+                        PDR_API_CONTROL="ecs:c/api")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("only the key rotation", r.stderr)
+        self.assertEqual(self.fake_calls(), [])
+
     # --- upstream v3.7.0 failure check (item 9.4; A-48, D-64) ------------------------
 
     def test_legacy_outage_needs_a_control(self):
