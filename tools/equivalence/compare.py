@@ -175,8 +175,23 @@ def compare_counts(ref, ada, ignore: list[str], explained: dict | None = None):
 
 
 def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
-    """declared: {regex on "<report> <path>": reason} from volatile.json, excluded and reported."""
+    """declared: {regex on "<report> <path>": reason} from volatile.json, excluded and reported. A
+    reason may instead be {"values": regex, "reason": text}: then the difference is declared only if
+    both sides' values match the regex in full (a label whose wording is fixed and one number is not)."""
     declared = {re.compile(k): v for k, v in (declared or {}).items()}
+
+    def declared_reason(path: str, ref, ada):
+        for rx, why in declared.items():
+            if not rx.search(path):
+                continue
+            if isinstance(why, dict):
+                vx = re.compile(why["values"])
+                if all(isinstance(v, str) and vx.fullmatch(v) for v in (ref, ada)):
+                    return why["reason"]
+                continue
+            return why
+        return None
+
     out, all_equal = {}, True
     names = sorted({p.relative_to(ref_dir).as_posix() for p in ref_dir.rglob("*.json")} |
                    {p.relative_to(ada_dir).as_posix() for p in ada_dir.rglob("*.json")})
@@ -195,7 +210,7 @@ def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
         for k in keys:
             if volatile(k) or rf.get(k) == af.get(k):
                 continue
-            reason = next((why for rx, why in declared.items() if rx.search(f"{rel} {k}")), None)
+            reason = declared_reason(f"{rel} {k}", rf.get(k), af.get(k))
             if reason:
                 declared_hits[k] = reason
             else:

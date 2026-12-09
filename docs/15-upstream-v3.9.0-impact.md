@@ -215,6 +215,25 @@ from the chosen store.
   explained with the seeds and rules version measured equal. Reclassified offline on that run's
   own artifacts: **no regression** on both sides, the same data on every run, the slot gate's
   conditions met. Both reruns on the final commit are recorded below (A-62).
+- **Runs on commit `c5cc106` (A-58 implemented).** `ci` 48376690346, `images` 48376697389 (the
+  key delivery check passing on amd64 and arm64): passed. **Regression** 48376709494 (v3.7.0
+  local against v3.9.0, reference and adapted sides): **no regression** on both, the same data on
+  every run, the slot gate's conditions met (measured). **Equivalence** 48376703307 (v3.9.0 local
+  against v3.9.0 adapted): `scale` **EQUIVALENT** on x86_64 and arm64; `ci` not shown equivalent
+  on both architectures by one platform difference only: upstream's security check (v3.8.0 item
+  10.2, AUDIT-02) names in its label the number of `payer-*` containers whose logs it scanned, 9
+  with upstream's Compose (its three databases are containers) and 6 on the adapted side (the
+  databases are the RDS stand-ins of A-55; the shim lists the API containers), and the
+  traceability matrix repeats that label. The check itself (no token in any log) passes on every
+  side and stays compared. Declared in `volatile.json` with a new, narrower form: the difference
+  is accepted only if both values match the check's wording with the number alone free (unit
+  test). Recompared offline on that run's twelve artifacts: **EQUIVALENT on all four cases**.
+  Step outcomes are the same on every side.
+- **A-49 (HAPI persistence) closed for the local stage.** On the adapted side, HAPI on the catalog
+  stand-in over verified TLS, upstream's `fhir-publish-check` passes all 11 checks, its restart
+  group included ("the same totals after HAPI restarted", Patient Access and Provider Access), on
+  x86_64 and arm64 (run 48376703307), as on the reference side. On RDS, the same check runs in
+  the smoke test (separate authorization), with the RDS database logs added to the token scan.
 
 ## 10. The SMART client keys on AWS (A-58, D-68, D-69)
 

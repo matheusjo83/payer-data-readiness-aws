@@ -40,8 +40,10 @@ Last updated: 2026-12-09 (v0.7.0 in progress on branch `v0.7.0-upstream-v3.9.0`:
   AWS implemented as decided (Secrets Manager, an init container per key family, one execution
   role per key set: [15 §10](15-upstream-v3.9.0-impact.md#10-the-smart-client-keys-on-aws-a-58-d-68-d-69)).
   Log and CI results in [15 §9](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68).
-  Still open for the release: the A-62 comparisons on the final commit, A-49 (HAPI persistence in
-  the adapted `fhir-publish-check`), the security architecture review, the final profiles and
+  A-62 at commit `c5cc106`: regression **no regression** (both sides), equivalence `scale`
+  equivalent on both architectures and `ci` equivalent once the security check's container count
+  was declared (a platform difference; rerun on the final commit recorded in 15 §9); A-49 closed
+  for the local stage. Still open for the release: the security architecture review, the final profiles and
   pricing snapshot, `docs/16-execution-plan.md`; every AWS validation listed in 15 §10.4.
 - **Assessment (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
   v3.9.0 (Phase 11, findings, no new scope; upstream work finished) are released. Instead of one

@@ -252,3 +252,25 @@ class FhirUpDirectoriesTest(unittest.TestCase):
         recipe = mk.split("\nfhir-up:", 1)[1].split("\n\n", 1)[0]
         made = {d for line in recipe.splitlines() if "mkdir -p" in line for d in re.findall(r"data/\S+", line)}
         self.assertEqual(made, set(self.R.FHIR_UP_DIRS))
+
+
+class DeclaredValuesTest(unittest.TestCase):
+    """volatile.json report_values with {"values", "reason"}: declared only if both values match."""
+
+    def run_reports(self, ref: str, ada: str):
+        with tempfile.TemporaryDirectory() as t:
+            for side, label in (("r", ref), ("a", ada)):
+                (Path(t) / side).mkdir()
+                (Path(t) / side / "fhir_security.json").write_text(json.dumps(
+                    {"checks": [{"group": "logs", "check": label, "passed": True}]}))
+            pats = json.loads((ROOT / "tools" / "equivalence" / "volatile.json").read_text())["report_values"]
+            return C.compare_reports(Path(t) / "r", Path(t) / "a", pats)["reports"]["fhir_security.json"]
+
+    def test_only_the_number_may_differ(self):
+        r = self.run_reports("no token in the logs of the 9 running containers", "no token in the logs of the 6 running containers")
+        self.assertTrue(r["equal"], r)
+        self.assertEqual(len(r["declared_differences"]), 1)
+        r = self.run_reports("no token in the logs of the 9 running containers", "a token in the logs of the 6 running containers")
+        self.assertFalse(r["equal"])
+        r = self.run_reports("other check of 9", "other check of 6")
+        self.assertFalse(r["equal"])
