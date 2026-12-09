@@ -4,10 +4,11 @@ How each upstream area maps to this project, per upstream version. **Confirmed**
 source or documentation of a released tag. **Planned** means listed in the upstream backlog and not
 released: nothing planned is assumed to arrive as planned. Upstream `main` is never consumed.
 
-Pinned upstream: **v3.6.0** (`0f8e3d0`), see [`upstream.lock`](../upstream.lock), since the AWS
-v0.5.0 [impact assessment](13-upstream-v3.6.0-impact.md) was approved (D-47, 2026-12-08). AWS
-releases v0.1.0 to v0.4.0 were built on v3.5.0 (`fb4d005`); the cross-version regression compares
-v3.5.0's pipeline with v3.6.0's on the same harness.
+Pinned upstream: **v3.7.0** (`d276999`), see [`upstream.lock`](../upstream.lock), since the AWS
+v0.6.0 [impact assessment](14-upstream-v3.7.0-impact.md) was approved (D-64, 2026-12-08). AWS
+releases v0.1.0 to v0.4.0 were built on v3.5.0 (`fb4d005`), v0.5.0 on v3.6.0 (`0f8e3d0`); the
+cross-version regression of v0.6.0 compares v3.6.0's pipeline with v3.7.0's on the same harness.
+The first table records v3.5.0 and v3.6.0 as of v0.5.0; the second, what v3.7.0 changed.
 
 | Area | v3.5.0 (previous pin, confirmed) | v3.6.0 (pinned, confirmed at `0f8e3d0`) | After v3.6.0 (planned) | AWS component | AWS release that integrates it | Infrastructure redesign if it changes? |
 |---|---|---|---|---|---|---|
@@ -33,16 +34,33 @@ v3.5.0's pipeline with v3.6.0's on the same harness.
 | Orchestration | Airflow 3 DAGs (30-minute refresh, manual full refresh, 5-minute slot monitor) | Unchanged | — | Step Functions + EventBridge Scheduler, same tasks and retries (ADR 0003) | v0.3.0 | No |
 | CI | GitHub Actions `ubuntu-24.04` | Scale workflow inputs `stage`, `pipeline_ref`, `terminology_week`, `seed`, `names`, `terminology_equivalence_ref`; `Quality history archive` workflow | — | This repository's own workflows | v0.4.0, v0.5.0 (seed and as-of in the equivalence suites) | No |
 
+## Upstream v3.7.0 (pinned, confirmed at `d276999`)
+
+Only the areas v3.7.0 changed; every other row of the table above holds for v3.7.0 (measured in
+the diff, [14](14-upstream-v3.7.0-impact.md) §2 and §3).
+
+| Area | v3.7.0 (confirmed) | AWS component | AWS release | Infrastructure redesign? |
+|---|---|---|---|---|
+| Legacy source and CDC | New table `mbr_p2p_rvk`, captured by CDC (9.2); `make reset` needed | RDS PostgreSQL 16; the slot gate's CDC condition requires every table of the loader's list | v0.6.0 | No |
+| dbt models and tests | 70 to 73 models, 304 to 319 tests, all for item 9.2; no identity model changed | Unchanged workload in the pipeline image | v0.6.0 | No |
+| Bulk Export jobs | Persisted in the legacy database, schema `bulk_export` (9.1); survive a gateway restart | Schema on the legacy RDS instance; the application role already owns the database (measured: `CREATE` on the database is needed even if the schema exists) | v0.6.0 | No |
+| Consent and revocation | One member's Payer-to-Payer consent, schema `p2p_consent` (9.2) | Legacy RDS instance; Provider Access gateways take `LEGACY_PG_DSN` (same security group path) | v0.6.0 | No |
+| PAS notifications | Prior authorization state machine in the gateway (9.5) | Outbox on RDS, unchanged | v0.6.0 | No |
+| HAPI FHIR | H2 kept as default; PostgreSQL variant measured at 10x and 30x (9.0, `make scale-api`, not a step here) | One ECS task, H2, 1x only (A-49) | v0.6.0 | Not at 1x; a HAPI database would add an RDS instance (a module input) |
+| Failure checks | `make fhir-failure-check` (9.4): legacy database stopped and started, Provider Access FHIR server off the network and back, gateway killed during an export (9.1) | Shim maps `stop`, `start`, `kill`, `inspect` and `network` to the services backend; RDS stop and start through `failures.py` (fake cloud only); FHIR outage through a proxy in the test profile only (D-65, D-66) | v0.6.0 | No: the API task keeps one task (D-65) |
+| API load testing | k6 benchmark (9.3, `grafana/k6:2.4.0` by digest), a report, not a gate | Load task inside the VPC; derived k6 image with zlib upgraded (D-65), C3 blocked until a validated digest | v0.6.0 (method), v0.8.0 (run) | No |
+
 ## Known upstream limitations carried over
 
 These are upstream properties, documented upstream, that the AWS port inherits and does not fix
-(fixing them would duplicate upstream work or change semantics). As of v3.6.0:
+(fixing them would duplicate upstream work or change semantics). As of v3.6.0, with v3.7.0's changes noted:
 
 - The SMART server keeps its signing key, codes and refresh tokens in memory, has no revocation,
   introspection or TLS; the member login is simulated.
-- Bulk Export jobs live in memory; a gateway restart loses running and finished jobs.
+- Bulk Export jobs live in memory; a gateway restart loses running and finished jobs (fixed in
+  v3.7.0: persisted in the legacy database).
 - HAPI runs on embedded H2 and is republished in full on every publish; the FHIR APIs are not run
-  at scale.
+  at scale (v3.7.0: H2 fails at 10x and 30x, PostgreSQL holds 30x; H2 still the default).
 - The identity quality gates fail at 10x and 30x (v3.6.0: linkage recall 91.8% and 80.0% in the
   original scenario; with public names the linkage gate fails at 10x and 30x on 2 and 9 wrong
   links). By design, recorded as results, not relaxed.

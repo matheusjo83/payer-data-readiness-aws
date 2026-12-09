@@ -183,5 +183,25 @@
         "file:cost/estimate.json"
       ]
     }
+  },
+  "v0.6.0": {
+    "tests": {
+      "local-regression": [
+        "regression/classify"
+      ],
+      "local-failure-recovery": [
+        "equivalence/run",
+        "equivalence/compare",
+        "ci/adapters"
+      ]
+    },
+    "evidence": {
+      "compatibility matrix update": [
+        "file:docs/compatibility-matrix.md"
+      ],
+      "networking, persistence and orchestration review against the released scope": [
+        "file:docs/14-upstream-v3.7.0-impact.md"
+      ]
+    }
   }
 }

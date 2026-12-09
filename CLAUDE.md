@@ -5,7 +5,7 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
 
 ## Rules (from the approved version-gated plan)
 
-- Authorized now: AWS releases v0.1.0–v0.6.0 only (v0.1.0–v0.5.0 released, v0.6.0 in progress), local
+- Authorized now: AWS releases v0.1.0–v0.6.0 only (all released), local
   or free CI. **AWS spend USD 0.00**: no `terraform apply`, no AWS resources (console or API), no paid
   or account API calls, no deploy. Releases v0.7.0+ are blocked (`release-gates.json`).
 - Upstream pinned to v3.7.0 (`upstream.lock`). Never consume upstream `main`; never modify the

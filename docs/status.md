@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-08 (v0.6.0 in progress on branch `v0.6.0-upstream-v3.7.0`, pin upstream v3.7.0; upstream v3.8.0 released, v3.9.0 announced).
+Last updated: 2026-12-09 (v0.6.0 released on pin upstream v3.7.0; next, one assessment from v3.7.0 to upstream v3.9.0).
 
 ## Where the project stands
 
@@ -24,25 +24,19 @@ Last updated: 2026-12-08 (v0.6.0 in progress on branch `v0.6.0-upstream-v3.7.0`,
   validated offline only (mocked providers). Design in [10-iac-design.md](10-iac-design.md),
   D-20 to D-25, ADR 0009. Open follow-ups: narrow the deploy role from CloudTrail after the smoke
   test; check whether AWS Budgets and SNS add cost before deploying the guardrails.
-- **AWS v0.6.0 (upstream v3.7.0 integration): in progress, not validated, not released.** Branch
-  `v0.6.0-upstream-v3.7.0`, local and free CI only, AWS spend USD 0.00; C3 blocked. Pin v3.7.0
-  `d2769990` (D-64); A-47 to A-53 decided (D-64, D-65); the A-52 outage proxy implemented in the
-  test profile only (D-66). Findings and measurements in
-  [§9 of the assessment](14-upstream-v3.7.0-impact.md#9-implementation-log-v060-d-64).
-  - Equivalence run 48182766686 (commit 3423bd1): **EQUIVALENT** on all four (ci and scale,
-    x86_64 and arm64), no unexplained difference; outage proxy proof passed on both architectures.
-  - Regression v3.6.0 to v3.7.0: passed on commit caa8daa (run 48176207606). `snapshot.py`
-    changed after it, so it was dispatched again on the final commit 31800b9 (run 48193710766),
-    **result pending when this was written**. v0.6.0 is validated only if it passes (D-66).
-  - Found on the way: the shim did not map item 9.1's `docker kill` of the gateway (missed by the
-    assessment, now mapped); HTTP 429 in input staging (bounded retry); `state_at_kill` looked
-    systematic and was measured to be run-to-run variation (the claim-delay hypothesis refuted).
-  - Still open: the RDS IAM permissions for the smoke test (protected scope); the k6 C3 gate
-    until a validated digest with the fixed zlib; release of v0.6.0 (gate, notes, owner review).
-- **Next (owner, 2026-12-08):** upstream v3.8.0 is released and v3.9.0, with some findings, is
-  expected on 2026-12-09. Each is assessed the same way as v3.6.0 and v3.7.0 (impact assessment,
-  decisions approved before code, pin, cross-version regression and 1x equivalence) before the
-  project moves on. Not started; the pin stays at v3.7.0 until approved.
+- **AWS v0.6.0 (upstream v3.7.0 integration) released 2026-12-09** ([release notes](releases/v0.6.0.md),
+  tag `v0.6.0`, D-67), local and free CI only, AWS spend USD 0.00; C3 blocked. Pin v3.7.0
+  `d2769990` (D-64); A-47 to A-53 decided (D-64, D-65); the A-52 outage proxy in the test profile
+  only (D-66). Equivalence run 48182766686: **EQUIVALENT** on all four (ci and scale, x86_64 and
+  arm64); regression v3.6.0 to v3.7.0 on the final commit (run 48193710766): **no regression**.
+  Findings in [§9 of the assessment](14-upstream-v3.7.0-impact.md#9-implementation-log-v060-d-64).
+  Still open: the RDS IAM permissions for the smoke test (protected scope); the k6 C3 gate until a
+  validated digest with the fixed zlib.
+- **Next (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
+  v3.9.0 (Phase 11, findings, no new scope; upstream work finished) are released. Instead of one
+  assessment per release, one impact assessment covers v3.7.0 to v3.9.0 (v3.8.0's changes
+  included), then one pin, one cross-version regression and one 1x equivalence; a v3.8.0 run only
+  to isolate an unexplained difference. Read-only first; the pin stays at v3.7.0 until approved.
 - **AWS v0.5.0 (upstream v3.6.0 integration) released 2026-12-08** ([release notes](releases/v0.5.0.md),
   tag `v0.5.0`, D-60), local and free CI only, AWS spend USD 0.00. Pin at v3.6.0 `0f8e3d0`
   (D-46 to D-51). Equivalence to upstream on x86_64 and arm64 (run 48151684690, four of four);
