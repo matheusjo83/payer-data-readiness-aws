@@ -30,12 +30,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # Upstream .github/workflows/ci.yml, in its order (v3.7.0 adds fhir-failure-check, item 9.4, after
 # the other API checks: it stops and starts the legacy database and takes the Provider Access FHIR
-# server off the network and back; D-64).
+# server off the network and back; D-64). v3.8.0 adds traceability after fhir-validate-all (item
+# 10.5) and v3.9.0 rebuilds gold after cdc-check and checks the incremental publish and HAPI's
+# persistence across a restart (dbt, fhir-publish-check; item 11.2; A-62, D-68). A step run twice
+# is compared per run ("dbt", then "dbt#2").
 SEQUENCE = [
     "up", "fhir-up", "seed", "pbm", "synthea", "ingest", "slot-drill", "dbt", "conformance",
     "fhir-publish", "fhir-api-check", "fhir-provider-api-check", "fhir-security-check",
-    "fhir-prior-auth-check", "fhir-failure-check", "fhir-validate-all", "cdc-check", "dq-snapshot", "dq-history",
-    "dashboard-up", "dq-check",
+    "fhir-prior-auth-check", "fhir-failure-check", "fhir-validate-all", "traceability", "cdc-check",
+    "dbt", "fhir-publish-check", "dq-snapshot", "dq-history", "dashboard-up", "dq-check",
 ]
 # Upstream v3.5.0 .github/workflows/scale.yml (one factor): the benchmark creates its databases.
 SCALE_SEQUENCE = ["synthea", "scale", "dq-history", "dashboard-up", "scale-check"]

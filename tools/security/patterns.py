@@ -22,10 +22,19 @@ DETECT = {
     "resource endpoint": re.compile(
         r"[a-z0-9-]+\.(?:[a-z0-9-]+\.)?(?:rds|execute-api|elb|cloudfront|lambda-url)\.[a-z0-9.-]*amazonaws\.com"
         r"|[a-z0-9-]+\.cloudfront\.net"),
+    # PEM private keys (A-60, D-68): upstream writes PKCS#8 (`PRIVATE KEY`: its signing keys in
+    # smart_auth, the clients' and gateways' keys), openssl writes PKCS#8 too (the equivalence TLS
+    # key); PKCS#1 RSA, EC, encrypted PKCS#8 and OpenSSH keys are covered as well.
+    "PEM private key": re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"),
 }
 
 # Order matters: whole ARNs and endpoints first, so an account ID inside them is replaced once.
 REPLACE = {
+    # First: the whole block, header to footer (also inside JSON, where line breaks are "\\n"); a
+    # block cut before its footer loses the header and every base64 character after it.
+    "private-key": (re.compile(r"-----BEGIN (RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"
+                               r"(?:.*?-----END \1?PRIVATE KEY-----|(?:[A-Za-z0-9+/=\s]|\\n)*)", re.DOTALL),
+                    "PEM private key"),
     "arn": (re.compile(r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:[^\s\"'<>,;)\]}]+"),
             "ARN with an account ID"),
     "endpoint": (DETECT["resource endpoint"], "resource endpoint"),

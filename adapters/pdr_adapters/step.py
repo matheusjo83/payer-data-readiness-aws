@@ -55,6 +55,12 @@ STEPS = {
     # fhir-perf (9.3, k6 in a container of its own: the C3 load task, run later, A-50) and scale-api
     # (9.0, HAPI at 10x and 30x: not run on this platform, H2 at 1x only, A-49).
     "fhir-failure-check",
+    # v3.8.0 and v3.9.0 (A-62, D-68): the traceability matrix (10.5) and the incremental publish's
+    # check (11.2), both in upstream's CI. Not steps: fhir-reset and fhir-auth-rotate (service
+    # operations: the rotation runs inside fhir-security-check, a one-off task on AWS, A-57),
+    # fhir-revocation-bench (recreates a gateway; a benchmark) and the Inferno, Keycloak and DuckLake
+    # spikes (A-61).
+    "traceability", "fhir-publish-check",
 }
 # Tasks of upstream's Airflow DAGs (airflow/dags/payer_lakehouse.py, v3.5.0) that are not make
 # targets, with the DAG's own commands; run by the Step Functions definitions (ADR 0003).
@@ -72,7 +78,7 @@ STEPS = STEPS | set(TASKS)
 LOCKED = {"dbt-build", "dbt", "cdc-check", "review", "dq-snapshot", "dq-history", "scale",
           "fhir-prior-auth-check"}
 # Make variables a step accepts as arguments.
-STEP_VARIABLES = {"scale": {"SCALE"}, "dq-snapshot": {"DQ_SCENARIO"}}
+STEP_VARIABLES = {"scale": {"SCALE"}, "dq-snapshot": {"DQ_SCENARIO"}, "traceability": {"RUN_ID"}}
 # Steps that need a platform adapter not built yet on a given platform.
 UNAVAILABLE: dict[tuple[str, str], str] = {}
 ADAPTERS = BIN.parent

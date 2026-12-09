@@ -80,7 +80,12 @@ def compare_steps(ref, ada, known: dict):
     # Outcome, not the raw code: make exits 2 on a failed recipe, pdr-step 1 (its contract; the
     # upstream code is kept in the step's result JSON).
     def outcome(doc):
-        return {s["step"]: (None if s["exit"] is None else int(s["exit"] != 0)) for s in (doc or {}).get("steps", [])}
+        out, seen = {}, {}
+        for s in (doc or {}).get("steps", []):
+            seen[s["step"]] = seen.get(s["step"], 0) + 1
+            key = s["step"] if seen[s["step"]] == 1 else f"{s['step']}#{seen[s['step']]}"
+            out[key] = None if s["exit"] is None else int(s["exit"] != 0)
+        return out
     r, a = outcome(ref), outcome(ada)
     order = list(r) + [s for s in a if s not in r]
     diffs = [{"step": s, "reference": r.get(s), "adapted": a.get(s)} for s in order if r.get(s) != a.get(s)]

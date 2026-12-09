@@ -4,6 +4,50 @@
 # by tools/equivalence/bootstrap.sh, so no credential is written here. Requires Compose 2.24+
 # (!override, !reset).
 services:
+  # Upstream v3.9.0 (item 11.2): both HAPI servers on PostgreSQL. Here their databases are on the
+  # catalog stand-in, as on the catalog RDS instance (A-55, D-68): one role per database, TLS with
+  # the server verified against the run's CA; upstream's fhir-db container is not started.
+  fhir-server:
+    depends_on: !reset []
+    environment:
+      spring.datasource.url: ${PDR_EQ_HAPI_PATIENT_URL:?run tools/equivalence/bootstrap.sh}
+      spring.datasource.username: pdr_hapi_patient
+      spring.datasource.password: ${PDR_EQ_HAPI_PATIENT_PW:?}
+    volumes:
+      - ${PDR_EQ_TLS_DIR:?}/ca.crt:/opt/pdr-tls/ca.crt:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  fhir-server-provider:
+    depends_on: !reset []
+    environment:
+      spring.datasource.url: ${PDR_EQ_HAPI_PROVIDER_URL:?run tools/equivalence/bootstrap.sh}
+      spring.datasource.username: pdr_hapi_provider
+      spring.datasource.password: ${PDR_EQ_HAPI_PROVIDER_PW:?}
+    volumes:
+      - ${PDR_EQ_TLS_DIR:?}/ca.crt:/opt/pdr-tls/ca.crt:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Upstream v3.8.0 (item 10.1): the authorization server keeps its keys, clients, grants and tokens
+  # in the legacy database (schema smart_auth); upstream v3.8.0 (item 10.2): the Patient Access
+  # gateway writes its access audit there (schema access_audit).
+  fhir-auth:
+    depends_on: !reset []
+    environment:
+      LEGACY_PG_DSN: ${PDR_EQ_GATEWAY_LEGACY_DSN:?run tools/equivalence/bootstrap.sh}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  fhir-gateway-patient:
+    depends_on: !override
+      - fhir-server
+      - fhir-auth
+    environment:
+      LEGACY_PG_DSN: ${PDR_EQ_GATEWAY_LEGACY_DSN:?run tools/equivalence/bootstrap.sh}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
   fhir-gateway:
     # Upstream: depends on its own legacy-db container; here the database is infrastructure.
     depends_on: !override

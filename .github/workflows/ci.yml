@@ -161,8 +161,8 @@ jobs:
           PDR_TEST_S3_ENDPOINT: 127.0.0.1:55555
           PDR_TEST_DRILL_LEGACY: host=127.0.0.1 port=55433 dbname=payer_legacy user=legacy password=legacy
         run: python -m unittest discover -s tests/integration -t . -v
-      - name: Equivalence and regression comparison tests (need duckdb, skipped in the unit job)
-        run: python -m unittest tests.test_equivalence tests.test_regression -v
+      - name: Equivalence, regression and patch tests (need duckdb or the prepared upstream, skipped in the unit job)
+        run: python -m unittest tests.test_equivalence tests.test_regression tests.test_patches tests.test_sanitize -v
       - name: Identity lineage of the pinned release matches dbt ls (tools/regression/lineage.json)
         run: python tools/regression/lineage.py --check
       - name: Lifecycle controls and the RDS outage adapter against the fake cloud (need moto, skipped in the unit job)

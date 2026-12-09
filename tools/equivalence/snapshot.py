@@ -32,7 +32,8 @@ DEFAULT_LEGACY = "host=localhost port=5433 dbname=payer_legacy user=legacy passw
 REPORTS = [
     "data/sof_conformance.json", "data/slot_drill.json", "data/fhir_publish.json", "data/fhir_publish_provider.json",
     "data/fhir_api.json", "data/fhir_provider_api.json", "data/fhir_security.json", "data/fhir_prior_auth.json", "data/fhir_failure.json",
-    "data/cdc_reconcile.json", "data/scale/summary.json", "data/scale/check.json", "data/quality_snapshot.json", "data/quality_check.json", "data/dbt_run_results.json",
+    "data/cdc_reconcile.json", "data/fhir_publish_check.json", "data/traceability.json",
+    "data/scale/summary.json", "data/scale/check.json", "data/quality_snapshot.json", "data/quality_check.json", "data/dbt_run_results.json",
     *[f"data/fhir_validation_{m}/summary.json" for m in
       ("carin-bb", "pdex", "provider-access", "payer-to-payer", "prior-auth")],
 ]
@@ -61,8 +62,11 @@ def canonical_parameters_sha256(path: Path) -> str:
 
 # Not generated data: the gateway's own state, created when it starts with the time it started.
 # Gateway state, not the dataset: PAS notifications (v3.5.0), export jobs and consent revocations
-# (v3.7.0 items 9.1, 9.2).
-NOT_DATASET_SCHEMAS = ("pas_notify", "bulk_export", "p2p_consent")
+# (v3.7.0 items 9.1, 9.2), the authorization server's keys, clients, grants and tokens and the
+# access audit (v3.8.0 items 10.1, 10.2; A-60, D-68: checked apart by state_checks()).
+NOT_DATASET_SCHEMAS = ("pas_notify", "bulk_export", "p2p_consent", "smart_auth", "access_audit")
+# Upstream security_check.py's pattern of a token (a JWT) in text.
+JWT_PATTERN = r"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+"
 
 
 def fingerprint(upstream: Path, out: Path, files_only: bool = False) -> dict:
@@ -127,6 +131,50 @@ def export_jobs() -> dict:
         "median": claims[len(claims) // 2] if claims else None, "max": claims[-1] if claims else None}}
 
 
+def state_checks() -> dict:
+    """Functional checks of the two state schemas left out of the digests (A-60, D-68), the same on
+    every side of a correct run: facts, never contents. No key material, token or audit row is
+    read out; private keys are only counted and checked to be PEM.
+
+      smart_auth    signing keys (two after upstream's rotation check), exactly one active, every
+                    private key a PEM private key, registered clients, refresh tokens stored as
+                    SHA-256 digests (never the token), access tokens with a jti
+      access_audit  rows written, the APIs audited, no token in any row, every request a client
+                    was identified on carries the token's jti
+    """
+    import psycopg
+
+    out: dict = {}
+    try:
+        with psycopg.connect(os.environ.get("LEGACY_PG_DSN", DEFAULT_LEGACY)) as con:
+            def one(sql, *args):
+                return con.execute(sql, args or None).fetchone()[0]
+
+            out["smart_auth"] = {
+                "signing_keys_at_least_two": one("SELECT count(*) >= 2 FROM smart_auth.signing_key"),
+                "one_active_signing_key": one("SELECT count(*) = 1 FROM smart_auth.signing_key WHERE retired IS NULL"),
+                "private_keys_are_pem": one("SELECT bool_and(private_pem LIKE '-----BEGIN %PRIVATE KEY-----%') "
+                                            "FROM smart_auth.signing_key"),
+                "clients": one("SELECT count(*) FROM smart_auth.client"),
+                "refresh_tokens_stored_as_digests": one(
+                    "SELECT coalesce(bool_and(token_hash ~ '^[0-9a-f]{64}$'), true) FROM smart_auth.refresh_token"),
+                "access_tokens_have_jti": one(
+                    "SELECT count(*) > 0 AND bool_and(jti <> '') FROM smart_auth.access_token"),
+            }
+            out["access_audit"] = {
+                "rows_written": one("SELECT count(*) > 0 FROM access_audit.request"),
+                "apis": [r[0] for r in con.execute("SELECT DISTINCT api FROM access_audit.request ORDER BY 1")],
+                "no_token_in_rows": one("SELECT NOT EXISTS (SELECT 1 FROM access_audit.request r "
+                                        "WHERE CAST(row_to_json(r) AS text) ~ %s)", JWT_PATTERN),
+                "identified_requests_carry_jti": one(
+                    "SELECT coalesce(bool_and(token_jti IS NOT NULL), true) FROM access_audit.request "
+                    "WHERE client_id IS NOT NULL"),
+            }
+    except Exception as exc:  # noqa: BLE001 - recorded, compared as a difference
+        out["error"] = f"{type(exc).__name__}: {exc}"
+    return out
+
+
 def export(upstream: Path, out: Path) -> dict:
     sys.path.insert(0, str(upstream / "ingestion"))
     import lakehouse  # upstream's module (patched copy on the adapted side)
@@ -165,6 +213,10 @@ def export(upstream: Path, out: Path) -> dict:
     (out / "cdc_slot_status.json").write_text(json.dumps(slot, indent=2, default=str) + "\n")
     (out / "cdc_capture.json").write_text(json.dumps(cdc_capture(con), indent=2, default=str) + "\n")
     (out / "export_jobs.json").write_text(json.dumps(export_jobs(), indent=2, default=str) + "\n")
+    # Compared like upstream's reports (reports/data), under a name of this repository's.
+    checks = out / "reports" / "data" / "pdr_state_checks.json"
+    checks.parent.mkdir(parents=True, exist_ok=True)
+    checks.write_text(json.dumps(state_checks(), indent=2, sort_keys=True) + "\n")
     copied = []
     for rel in REPORTS:
         src = upstream / rel

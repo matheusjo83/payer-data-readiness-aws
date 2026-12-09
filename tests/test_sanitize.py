@@ -26,6 +26,87 @@ PLANTED = (
 )
 
 
+BODY = "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC" + "A" * 56 + "\n" + "b3BlbnNzaC1rZXktdjEAAAAA" * 2 + "==\n"
+
+
+def pem(kind: str, body: str = BODY, newline: str = "\n") -> str:
+    """A PEM block of the given kind ('' for PKCS#8), built so no file holds a literal key."""
+    label = f"{kind}PRIVATE KEY"
+    return f"-----BEGIN {label}-----{newline}{body.replace(chr(10), newline)}-----END {label}-----"
+
+
+# The formats the project's code writes (A-60, D-68): PKCS#8 from upstream's cryptography calls
+# (store.py, clients.py) and from openssl (the equivalence TLS key); and the other common ones.
+KEY_KINDS = ("", "RSA ", "EC ", "ENCRYPTED ", "OPENSSH ")
+
+
+class PrivateKeyTest(unittest.TestCase):
+    def test_every_format_detected(self):
+        for kind in KEY_KINDS:
+            with self.subTest(kind=kind or "PKCS#8"):
+                self.assertTrue(patterns.DETECT["PEM private key"].search(pem(kind)))
+
+    def test_whole_block_removed_from_a_log_line(self):
+        for kind in KEY_KINDS:
+            with self.subTest(kind=kind or "PKCS#8"):
+                s = Sanitizer()
+                out = s.text(f"before\n{pem(kind)}\nafter\n")
+                self.assertEqual(out, "before\n<private-key-1>\nafter\n")
+                self.assertEqual(s.report()["replacements"], {"private-key": 1})
+
+    def test_block_inside_json_removed(self):
+        s = Sanitizer()
+        out = s.text('{"private_pem": "' + pem("", newline="\\n") + '", "kid": "k1"}')
+        self.assertEqual(out, '{"private_pem": "<private-key-1>", "kid": "k1"}')
+
+    def test_truncated_block_loses_its_base64(self):
+        out = Sanitizer().text("x " + pem("")[:80] + "\nnext line")
+        self.assertNotIn("MIIEvQ", out)
+        self.assertNotIn("PRIVATE KEY", out)
+
+    def test_repository_check_refuses_a_key(self):
+        sys.path.insert(0, str(ROOT / "tools" / "checks"))
+        import check_repo
+
+        self.assertEqual(check_repo.sensitive_findings("f.txt", "a\n" + pem("RSA ") + "\n"),
+                         ["f.txt:2: PEM private key"])
+        self.assertEqual(check_repo.sensitive_findings("snapshot.py", "LIKE '-----BEGIN %PRIVATE KEY-----%'"), [])
+
+
+class RealKeyTest(unittest.TestCase):
+    """Keys made the way the project makes them, when the tools are present (skipped otherwise)."""
+
+    def check(self, text: str) -> None:
+        self.assertTrue(patterns.DETECT["PEM private key"].search(text))
+        out = Sanitizer().text(text)
+        self.assertNotIn("PRIVATE KEY", out)
+        self.assertLess(len(out), 40, out)
+
+    def test_upstream_pkcs8_from_cryptography(self):
+        try:
+            from cryptography.hazmat.primitives import serialization
+            from cryptography.hazmat.primitives.asymmetric import rsa
+        except ImportError:
+            self.skipTest("cryptography not installed")
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        # As upstream's fhir/auth/store.py and clients.py write them.
+        self.check(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                     serialization.NoEncryption()).decode())
+
+    def test_openssl_key_of_the_equivalence_tls(self):
+        import shutil
+        import subprocess
+
+        if not shutil.which("openssl"):
+            self.skipTest("openssl not installed")
+        with tempfile.TemporaryDirectory() as t:
+            key = Path(t) / "k.pem"
+            # As tools/equivalence/bootstrap.sh makes the server key.
+            subprocess.run(["openssl", "req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=t", "-keyout", str(key),
+                            "-out", str(Path(t) / "c.csr")], check=True, capture_output=True)
+            self.check(key.read_text())
+
+
 class SanitizeTest(unittest.TestCase):
     def test_planted_values_removed_and_counted(self):
         s = Sanitizer()
