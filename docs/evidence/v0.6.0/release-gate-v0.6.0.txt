@@ -1,0 +1,10 @@
+PASS  release not blocked: status released
+PASS  human approval recorded: approval row D-67
+PASS  previous release released: v0.5.0: released, tag present
+PASS  upstream pin: upstream.lock v3.7.0 d276999, required v3.7.0 d276999
+PASS  AWS spend: recorded 0, maximum 0, must be 0 with cloud deployment not permitted before v0.8.0
+PASS  test local-regression: regression run 48193710766 (31800b9): 1 job(s) succeeded
+PASS  test local-failure-recovery: equivalence run 48182766686 (3423bd1): 12 job(s) succeeded; equivalence run 48182766686 (3423bd1): 1 job(s) succeeded; ci run 48182870524 (d241c5e): 1 job(s) succeeded
+PASS  evidence compatibility matrix update: docs/compatibility-matrix.md present at 369cd63
+PASS  evidence networking, persistence and orchestration review against the released scope: docs/14-upstream-v3.7.0-impact.md present at 369cd63
+v0.6.0 at 369cd63: may be released
