@@ -77,6 +77,14 @@ locals {
         Resource = ["arn:${local.p}:secretsmanager:${local.reg}:${local.acct}:secret:rds!*"]
       },
       {
+        # A-58: the SMART client keys' secrets of each campaign (modules/smart-keys). Created
+        # empty and deleted; never a value (no PutSecretValue or GetSecretValue for this role).
+        Sid      = "SmartKeySecrets"
+        Effect   = "Allow"
+        Action   = ["secretsmanager:CreateSecret", "secretsmanager:DeleteSecret", "secretsmanager:TagResource", "secretsmanager:GetResourcePolicy"]
+        Resource = ["arn:${local.p}:secretsmanager:${local.reg}:${local.acct}:secret:pdr-*/smart/*"]
+      },
+      {
         Sid    = "Containers"
         Effect = "Allow"
         Action = ["ecs:CreateCluster", "ecs:DeleteCluster", "ecs:UpdateCluster", "ecs:PutClusterCapacityProviders",
@@ -145,6 +153,8 @@ locals {
           "logs:CreateLogStream", "logs:PutLogEvents", "logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery",
           "logs:DeleteLogDelivery", "logs:ListLogDeliveries", "logs:PutResourcePolicy", "logs:DescribeResourcePolicies", "logs:DescribeLogGroups",
           "secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret",
+          # A-58: the writer task stores and stages the SMART client keys (modules/iam-campaign).
+          "secretsmanager:PutSecretValue", "secretsmanager:UpdateSecretVersionStage",
           "ecs:RunTask", "ecs:StopTask", "ecs:DescribeTasks", "iam:PassRole",
           "events:PutTargets", "events:PutRule", "events:DescribeRule", "lambda:InvokeFunction", "states:StartExecution",
           "ec2:CreateNetworkInterface", "ec2:DescribeNetworkInterfaces", "ec2:DeleteNetworkInterface",

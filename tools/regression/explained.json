@@ -1,169 +1,113 @@
 {
-  "description": "Written explanations of cross-version differences (classify.py), each tied to an item of the pinned release (v3.7.0 against v3.6.0: CHANGELOG [3.7.0]; the v3.5.0 to v3.6.0 entries are at tag v0.5.0, D-64) and, where it can be, to a rule the classifier verifies on the run. Entries are added only after reading the difference and its upstream cause, never to make a run pass. Kinds: source_runs (must move by exactly the runs of the new load source, verified on the runs: new_source), release_tag (must be exactly the two versions), identity (a value computed from the identity models: accepted only with the published figures reproduced), eob_net (must move by exactly the linked EOBs, head minus base), metric_count (must move by exactly the metrics added minus removed), new / removed (accepted only if present on that side alone), release (a value the release states), measurement (a duration or resource reading: accepted only if the control run varies in the same metric), dashboard_row (each value must equal the run's own metric), storage_files / storage_catalog (verified against DuckLake's metadata, lakehouse_storage.json), pending (read, cause not shown: stays a failing item). Section open: items pending on every run until there is enough evidence for an objective criterion, reported with each run's reading and raw observations (D-53). Regular expressions are searched, so they are anchored.",
-  "quality_metrics": [
-    {
-      "area": "^load$",
-      "metric": "^(load_runs|load_failed_runs|load_success_rate_pct)$",
-      "dimension": "^legacy\\.snapshot\\.mbr_p2p_rvk$",
-      "kind": "new",
-      "cause": "load metrics of the source v3.7.0 adds (legacy mbr_p2p_rvk's CDC snapshot, item 9.2)"
-    },
-    {
-      "area": "^cdc$",
-      "metric": "^reconcile_mismatched_rows$",
-      "dimension": "^mbr_p2p_rvk$",
-      "kind": "new",
-      "cause": "CDC reconciliation of the legacy table v3.7.0 adds (item 9.2; scripts/cdc_reconcile.py compares every table of the loader)"
-    },
-    {
-      "area": "^load$",
-      "metric": "^load_runs$",
-      "dimension": "^$",
-      "kind": "source_runs",
-      "cause": "load runs over all sources: one more source in v3.7.0 (item 9.2); must grow by exactly the new source's runs, verified on gold.load_reliability"
-    },
-    {
-      "area": "^tests$",
-      "metric": "^dbt_models$",
-      "kind": "release",
-      "cause": "models v3.7.0 adds, all for one member's Payer-to-Payer consent (item 9.2): stg_legacy__p2p_revocations, cdc_current__mbr_p2p_rvk, fhir_p2p_consent_revocation; dbt ls counts 70 models at v3.6.0 and 73 at v3.7.0, none removed (measured)"
-    },
-    {
-      "area": "^tests$",
-      "metric": "^dbt_tests$",
-      "dimension": "^pass$",
-      "kind": "release",
-      "cause": "tests v3.7.0 adds, all on its three new relations (item 9.2): 15, from accepted_values_cdc_current__mbr_p2p_rvk__op__S__I__U__D to unique_stg_legacy__p2p_revocations_revocation_id; dbt ls counts 304 tests at v3.6.0 and 319 at v3.7.0, none removed (measured)"
-    },
-    {
-      "area": "^scale$",
-      "metric": "^parquet_files$",
-      "kind": "storage_files",
-      "cause": "upstream's benchmark counts every .parquet file under data/lakehouse and runs dbt_build then dbt_rebuild with no DuckLake snapshot cleanup, so a table built twice keeps two files; the files a release adds belong to its new relations (v3.7.0: item 9.2). Verified per run: the benchmark's delta equals the delta of DuckLake's metadata, and every table that stores differently is new in head"
-    },
-    {
-      "area": "^scale$",
-      "metric": "^disk_mb$",
-      "dimension": "^lakehouse_catalog$",
-      "kind": "storage_catalog",
-      "cause": "size of the catalog database (pg_database_size, page granular: it also differs between head and control by 16 KB in run 48111549901): the metadata rows of the new relations (tables, columns, statistics, file entries) and the quality metric rows inlined in bronze._quality_metrics. Verified per run: every table that stores differently is new in head, or quality metadata whose inlined rows move by exactly the metrics added minus removed"
-    },
-    {
-      "area": "^scale$",
-      "metric": "^disk_mb$",
-      "dimension": "^lakehouse_parquet$",
-      "kind": "measurement",
-      "cause": "size of the lakehouse's Parquet files (the new relations add to it)"
-    },
-    {
-      "area": "^performance$",
-      "metric": "^dbt_build_seconds$",
-      "kind": "measurement",
-      "cause": "wall time of dbt build (v3.7.0 adds three models and fifteen tests, item 9.2)"
-    },
-    {
-      "area": "^scale$",
-      "metric": "^(step_seconds|total_seconds|splink_model_seconds)$",
-      "kind": "measurement",
-      "cause": "wall times of the benchmark's steps and Splink models"
-    },
-    {
-      "area": "^scale$",
-      "metric": "^(step_peak_rss_mb|step_min_available_mb)$",
-      "kind": "measurement",
-      "cause": "memory readings of the benchmark process and of the runner"
-    },
-    {
-      "area": "^scale$",
-      "metric": "^(container_peak_mem_mb|container_mean_cpu_pct)$",
-      "kind": "measurement",
-      "cause": "docker stats readings of the two database containers; upstream's sampler polls about once a second (scripts/scale_benchmark.py DockerSampler), so a step shorter than that (change_batch, blocking_analysis) has a reading only when a poll fell inside it"
-    },
-    {
-      "area": "^cdc$",
-      "metric": "^cdc_(p50|p95|max)_latency_seconds$",
-      "kind": "measurement",
-      "cause": "change data capture latency, commit to load, of the change batch"
-    },
-    {
-      "area": "^load$",
-      "metric": "^load_avg_seconds$",
-      "kind": "measurement",
-      "cause": "average load time per source table"
-    }
-  ],
-  "quality_runs": [
-    {
-      "column": "^release$",
-      "kind": "release_tag",
-      "cause": "each pipeline's release tag (gold.quality_runs.release, item 8.0): must be exactly the previous pin and the pinned release"
-    },
-    {
-      "column": "^rules_version$",
-      "kind": "release",
-      "cause": "the SHA-256 of each pipeline's dbt project definitions (upstream evidence.py rules_version), which v3.7.0 changes: three models, fifteen tests and cdc_latency (item 9.2, git diff v3.6.0 v3.7.0 -- dbt/)"
-    },
-    {
-      "column": "^metrics$",
-      "kind": "metric_count",
-      "cause": "number of metrics in the run's snapshot"
-    },
-    {
-      "column": "^(run_at|duration_seconds)$",
-      "kind": "measurement",
-      "cause": "when the snapshot was taken",
-      "control_differs_from": "base or head"
-    }
-  ],
-  "checks": [
-    {
-      "check": "^evidence 1x \\| the snapshot's release, seeds and rules version$",
-      "kind": "release",
-      "cause": "each pipeline's release and rules version (upstream evidence.py rules_version: the SHA-256 of the dbt project's definitions, which v3.7.0 changes: item 9.2's models and tests, and cdc_latency); the seeds are equal"
-    },
-    {
-      "check": "^history \\| their release, seeds and rules version in bronze\\._quality_runs$",
-      "kind": "release",
-      "cause": "each pipeline's release and rules version (the SHA-256 of its dbt project's definitions, which v3.7.0 changes, item 9.2); the seeds are equal"
-    },
-    {
-      "check": "^history \\| every metric in gold\\.quality_history$",
-      "kind": "metric_count",
-      "cause": "number of metrics of the run's snapshot in gold.quality_history"
-    },
-    {
-      "check": "^dashboard \\| one row per scale factor, with the snapshot's values$",
-      "kind": "dashboard_row",
-      "cause": "the dashboard row repeats the run's lakehouse size, linkage candidate pairs and linkage recall, each judged as a quality metric above"
-    }
-  ],
-  "reports": {},
-  "new_in_head": {
-    "bronze.legacy_mbr_p2p_rvk_changes": "the change table of the legacy table v3.7.0 adds (item 9.2, ingestion/cdc_legacy.py TABLES); its content is compared between the runs of v3.7.0 in the slot gate (cdc_new_in_head)",
-    "silver.stg_legacy__p2p_revocations": "staging of a member's Payer-to-Payer consent revocations, legacy mbr_p2p_rvk (item 9.2)",
-    "silver.cdc_current__mbr_p2p_rvk": "current state of mbr_p2p_rvk from its CDC changes (item 9.2)",
-    "gold.fhir_p2p_consent_revocation": "a member's revocation published as a Consent (item 9.2)"
+ "description": "Written explanations of cross-version differences (classify.py), each tied to an item of the pinned release (v3.9.0 against v3.7.0, D-68: upstream's dbt project differs only in dbt/profiles.yml and the legacy schema not at all, so no table, model, source or metric is new; the v3.6.0 to v3.7.0 entries are at tag v0.6.0, the v3.5.0 to v3.6.0 ones at tag v0.5.0, D-64) and, where it can be, to a rule the classifier verifies on the run. Entries are added only after reading the difference and its upstream cause, never to make a run pass. Kinds: source_runs (must move by exactly the runs of the new load source, verified on the runs: new_source), release_tag (must be exactly the two versions), identity (a value computed from the identity models: accepted only with the published figures reproduced), eob_net (must move by exactly the linked EOBs, head minus base), metric_count (must move by exactly the metrics added minus removed), new / removed (accepted only if present on that side alone), release (a value the release states), measurement (a duration or resource reading: accepted only if the control run varies in the same metric), dashboard_row (each value must equal the run's own metric), storage_files / storage_catalog (verified against DuckLake's metadata, lakehouse_storage.json), pending (read, cause not shown: stays a failing item). Section open: items pending on every run until there is enough evidence for an objective criterion, reported with each run's reading and raw observations (D-53). Regular expressions are searched, so they are anchored.",
+ "quality_metrics": [
+  {
+   "area": "^scale$",
+   "metric": "^parquet_files$",
+   "kind": "storage_files",
+   "cause": "upstream's benchmark counts every .parquet file under data/lakehouse and runs dbt_build then dbt_rebuild with no DuckLake snapshot cleanup, so a table built twice keeps two files; the files a release adds belong to its new relations (v3.7.0: item 9.2). Verified per run: the benchmark's delta equals the delta of DuckLake's metadata, and every table that stores differently is new in head"
   },
-  "explained": {},
-  "open": [],
-  "slot_gate": {
-    "name": "cdc / slot_max_pending_mb",
-    "area": "^cdc$",
-    "metric": "^slot_max_pending_mb$",
-    "cause": "slot_max_pending_mb (gold.cdc_slot_lag, the largest of pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn) over the syncs) is a diagnostic, not gated, without a numeric tolerance (A-45): it measures when background writes (the post-load autovacuum and autoanalyze, about 205 KB; an unidentified write of about 22.6 KB) fall against slot creation and sync 2 (docs/evidence/v0.5.0/slot-backlog.md). Not explained and kept documented: the 22.6 KB write and the 2.92 and 3.09 MB readings of v3.5.0 adapted runs 48110763711 and 48118217967 (before the probe)"
+  {
+   "area": "^scale$",
+   "metric": "^disk_mb$",
+   "dimension": "^lakehouse_catalog$",
+   "kind": "storage_catalog",
+   "cause": "size of the catalog database (pg_database_size, page granular: it also differs between head and control by 16 KB in run 48111549901): the metadata rows of the new relations (tables, columns, statistics, file entries) and the quality metric rows inlined in bronze._quality_metrics. Verified per run: every table that stores differently is new in head, or quality metadata whose inlined rows move by exactly the metrics added minus removed"
   },
-  "exact_new_in_head": {
-    "^legacy after change batch public\\.mbr_p2p_rvk$": "the legacy table v3.7.0 adds (item 9.2, legacy_db/init/01_schema.sql: a member's Payer-to-Payer consent revocation, captured by CDC); the previous pipeline's schema has no such table. Every other exact item, and this one between the runs of v3.7.0, must match (D-64)"
+  {
+   "area": "^scale$",
+   "metric": "^disk_mb$",
+   "dimension": "^lakehouse_parquet$",
+   "kind": "measurement",
+   "cause": "size of the lakehouse's Parquet files"
   },
-  "cdc_new_in_head": {
-    "^legacy_mbr_p2p_rvk_changes$": "the change table of mbr_p2p_rvk, which v3.7.0's loader captures (item 9.2, ingestion/cdc_legacy.py TABLES); the previous pipeline captures nine tables. Every run of v3.7.0 must capture it, with the same content (D-64)"
+  {
+   "area": "^performance$",
+   "metric": "^dbt_build_seconds$",
+   "kind": "measurement",
+   "cause": "wall time of dbt build"
   },
-  "new_source": {
-    "relation": "gold.load_reliability",
-    "log": "bronze._load_log",
-    "column": "source",
-    "runs_column": "runs",
-    "pattern": "^legacy\\.snapshot\\.mbr_p2p_rvk$",
-    "cause": "the load source v3.7.0 adds: the CDC snapshot of legacy mbr_p2p_rvk (item 9.2, ingestion/cdc_legacy.py TABLES), one load run on each v3.7.0 run (measured, run 48167413252: 45 to 46 sources and log rows, on both sides and in the controls)"
+  {
+   "area": "^scale$",
+   "metric": "^(step_seconds|total_seconds|splink_model_seconds)$",
+   "kind": "measurement",
+   "cause": "wall times of the benchmark's steps and Splink models"
+  },
+  {
+   "area": "^scale$",
+   "metric": "^(step_peak_rss_mb|step_min_available_mb)$",
+   "kind": "measurement",
+   "cause": "memory readings of the benchmark process and of the runner"
+  },
+  {
+   "area": "^scale$",
+   "metric": "^(container_peak_mem_mb|container_mean_cpu_pct)$",
+   "kind": "measurement",
+   "cause": "docker stats readings of the two database containers; upstream's sampler polls about once a second (scripts/scale_benchmark.py DockerSampler), so a step shorter than that (change_batch, blocking_analysis) has a reading only when a poll fell inside it"
+  },
+  {
+   "area": "^cdc$",
+   "metric": "^cdc_(p50|p95|max)_latency_seconds$",
+   "kind": "measurement",
+   "cause": "change data capture latency, commit to load, of the change batch"
+  },
+  {
+   "area": "^load$",
+   "metric": "^load_avg_seconds$",
+   "kind": "measurement",
+   "cause": "average load time per source table"
   }
+ ],
+ "quality_runs": [
+  {
+   "column": "^release$",
+   "kind": "release_tag",
+   "cause": "each pipeline's release tag (gold.quality_runs.release, item 8.0): must be exactly the previous pin and the pinned release"
+  },
+  {
+   "column": "^metrics$",
+   "kind": "metric_count",
+   "cause": "number of metrics in the run's snapshot"
+  },
+  {
+   "column": "^(run_at|duration_seconds)$",
+   "kind": "measurement",
+   "cause": "when the snapshot was taken",
+   "control_differs_from": "base or head"
+  }
+ ],
+ "checks": [
+  {
+   "check": "^evidence 1x \\| the snapshot's release, seeds and rules version$",
+   "kind": "release",
+   "cause": "each pipeline's release tag, v3.7.0 and v3.9.0; the seeds and the rules version (the SHA-256 of the dbt project's definitions, sha256:e78cc7f6..., unchanged: v3.9.0 changes dbt/profiles.yml only) are equal on base and head (measured, run 48367471011)"
+  },
+  {
+   "check": "^history \\| their release, seeds and rules version in bronze\\._quality_runs$",
+   "kind": "release",
+   "cause": "each pipeline's release tag, v3.7.0 and v3.9.0; the seeds and the rules version (the SHA-256 of the dbt project's definitions, sha256:e78cc7f6..., unchanged: v3.9.0 changes dbt/profiles.yml only) are equal on base and head (measured, run 48367471011)"
+  },
+  {
+   "check": "^history \\| every metric in gold\\.quality_history$",
+   "kind": "metric_count",
+   "cause": "number of metrics of the run's snapshot in gold.quality_history"
+  },
+  {
+   "check": "^dashboard \\| one row per scale factor, with the snapshot's values$",
+   "kind": "dashboard_row",
+   "cause": "the dashboard row repeats the run's lakehouse size, linkage candidate pairs and linkage recall, each judged as a quality metric above"
+  }
+ ],
+ "reports": {},
+ "new_in_head": {},
+ "explained": {},
+ "open": [],
+ "slot_gate": {
+  "name": "cdc / slot_max_pending_mb",
+  "area": "^cdc$",
+  "metric": "^slot_max_pending_mb$",
+  "cause": "slot_max_pending_mb (gold.cdc_slot_lag, the largest of pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn) over the syncs) is a diagnostic, not gated, without a numeric tolerance (A-45): it measures when background writes (the post-load autovacuum and autoanalyze, about 205 KB; an unidentified write of about 22.6 KB) fall against slot creation and sync 2 (docs/evidence/v0.5.0/slot-backlog.md). Not explained and kept documented: the 22.6 KB write and the 2.92 and 3.09 MB readings of v3.5.0 adapted runs 48110763711 and 48118217967 (before the probe)"
+ },
+ "exact_new_in_head": {},
+ "cdc_new_in_head": {}
 }

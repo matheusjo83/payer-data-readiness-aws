@@ -242,11 +242,24 @@ class ClassifyTest(unittest.TestCase):
     NEW_CDC: ClassVar[dict] = {"legacy_mbr_p2p_rvk_changes": {"rows": 0, "digest": "e"}}
     NEW_EXACT: ClassVar[dict] = {"legacy after change batch public.mbr_p2p_rvk": {"rows": 0, "digest": "e"}}
 
+    # The declarations of a release that adds a table, as explained.json held them for v3.7.0 (tag
+    # v0.6.0); the pinned comparison (v3.9.0 against v3.7.0, D-68) adds none, so the test brings its own.
+    DECLARED: ClassVar[dict] = {
+        "exact_new_in_head": {"^legacy after change batch public\\.mbr_p2p_rvk$": "a table the release adds"},
+        "cdc_new_in_head": {"^legacy_mbr_p2p_rvk_changes$": "its change table"},
+    }
+
     def release_adds_a_table(self, **over):
         head = {"slot": {"extra": self.NEW_CDC}, "exact_extra": self.NEW_EXACT}
         kw = {"head": head, "control": head, "other": head, "loader_tables": ["prv", "mbr_p2p_rvk"]}
         kw.update(over)
-        return self.slot_gate(**kw)
+        with tempfile.TemporaryDirectory() as t:
+            x = json.loads((ROOT / "tools" / "regression" / "explained.json").read_text())
+            x.update(self.DECLARED)
+            (Path(t) / "explained.json").write_text(json.dumps(x))
+            (Path(t) / "published.json").write_text((ROOT / "tools" / "regression" / "published.json").read_text())
+            with mock.patch.object(K, "HERE", Path(t)):
+                return self.slot_gate(**kw)
 
     def test_a_table_the_release_adds_is_compared_without_it_on_the_base(self):
         r, g = self.release_adds_a_table()

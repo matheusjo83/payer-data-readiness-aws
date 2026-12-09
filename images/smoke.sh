@@ -27,13 +27,39 @@ check "pipeline: pdr-step --help" 0 $P pdr-step --help
 check "pipeline: unknown step exits 2" 2 $P pdr-step no-such-step
 check "pipeline: docker shim refuses unknown calls" 2 $P docker ps
 check "pipeline: no real Docker CLI in the image" 0 $P sh -c 'test "$(command -v docker)" = /opt/adapters/bin/docker'
+check "pipeline: key init and the key spec present; key directories owned by 10001 (A-58)" 0 $P sh -c \
+  'python -I /opt/adapters/pdr_adapters/key_init.py --help > /dev/null && test -f /opt/adapters/smart-keys.json && test "$(stat -c %u:%a /opt/upstream/data/fhir_auth/keys)" = 10001:700 && test "$(stat -c %u:%a /opt/upstream/data/fhir_auth/gateway)" = 10001:700'
+check "pipeline: key init refuses a missing key (A-58)" 3 $P python -I /opt/adapters/pdr_adapters/key_init.py --root /tmp/k --file PDR_KEY_X=keys/x.pem
 A=pdr-api:local
 check "api: non-root, packages import" 0 $A sh -c 'test "$(id -u)" = 10001 && python -c "import jwt, cryptography, psycopg"'
 check "api: gateway and authorization server present" 0 $A sh -c 'test -f /opt/gateway/gateway.py && test -f /opt/auth/server.py'
 check "api: gateway starts (--help)" 0 $A python -I /opt/gateway/gateway.py --help
 check "api: outage proxy of the test profile present (--help)" 0 $A python -I /opt/pdr/outage_proxy.py --help
+check "api: key init present; key directories owned by 10001 (A-58)" 0 $A sh -c \
+  'python -I /opt/pdr/key_init.py --help > /dev/null && test "$(stat -c %u:%a /run/pdr/fhir_auth/keys)" = 10001:700 && test "$(stat -c %u:%a /run/pdr/fhir_auth/gateway)" = 10001:700'
 check "dashboard: streamlit and extensions offline" 0 pdr-dashboard:local python -c \
   "import streamlit, duckdb; c = duckdb.connect(); c.execute('SET autoinstall_known_extensions = false'); c.execute('LOAD ducklake'); c.execute('LOAD postgres')"
 check "legacy-db: PostgreSQL 16 with wal2json" 0 pdr-legacy-db:local sh -c \
   'postgres --version | grep -q " 16\." && test -f "$(pg_config --pkglibdir 2>/dev/null || echo /usr/lib/postgresql/16/lib)/wal2json.so"'
+
+# Key delivery as in the ECS task (A-58): images/key-delivery.compose.yml. A synthetic key made in
+# the API image (no network); a valid key reaches the reader, an invalid one stops the start.
+KD=(docker compose -f "$ROOT/images/key-delivery.compose.yml")
+KEY="$(docker run --rm --network none --entrypoint python $A -c \
+  'from cryptography.hazmat.primitives import serialization as s; from cryptography.hazmat.primitives.asymmetric import ec; print(ec.generate_private_key(ec.SECP384R1()).private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption()).decode(), end="")')"
+kd_down() { PDR_KEY_GATEWAY_PROVIDER_ACCESS=x "${KD[@]}" down -v --remove-orphans > /dev/null 2>&1 || true; }
+kd_down
+if out="$(PDR_KEY_GATEWAY_PROVIDER_ACCESS="$KEY" "${KD[@]}" up --abort-on-container-exit --exit-code-from gateway 2>&1)" \
+   && grep -q "signed an assertion: True" <<< "$out" && ! grep -q "PRIVATE KEY" <<< "$out"; then
+  echo "ok   key delivery: init writes 0400, the reader starts after it and reads through a read-only volume"
+else echo "FAIL key delivery (valid key): ${out: -600}"; fail=1; fi
+kd_down
+out="$(PDR_KEY_GATEWAY_PROVIDER_ACCESS="not a key ${KEY:40:24}" "${KD[@]}" up gateway 2>&1)" && rc=0 || rc=$?
+started="$(docker inspect -f '{{.State.StartedAt}}' pdr-key-delivery-gateway-1 2>/dev/null || echo none)"
+out+="$(docker logs pdr-key-delivery-pdr-keys-1 2>&1)"
+if [[ "$rc" != 0 && ( "$started" == none || "$started" == 0001-01-01T00:00:00Z ) ]] && grep -q "not one PEM private key" <<< "$out" \
+   && ! grep -qF "${KEY:40:24}" <<< "$out"; then
+  echo "ok   key delivery: an invalid key stops the init container, the reader never starts, the value is not logged"
+else echo "FAIL key delivery (invalid key; exit $rc, reader started $started): ${out: -600}"; fail=1; fi
+kd_down
 exit $fail

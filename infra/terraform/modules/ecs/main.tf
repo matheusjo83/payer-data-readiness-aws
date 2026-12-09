@@ -33,8 +33,16 @@ resource "aws_ecs_task_definition" "this" {
   network_mode             = "awsvpc"
   cpu                      = tostring(each.value.cpu)
   memory                   = tostring(each.value.memory)
-  execution_role_arn       = var.execution_role_arn
+  execution_role_arn       = lookup(var.execution_role_arns, each.key, var.execution_role_arn)
   task_role_arn            = var.task_role_arns["task-${each.key}"]
+
+  lifecycle {
+    precondition {
+      condition = (!contains(keys(local.smart.families), each.key) || (each.key == "api" && !local.smart_enabled) || (local.smart_enabled
+      && contains(keys(var.execution_role_arns), each.key) == (try(local.smart.families[each.key].access, "") == "read")))
+      error_message = "a key family needs smart_secret_arns and, if it reads keys, its own execution role (A-58)."
+    }
+  }
 
   runtime_platform {
     operating_system_family = "LINUX"
@@ -47,6 +55,13 @@ resource "aws_ecs_task_definition" "this" {
 
   volume {
     name = "scratch"
+  }
+
+  dynamic "volume" {
+    for_each = [for d in lookup(local.key_dirs, each.key, []) : "smart-${d}"]
+    content {
+      name = volume.value
+    }
   }
 
   dynamic "volume" {
@@ -63,8 +78,10 @@ resource "aws_ecs_task_definition" "this" {
     stopTimeout            = 120
     readonlyRootFilesystem = each.value.read_only_root
     privileged             = false
-    mountPoints            = [{ sourceVolume = "scratch", containerPath = "/scratch", readOnly = false }]
-    environment            = [{ name = "TMPDIR", value = "/scratch" }]
+    mountPoints = concat([{ sourceVolume = "scratch", containerPath = "/scratch", readOnly = false }],
+    [for d in lookup(local.key_dirs, each.key, []) : { sourceVolume = "smart-${d}", containerPath = "${local.smart.families[each.key].root}/${d}", readOnly = true }])
+    environment = concat([{ name = "TMPDIR", value = "/scratch" }], lookup(local.smart_environment, each.key, []))
+    dependsOn   = contains(keys(local.key_init), each.key) ? [{ containerName = "pdr-keys", condition = "SUCCESS" }] : []
     logConfiguration = {
       logDriver = "awslogs"
       options = {
@@ -73,7 +90,54 @@ resource "aws_ecs_task_definition" "this" {
         "awslogs-stream-prefix" = each.key
       }
     }
-  }], var.test_profile && each.key == "api" ? [local.outage_proxy[each.key]] : []))
+    }], contains(keys(local.key_init), each.key) ? [local.key_init[each.key]] : [],
+  var.test_profile && each.key == "api" ? [local.outage_proxy[each.key]] : []))
+}
+
+locals {
+  # A-58 (D-68): the SMART client keys, from infra/smart-keys.json. Only the families registered
+  # here and only when the key secrets exist.
+  smart         = jsondecode(file("${path.module}/../../../smart-keys.json"))
+  smart_enabled = length(var.smart_secret_arns) > 0
+  key_readers   = [for f in keys(var.families) : f if local.smart_enabled && contains(keys(local.smart.families), f) && try(local.smart.families[f].access, "") == "read"]
+  key_path      = { for k, s in local.smart.secrets : k => try(s.file, s.bundle) }
+  key_dirs      = { for f in local.key_readers : f => sort(distinct([for k in local.smart.families[f].secrets : split("/", local.key_path[k])[0]])) }
+  key_env       = { for k in keys(local.smart.secrets) : k => "PDR_KEY_${upper(replace(k, "-", "_"))}" }
+  # The init program in each image: the API image's copy, or the adapters in the pipeline image.
+  key_init_program = { for f in local.key_readers : f => f == "api" ? "/opt/pdr/key_init.py" : "/opt/adapters/pdr_adapters/key_init.py" }
+
+  smart_environment = { for f in keys(var.families) : f => concat(
+    contains(keys(local.smart.families), f) && f != "api" && local.smart_enabled ? [{ name = "PDR_SMART_KEYS", value = "volume" }] : [],
+    try(local.smart.families[f].access, "") == "write" && local.smart_enabled ? [{ name = "PDR_SMART_SECRETS", value = jsonencode(var.smart_secret_arns) }] : [],
+  ) }
+
+  # The init container: receives its family's secrets (and nothing else does), checks every key,
+  # writes them 0400 on the key volumes and exits; the main container depends on its success.
+  key_init = { for f in local.key_readers : f => {
+    name                   = "pdr-keys"
+    image                  = var.families[f].image
+    essential              = false
+    stopTimeout            = 120
+    user                   = "10001"
+    readonlyRootFilesystem = true
+    privileged             = false
+    entryPoint             = ["python", "-I", local.key_init_program[f]]
+    command = flatten(concat(["--root", local.smart.families[f].root], [for k in local.smart.families[f].secrets :
+      can(local.smart.secrets[k].file) ? ["--file", "${local.key_env[k]}=${local.smart.secrets[k].file}"] :
+    ["--bundle", "${local.key_env[k]}=${local.smart.secrets[k].bundle}", "--pattern", local.smart.secrets[k].pattern]]))
+    secrets      = [for k in local.smart.families[f].secrets : { name = local.key_env[k], valueFrom = var.smart_secret_arns[k] }]
+    portMappings = []
+    environment  = []
+    mountPoints  = [for d in local.key_dirs[f] : { sourceVolume = "smart-${d}", containerPath = "${local.smart.families[f].root}/${d}", readOnly = false }]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        "awslogs-group"         = var.log_group_names[f]
+        "awslogs-region"        = var.region
+        "awslogs-stream-prefix" = "pdr-keys"
+      }
+    }
+  } }
 }
 
 locals {

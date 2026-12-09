@@ -24,8 +24,9 @@ variable "families" {
   }))
   default = {}
   validation {
-    condition     = alltrue([for k in keys(var.families) : contains(["pipeline", "api", "utility", "load"], k)])
-    error_message = "families must be among pipeline, api, utility, load."
+    condition = alltrue([for k in keys(var.families) : contains(concat(["pipeline", "api", "utility", "load"],
+    [for f in keys(jsondecode(file("${path.module}/../../../smart-keys.json")).families) : f if f != "api"]), k)])
+    error_message = "families must be among pipeline, api, utility, load and the key families of infra/smart-keys.json."
   }
   validation {
     condition     = alltrue([for f in values(var.families) : can(regex("^[^@\\s]+@sha256:[0-9a-f]{64}$", f.image))])
@@ -49,6 +50,22 @@ variable "families" {
 variable "execution_role_arn" {
   description = "Task execution role (modules/iam-campaign)."
   type        = string
+}
+
+variable "execution_role_arns" {
+  description = "Execution role by family where it is not the shared one: each key family's own (modules/iam-campaign, A-58)."
+  type        = map(string)
+  default     = {}
+}
+
+variable "smart_secret_arns" {
+  description = <<-EOT
+    SMART client key secret ARNs by key name (modules/smart-keys, A-58). A key family's task gains
+    an init container (pdr-keys) that alone receives the family's secrets and writes them read-only
+    on task volumes; its main container starts after it succeeds and mounts them read-only.
+  EOT
+  type        = map(string)
+  default     = {}
 }
 
 variable "task_role_arns" {

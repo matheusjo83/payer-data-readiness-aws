@@ -226,3 +226,29 @@ class ExportJobsDiagnosticTest(unittest.TestCase):
         spec.loader.exec_module(S)
         with mock.patch.dict(os.environ, {"LEGACY_PG_DSN": "host=127.0.0.1 port=1 dbname=x user=x connect_timeout=1"}):
             self.assertIn("error", S.export_jobs())
+
+
+class FhirUpDirectoriesTest(unittest.TestCase):
+    """The adapted fhir-up creates the directories upstream's fhir-up creates before `docker compose
+    up`: a bind-mount source Docker creates is root's (run 48367463786: fhir-clients could not write
+    data/fhir_auth/gateway on the adapted side)."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("eq_run", ROOT / "tools" / "equivalence" / "run.py")
+        self.R = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.R)
+
+    def test_directories_created(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.R.command("adapted", "fhir-up", Path(t))
+            for d in self.R.FHIR_UP_DIRS:
+                self.assertTrue((Path(t) / d).is_dir(), d)
+
+    @unittest.skipUnless((ROOT / ".build" / "upstream" / "Makefile").is_file(), "needs the prepared upstream")
+    def test_same_directories_as_upstream(self):
+        import re
+
+        mk = (ROOT / ".build" / "upstream" / "Makefile").read_text()
+        recipe = mk.split("\nfhir-up:", 1)[1].split("\n\n", 1)[0]
+        made = {d for line in recipe.splitlines() if "mkdir -p" in line for d in re.findall(r"data/\S+", line)}
+        self.assertEqual(made, set(self.R.FHIR_UP_DIRS))

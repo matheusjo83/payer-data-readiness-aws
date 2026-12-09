@@ -104,3 +104,14 @@ run "environment_wildcard_refused" {
   variables { github_environment = "*" }
   expect_failures = [var.github_environment]
 }
+
+# A-58 (D-68): the deploy role creates and deletes the SMART key secrets but never handles a value.
+run "deploy_role_never_handles_key_values" {
+  command = plan
+
+  assert {
+    condition = alltrue(flatten([for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement : [for a in flatten([s.Action]) :
+    !contains(["secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue", "secretsmanager:UpdateSecretVersionStage"], a)] if s.Effect == "Allow"]))
+    error_message = "the deploy role must not read or write a secret's value"
+  }
+}

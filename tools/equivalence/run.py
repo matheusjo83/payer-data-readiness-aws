@@ -53,6 +53,9 @@ SERVICE_TARGETS = {
 }
 
 
+FHIR_UP_DIRS = ("data/fhir_auth/endpoints", "data/fhir_auth/gateway")
+
+
 def command(mode: str, step: str, upstream: Path) -> list[str]:
     extra = [f"SCALE={os.environ.get('SCALE', '1')}"] if step == "scale" else []
     if mode == "reference":
@@ -63,7 +66,10 @@ def command(mode: str, step: str, upstream: Path) -> list[str]:
             return [str(ROOT / "adapters" / "bin" / "docker"), "compose", *args]
         files = ["-f", "docker-compose.yml", "-f", str(ROOT / "tools" / "equivalence" / "compose.adapted.yml")]
         if step == "fhir-up":
-            (upstream / "data" / "fhir_auth" / "endpoints").mkdir(parents=True, exist_ok=True)
+            # As upstream's fhir-up (v3.9.0: mkdir -p data/fhir_auth/endpoints data/fhir_auth/gateway):
+            # a bind-mount source Docker creates itself is root's, and fhir-clients could not write it.
+            for d in FHIR_UP_DIRS:
+                (upstream / d).mkdir(parents=True, exist_ok=True)
             if os.environ.get("PDR_FHIR_OUTAGE_CONTROL", "").startswith("proxy:"):
                 # Test profile (A-52, D-66): the Provider Access gateway reaches HAPI through the proxy.
                 files += ["-f", str(ROOT / "tools" / "equivalence" / "compose.outage-proxy.yml")]
