@@ -213,6 +213,18 @@ already listed for v0.5.0.
     network, delaying the claim. `snapshot.py` now records each export job's claim delay
     (`export_jobs.json`, not compared) so the next run measures it on each side; the decision on
     this value follows that measurement.
+  - **Measured, run 48182766686 (commit 3423bd1): the hypothesis is refuted (negative result,
+    kept).** The adapted gateway claims export jobs faster, not slower: median claim delay of the
+    24 single-run jobs 8 ms adapted against 12 ms reference on x86_64, 7 ms against 10 ms (control
+    12 ms) on arm64; the restarted job about 0.5 to 0.65 s on every side. And `state_at_kill`
+    varies between upstream runs: `accepted` on both reference runs, `in-progress` on the arm64
+    control; adapted `in-progress` on x86_64, `accepted` on arm64. The earlier 2-of-2 against
+    0-of-5 split was chance on a race of about 10 ms. Not excluded: the comparison sees it vary
+    between upstream runs.
+- Equivalence run 48182766686 (commit 3423bd1; the x86_64 control job rerun once after the
+  runner's Docker build daemon failed, `rpc error ... EOF`, before any step ran): **EQUIVALENT**
+  on all four (ci and scale, x86_64 and arm64), no unexplained difference; the outage proxy proof
+  passed on both architectures.
 
 ## 10. Open points of the implementation (for the owner's decision)
 
