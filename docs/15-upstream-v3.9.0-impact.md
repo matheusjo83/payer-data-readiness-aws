@@ -164,3 +164,103 @@ from the chosen store.
   (catalog in PostgreSQL 16, moto for S3) and reads `current_setting('ducklake_max_retry_count')`.
   **Measured locally 2026-12-09:** 100 on `local`, `s3` and `s3_emulator`; the control without the
   settings block reads 10, so a silent fall back is detected. `prepare.sh`: both patches apply.
+- **HAPI on the catalog instance (A-55).** `bootstrap.sh`: `hapi_patient`, `hapi_provider` and
+  `fhir_publish` on the catalog stand-in, one role each, `CONNECT` revoked from `PUBLIC`; TLS only
+  for those databases (`hostssl`, `hostnossl ... reject`), a CA per run, every client with
+  `verify-full`. **Measured locally 2026-12-09:** `verify-full` connects (TLSv1.3); without TLS
+  refused by `pg_hba`; another database's role refused (no `CONNECT`); a host name outside the
+  certificate refused; HAPI v8.12.0-2 connects over TLS as `pdr_hapi_patient` (seen in
+  `pg_stat_ssl`); a resource written before `docker restart` is read back after it (30 s), the
+  total unchanged. **Contention, explicit:** the catalog instance now serves DuckLake's catalog and
+  both HAPI servers; in the CI sequence they are busy at different times except `fhir-publish-check`
+  after `dbt`, which run in sequence; C3 (load) would load HAPI alone. Measured on RDS only in an
+  authorized campaign (CPU, connections, I/O per database); the trigger for A-55 B (a third
+  instance) is contention seen there. **A-49 stays open** until the equivalence shows upstream's
+  `fhir-publish-check` restart group passing on the adapted side.
+- **Docker shim (A-57).** Exact forms only: `ps --format {{.Names}} --filter name=payer-`,
+  `logs <payer-...>`, `restart` of API containers, `exec payer-fhir-auth python -I
+  /opt/auth/server.py --rotate-key`; locally to the engine, on ECS through `api_task.py` (moto:
+  calls and parameters; the service scheduler simulated). Still needs a real test: the time a
+  service takes to replace a stopped task and pass its health checks within upstream's waits;
+  the delivery delay of awslogs (the log check could read before the last lines arrive); IAM.
+- **State schemas and keys (A-60).** `smart_auth` and `access_audit` out of the dataset digests;
+  `state_checks()` records facts per side (keys rotated, one active, private keys PEM, refresh
+  tokens stored as digests, tokens with a jti; audit rows written, no token in any row, identified
+  requests with their jti), compared as a report; integration test on upstream's DDL. PEM private
+  keys (PKCS#8, PKCS#1, EC, encrypted, OpenSSH) refused by `check_repo.py` and removed whole by
+  `sanitize.py`, tested with keys made as upstream and the bootstrap make them.
+- **DuckLake stress (A-61).** Workflow `ducklake-stress`: upstream's spike unchanged on the adapted
+  path (catalog in PostgreSQL, Parquet on moto, target `s3_emulator` checked at 100 retries first).
+  A measurement, not a gate; real S3 pending a separate authorization.
+- **Wal2json (A-59).** Followed where this project installs it (the legacy stand-in is upstream's
+  image); the smoke test's duty recorded under R-01.
+- **Sequence (A-62).** `run.py` follows upstream v3.9.0's CI order (traceability; `dbt` and
+  `fhir-publish-check` after `cdc-check`); a step run twice is compared per run (`dbt#2`).
+  `traceability` and `fhir-publish-check` are steps; `fhir-reset`, `fhir-auth-rotate`,
+  `fhir-revocation-bench` and the spikes are not.
+
+## 10. Design note: the SMART keys and shared files on AWS (A-58, D-68)
+
+Status: **for the owner's review; no code until approved** (D-68). Secrets Manager is the approved
+store. Local and fake cloud only; nothing on AWS.
+
+**What upstream writes and who reads it** (read in `fhir/auth/clients.py`, `fhir/auth/server.py`,
+`fhir/gateway/smart.py`, `gateway.py` and `prior_auth.py` at v3.9.0):
+
+| File (under `data/fhir_auth/`) | Secret? | Written by | Read by | When read |
+|---|---|---|---|---|
+| `keys/<client>.pem` (ES384, PKCS#8): providers, payers, the two admin clients | yes | `fhir-clients` (batch) | the batch steps acting as those clients: `fhir-publish`, the API checks, `fhir-publish-check` | at each assertion |
+| `gateway/gateway-patient-access.pem` | yes | `fhir-clients` | the Patient Access gateway | at each assertion (introspection, revocation list) |
+| `gateway/gateway-provider-access.pem` | yes | `fhir-clients` | the Provider Access gateway and the expiry gateway | same |
+| `clients.json` (registrations, public JWKs) | no | `fhir-clients` | `fhir-auth` | whenever its mtime changes (imported into `smart_auth.client`) |
+| `endpoints/notification_endpoints.json` | no | `fhir-clients` | the Provider Access gateway (PAS) | per notification |
+
+Two facts shape the design: the files appear **after** the API task started (upstream's order:
+`fhir-up`, then `dbt`, then `fhir-clients` inside `fhir-publish`), and every reader reads them
+lazily, so they must reach the running task without restarting it (upstream does not restart it).
+
+**Proposal.**
+
+1. **Writer.** After upstream's `clients.py`, the `fhir-clients` step (pdr-step post-step, this
+   repository's code) stores each private key it created as its own secret,
+   `<prefix>/smart/<client>` (tags of ADR 0007, the AWS managed key `aws/secretsmanager`), and the
+   two non-secret files under the run's prefix of the evidence bucket. Keys already stored are
+   never overwritten (upstream keeps existing keys too). Nothing is logged but secret names.
+2. **Batch readers.** A pdr-step pre-step places the client keys a step needs, fetched by name,
+   in the task's scratch storage (mode 0600), as `inputs.py` places inputs; deleted when the step
+   ends. Only `fhir-clients` may create secrets: it runs in the utility family, whose role alone
+   has `secretsmanager:CreateSecret`/`PutSecretValue` on `<prefix>/smart/*`; the pipeline role has
+   `GetSecretValue` on `<prefix>/smart/*` minus the gateway keys.
+3. **API task readers.** A non-essential sidecar of this repository's API image (`pdr-sync`)
+   polls every 5 s (the auth server's own reload period) and writes: the Patient Access key into
+   a task volume mounted read-only only into `fhir-gateway-patient`; the Provider Access key into
+   another, mounted only into `fhir-gateway` and `fhir-gateway-expiry`; `clients.json` into the
+   volume of `fhir-auth`; the endpoints file into `fhir-gateway`'s. Files are replaced atomically
+   (write, then rename), mode 0400, owned by the reading container's user. The gateways run
+   upstream's command unchanged with `GATEWAY_KEY_FILE` pointing into their volume.
+4. **How a key reaches the process.** Secrets Manager → the sidecar (task role) → a file on a
+   task volume → upstream's `read_bytes()` at each assertion. Not through ECS `secrets`: they
+   become environment variables fixed at container start, and the keys do not exist yet then.
+
+**Limits, stated.** Fargate has no tmpfs: the files sit on the task's ephemeral storage, which
+Fargate encrypts (AES-256, AWS managed; to confirm in the smoke test). The task role is shared by
+every container of a task, so any container could call Secrets Manager with it: the per-gateway
+separation is by volume mounts, not by IAM. The pipeline role can read client keys it does not
+need in a given step (per-step IAM would need one task family per step).
+
+**Rotation, and how it is validated.**
+
+- *Signing keys of the authorization server:* in `smart_auth` (upstream), rotated by the one-off
+  task of A-57; upstream's own `fhir-security-check` asserts both keys published and tokens of
+  both accepted. Locally that check runs in the equivalence; on AWS in the smoke test.
+- *Gateway and client keys:* upstream never rotates them. Proposed validation, beyond upstream, in
+  a local test with moto (Secrets Manager) and the adapted API containers: a new secret version
+  and an updated `clients.json` are picked up by the sidecar; the gateway's next introspection
+  call succeeds with the new key; once the registration drops the old key, an assertion signed by
+  it is refused (401). The sidecar's lag (at most one poll) is measured and reported.
+- *Smoke test (separate authorization):* the same sequence against real Secrets Manager; the IAM
+  actions above verified by CloudTrail.
+
+**Questions for the owner.** (a) The sidecar (above) against EFS shared by the batch and API tasks
+(simpler file semantics, a mount target per subnet, a network and cost item). (b) Whether the
+pipeline role may read every client key (proposed) or one task family per key-using step.
