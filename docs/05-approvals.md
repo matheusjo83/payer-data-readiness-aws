@@ -102,6 +102,10 @@ None. A-40 to A-44 and A-38 were approved on 2026-12-08 with conditions, now D-4
 
 A-47 to A-51 approved (D-64); v0.6.0 on pin v3.7.0. A-52 and A-53 decided (D-65); the proxy implemented under D-66 ([14](14-upstream-v3.7.0-impact.md) §11). v0.6.0 validated (equivalence 48182766686, regression 48193710766) and released (D-67).
 
+## Open: upstream v3.9.0 impact assessment (from v3.7.0, D-67)
+
+A-54 to A-62 proposed in [15](15-upstream-v3.9.0-impact.md) §8, for the owner's decision. Pin stays at v3.7.0; v0.7.0 blocked until A-54 is decided.
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |

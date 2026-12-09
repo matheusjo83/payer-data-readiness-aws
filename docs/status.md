@@ -37,6 +37,10 @@ Last updated: 2026-12-09 (v0.6.0 released on pin upstream v3.7.0; next, one asse
   assessment per release, one impact assessment covers v3.7.0 to v3.9.0 (v3.8.0's changes
   included), then one pin, one cross-version regression and one 1x equivalence; a v3.8.0 run only
   to isolate an unexplained difference. Read-only first; the pin stays at v3.7.0 until approved.
+  **Assessment written:** [15-upstream-v3.9.0-impact.md](15-upstream-v3.9.0-impact.md), decisions
+  A-54 to A-62 awaiting the owner. Main findings: the data pipeline is unchanged; patch 0002 no
+  longer applies (DuckLake retry setting); HAPI needs a PostgreSQL database on AWS; the security
+  check's `docker ps`/`logs` are refused by the shim; gateway keys need a secrets store.
 - **AWS v0.5.0 (upstream v3.6.0 integration) released 2026-12-08** ([release notes](releases/v0.5.0.md),
   tag `v0.5.0`, D-60), local and free CI only, AWS spend USD 0.00. Pin at v3.6.0 `0f8e3d0`
   (D-46 to D-51). Equivalence to upstream on x86_64 and arm64 (run 48151684690, four of four);
