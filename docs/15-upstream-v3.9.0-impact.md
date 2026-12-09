@@ -148,3 +148,19 @@ from the chosen store.
 | A-60 | State schemas and private keys in evidence | A: `snapshot.py` leaves `smart_auth` and `access_audit` out of the dataset digests (as `bulk_export`); no evidence copies `smart_auth`; a PEM private key pattern added to `check_repo.py` and `sanitize.py` | **A** |
 | A-61 | Upstream spikes and benchmarks | A: none becomes a step (Inferno, Keycloak, DuckLake stress, revocation bench; k6 stays C3); the DuckLake stress run once in free CI on the adapted path (catalog in PostgreSQL, data on the S3 emulator) as a measurement, not a gate, since S3 latency may change the conflict rate; B: none run here | **A**: the retry setting was measured on local disk only; one measurement on the object-storage path is cheap and tells whether 100 retries hold there (hypothesis to test) |
 | A-62 | Equivalence and regression for v3.9.0 | A: sequence `... fhir-validate-all, traceability, cdc-check, dbt, fhir-publish-check, dq-...` as upstream's CI; regression pair v3.7.0 to v3.9.0, lineage from `dbt ls`, explanations per D-48; a v3.8.0 run only to isolate | **A** |
+
+## 9. Implementation log (v0.7.0 local, D-68)
+
+- **Pin (A-54).** `upstream.lock` at v3.9.0, full SHA `7920c4dc87def9495260f6d7a12c0d84548b59f4`
+  (release 2026-12-09T04:01:40Z, Latest, not a draft or prerelease; lightweight tag; `main` at the
+  tag); v3.7.0 first under `previous_pins`, marked as the comparison reference (AWS v0.6.0).
+  `release-gates.json`: v0.7.0 to v1.0.0 require v3.9.0 at that commit; v0.7.0 `in_progress`,
+  retitled, with `comparison_reference` and the D-68 scope. 58 staged inputs verify against the
+  v3.9.0 sources with 0 mismatches (measured). Lineage: `git diff v3.7.0 v3.9.0 -- dbt/` changes
+  only `dbt/profiles.yml`, so class E stays empty (`lineage.py --check`: 0 models).
+- **Patch 0002 (A-56).** Rebuilt on v3.9.0: `s3` and `s3_emulator` carry the `local` target's
+  `settings`. `tests/test_patches.py` (standard library) checks every target's settings equal
+  upstream's `local`; `tests/integration/test_dbt_settings.py` opens each target with dbt-duckdb
+  (catalog in PostgreSQL 16, moto for S3) and reads `current_setting('ducklake_max_retry_count')`.
+  **Measured locally 2026-12-09:** 100 on `local`, `s3` and `s3_emulator`; the control without the
+  settings block reads 10, so a silent fall back is detected. `prepare.sh`: both patches apply.

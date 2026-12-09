@@ -14,10 +14,10 @@ release is **blocked** (gates in [`release-gates.json`](../release-gates.json)).
 | v0.4.0 | v3.5.0 | DevSecOps, FinOps and lifecycle controls, local simulations | **released 2026-12-08** ([notes](releases/v0.4.0.md)) | 0 |
 | v0.5.0 | v3.6.0 | Upstream v3.6.0 integration | **in progress**: assessment approved with conditions (D-46 to D-51); pin moved; integration local and in free CI ([as built](13-upstream-v3.6.0-impact.md#11-as-built-integration-local-and-free-ci-only)) | 0 |
 | v0.6.0 | v3.7.0 | Upstream v3.7.0 integration | **blocked**: v3.7.0 not released | 0 |
-| v0.7.0 | v3.8.0 | Upstream v3.8.0 integration, final plan for approval | **blocked**: v3.8.0 not released | 0 |
-| v0.8.0 | v3.8.0 | First cloud campaign: smoke, then 1x/10x/30x | **blocked** | by authorization (plan: 3 + 12 + 10) |
-| v0.9.0 | v3.8.0 | Optimization and evidence | **blocked** | by authorization (plan: 10) |
-| v1.0.0 | v3.8.0 | Consolidated release | **blocked** | 0 |
+| v0.7.0 | v3.9.0 | Upstream v3.9.0 integration, final plan for approval | **in progress** (local only, D-68) | 0 |
+| v0.8.0 | v3.9.0 | First cloud campaign: smoke, then 1x/10x/30x | **blocked** | by authorization (plan: 3 + 12 + 10) |
+| v0.9.0 | v3.9.0 | Optimization and evidence | **blocked** | by authorization (plan: 10) |
+| v1.0.0 | v3.9.0 | Consolidated release | **blocked** | 0 |
 
 The phases of the first brief map onto releases: Phase 0–1 → v0.1.0; Phase 2 → v0.2.0; Phase 3 →
 v0.3.0–v0.4.0; Phase 4 → v0.8.0 (smoke); Phases 5–7 → v0.8.0; Phase 8 → v0.9.0; Phases 9–10 → v0.9.0–v1.0.0.
@@ -152,8 +152,8 @@ OIDC federation, resource creation and destruction, billing data, the watchdog a
 - **v0.6.0 (upstream v3.7.0).** Persistent API state, Bulk Export, database persistence (HAPI),
   consent, load testing: validate networking, persistence and orchestration against what was
   actually released; local regression and failure-recovery tests.
-- **v0.7.0 (upstream v3.8.0).** Authorization server per the upstream ADR (neither Keycloak nor the
-  custom server chosen here in advance); freeze the upstream commit; final profiles; new pricing
+- **v0.7.0 (upstream v3.9.0, D-68; v3.8.0 assessed within it).** Authorization server per the upstream ADR (neither Keycloak nor the
+  custom server chosen here in advance; upstream ADR 0012 kept its own server, hardened); freeze the upstream commit; final profiles; new pricing
   snapshot; final execution plan submitted for approval.
 - **v0.8.0.** Smoke test first (C1), destroy and audit, then the benchmark (C2) and reliability
   (C3) under explicit authorization, same datasets, seeds, gates and workloads; ≤ 24 hours each.

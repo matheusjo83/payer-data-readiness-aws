@@ -24,7 +24,7 @@ def load(name, path):
 O = load("reg_overlay", ROOT / "tools" / "regression" / "overlay.py")
 K = load("reg_classify", ROOT / "tools" / "regression" / "classify.py")
 # The class E machinery is tested on the v3.5.0 -> v3.6.0 lineage (tag v0.5.0): the current pair,
-# v3.6.0 -> v3.7.0, changed no identity model and leaves class E empty (D-64).
+# v3.7.0 -> v3.9.0, changed no identity model and leaves class E empty (D-64, D-68).
 PAIR_V36_IDENTITY = {
     "fct_pbm_claims", "fhir_explanation_of_benefit", "fhir_explanation_of_benefit_basis", "fhir_patient",
     "fhir_view_parity", "identity_dedupe_quality", "identity_eval_metrics", "identity_match_quality",
@@ -113,7 +113,7 @@ class ClassesTest(unittest.TestCase):
             self.assertTrue(lin["command"].startswith("dbt ls "))
             self.assertTrue(set(lin["changed"]) <= set(lin["descendants"]))
         else:
-            # v3.7.0 against v3.6.0 (D-64): no identity model changed, so class E is empty and an
+            # v3.9.0 against v3.7.0 (D-68), as v3.7.0 against v3.6.0 (D-64): no identity model changed, so class E is empty and an
             # identity relation that differs is a regression, not an expected difference.
             self.assertEqual(lin["descendants"], [])
             self.assertEqual(K.IDENTITY, set())

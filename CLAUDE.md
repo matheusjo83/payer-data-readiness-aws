@@ -5,12 +5,12 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
 
 ## Rules (from the approved version-gated plan)
 
-- Authorized now: AWS releases v0.1.0–v0.6.0 only (all released), local
-  or free CI. **AWS spend USD 0.00**: no `terraform apply`, no AWS resources (console or API), no paid
-  or account API calls, no deploy. Releases v0.7.0+ are blocked (`release-gates.json`).
-- Upstream pinned to v3.7.0 (`upstream.lock`). Never consume upstream `main`; never modify the
+- Authorized now: AWS releases v0.1.0–v0.6.0 (released) and the local implementation of v0.7.0
+  (D-68: code, docs, local tests, mocks), local or free CI. **AWS spend USD 0.00**: no `terraform apply`, no AWS resources (console or API), no paid
+  or account API calls, no deploy. Any real AWS operation (the S3 scale test included) and releases v0.8.0+ are blocked (`release-gates.json`).
+- Upstream pinned to v3.9.0 (`upstream.lock`); v0.6.0 on v3.7.0 is the comparison reference. Never consume upstream `main`; never modify the
   upstream repository; never upgrade upstream without an impact assessment and approval.
-- Do not re-implement upstream work planned for v3.8.0 or later; do not change Splink thresholds,
+- Do not re-implement upstream work; do not change Splink thresholds,
   quality gates, FHIR authorization or interoperability semantics.
 - Never assume free tier or credits; estimates are gross list prices. Do not claim HIPAA, CMS or
   production readiness.
