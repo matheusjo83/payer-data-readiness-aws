@@ -165,3 +165,9 @@
 - Targeted local test discovery passed 44 tests. Ruff, Actionlint, offline
   Zizmor and the repository checks passed. The full revised GitHub matrix
   is separate release evidence. No AWS calls or spend.
+- Published `cfa2562` and dispatched [equivalence run 48658643195](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48658643195).
+  The previous run's archived CI artifacts passed both functional verdicts
+  under D-70, while the data differences remained in the reports.
+  In the new run the unseeded arm64 control failed during the Temurin
+  setup step with HTTP 409 (error code 1001), before the workload. The
+  six matched jobs were still running at this checkpoint.

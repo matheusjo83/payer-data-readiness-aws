@@ -73,4 +73,8 @@
   [matched CDC acceptance path](../evidence/v0.7.0/a62-ci-cdc.md#approved-matched-cdc-acceptance)
   on 2026-12-10. Keep the unseeded CI functional gate. The matched suite adds
   two comparison cases without changing the two scale cases. The full revised
-  GitHub matrix still needs evidence at the new commit.
+  GitHub matrix is [run 48658643195](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48658643195)
+  at `cfa2562`. During setup, the unseeded arm64 control received HTTP 409
+  from `setup-java` before executing the workload. All six matched jobs
+  were still running when that failure was checked. Retry the failed job
+  after the run completes and review the matched reports independently.
