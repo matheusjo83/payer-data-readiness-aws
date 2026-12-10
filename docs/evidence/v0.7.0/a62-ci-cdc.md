@@ -164,3 +164,53 @@ The PBM truth SHA-256 was
 `9bfb5108cfea8c316c75a0c575a683f8f7ca396691dc9e8feef10df61e0809fd`.
 The two ordered identity JSON exports were byte-identical, with SHA-256
 `482a56c6a80cfee268f096502f94cb5b9b89e0f944da9e63a896700bf1d4a410`.
+
+## Published candidate rerun
+
+[Run 48649070996](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649070996)
+tested `48457cc`. Input staging, all twelve workload jobs, and both
+outage-proxy proofs succeeded. The comparison produced all four reports and
+rejected both CI cases. Both scale cases were equivalent. Step outcomes matched
+in all four reports. The rejected CI cases had these unresolved differences:
+
+| CI case | Gold | Counts and dbt | Report paths |
+|---|---|---|---|
+| x86_64 | Two PBM claims for one cardholder shifted from linked to review | Review queue 20 to 21; dbt results matched | 48 quality snapshot and check paths |
+| arm64 | Two PBM claims for one cardholder shifted from linked to unmatched | The stale-review test warned on five reference rows and two adapted rows | 47 quality snapshot and check paths |
+
+The six current-artifact CDC reconciliations again compared ten tables each
+with zero unmatched rows. On x86_64 the reference, control and adapted runs
+recorded 14, 18 and 22 `mbr_mstr` updates respectively. On arm64 they recorded
+15, 20 and 23 respectively. Joining the differing claim IDs and cardholders
+back to `member_xref` and `identity_people` located one reference legacy
+member per architecture whose ZIP changed. First name, canonical first name,
+last name, birth date, gender and state matched for both members. The x86_64
+adapted member link was sent to review because its probability fell below the
+auto-link threshold; the arm64 one had no likely candidate. These two claim
+differences were not present in the same-run upstream controls for this
+relation. Run 48385992389 did show the same affected columns and two rows
+differing for one cardholder between two unmodified upstream arm64 runs,
+on different claim IDs.
+
+For the arm64 warning, comparing the unapplied audit keys
+`(review_type, cardholder_id, candidate_id)` showed that the adapted and
+upstream control had the **same two** stale decisions. The reference had those
+two plus three stale `no_match` decisions. All six snapshots passed their 38
+quality snapshot consistency checks. The six FHIR failure reports sampled
+`in-progress` before the database interruption, and neither the pre-stop
+observation nor the PAS review test appeared among the unresolved paths in
+this run. No allowance was added to the comparator and the CI gate stays open.
+
+### Proposed acceptance adjustment for owner review
+
+Retain the original unseeded CI sequence as a functional and resilience test
+on both architectures. Add a matched-input 1× comparison for exact
+post-CDC equivalence across the CI sequence. Use the existing upstream
+simulator with the same fixed date, seed, zero delay and 200 events, with
+the reference and adapter recorded against their pre- and post-batch
+source fingerprints. If the pre-batch state differs, stop the exact
+comparison and diagnose it. Compare dbt results, counts, reports and Gold
+with the existing thresholds, and preserve the FHIR and HAPI checks in
+both paths. Treat the smaller deterministic replay above as diagnosis.
+Changing which CI workload supplies the release acceptance result requires
+owner approval. The original decision on unseeded CI is D-48.

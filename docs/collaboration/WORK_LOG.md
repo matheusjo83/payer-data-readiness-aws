@@ -134,3 +134,19 @@
 - The offline release gate identified the draft plan file and remained
   negative pending owner release approval and recorded spend in the gate
   file. Final security CI review remains pending. AWS spend was USD 0.00.
+
+## 2026-12-10 — Codex, final candidate compare triage
+
+- Reviewed all four reports and six CI snapshots from
+  [equivalence run 48649070996](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649070996)
+  at `48457cc`. The comparer completed and rejected the CI cases. Both scale
+  comparisons passed, as did all workload jobs and both outage proofs.
+- Joined differing claim IDs back to identity links and the legacy candidate.
+  Each architecture's two PBM claim differences involved one cardholder and
+  a changed legacy ZIP. The arm64 adapted side and upstream control had the
+  exact same stale review decision keys, with three additional stale
+  decisions in the arm64 reference. CDC reconciled on all six sides.
+- Documented the results and an acceptance proposal in
+  [A-62 evidence](../evidence/v0.7.0/a62-ci-cdc.md#published-candidate-rerun).
+  The comparator, quality thresholds and remote candidate remain unchanged.
+  AWS spend USD 0.00.

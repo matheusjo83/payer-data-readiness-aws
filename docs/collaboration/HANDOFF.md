@@ -63,5 +63,8 @@
   verified on the branch. [Regression](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649078932)
   passed. [k6](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649030265)
   passed both derivative jobs, with both upstream jobs retaining the Critical
-  finding. Check the pending [equivalence run](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649070996)
-  on that SHA before treating A-62 as closed.
+  finding. The [equivalence run](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649070996)
+  on that SHA completed. All workload jobs and both outage proofs succeeded,
+  but both CI comparisons were rejected. Both scale cases passed. See the
+  [new artifact trace and proposal](../evidence/v0.7.0/a62-ci-cdc.md#published-candidate-rerun)
+  before deciding how to validate exact post-CDC identity across the CI sequence.

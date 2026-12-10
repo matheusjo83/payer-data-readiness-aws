@@ -248,6 +248,12 @@ from the chosen store.
   before the outage and the functional recovery assertions remain distinct evidence. The full
   arm64 CI case remains open.
 
+- **Published candidate `48457cc`.** [Regression](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649078932)
+  passed with identical inputs. [Equivalence](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649070996)
+  completed all workloads and both outage proofs; both scale comparisons passed and both CI
+  comparisons were rejected. The [new artifact trace](evidence/v0.7.0/a62-ci-cdc.md#published-candidate-rerun)
+  covers the PBM claim links, quality metrics, and stale-review warning.
+
 ## 10. The SMART client keys on AWS (A-58, D-68, D-69)
 
 Status: **implemented locally (D-69)**; nothing on AWS. Secrets Manager is the store (D-68). The
