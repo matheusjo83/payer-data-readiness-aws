@@ -63,3 +63,23 @@
 - Added [reproducible evidence and diagnostic replay design](../evidence/v0.7.0/a62-ci-cdc.md)
   and linked it in the handoff and v0.7.0 assessment. CI acceptance and all
   AWS restrictions remain in effect.
+
+## 2026-12-10 — Codex, A-62 deterministic replay
+
+- Ran upstream's unchanged `change_batch_test.py` from a temporary copy on a
+  disposable PostgreSQL 16.16 instance. Five of five checks passed, including
+  the different-seed negative control.
+- Replayed 200 identical events against independent PostgreSQL source and
+  catalog databases. Compared the local Parquet reference to the patched
+  adapted path on a loopback S3 emulator. All ten source digests matched before
+  and after the batch, all ten tables reconciled on each side, and the selected
+  dbt CDC build passed before and after on both sides. See the
+  [recorded parameters and fingerprints](../evidence/v0.7.0/a62-ci-cdc.md#matched-input-replay-results).
+- Extended the replay to PBM and dbt identity models. Selected candidate, link
+  and decision fields matched for all 253 cardholders and 183 audit rows,
+  and all 48 quality metric rows matched. Both sides emitted the same
+  reduced-fixture warning for 183 unapplied decisions. The CI gate is still open.
+- A Phase 12 stack was running at intake. The diagnostic used its own
+  temporary databases, ephemeral loopback ports and temporary source copies.
+  The temporary containers and emulator were stopped by the replay harness.
+  No AWS operations or changes to the CI acceptance rules. AWS spend USD 0.00.

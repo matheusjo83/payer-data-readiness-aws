@@ -91,7 +91,7 @@ Use `reports/data/cdc_reconcile.json` for the reconciliation counts and
 `fingerprint.json` for the initial PBM truth fingerprint. Use
 `gold/cdc_latency.parquet` for update counts by `source_table`.
 
-## Follow-up experiment
+## Diagnostic replay design
 
 A diagnostic replay can use the upstream simulator's existing `--seed`,
 `--as-of` and `--duration 0` options on isolated, matched states. Verify the
@@ -102,3 +102,65 @@ linkage counts. Keep the existing CI acceptance run intact and use the
 deterministic replay only to isolate adapter behavior. The current CI
 verdict remains open, including the timing and concurrent-review observations
 from the separate FHIR checks.
+
+## Matched-input replay results
+
+On 2026-12-10, ran the unchanged upstream `scripts/change_batch_test.py` at
+`7920c4d` in a temporary source copy and a disposable PostgreSQL 16.16 container
+at the base image digest from `upstream.lock`. The upstream test passed five
+of five checks, including the different-seed negative control.
+
+Ran a separate x86_64 comparison from two temporary copies of `7920c4d` at
+AWS code commit `085a08e`. Both sides used separate source and catalog
+databases in a disposable local PostgreSQL 16.16 container with wal2json.
+The reference database role was a superuser and used local Parquet. The
+adapted database role was a non-superuser with replication permissions and
+used the two tracked patches, the `s3_emulator` dbt profile, and a loopback
+Moto S3 endpoint. The cached legacy image ID was
+`sha256:ca7fe0a63ed8e3d79656ccdd10e81c8864fe02883e1f0139861cce3370c1cced`.
+The fixture had 400 members, 30 providers, 2,000 claims and 300 prior
+authorizations. The generator seed was 42. Both sides took a CDC snapshot,
+then replayed 200 events with `--duration 0 --seed 42 --as-of 2026-09-28`.
+The adapted side ran `pdr-step cdc-sync` and `pdr-step cdc-reconcile`.
+
+- Both runs committed the same 200 events, including 20 member moves.
+- The ten pre-batch source digests matched, as did all ten post-batch digests.
+  For each table, SHA-256 covered its sorted row MD5 hashes joined with a
+  newline. The aggregate SHA-256 over the compact, key-sorted JSON mapping
+  was `b5e9da3d1b07a9f57c765c08ce0c432a49c165341754fd3d8e281656a4fb89bc`
+  before the batch and
+  `fd3f78e1ed04801ca7ffdcda3fb09f2d7662330cadb16d71f2d8d1d552db5fb0`
+  afterwards, on both sides.
+- Both sides passed the selected dbt CDC build before and after the change
+  batch: ten incremental models and 43 data tests, including
+  `assert_cdc_current_state_matches_full`. All ten source relations
+  reconciled row for row on each side. The adapted run wrote 26 objects to
+  the emulator.
+
+The replay covered a small synthetic CDC workload. The full unseeded
+CI suite, FHIR checks, arm64 and live AWS remain outside this result.
+
+The identity extension repeated the same replay with PBM generation before
+the change batch (`--seed 42 --as-of 2026-09-28`) and loaded the feed after
+CDC. The adapted path ran `pdr-step load-pbm`. Both sides used this explicit
+dbt selection, after the CDC build and reconciliation:
+
+```sh
+dbt build --profiles-dir . --indirect-selection empty -s \
+  +identity_match_quality +identity_review_audit assert_identity_review_decisions_apply
+```
+
+Both runs had 14 passes and one warning. The review assertion reported the
+same 183 stale decisions on each side because the committed review seed had
+no applicable pair in the reduced fixture. All 183 audit decisions and
+application flags matched, as did the 253 cardholders' selected member,
+candidate, model status, final status and reason, and all 48 rows of
+quality metrics. The Splink `all` row recorded 225
+correct links out of 232 eligible links, zero incorrect links, 1.0 precision
+and 0.9698 recall on each side. The identity extension wrote 39 objects
+to the S3 emulator and reproduced all CDC checks above.
+
+The PBM truth SHA-256 was
+`9bfb5108cfea8c316c75a0c575a683f8f7ca396691dc9e8feef10df61e0809fd`.
+The two ordered identity JSON exports were byte-identical, with SHA-256
+`482a56c6a80cfee268f096502f94cb5b9b89e0f944da9e63a896700bf1d4a410`.
