@@ -1,0 +1,49 @@
+# Development handoff
+
+## Verified checkpoint — 2026-12-10
+
+- **Objective and ownership.** Codex resumed the local v0.7.0 integration from Claude Code. The branch is
+  `v0.7.0-upstream-v3.9.0`; the starting commit and last runtime evidence anchor is `a9f09e3`.
+  There was one clean worktree, no stash, and the branch matched its cached origin ref. Local
+  `main` was 14 commits behind cached `origin/main`. The GitHub PR query returned no AWS PRs.
+- **Baseline.** AWS v0.6.0 was published at `b010cb1` with upstream v3.7.0; D-67 and its
+  [release evidence](../releases/v0.6.0.md) supersede earlier pending status. The v0.7.0 pin is
+  upstream v3.9.0 at `7920c4d` in the read-only local checkout. The GitHub latest upstream release
+  corroborates the pin. Local upstream Phase 12 Docker volumes show earlier work under that
+  naming convention. The validated implementation and release artifacts are still dependencies.
+- **Memory and interruption.** Project-scoped Claude memory records the direct v3.7.0 to v3.9.0
+  assessment, superseding the earlier per-release plan. The latest session stopped while observing
+  four CI runs for `a9f09e3`. Git, D-67 through D-69 and the final GitHub run independently
+  corroborate the implemented pin, key delivery, and local test results. The earlier offline
+  four-case equivalence result applied to `c5cc106`.
+- **Approvals and spend.** D-65 and D-66 cover the isolated proxy and local k6 mitigation. D-68
+  and D-69 cover local v0.7.0 implementation and free CI. Session AWS ceiling and actual spend:
+  USD 0.00. C3 requires both a validated registry digest and explicit AWS authorization.
+  Security architecture, final planning and release approval remain open. Current approvals and
+  acceptance conditions are in [the approvals log](../05-approvals.md) and [the backlog](../04-release-plan.md).
+- **Implemented and evidenced.** A-52 verified by the two latest adapted outage-proof jobs and the
+  Terraform default-profile assertion. The test exercises interruption and recovery without HAPI
+  restart or republish. A-49 HAPI persistence was shown locally. A-58 key delivery and its local
+  tests are recorded in the [impact assessment](../15-upstream-v3.9.0-impact.md). A-53's prior
+  k6 run 48367465875 passed the derived scan on both architectures and failed the upstream scan
+  on both as expected for the recorded Critical. Registry digest validation remains pending.
+- **Open acceptance.** At `a9f09e3`, CI 48385981817, images 48385987310 and regression
+  48385997589 succeeded. Equivalence run 48385992389 passed both 1× scale cases and its two
+  outage proofs. Both CI-suite comparisons failed. The arm64 pre-stop export state, x86_64
+  identity-review warning count, and PAS/quality report differences need triage.
+- **Environment.** No active benchmark or project test was found at intake, and read-only Docker
+  inventory returned no running containers. Existing volumes included upstream and Phase 12
+  data. Standard sandbox blocks TCP/Unix sockets; approved loopback execution and cached
+  Terraform providers allowed local validation. Docker and GitHub inventory required approved
+  read-only access. The full matrix was not rerun locally.
+- **Changes and evidence.** The continuity update adds this handoff, work log, Phase 12 design
+  proposal and AGENTS.md, links the protocol through CLAUDE.md, updates status, backlog,
+  assessment and matrix, clarifies the PostgreSQL note in upstream.lock, and tightens the k6
+  workflow's package and image configuration assertions. See the [work log](WORK_LOG.md) for
+  validations and exact run links.
+- **Resume.** Work from the same branch after verifying current ownership. First inspect the
+  reference, control and adapted artifacts from run 48385992389. Trace unexplained values to
+  upstream unseeded changes, test ordering, fixture selection or adapter behavior with evidence
+  before changing the harness or comparator. Keep the four A-62 cases and HAPI assertions as
+  acceptance. The [Phase 12 design proposal](PHASE_12_AUDIT_DESIGN.md) is planning input for a
+  later integration based on the released upstream auditor.

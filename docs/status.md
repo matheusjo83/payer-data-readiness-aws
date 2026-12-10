@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-09 (v0.7.0 in progress on branch `v0.7.0-upstream-v3.9.0`: pin upstream v3.9.0, A-54 to A-62 implemented locally, A-58 as decided in D-69; AWS spend USD 0.00).
+Last updated: 2026-12-10 (v0.7.0 in progress; final Claude Code CI rerun verified; AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -40,10 +40,10 @@ Last updated: 2026-12-09 (v0.7.0 in progress on branch `v0.7.0-upstream-v3.9.0`:
   AWS implemented as decided (Secrets Manager, an init container per key family, one execution
   role per key set: [15 §10](15-upstream-v3.9.0-impact.md#10-the-smart-client-keys-on-aws-a-58-d-68-d-69)).
   Log and CI results in [15 §9](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68).
-  A-62 at commit `c5cc106`: regression **no regression** (both sides), equivalence `scale`
-  equivalent on both architectures and `ci` equivalent once the security check's container count
-  was declared (a platform difference; rerun on the final commit recorded in 15 §9); A-49 closed
-  for the local stage. Still open for the release: the security architecture review, the final profiles and
+  A-62 at `a9f09e3`: regression passed, scale equivalence passed on both architectures, and both
+  CI comparisons remain open. See [15 §9](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68)
+  for the exact run results. A-49 is closed for the local stage. Still open for the release:
+  the security architecture review, the final profiles and
   pricing snapshot, `docs/16-execution-plan.md`; every AWS validation listed in 15 §10.4.
 - **Assessment (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
   v3.9.0 (Phase 11, findings, no new scope; upstream work finished) are released. Instead of one

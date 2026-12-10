@@ -25,7 +25,7 @@
         "grafana/k6:2.4.0": "sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276"
       },
       "notes": {
-        "python:3.12-slim, postgres:16": "moving tags upstream (its Dockerfiles and Compose file); this project builds upstream's Dockerfiles unchanged with these digests substituted through BuildKit named contexts",
+        "python:3.12-slim": "moving tags upstream (its Dockerfiles and Compose file); this project builds upstream's Dockerfiles unchanged with these digests substituted through BuildKit named contexts",
         "eclipse-temurin:17-jre": "added by this project: Java 17 for Synthea and the HL7 validator in the pipeline image (upstream CI uses setup-java temurin 17)",
         "anchore/syft:v1.33.0": "added by this project: SBOM generation in CI",
         "apache/airflow:3.3.2-python3.12": "not used on AWS: replaced by Step Functions (ADR 0003)",

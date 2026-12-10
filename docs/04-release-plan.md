@@ -161,3 +161,19 @@ OIDC federation, resource creation and destruction, billing data, the watchdog a
   (C4); baseline results preserved; thresholds unchanged.
 - **v1.0.0.** Consolidated deliverables, with production-like validation distinguished from
   regulated production readiness.
+
+## Continuity classification
+
+This classification tracks open and evidenced portions of the existing items.
+The [implementation log](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68)
+records exact run SHAs and results.
+
+| Class | Existing work |
+|---|---|
+| A — Local and actionable | A-62: isolate CI-suite differences on both architectures using run 48385992389 artifacts. Prepare v0.7.0 evidence and the execution-plan draft within D-68. |
+| B — Implemented, validation open | A-53: run the strengthened package and image configuration assertions on both architectures. A-62: confirm CI equivalence on the final runtime candidate. |
+| C — Approval required | v0.7.0 security architecture and release review; Phase 12 integration design after the upstream release. |
+| D — Phase 12 dependency | Reuse the upstream auditor, fixtures and profile/mapping versions after upstream release and validation. |
+| E — AWS authorization required | C1–C4, including C3 and any registry publication; live validation of A-55, A-57 to A-59, and the A-53 fixed digest prerequisite for C3. |
+| F — Evidenced | v0.6.0 release (D-67), A-52 local proxy (D-66), A-49 local HAPI persistence, A-53 prior derivative builds and scans, A-62 scale and regression at `a9f09e3`. |
+| G — Environment limitation | Local scans and builds require the Docker socket. The full integration campaign has resource and fixture prerequisites. CI artifacts are available for read-only diagnosis before starting a new campaign. |

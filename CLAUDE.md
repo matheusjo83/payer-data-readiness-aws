@@ -3,6 +3,8 @@
 AWS reference implementation of https://github.com/matheusjo83/payer-data-readiness.
 Current status and open decisions: `docs/status.md` (read it first), `docs/05-approvals.md`.
 
+See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
+
 ## Rules (from the approved version-gated plan)
 
 - Authorized now: AWS releases v0.1.0–v0.6.0 (released) and the local implementation of v0.7.0

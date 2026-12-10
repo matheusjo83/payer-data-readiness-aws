@@ -235,6 +235,8 @@ from the chosen store.
   x86_64 and arm64 (run 48376703307), as on the reference side. On RDS, the same check runs in
   the smoke test (separate authorization), with the RDS database logs added to the token scan.
 
+- **Final Claude Code evidence anchor `a9f09e3`, verified 2026-12-10.** [CI](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48385981817), [images](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48385987310) and [regression](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48385997589) succeeded. The [equivalence rerun](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48385992389) completed execution on all sides and passed both outage proxy proofs. Its comparison failed. The `scale` suite was equivalent on both architectures with exact scale workload inputs and post-batch state. Both `ci` cases had unexplained report differences. On x86_64 the identity review decisions test also reported two warnings on reference and three on adapted. On arm64 the pre-stop export state differed; upstream samples this state before issuing the stop. PAS and quality report differences also need investigation. The earlier offline recompare applies to the earlier run. A-62's CI acceptance remains open on this SHA.
+
 ## 10. The SMART client keys on AWS (A-58, D-68, D-69)
 
 Status: **implemented locally (D-69)**; nothing on AWS. Secrets Manager is the store (D-68). The
