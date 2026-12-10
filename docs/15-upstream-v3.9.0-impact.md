@@ -243,6 +243,11 @@ from the chosen store.
   ZIP differed. Each run reconciled to its own PostgreSQL source with zero unmatched
   rows. The CI command's unseeded inputs limit the cross-side comparison.
 
+- **FHIR pre-stop follow-up.** The [controlled gateway diagnostic](evidence/v0.7.0/a62-fhir-pre-stop.md)
+  exercised the two worker orderings around the same PostgreSQL outage check. The observed state
+  before the outage and the functional recovery assertions remain distinct evidence. The full
+  arm64 CI case remains open.
+
 ## 10. The SMART client keys on AWS (A-58, D-68, D-69)
 
 Status: **implemented locally (D-69)**; nothing on AWS. Secrets Manager is the store (D-68). The

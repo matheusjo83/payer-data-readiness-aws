@@ -46,7 +46,7 @@
   48385992389. The [post-CDC evidence](../evidence/v0.7.0/a62-ci-cdc.md) traces the stale review
   decision and linkage differences to changed candidate data and records the matched-input
   replay on local Parquet and emulated S3. The original CI acceptance is still open. Focus
-  remaining investigation on the unseeded-suite evidence, including the arm64 timing
-  and concurrent-review observations. Keep the four A-62 cases and HAPI assertions as
-  acceptance. The [Phase 12 design proposal](PHASE_12_AUDIT_DESIGN.md) is planning input for a
+  remaining investigation on the unseeded suite. The [FHIR pre-stop diagnostic](../evidence/v0.7.0/a62-fhir-pre-stop.md)
+  covers both worker orderings locally. A natural arm64 upstream rerun and the four A-62 cases
+  remain outstanding. Keep the current acceptance rules and HAPI assertions. The [Phase 12 design proposal](PHASE_12_AUDIT_DESIGN.md) is planning input for a
   later integration based on the released upstream auditor.

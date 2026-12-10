@@ -83,3 +83,19 @@
   temporary databases, ephemeral loopback ports and temporary source copies.
   The temporary containers and emulator were stopped by the replay harness.
   No AWS operations or changes to the CI acceptance rules. AWS spend USD 0.00.
+
+## 2026-12-10 — Codex, A-62 FHIR outage timing
+
+- Reviewed 22 preserved failure-check reports, including two arm64 upstream
+  reports from run 48376703307. Only the adapted arm64 case in run 48385992389
+  naturally observed `accepted` before the database stop. All four
+  database-down assertions passed in every report.
+- Ran the pinned upstream database-down check against a local Provider Access
+  handler and a disposable PostgreSQL database. Forced both claim orderings
+  using synthetic fixtures, with a superuser and a non-superuser database
+  owner. The initial attempt failed to reconnect on its ephemeral Docker
+  port; the repeated diagnostic used a stable loopback port.
+- Recorded the fixture boundaries and results in the
+  [FHIR pre-stop evidence](../evidence/v0.7.0/a62-fhir-pre-stop.md). The CI
+  equivalence verdict and gate rules remain open and unchanged, respectively.
+  AWS spend USD 0.00.
