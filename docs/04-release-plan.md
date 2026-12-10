@@ -154,7 +154,7 @@ OIDC federation, resource creation and destruction, billing data, the watchdog a
   actually released; local regression and failure-recovery tests.
 - **v0.7.0 (upstream v3.9.0, D-68; v3.8.0 assessed within it).** Authorization server per the upstream ADR (neither Keycloak nor the
   custom server chosen here in advance; upstream ADR 0012 kept its own server, hardened); freeze the upstream commit; final profiles; new pricing
-  snapshot; final execution plan submitted for approval.
+  snapshot; [execution plan](16-execution-plan.md) drafted for owner review.
 - **v0.8.0.** Smoke test first (C1), destroy and audit, then the benchmark (C2) and reliability
   (C3) under explicit authorization, same datasets, seeds, gates and workloads; ≤ 24 hours each.
 - **v0.9.0.** ARM64 vs x86, Spot vs On-Demand, right-sizing, storage, API throughput, recovery

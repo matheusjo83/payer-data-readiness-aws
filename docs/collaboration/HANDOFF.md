@@ -50,3 +50,11 @@
   covers both worker orderings locally. A natural arm64 upstream rerun and the four A-62 cases
   remain outstanding. Keep the current acceptance rules and HAPI assertions. The [Phase 12 design proposal](PHASE_12_AUDIT_DESIGN.md) is planning input for a
   later integration based on the released upstream auditor.
+
+- **Candidate preparation.** The [execution plan](../16-execution-plan.md) is
+  an owner-review draft. Publishing the branch requires explicit permission.
+  For free CI after approval, push the final commit without force, verify the
+  remote SHA, and dispatch equivalence and regression on that ref. The k6
+  path filter can start its run on push; check for a run on the exact SHA
+  before dispatching another. Use the SHA and job outcomes as the evidence
+  anchor rather than the branch name alone.

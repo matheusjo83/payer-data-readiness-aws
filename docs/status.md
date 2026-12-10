@@ -44,7 +44,8 @@ Last updated: 2026-12-10 (v0.7.0 in progress; final Claude Code CI rerun verifie
   CI comparisons remain open. See [15 §9](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68)
   for the exact run results. A-49 is closed for the local stage. Still open for the release:
   the security architecture review, the final profiles and
-  pricing snapshot, `docs/16-execution-plan.md`; every AWS validation listed in 15 §10.4.
+  pricing snapshot, owner review of the [execution plan](16-execution-plan.md), and every AWS
+  validation listed in 15 §10.4.
 - **Assessment (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
   v3.9.0 (Phase 11, findings, no new scope; upstream work finished) are released. Instead of one
   assessment per release, one impact assessment covers v3.7.0 to v3.9.0 (v3.8.0's changes

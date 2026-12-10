@@ -99,3 +99,16 @@
   [FHIR pre-stop evidence](../evidence/v0.7.0/a62-fhir-pre-stop.md). The CI
   equivalence verdict and gate rules remain open and unchanged, respectively.
   AWS spend USD 0.00.
+
+## 2026-12-10 — Codex, v0.7.0 candidate preparation
+
+- Replayed the unchanged comparison job locally on the 12 artifacts from
+  run 48385992389. The full verdict objects matched the stored reports in
+  all four cases. Both scale cases were equivalent and both CI cases
+  remained open. The replay used prior workload artifacts.
+- Drafted the [execution plan](../16-execution-plan.md) for owner review.
+  Regenerated the cost model output from the tracked snapshot and matched
+  the tracked JSON byte for byte. Actionlint passed and 47 release gate,
+  scan, sanitization and SMART key unit tests passed.
+- The owner authorized a normal push of this branch and free GitHub
+  equivalence, regression and k6 validation. No AWS spend is authorized.
