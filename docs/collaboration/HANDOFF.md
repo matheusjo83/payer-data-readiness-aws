@@ -43,7 +43,8 @@
   validations and exact run links.
 - **Resume.** Work from the same branch after verifying current ownership. Start with the
   A-62 artifact triage in the [work log](WORK_LOG.md), based on all six CI artifacts from run
-  48385992389. Correlate the post-CDC quality deltas with the changed identity candidates and
-  truth tables before proposing a deterministic diagnostic replay. Keep the four A-62 cases and HAPI assertions as
+  48385992389. The [post-CDC evidence](../evidence/v0.7.0/a62-ci-cdc.md) traces the stale review
+  decision and linkage differences to changed candidate data. Use a matched-input deterministic
+  replay as the next diagnostic, with the original CI acceptance still open. Keep the four A-62 cases and HAPI assertions as
   acceptance. The [Phase 12 design proposal](PHASE_12_AUDIT_DESIGN.md) is planning input for a
   later integration based on the released upstream auditor.

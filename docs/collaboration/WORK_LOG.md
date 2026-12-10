@@ -52,3 +52,14 @@
   generated changes before proposing a deterministic diagnostic replay.
   Preserve the original CI suite and its acceptance conditions. No gate,
   runtime code, or AWS resource changed in this follow-up.
+
+## 2026-12-10 — Codex, A-62 post-CDC identity trace
+
+- Queried all six exports with DuckDB. PBM truth matched across the artifacts
+  and every CDC reconciliation reported zero unmatched rows. The extra x86_64
+  dbt warning came from the same candidate disappearing in the upstream
+  control and adapted runs after its ZIP changed. Each changed reviewed link
+  involved a legacy member whose ZIP differed.
+- Added [reproducible evidence and diagnostic replay design](../evidence/v0.7.0/a62-ci-cdc.md)
+  and linked it in the handoff and v0.7.0 assessment. CI acceptance and all
+  AWS restrictions remain in effect.
