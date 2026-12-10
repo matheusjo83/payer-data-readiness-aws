@@ -29,3 +29,26 @@
 - The continuity change is identified by the commit containing this entry.
   The k6 workflow change still needs a real image matrix run. A-62 still needs
   CI-suite equivalence triage. AWS spend USD 0.00.
+
+## 2026-12-10 — Codex, A-62 artifact triage
+
+- Downloaded all six CI-suite artifacts from run 48385992389 at `a9f09e3`.
+  The PAS audit and repeated-decision checks passed in all six runs. The
+  concurrent review selected approval on the arm64 adapted side and denial
+  on both arm64 upstream sides. The check deliberately races two reviewers
+  and derives its expected transition sequence from the winner; all three
+  x86_64 sides selected approval.
+- The arm64 adapted export was `accepted` in the pre-stop observation; all five
+  other runs observed `in-progress`. The upstream code samples before stopping
+  the database. Timing is plausible, but `accepted` lacked an upstream control
+  observation in this run.
+- The x86_64 identity-review assertion warned on two rows in the reference and
+  three each in the upstream control and adapted run. This establishes
+  upstream variation in the warning count; the current dbt gate still
+  requires an exact match. In the final quality check, x86_64 linkage recall
+  was 0.9733 in both upstream runs and 0.9726 adapted. Arm64 was 0.9729 in both
+  upstream runs and 0.9733 adapted. Precision was 1.0 on every side.
+- Next, correlate post-CDC candidate and truth-table differences with the
+  generated changes before proposing a deterministic diagnostic replay.
+  Preserve the original CI suite and its acceptance conditions. No gate,
+  runtime code, or AWS resource changed in this follow-up.

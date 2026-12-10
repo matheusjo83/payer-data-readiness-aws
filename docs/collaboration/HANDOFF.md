@@ -41,9 +41,9 @@
   assessment and matrix, clarifies the PostgreSQL note in upstream.lock, and tightens the k6
   workflow's package and image configuration assertions. See the [work log](WORK_LOG.md) for
   validations and exact run links.
-- **Resume.** Work from the same branch after verifying current ownership. First inspect the
-  reference, control and adapted artifacts from run 48385992389. Trace unexplained values to
-  upstream unseeded changes, test ordering, fixture selection or adapter behavior with evidence
-  before changing the harness or comparator. Keep the four A-62 cases and HAPI assertions as
+- **Resume.** Work from the same branch after verifying current ownership. Start with the
+  A-62 artifact triage in the [work log](WORK_LOG.md), based on all six CI artifacts from run
+  48385992389. Correlate the post-CDC quality deltas with the changed identity candidates and
+  truth tables before proposing a deterministic diagnostic replay. Keep the four A-62 cases and HAPI assertions as
   acceptance. The [Phase 12 design proposal](PHASE_12_AUDIT_DESIGN.md) is planning input for a
   later integration based on the released upstream auditor.
