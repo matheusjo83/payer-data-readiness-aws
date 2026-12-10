@@ -40,6 +40,12 @@ SEQUENCE = [
     "fhir-prior-auth-check", "fhir-failure-check", "fhir-validate-all", "traceability", "cdc-check",
     "dbt", "fhir-publish-check", "dq-snapshot", "dq-history", "dashboard-up", "dq-check",
 ]
+# Match the CDC inputs before the unseeded PAS scenarios write into the legacy
+# source. The ordinary CI suite still runs all API, resilience and history checks.
+MATCHED_SEQUENCE = [
+    *SEQUENCE[:SEQUENCE.index("fhir-api-check")],
+    "cdc-check", "dbt", "fhir-publish-check", "fhir-validate-all",
+]
 # Upstream v3.5.0 .github/workflows/scale.yml (one factor): the benchmark creates its databases.
 SCALE_SEQUENCE = ["synthea", "scale", "dq-history", "dashboard-up", "scale-check"]
 # The Compose commands of the service targets (upstream Makefile), with the adapted override.
@@ -83,16 +89,19 @@ def main(argv=None) -> int:
     ap.add_argument("mode", choices=["reference", "adapted"])
     ap.add_argument("--upstream", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--suite", choices=["ci", "scale"], default="ci",
-                    help="ci: upstream CI's sequence; scale: its scale benchmark at SCALE (default 1)")
+    ap.add_argument("--suite", choices=["ci", "ci-matched", "scale"], default="ci",
+                    help="ci: upstream CI; ci-matched: CDC and FHIR publication; scale: upstream scale benchmark")
     ap.add_argument("--steps", nargs="*")
     ap.add_argument("--around", action="append", default=[], metavar="STEP=COMMAND",
                     help="run COMMAND before (argument 'before') and after ('after') STEP, from the upstream "
                          "copy's directory; not a step: recorded in OUT/hooks.json, a failure fails the run")
     args = ap.parse_args(argv)
-    steps = args.steps or (SCALE_SEQUENCE if args.suite == "scale" else SEQUENCE)
+    steps = args.steps or {"ci": SEQUENCE, "ci-matched": MATCHED_SEQUENCE, "scale": SCALE_SEQUENCE}[args.suite]
     upstream, out = args.upstream.resolve(), args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
+    cdc_evidence = out / "matched-cdc.json"
+    if args.suite == "ci-matched":
+        cdc_evidence.unlink(missing_ok=True)
     results, hooks = [], []
     around = {}
     for spec in args.around:
@@ -109,10 +118,18 @@ def main(argv=None) -> int:
 
     for step in steps:
         cmd = command(args.mode, step, upstream)
+        env = None
+        if args.suite == "ci-matched" and step == "cdc-check":
+            wrapper = Path(__file__).with_name("cdc_replay.py").resolve()
+            env = {**os.environ, "EQ_CDC_PYTHON": sys.executable, "EQ_CDC_EVIDENCE": str(cdc_evidence)}
+            if args.mode == "reference":
+                cmd.append(f"PY={wrapper}")
+            else:
+                env["PDR_PYTHON"] = str(wrapper)
         hook(step, "before")
         print(f"::group::{step}", flush=True)
         started = time.monotonic()
-        code = subprocess.run(cmd, cwd=upstream).returncode
+        code = subprocess.run(cmd, cwd=upstream, env=env).returncode
         results.append({"step": step, "exit": code, "seconds": round(time.monotonic() - started, 1)})
         print(f"::endgroup::\n{step}: exit {code}", flush=True)
         hook(step, "after")
@@ -132,7 +149,7 @@ def main(argv=None) -> int:
     print("failed steps:", failed or "none")
     if around:
         print("failed hooks:", failed_hooks or "none")
-    return 1 if failed or failed_hooks else 0
+    return 1 if failed or failed_hooks or (args.suite == "ci-matched" and not cdc_evidence.is_file()) else 0
 
 
 if __name__ == "__main__":

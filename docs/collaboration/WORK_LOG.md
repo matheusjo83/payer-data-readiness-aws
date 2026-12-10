@@ -150,3 +150,18 @@
   [A-62 evidence](../evidence/v0.7.0/a62-ci-cdc.md#published-candidate-rerun).
   The comparator, quality thresholds and remote candidate remain unchanged.
   AWS spend USD 0.00.
+
+## 2026-12-10 — Codex, D-70 matched CDC gate
+
+- Implemented the approved acceptance change. The unseeded `ci` matrix still runs
+  the original functional and resilience sequence. Its diagnostic data reports
+  remain available. The new `ci-matched` suite gates on equal CDC evidence and
+  compares outputs after the controlled batch. The original scale and regression
+  gates, FHIR checks, and quality thresholds remain in effect.
+- Ran the new runner through both actual `cdc-check` entry points against
+  PostgreSQL and dbt, with local disk on the reference and loopback S3 on
+  the adapted side. All ten table fingerprints matched before and after
+  the 200-event batch; both reconciliations had zero unmatched rows.
+- Targeted local test discovery passed 44 tests. Ruff, Actionlint, offline
+  Zizmor and the repository checks passed. The full revised GitHub matrix
+  is separate release evidence. No AWS calls or spend.

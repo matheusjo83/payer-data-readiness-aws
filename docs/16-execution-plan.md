@@ -11,9 +11,9 @@ for that review.
   Record the final AWS commit, the two input locks and the exact image digests
   and SBOMs. Use synthetic datasets only.
 - At the final runtime commit, retain the regression result and the four 1×
-  equivalence cases: CI and scale, each on x86_64 and arm64. Reference and
-  repeat control use the released upstream. Record the adapted proxy proofs and
-  HAPI restart persistence. Existing evidence follows
+  equivalence cases: matched CDC and scale, each on x86_64 and arm64. Reference
+  and repeat control use the released upstream. Require both unseeded CI
+  functional cases, the adapted proxy proofs and HAPI restart persistence. Existing evidence follows
   [the implementation log](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68).
 - Review the [security requirements](08-security-requirements.md), the
   task/role/secret matrix in the [D-69 design](15-upstream-v3.9.0-impact.md#10-the-smart-client-keys-on-aws-a-58-d-68-d-69),

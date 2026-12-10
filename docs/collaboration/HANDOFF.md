@@ -68,3 +68,9 @@
   but both CI comparisons were rejected. Both scale cases passed. See the
   [new artifact trace and proposal](../evidence/v0.7.0/a62-ci-cdc.md#published-candidate-rerun)
   before deciding how to validate exact post-CDC identity across the CI sequence.
+
+- **D-70 acceptance implementation.** The owner approved the
+  [matched CDC acceptance path](../evidence/v0.7.0/a62-ci-cdc.md#approved-matched-cdc-acceptance)
+  on 2026-12-10. Keep the unseeded CI functional gate. The matched suite adds
+  two comparison cases without changing the two scale cases. The full revised
+  GitHub matrix still needs evidence at the new commit.

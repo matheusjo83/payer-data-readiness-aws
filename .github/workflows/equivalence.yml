@@ -75,7 +75,7 @@ jobs:
       matrix:
         arch: [x86_64, arm64]
         side: [reference, control, adapted]  # control: upstream again, its run-to-run variation
-        suite: [ci, scale]
+        suite: [ci, ci-matched, scale]
         include:
           - arch: x86_64
             runner: ubuntu-24.04
@@ -191,7 +191,7 @@ jobs:
   compare:
     name: compare
     # One job for every architecture and suite: upstream's run-to-run variation is pooled from all
-    # four control pairs of this workflow run (compare.py --pool).
+    # control pairs of compatible workloads in this run (compare.py --pool).
     needs: run
     if: always()
     runs-on: ubuntu-24.04
@@ -213,15 +213,22 @@ jobs:
         run: |
           cd .build/eq
           status=0
-          for suite in ci scale; do
+          for suite in ci ci-matched scale; do
             for arch in x86_64 arm64; do
               pools=()
-              for s2 in ci scale; do for a2 in x86_64 arm64; do
+              options=()
+              case "$suite" in
+                ci) options=(--functional); pool_suites=(ci scale) ;;
+                ci-matched) options=(--matched-cdc); pool_suites=() ;;
+                scale) pool_suites=(ci scale) ;;
+              esac
+              for s2 in "${pool_suites[@]}"; do for a2 in x86_64 arm64; do
                 [ "$s2-$a2" = "$suite-$arch" ] || pools+=(--pool "eq-$s2-$a2-reference,eq-$s2-$a2-control")
               done; done
               python ../../tools/equivalence/compare.py --label "$suite 1x $arch" \
                 --reference "eq-$suite-$arch-reference" --adapted "eq-$suite-$arch-adapted" \
-                --control "eq-$suite-$arch-control" "${pools[@]}" --out "report-$suite-$arch" >> "$GITHUB_STEP_SUMMARY" || status=1
+                --control "eq-$suite-$arch-control" "${pools[@]}" "${options[@]}" \
+                --out "report-$suite-$arch" >> "$GITHUB_STEP_SUMMARY" || status=1
             done
           done
           exit $status

@@ -201,16 +201,29 @@ quality snapshot consistency checks. The six FHIR failure reports sampled
 observation nor the PAS review test appeared among the unresolved paths in
 this run. No allowance was added to the comparator and the CI gate stays open.
 
-### Proposed acceptance adjustment for owner review
+### Approved matched CDC acceptance
 
-Retain the original unseeded CI sequence as a functional and resilience test
-on both architectures. Add a matched-input 1× comparison for exact
-post-CDC equivalence across the CI sequence. Use the existing upstream
-simulator with the same fixed date, seed, zero delay and 200 events, with
-the reference and adapter recorded against their pre- and post-batch
-source fingerprints. If the pre-batch state differs, stop the exact
-comparison and diagnose it. Compare dbt results, counts, reports and Gold
-with the existing thresholds, and preserve the FHIR and HAPI checks in
-both paths. Treat the smaller deterministic replay above as diagnosis.
-Changing which CI workload supplies the release acceptance result requires
-owner approval. The original decision on unseeded CI is D-48.
+D-70 retains the original unseeded CI sequence as a functional and resilience
+gate on both architectures. Its full comparison reports are retained for
+diagnosis. A step failure still blocks the workflow, except for the existing
+shared environment limitation recorded in the comparator. The existing exact
+1× scale cases and cross-version regression keep their own gates.
+
+The additional `ci-matched` suite uses the released upstream's workload through
+initial FHIR publication, then applies the controlled CDC batch, rebuilds dbt,
+and runs incremental publication, HAPI restart persistence and FHIR profile
+validation. The unseeded suite still exercises all original authorization, PAS,
+failure and quality checks. The matched CDC batch runs before the PAS fixtures
+that write their own wall-clock data into the legacy database. A test-only
+Python wrapper runs upstream's existing simulator with 200 events, seed 42,
+zero delay, and the date recorded by the legacy generator. It records all
+legacy table fingerprints immediately before and after that command.
+
+The reference, repeat control and adapted side must provide equal batch
+parameters, pre- and post-batch fingerprints and generated PBM file hashes.
+A missing or mismatched input stops the matched output comparison. The matched
+verdict requires identical dbt results, business Gold and row counts. The
+existing comparator still reports functional FHIR outcomes and documented
+platform differences. Only the matched repeat control can establish incidental
+run-to-run variation in its reports and Gold timing, WAL and run metadata.
+The reduced local diagnostic above remains separate from the final 1× matrix.

@@ -41,7 +41,9 @@ Last updated: 2026-12-10 (v0.7.0 in progress; final Claude Code CI rerun verifie
   role per key set: [15 §10](15-upstream-v3.9.0-impact.md#10-the-smart-client-keys-on-aws-a-58-d-68-d-69)).
   Log and CI results in [15 §9](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68).
   A-62 at `48457cc`: regression passed, scale equivalence passed on both architectures, and both
-  CI comparisons were rejected after all workload jobs succeeded. Both outage proofs passed. See [15 §9](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68)
+  CI comparisons were rejected after all workload jobs succeeded. Both outage proofs passed. Under
+  D-70 the unseeded suite now gates functional outcomes and the matched CDC suite gates exact
+  post-CDC equivalence. The revised four comparison cases still need remote evidence. See [15 §9](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68)
   for the exact run results. A-49 is closed for the local stage. Still open for the release:
   the security architecture review, the final profiles and
   pricing snapshot, owner review of the [execution plan](16-execution-plan.md), and every AWS

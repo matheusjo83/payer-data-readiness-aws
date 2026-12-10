@@ -170,8 +170,8 @@ records exact run SHAs and results.
 
 | Class | Existing work |
 |---|---|
-| A — Local and actionable | A-62: isolate CI-suite differences on both architectures using run 48385992389 artifacts. Prepare v0.7.0 evidence and the execution-plan draft within D-68. |
-| B — Implemented, validation open | A-53: run the strengthened package and image configuration assertions on both architectures. A-62: confirm CI equivalence on the final runtime candidate. |
+| A — Local and actionable | A-62: verify both unseeded functional cases and the four matched CDC and scale cases under D-70. Prepare v0.7.0 evidence and the execution-plan draft within D-68. |
+| B — Implemented, validation open | A-53: run the strengthened package and image configuration assertions on both architectures. A-62: confirm the revised gate on the final runtime candidate. |
 | C — Approval required | v0.7.0 security architecture and release review; Phase 12 integration design after the upstream release. |
 | D — Phase 12 dependency | Reuse the upstream auditor, fixtures and profile/mapping versions after upstream release and validation. |
 | E — AWS authorization required | C1–C4, including C3 and any registry publication; live validation of A-55, A-57 to A-59, and the A-53 fixed digest prerequisite for C3. |

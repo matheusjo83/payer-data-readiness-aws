@@ -45,6 +45,83 @@ class CompareTest(unittest.TestCase):
         code = C.main(["--reference", str(ref), "--adapted", str(ada), "--out", str(out)])
         return code, json.loads((out / "equivalence.json").read_text())
 
+    def test_matched_cdc_rejects_missing_or_different_inputs_before_outputs(self):
+        for variant in ("missing", "before", "after", "batch", "pbm"):
+            with self.subTest(variant=variant), tempfile.TemporaryDirectory() as t:
+                root = Path(t)
+                ref, ada, ctl = (side(root, name) for name in ("ref", "ada", "ctl"))
+                for path in (ref, ada, ctl):
+                    (path / "steps.json").write_text(json.dumps({"suite": "ci-matched"}))
+                    truth = "different" if path == ada and variant == "pbm" else "same"
+                    (path / "fingerprint.json").write_text(json.dumps({"files": {"data/pbm/_truth.txt": truth}}))
+                    data = {"before": {"public.claims": "before"}, "after": {"public.claims": "after"},
+                            "batch": {"as-of": "2026-09-28", "seed": 42}}
+                    if path == ada and variant == "missing":
+                        continue
+                    if path == ada and variant in ("before", "after"):
+                        data[variant]["public.claims"] = "different"
+                    if path == ada and variant == "batch":
+                        data["batch"]["seed"] = 43
+                    (path / "matched-cdc.json").write_text(json.dumps(data))
+                out = root / "out"
+                rc = C.main(["--matched-cdc", "--reference", str(ref), "--adapted", str(ada),
+                             "--control", str(ctl), "--out", str(out)])
+                report = json.loads((out / "equivalence.json").read_text())
+                self.assertEqual(rc, 1)
+                self.assertEqual(len(report["verdict"]["matched_cdc_errors"]), 1)
+                self.assertNotIn("gold", report)
+
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_unseeded_functional_gate_keeps_data_reports_and_blocks_fhir_failure(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            ref = side(root, "ref", gold="(1, 'same')")
+            ada = side(root, "ada", gold="(1, 'changed')")
+            ctl = side(root, "ctl", gold="(1, 'same')")
+            out = root / "out"
+            args = ["--functional", "--reference", str(ref), "--adapted", str(ada),
+                    "--control", str(ctl), "--out", str(out)]
+            for path in (ref, ada, ctl):
+                (path / "steps.json").write_text(json.dumps({
+                    "suite": "ci", "steps": [{"step": "fhir-publish-check", "exit": 0}],
+                }))
+            self.assertEqual(C.main(args), 0)
+            report = json.loads((out / "equivalence.json").read_text())
+            self.assertTrue(report["functional_passed"])
+            self.assertFalse(report["equivalent"])
+            (ada / "steps.json").write_text(json.dumps({
+                "suite": "ci", "steps": [{"step": "fhir-publish-check", "exit": 1}],
+            }))
+            self.assertEqual(C.main(args), 1)
+
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_matched_cdc_does_not_accept_control_variation_in_gold_business_data(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            ref = side(root, "ref", gold="(1, 'same')")
+            ada = side(root, "ada", gold="(1, 'same')")
+            ctl = side(root, "ctl", gold="(1, 'same')")
+            for path in (ref, ada, ctl):
+                (path / "steps.json").write_text(json.dumps({
+                    "suite": "ci-matched", "steps": [{"step": "cdc-check", "exit": 0}],
+                }))
+                (path / "fingerprint.json").write_text(json.dumps({"files": {"data/pbm/_truth.txt": "same"}}))
+                (path / "matched-cdc.json").write_text(json.dumps({
+                    "before": {"public.claims": "before"}, "after": {"public.claims": "after"},
+                    "batch": {"as-of": "2026-09-28", "seed": 42},
+                }))
+            out = root / "out"
+            args = ["--matched-cdc", "--reference", str(ref), "--adapted", str(ada),
+                    "--control", str(ctl), "--out", str(out)]
+            self.assertEqual(C.main(args), 0)
+            import duckdb
+            with duckdb.connect() as con:
+                for path in (ada, ctl):
+                    con.execute(f"COPY (SELECT 1 as id, 'changed' as v) TO '{path / 'gold' / 't.parquet'}'")
+            self.assertEqual(C.main(args), 1)
+            report = json.loads((out / "equivalence.json").read_text())
+            self.assertEqual(report["verdict"]["gold"]["unexplained"], ["t"])
+
     @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
     def test_equal_runs_with_different_timings(self):
         with tempfile.TemporaryDirectory() as t:
