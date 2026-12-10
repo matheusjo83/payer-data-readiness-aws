@@ -98,6 +98,14 @@ jobs:
         with:
           python-version: "3.12"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        id: java
+        continue-on-error: true
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Retry Temurin setup after a runner download failure
+        if: steps.java.outcome == 'failure'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
         with:
           distribution: temurin
           java-version: "17"

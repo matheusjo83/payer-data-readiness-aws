@@ -315,6 +315,16 @@ class FhirUpDirectoriesTest(unittest.TestCase):
         self.R = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.R)
 
+    def test_message_validators_run_only_after_the_api_fixtures(self):
+        ci = self.R.SEQUENCE
+        matched = self.R.MATCHED_SEQUENCE
+        for producer in ("fhir-provider-api-check", "fhir-prior-auth-check"):
+            self.assertLess(ci.index(producer), ci.index("fhir-validate-all"))
+            self.assertNotIn(producer, matched)
+        self.assertNotIn("fhir-validate-all", matched)
+        self.assertLess(matched.index("cdc-check"), matched.index("fhir-publish-check"))
+        self.assertEqual(matched[-3:], ["fhir-validate-carin", "fhir-validate-pdex", "fhir-validate-provider"])
+
     def test_directories_created(self):
         with tempfile.TemporaryDirectory() as t:
             self.R.command("adapted", "fhir-up", Path(t))

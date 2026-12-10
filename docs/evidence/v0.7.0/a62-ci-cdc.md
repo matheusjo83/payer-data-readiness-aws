@@ -227,3 +227,21 @@ existing comparator still reports functional FHIR outcomes and documented
 platform differences. Only the matched repeat control can establish incidental
 run-to-run variation in its reports and Gold timing, WAL and run metadata.
 The reduced local diagnostic above remains separate from the final 1× matrix.
+
+### First matched candidate on GitHub
+
+[Run 48658643195](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48658643195)
+tested `cfa2562`. Both matched comparisons agreed on the exact CDC inputs, dbt
+results, counts and business outputs. Both also agreed on incremental
+FHIR publication and HAPI restart persistence. The matched workload copied
+`fhir-validate-all` from the unseeded flow, where it has Payer-to-Payer and
+PAS message fixtures created by preceding API checks. The matched workload
+does not run those mutating producers. The x86_64 matched reference job log reported the missing Payer-to-Payer
+messages.
+
+The matched sequence therefore uses the pinned upstream's three Gold-only
+validation targets (CARIN Blue Button, PDex and Provider Access). The unseeded
+case still runs all five profiles after the message producers. Separately, the
+unseeded arm64 control received HTTP 409 during setup-java, so this attempt
+could not show its functional verdict. The matrix permits one retry of
+the same pinned Temurin setup. Both scale comparisons passed.

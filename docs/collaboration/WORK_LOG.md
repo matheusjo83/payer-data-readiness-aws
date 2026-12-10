@@ -171,3 +171,16 @@
   In the new run the unseeded arm64 control failed during the Temurin
   setup step with HTTP 409 (error code 1001), before the workload. The
   six matched jobs were still running at this checkpoint.
+
+## 2026-12-10 — Codex, matched validation dependency correction
+
+- The first D-70 run finished with both scale cases equivalent, identical
+  matched CDC inputs, dbt and business outputs, and matching incremental
+  publication and HAPI restart assertions on both architectures. The two
+  matched cases failed `fhir-validate-all` because it reads Payer-to-Payer
+  and PAS messages from the unseeded API checks.
+- Selected the three upstream Gold-only validators for matched runs and
+  preserved the full validator in the original unseeded sequence. Added a
+  regression check for producer ordering and one pinned Temurin retry for
+  the setup failure. Targeted local unit tests, Ruff, Actionlint and offline
+  Zizmor passed. See the [D-70 evidence](../evidence/v0.7.0/a62-ci-cdc.md#first-matched-candidate-on-github).

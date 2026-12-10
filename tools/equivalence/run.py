@@ -41,10 +41,12 @@ SEQUENCE = [
     "dbt", "fhir-publish-check", "dq-snapshot", "dq-history", "dashboard-up", "dq-check",
 ]
 # Match the CDC inputs before the unseeded PAS scenarios write into the legacy
-# source. The ordinary CI suite still runs all API, resilience and history checks.
+# source. Validate profiles derived from Gold here. The ordinary CI suite
+# runs the API checks that create the Payer-to-Payer and PAS message samples.
 MATCHED_SEQUENCE = [
     *SEQUENCE[:SEQUENCE.index("fhir-api-check")],
-    "cdc-check", "dbt", "fhir-publish-check", "fhir-validate-all",
+    "cdc-check", "dbt", "fhir-publish-check",
+    "fhir-validate-carin", "fhir-validate-pdex", "fhir-validate-provider",
 ]
 # Upstream v3.5.0 .github/workflows/scale.yml (one factor): the benchmark creates its databases.
 SCALE_SEQUENCE = ["synthea", "scale", "dq-history", "dashboard-up", "scale-check"]
