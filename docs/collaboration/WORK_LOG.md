@@ -184,3 +184,14 @@
   regression check for producer ordering and one pinned Temurin retry for
   the setup failure. Targeted local unit tests, Ruff, Actionlint and offline
   Zizmor passed. See the [D-70 evidence](../evidence/v0.7.0/a62-ci-cdc.md#first-matched-candidate-on-github).
+
+## 2026-12-10 — Codex, revised A-62 matrix accepted
+
+- Verified [run 48669477693](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48669477693)
+  on `5faaa85`: 20 of 20 jobs passed. Read all six reports. Two unseeded
+  functional verdicts passed, both matched CDC cases were equivalent, and
+  both scale cases were equivalent.
+- Closed the equivalence portion of A-62 for that commit under D-70.
+  Recorded the known unseeded variance separately. The earlier regression
+  and k6 results are associated with `48457cc`. No release, registry
+  publication, deployment or AWS spend.

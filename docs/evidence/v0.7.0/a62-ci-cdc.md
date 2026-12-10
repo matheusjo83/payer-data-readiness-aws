@@ -245,3 +245,23 @@ case still runs all five profiles after the message producers. Separately, the
 unseeded arm64 control received HTTP 409 during setup-java, so this attempt
 could not show its functional verdict. The matrix permits one retry of
 the same pinned Temurin setup. Both scale comparisons passed.
+
+### Corrected matched validation run
+
+[Run 48669477693](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48669477693)
+at `5faaa85` passed all 20 workflow jobs. The four D-70 comparison cases were
+equivalent, and both unseeded CI functional verdicts passed.
+
+| Architecture | Unseeded CI functional | Matched CDC and publication | Scale 1× |
+|---|---|---|---|
+| x86_64 | Pass | Equivalent | Equivalent |
+| arm64 | Pass | Equivalent | Equivalent |
+
+Both matched suites reported identical CDC inputs, identical dbt verdicts,
+counts and business Gold, and no unexplained report values. All matched
+steps succeeded, including the Gold profile validators, incremental FHIR
+publication and HAPI restart. The unseeded reports retained the known shared
+`dq-check` environment failures and eight diagnostic PAS concurrent-review
+values on each architecture. The successful functional verdicts and both
+adapted outage proofs are the applicable CI acceptance evidence under D-70.
+This closes the four-case equivalence portion of A-62 on `5faaa85`.
