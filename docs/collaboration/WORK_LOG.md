@@ -112,3 +112,25 @@
   scan, sanitization and SMART key unit tests passed.
 - The owner authorized a normal push of this branch and free GitHub
   equivalence, regression and k6 validation. No AWS spend is authorized.
+
+## 2026-12-10 — Codex, authorized candidate CI
+
+- Pushed `48457cc` to `origin/v0.7.0-upstream-v3.9.0` after owner approval
+  and verified the remote SHA. Equivalence and regression were dispatched
+  for that SHA. k6 started on the push.
+- [Regression 48649078932](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649078932)
+  passed all 12 jobs. The reference and adapted reports showed zero
+  regressions with identical dataset and CDC inputs.
+- [k6 48649030265](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649030265)
+  passed both derived jobs, including binary, package and container
+  configuration checks and zero blocking Grype findings. The workflow's
+  aggregate failure was from both pinned upstream jobs retaining the
+  expected Critical zlib CVE-2026-4738. C3 still requires a validated
+  registry digest and separate authorization.
+- [Equivalence 48649070996](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649070996)
+  was running when this checkpoint was recorded. All six scale workload
+  jobs completed successfully; the six CI workloads and final comparison
+  were pending. Treat their final result separately from the offline replay.
+- The offline release gate identified the draft plan file and remained
+  negative pending owner release approval and recorded spend in the gate
+  file. Final security CI review remains pending. AWS spend was USD 0.00.

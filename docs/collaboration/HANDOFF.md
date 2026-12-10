@@ -58,3 +58,10 @@
   path filter can start its run on push; check for a run on the exact SHA
   before dispatching another. Use the SHA and job outcomes as the evidence
   anchor rather than the branch name alone.
+
+- **Published candidate.** After authorization, `48457cc` was pushed and
+  verified on the branch. [Regression](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649078932)
+  passed. [k6](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649030265)
+  passed both derivative jobs, with both upstream jobs retaining the Critical
+  finding. Check the pending [equivalence run](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649070996)
+  on that SHA before treating A-62 as closed.
