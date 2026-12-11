@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-10 (AWS v0.7.0 released under D-71; AWS spend USD 0.00).
+Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -47,7 +47,10 @@ Last updated: 2026-12-10 (AWS v0.7.0 released under D-71; AWS spend USD 0.00).
   also passed at `5faaa85`. A-49 and local A-62 validation are complete. The
   [release gate](evidence/v0.7.0/release-gate-v0.7.0.txt) passed with D-71 approval.
   See the [release notes](releases/v0.7.0.md) and [execution plan](16-execution-plan.md).
-  The v0.8.0 C1 smoke test requires separate AWS authorization.
+  C1 now has separate owner authorization (D-72). Its
+  [preflight](evidence/v0.8.0/c1-preflight.md) verified AWS authentication and
+  the local inputs and estimate. Deployment is blocked on the live lifecycle
+  controller and protected OIDC prerequisites.
 - **Assessment (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
   v3.9.0 (Phase 11, findings, no new scope; upstream work finished) are released. Instead of one
   assessment per release, one impact assessment covers v3.7.0 to v3.9.0 (v3.8.0's changes

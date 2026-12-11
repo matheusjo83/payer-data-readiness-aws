@@ -59,8 +59,10 @@ def estimate_condition(estimate: dict, campaign: str, gates: dict, version: str,
     if alloc is None or total > alloc:
         return False, f"{campaign} estimate USD {total:.2f} exceeds its allocation USD {alloc}"
     if backend == "aws":
-        rel = next(r for r in gates["releases"] if r["version"] == version)
-        authorized = rel.get("max_authorized_aws_spend_usd", 0)
+        rel = next((r for r in gates["releases"] if r["version"] == version), {})
+        authorized = rel.get("max_authorized_aws_spend_usd")
+        if authorized is None:
+            return False, f"{version} has no recorded AWS spend authorization"
         if total > authorized:
             return False, f"{campaign} estimate USD {total:.2f} exceeds the USD {authorized:.2f} authorized for {version}"
     return True, f"{campaign} estimate USD {total:.2f} within allocation USD {alloc}"

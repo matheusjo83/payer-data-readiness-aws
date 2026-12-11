@@ -220,3 +220,16 @@
 - Recorded the [online release gate](../evidence/v0.7.0/release-gate-v0.7.0.txt)
   for the approved release snapshot. The planning estimate is USD 29.54,
   actual AWS spend is USD 0.00, and all AWS operations require separate approval.
+
+## 2026-12-10 — Codex, initial C1 readiness
+
+- Recorded D-72 approval for C1 in us-east-1. Confirmed the named AWS
+  profile with STS in read-only mode. IAM returned no GitHub OIDC provider,
+  tagged inventory returned no project resource, and the protected
+  GitHub environment was absent. Suppressed account and principal identifiers.
+- Verified all 50 locked input files and the USD 2.16 estimate within the
+  USD 3 allocation. Corrected the preflight error for a null AWS spend cap
+  and connected the watchdog to its approved registry key offline. The
+  schedule stays disabled and defaults to dry-run.
+- [C1 readiness](../evidence/v0.8.0/c1-preflight.md) records why no cloud
+  resources were provisioned.

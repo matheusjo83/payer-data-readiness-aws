@@ -93,3 +93,10 @@
   under D-71. See the [release gate](../evidence/v0.7.0/release-gate-v0.7.0.txt).
   The next campaign in the plan is C1, subject to separate AWS authorization.
   C3 also requires the validated k6 registry digest.
+
+- **v0.8.0 C1 only.** The owner authorized the smoke test under D-72. STS
+  succeeded through the named profile. The [C1 preflight](../evidence/v0.8.0/c1-preflight.md)
+  records the region, estimate, input checks and provisioning blockers.
+  Implement the C1-only live controller and verify protected OIDC, registry
+  initialization, watchdog and cleanup before provisioning. AWS spend so far
+  is USD 0.00.

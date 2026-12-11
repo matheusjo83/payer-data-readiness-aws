@@ -7,9 +7,11 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
 
 ## Rules (from the approved version-gated plan)
 
-- Authorized now: AWS releases v0.1.0–v0.6.0 (released) and the local implementation of v0.7.0
-  (D-68: code, docs, local tests, mocks), local or free CI. **AWS spend USD 0.00**: no `terraform apply`, no AWS resources (console or API), no paid
-  or account API calls, no deploy. Any real AWS operation (the S3 scale test included) and releases v0.8.0+ are blocked (`release-gates.json`).
+- AWS v0.1.0–v0.7.0 are released. D-72 authorizes only C1 smoke under the
+  approved us-east-1 plan, with a USD 3 allocation. Live deployment stays
+  blocked until the protected OIDC lifecycle, registry, watchdog and cleanup
+  prerequisites are ready. C2, C3, C4 and release v0.8.0 require separate
+  approval. See [C1 readiness](docs/evidence/v0.8.0/c1-preflight.md).
 - Upstream pinned to v3.9.0 (`upstream.lock`); v0.6.0 on v3.7.0 is the comparison reference. Never consume upstream `main`; never modify the
   upstream repository; never upgrade upstream without an impact assessment and approval.
 - Do not re-implement upstream work; do not change Splink thresholds,
@@ -29,7 +31,7 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
 - `python tools/checks/check_repo.py` — JSON parses, links resolve, no account IDs/ARNs/keys/endpoints.
 - `tools/terraform/install.sh` — pinned IaC toolchain into `.tools/` (checksum-verified).
 - `tools/terraform/check.sh` — offline fmt, validate, `terraform test` with mocks, TFLint, Checkov.
-  Never `terraform plan`/`apply` against AWS, never `init` with a backend.
+  This check never uses the AWS backend. Real operations belong to the authorized protected campaign workflow.
 - `tools/upstream/fetch.sh && tools/upstream/prepare.sh` — pinned upstream into `.upstream/` (read-only)
   and the patched build copy in `.build/upstream` (listed patches in `patches/upstream/`).
 - `adapters/bin/pdr-step <step>` — workload entry point (upstream `make` target, `docker` shim on PATH);
