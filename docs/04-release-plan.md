@@ -150,7 +150,7 @@ touches AWS. The expected AWS cost is USD 0.00, except where an item says otherw
 
 | Item | What | Gate | Before |
 |---|---|---|---|
-| 0.8-01 | V-1: run `aws-oidc-check` once and record whether IAM evaluates `job_workflow_ref` for a non-reusable workflow ([17 §5](17-oidc-iam-roles.md#5-v-1-does-iam-evaluate-job_workflow_ref)). On failure, the owner chooses among alternatives (a)–(c) | owner authorization of the run | D-73 acceptance |
+| 0.8-01 | **Done 2026-12-11.** V-1: `aws-oidc-check` run 48700735970 passed under the full trust, so IAM evaluates `job_workflow_ref` ([evidence](evidence/v0.8.0/v1-oidc-check.md)) | owner authorization of the run (given) | D-73 acceptance (accepted) |
 | 0.8-02 | Guardrails root: import the OIDC provider, plan and apply the roles, boundary, watchdog and budget ([17 §10](17-oidc-iam-roles.md#10-importing-the-oidc-provider)) | owner authorization of plan, import and apply | C1 |
 | 0.8-03 | Retire the hand-made role ([17 §11.6](17-oidc-iam-roles.md#116-retiring-the-temporary-role-after-the-guardrails-roles-pass-their-checks)) before `PDR_DEPLOY_ROLE_ARN` is added | owner | C1 deploy |
 | 0.8-04 | `cleanup.yml`: manual, reviewer-free emergency cleanup with `pdr-github-cleanup` (destroy, tag sweep, deregistration) | design approval | C1 |
@@ -159,7 +159,7 @@ touches AWS. The expected AWS cost is USD 0.00, except where an item says otherw
 | 0.8-07 | `publish.yml` with `pdr-github-publish` in `aws-publish` | design approval | registry publication, C3 digest |
 | 0.8-08 | IAM Access Analyzer external-access check in the residual audit (R3a, R3b) | design approval | C1 audit (best effort), C2 (mandatory) |
 | 0.8-09 | A-62 follow-up: FHIR validation instability. On tag `v0.7.0`, ci-matched x86_64 was NOT SHOWN EQUIVALENT: the reference failed `fhir-validate-pdex`, the adapted run failed `fhir-validate-provider`, and the upstream control failed too ([record](evidence/v0.7.0/tag-run-48678520244/README.md)). Triage on the archived artifacts, then repeat the case. No change to gates, thresholds or exclusions | owner authorization for any workflow run | any claim of full x86_64 equivalence; C2 |
-| 0.8-10 | Upstream v3.10.0 (Phase 12) assessed in [document 18](18-upstream-v3.10.0-impact.md). Adoption timing is D-74 (proposed: after C1, before C2). Patch `0001` must be rebuilt | owner decision D-74 | C2 |
+| 0.8-10 | Upstream v3.10.0 (Phase 12), assessed in [document 18](18-upstream-v3.10.0-impact.md). D-74 approved: C1 stays on v3.9.0; adopt after C1 and before C2. Patch `0001` must be rebuilt | approval of the adoption implementation | C2 |
 
 ## Blocked releases (summary)
 

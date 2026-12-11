@@ -1,6 +1,6 @@
 # Upstream v3.10.0 impact assessment (from v3.9.0)
 
-Status: **proposal for the owner's decision (D-74).** This assessment is read-only:
+Status: **D-74 approved by the owner on 2026-12-11**: C1 stays on v3.9.0, and adoption follows after C1 and before C2, under its own implementation approval. This assessment is read-only:
 `upstream.lock` stays at v3.9.0, nothing is deployed and AWS spend is USD 0.00.
 
 Figures are labelled by source:

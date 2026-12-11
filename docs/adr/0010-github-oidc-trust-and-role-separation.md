@@ -1,6 +1,6 @@
 # ADR 0010 — GitHub OIDC trust boundaries and IAM role separation
 
-Status: **proposed; direction approved by the owner 2026-12-10** (D-73 in docs/05-approvals.md; final acceptance after verification V-1 and the authentication check) · Date: 2026-12-10 · Release: AWS v0.8.0 (C1 prerequisite)
+Status: **accepted** (D-73, owner, 2026-12-11; V-1 resolved by the authentication check, docs/evidence/v0.8.0/v1-oidc-check.md) · Date: 2026-12-10 · Release: AWS v0.8.0 (C1 prerequisite)
 
 Refines the GitHub OIDC part of [ADR 0007](0007-infrastructure-as-code.md). Design, matrices and
 procedures: [17-oidc-iam-roles.md](../17-oidc-iam-roles.md).
