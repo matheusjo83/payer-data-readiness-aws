@@ -13,11 +13,21 @@ module "context" {
   owner         = var.owner
 }
 
+# D1 (D-76): the account's default VPCs, denied to every GitHub role. Read at plan time with the
+# owner's session; their IDs never enter the repository (only the plan and the state).
+data "aws_vpcs" "default" {
+  filter {
+    name   = "is-default"
+    values = ["true"]
+  }
+}
+
 module "iam" {
   source = "../../modules/iam-guardrails"
 
-  account_id = var.account_id
-  region     = var.region
+  account_id        = var.account_id
+  region            = var.region
+  protected_vpc_ids = data.aws_vpcs.default.ids
 }
 
 module "budget_guardrails" {

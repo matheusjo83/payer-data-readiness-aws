@@ -589,3 +589,41 @@
 - Files: document 19 rewritten; approvals (D-76), document 17 section 16, backlog 0.8-04,
   status, handoff, this log.
 - No AWS call; spend USD 0.00.
+
+## 2026-12-11 — Claude Code, G1, G2, A-70, A-71 IAM change (offline, D-77)
+
+- Preservation check:
+  - PR #8 merged by the owner (`c5ab382`);
+  - no open pull request, no stash, one worktree;
+  - local `main` fast-forwarded with no concurrent change.
+- References read through the web-fetch agent: the AWS Service Authorization Reference pages for
+  EC2 (`TerminateInstances` in full), RDS, ECS, Logs, Step Functions, Scheduler, Lambda, ECR,
+  Secrets Manager, IAM and S3; the S3 conditional-writes guide; the STS session-policy pages; the
+  IAM evaluation logic; the `configure-aws-credentials` README. Raw and summary-only rows are
+  marked in the evidence.
+- Provider source read at tag `v6.75.0` (GitHub API, public): EC2 resources tag on create;
+  `aws_default_security_group` tags only on a difference.
+- Branch `iam-g1-g2-guardrails`:
+  - `modules/iam-guardrails` (main, github, variables, outputs, tests);
+  - campaign root (providers alias, the locked default group, tests);
+  - `modules/network` (the default group moved out);
+  - guardrails root (`aws_vpcs` data source, test);
+  - new `tools/checks/iam_mutations.py`, `tests/test_iam_mutations.py`;
+  - evidence `iam-g1-g2-offline.md`;
+  - D-77; documents 17 and 19; backlog 0.8-12; status; handoff.
+- Tests:
+  - IAM `terraform test` 20/20;
+  - `tools/terraform/check.sh` exit 0 (Checkov 0 failed, no waiver added);
+  - mutations 16/16 detected;
+  - unit tests 375 OK (102 skipped);
+  - `check_repo.py` 0 findings;
+  - Ruff clean.
+
+  First attempts failed and were fixed:
+  - `terraform validate` refuses a module with `configuration_aliases` run alone, so the
+    default group moved to the root;
+  - the mutation harness needed the whole `infra/` tree and module registration.
+- No AWS call; spend USD 0.00.
+- Pending: the owner's review and merge; the guardrails plan and apply (separate authorization);
+  then the cleanup implementation.
+

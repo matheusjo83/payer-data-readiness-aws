@@ -1,7 +1,9 @@
 # Emergency cleanup workflow `cleanup.yml` (backlog 0.8-04): design
 
 Status: **A-63 to A-69 approved by the owner on 2026-12-11, subject to the refinements in this
-revision (D-76).** Two new decisions are open: A-70 and A-71 (section 9). This is a design only:
+revision (D-76). A-70 (option a) and A-71 approved with conditions (D-77).** The G1, G2, A-70 and
+A-71 IAM changes are implemented offline
+([evidence](evidence/v0.8.0/iam-g1-g2-offline.md)) and not applied. This is a design only:
 no workflow, code or Terraform change, and no AWS call. AWS spend: USD 0.00.
 
 Figures are labelled **measured**, **estimate** or **hypothesis**. "Official reference" means
@@ -90,14 +92,18 @@ Two facts from the reference shape the design:
 - **D2, Deny (all GitHub roles).** Removal actions on resources tagged
   `pdr:lifecycle = permanent`. This tag is reserved for shared resources, for example
   repositories of published images.
-- **Other services.** Each removal action of the cleanup role (RDS, ECS, Logs, Step Functions,
-  Scheduler, Lambda, ECR, Secrets Manager, S3, IAM) is checked against its service's reference
-  when the Terraform change is written.
-  - Where `aws:ResourceTag` is supported, it gets the C1 conditions.
-  - Where it is not (for example S3 bucket deletion, to be confirmed), the `pdr-*` name pattern
-    stays the IAM limit. The gap is listed in the change's evidence, with the code checks of 5.3
-    as a second layer.
-  - The verified support is recorded per action in the pull request.
+- **Other services: done offline.** Every removal action of the cleanup role was checked
+  against its service's reference
+  ([evidence, section 1](evidence/v0.8.0/iam-g1-g2-offline.md#1-official-reference-action-by-action)).
+  - Where `aws:ResourceTag` is supported, the action carries the C1 conditions: RDS, ECS,
+    Logs, Step Functions, Lambda, ECR, key secrets and IAM.
+  - Three gaps keep the `pdr-*` name pattern as the IAM limit, with the 5.3 cross-check as a
+    second layer:
+    - G-a: schedules cannot be tagged;
+    - G-b: the RDS-managed master secret;
+    - G-c: S3 tag support was not confirmed in the reference.
+  - **F1:** `ecs:DeregisterTaskDefinition` has no resource type. The former `pdr-*` scope could
+    never authorize it, so it is now `"*"` in us-east-1.
 
 ### 3.3 G2: control tags (`pdr:project`, `pdr:deployment-id`, `pdr:expires-at`, `pdr:lifecycle`)
 
@@ -126,12 +132,13 @@ Proposed:
    `CreateSecurityGroup`, `AuthorizeSecurityGroupIngress`, `AuthorizeSecurityGroupEgress`,
    `CreateVpcEndpoint`, `AllocateAddress` and `CreateNatGateway`. This blocks forging the
    project tag onto a foreign or default resource.
-   - **Limitation found (decision A-70):** `aws_default_security_group` tags the VPC's default
-     security group, which `CreateVpc` created without tags. That is a post-creation
-     `CreateTags`, which point 3 forbids (section 9).
-   - **Hypothesis to confirm when the change is written:** that AWS provider 6.75.0 tags each
-     resource above in its create call. Where it does not, the resource's own post-creation
-     tagging is listed with the same treatment as A-70.
+   - **A-70, resolved (option a).** `aws_default_security_group` would tag the VPC's default
+     security group after `CreateVpc` created it untagged. The resource now sits in the
+     campaign root (`aws_default_security_group.locked`) on a provider alias without default
+     tags. Provider 6.75.0 then makes no `CreateTags` call and still revokes every rule.
+     There is no `CreateTags` exception and no Checkov waiver.
+   - **Confirmed (provider source at `v6.75.0`):** every other EC2 resource of the campaign
+     sends its tags in its create call (`TagSpecifications`).
 4. **Deploy, other services:** tag writes stay scoped to `pdr-*` names. A Deny is added on
    writing a control key to a resource that already carries a different `pdr:deployment-id`
    (`StringNotEquals` on `aws:ResourceTag` with a `Null` guard), where the service supports both
@@ -427,11 +434,8 @@ no-op check, and exits 0.
 | A-67 | Evidence bucket kept by default; deleted only after checksum verification | Approved (D-76) |
 | A-68 | Force-unlock under every condition of 5.5 (age is never enough) | Approved with refinements (D-76) |
 | A-69 | Sanitizer pattern for AWS unique IDs | Approved (D-76) |
-| **A-70** | **The campaign VPC's default security group** (3.3, point 3). (a) **Recommended:** keep `aws_default_security_group` but give it no tags (`tags = {}` and the provider's default tags excluded for this resource; with provider 6.x, to be confirmed). Terraform only revokes its rules, and AWS deletes it with the VPC. (b) A narrow post-creation `CreateTags` Allow on security groups, conditioned on the project tag in the request, with D1 protecting the default VPC. This weakens G2 for security groups. (c) Drop the resource, keep AWS's default rules on an unused group, and add a Checkov waiver | **Open** |
-| **A-71** | Lease object in the state bucket for mutual exclusion (5.4), with its IAM paths in the guardrails change and the watchdog proposal | **Open** |
-
-If (a) proves impossible with provider 6.75.0 (the default tags cannot be excluded), the
-fallback is presented to the owner before going on. No automatic switch to (b).
+| A-70 | The campaign VPC's default security group: option (a), no tags, through a provider alias without default tags | Approved with conditions (D-77); implemented offline |
+| A-71 | Lease object in the state bucket for mutual exclusion (5.4), with the protocol requirements of D-77 | Approved with conditions (D-77); IAM paths implemented offline, protocol with the cleanup implementation |
 
 ## 10. Emergency recovery procedure (summary)
 

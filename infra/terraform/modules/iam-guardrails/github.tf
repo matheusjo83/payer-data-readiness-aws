@@ -96,5 +96,25 @@ resource "aws_iam_role_policy" "github" {
   name     = "${each.value.name}-policy"
   role     = aws_iam_role.github[each.key].id
   policy   = jsonencode(each.value.policy)
+
+  # The shared Deny statements are attached before an inline policy changes, so a role never runs
+  # with its new Allow statements and without the denies.
+  depends_on = [aws_iam_role_policy_attachment.github_guardrails]
+}
+
+# The Deny statements every GitHub role carries (guardrail_denies), as one managed policy: the
+# inline policy of a role is limited to 10,240 characters, a managed policy to 6,144. Every GitHub
+# role is denied writing it (DenyIdentityOutsideCampaignRoles, DenyIdentityEscalation).
+resource "aws_iam_policy" "github_guardrails" {
+  name        = "pdr-github-guardrails"
+  path        = "/pdr/"
+  description = "Explicit denies shared by every GitHub OIDC role (D-73, D-76)"
+  policy      = jsonencode({ Version = "2012-10-17", Statement = local.guardrail_denies })
+}
+
+resource "aws_iam_role_policy_attachment" "github_guardrails" {
+  for_each   = local.github_roles
+  role       = aws_iam_role.github[each.key].name
+  policy_arn = aws_iam_policy.github_guardrails.arn
 }
 

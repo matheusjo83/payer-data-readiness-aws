@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Mutation runs for the G1, G2, A-70 and A-71 guardrails (D-76), offline only.
+
+Each mutation weakens one safeguard in a scratch copy of infra/terraform, then runs the module's
+`terraform test` with mocked providers. A mutation is *detected* when the tests fail. The run
+fails if any mutation survives. No credentials and no AWS calls: like tools/terraform/check.sh,
+it refuses to start with AWS credentials in the environment.
+
+    tools/terraform/install.sh && python tools/checks/iam_mutations.py [--only NAME]
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TF = ROOT / "infra" / "terraform"
+IAM = "modules/iam-guardrails"
+CAMPAIGN = "roots/campaign"
+
+
+@dataclass(frozen=True)
+class Mutation:
+    name: str
+    path: str  # relative to infra/terraform
+    old: str  # must occur exactly once
+    new: str
+    test_dir: str  # where `terraform test` detects it
+
+
+MUTATIONS = [
+    Mutation("g1-no-deployment-id-condition", f"{IAM}/main.tf",
+             'Null         = { "aws:ResourceTag/pdr:deployment-id" = "false" }\n  }\n\n  # G2', "}\n\n  # G2", IAM),
+    Mutation("g1-other-project-tag", f"{IAM}/main.tf",
+             'StringEquals = { "aws:ResourceTag/pdr:project" = "payer-data-readiness", "aws:RequestedRegion" = var.region }',
+             'StringEquals = { "aws:RequestedRegion" = var.region }', IAM),
+    Mutation("g1-unconditioned-delete-vpc", f"{IAM}/main.tf",
+             '"ec2:CreateVpc", "ec2:ModifyVpcAttribute",', '"ec2:CreateVpc", "ec2:DeleteVpc", "ec2:ModifyVpcAttribute",', IAM),
+    Mutation("g1-cleanup-extra-ec2-write", f"{IAM}/main.tf",
+             '"ec2:ReleaseAddress", "ec2:DeleteNatGateway",\n  ]', '"ec2:ReleaseAddress", "ec2:DeleteNatGateway", "ec2:DeleteNetworkInterface",\n  ]', IAM),
+    Mutation("g2-deploy-delete-tags", f"{IAM}/main.tf",
+             '"ec2:AllocateAddress", "ec2:CreateNatGateway",\n      ]', '"ec2:AllocateAddress", "ec2:CreateNatGateway", "ec2:DeleteTags",\n      ]', IAM),
+    Mutation("g2-tags-after-creation", f"{IAM}/main.tf",
+             'Condition = { StringEquals = { "ec2:CreateAction" = local.ec2_create_actions, "aws:RequestedRegion" = var.region } }',
+             "Condition = local.in_region", IAM),
+    Mutation("g2-no-tag-removal-deny", f"{IAM}/main.tf", 'Sid      = "DenyTagRemoval"', 'Sid      = "TagRemoval"', IAM),
+    Mutation("g2-lifecycle-not-a-control-tag", f"{IAM}/main.tf",
+             'control_tag_keys = ["pdr:project", "pdr:deployment-id", "pdr:expires-at", "pdr:lifecycle"]',
+             'control_tag_keys = ["pdr:project", "pdr:deployment-id", "pdr:expires-at"]', IAM),
+    Mutation("g2-run-may-write-tags", f"{IAM}/main.tf",
+             '      { Sid = "RegistryRead", Effect = "Allow", Action = ["s3:GetObject"], Resource = [local.registry] },\n      {\n        # A-58/D-69',
+             '      { Sid = "RegistryRead", Effect = "Allow", Action = ["s3:GetObject"], Resource = [local.registry] },\n'
+             '      { Sid = "Tagging", Effect = "Allow", Action = ["ecs:TagResource"], Resource = "*" },\n      {\n        # A-58/D-69', IAM),
+    Mutation("d1-default-vpc-pattern", f"{IAM}/main.tf",
+             'Condition = { ArnEquals = { "ec2:Vpc" = local.default_vpc_arns } }',
+             'Condition = { ArnLike = { "ec2:Vpc" = "arn:aws:ec2:*:*:vpc/none" } }', IAM),
+    Mutation("d2-no-permanent-protection", f"{IAM}/main.tf",
+             'Condition = { StringEquals = { "aws:ResourceTag/pdr:lifecycle" = "permanent" } }',
+             'Condition = { StringEquals = { "aws:ResourceTag/pdr:lifecycle" = "retained" } }', IAM),
+    Mutation("a71-cleanup-deletes-leases", f"{IAM}/main.tf",
+             '{ Sid = "Leases", Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject"], Resource = [local.leases] },\n    {\n      Sid    = "StopRunningWork"',
+             '{ Sid = "Leases", Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], Resource = [local.leases] },\n'
+             '    {\n      Sid    = "StopRunningWork"', IAM),
+    Mutation("a71-leases-deletable", f"{IAM}/main.tf", "Resource = [local.registry, local.leases]\n    },\n    {\n      Sid       = \"DenyOtherRegions\"",
+             "Resource = [local.registry]\n    },\n    {\n      Sid       = \"DenyOtherRegions\"", IAM),
+    Mutation("shared-denies-not-on-cleanup", f"{IAM}/github.tf",
+             "resource \"aws_iam_role_policy_attachment\" \"github_guardrails\" {\n  for_each   = local.github_roles",
+             "resource \"aws_iam_role_policy_attachment\" \"github_guardrails\" {\n"
+             "  for_each   = { for k, v in local.github_roles : k => v if k != \"cleanup\" }", IAM),
+    Mutation("a70-default-group-tagged", f"{CAMPAIGN}/main.tf",
+             "  vpc_id  = module.network.vpc_id\n  ingress = []\n  egress  = []\n}",
+             "  vpc_id  = module.network.vpc_id\n  ingress = []\n  egress  = []\n  tags    = { Name = \"locked\" }\n}", CAMPAIGN),
+    Mutation("a70-default-group-open", f"{CAMPAIGN}/main.tf",
+             "  vpc_id  = module.network.vpc_id\n  ingress = []\n  egress  = []\n}",
+             "  vpc_id  = module.network.vpc_id\n  ingress = []\n  egress {\n    protocol    = \"-1\"\n    from_port   = 0\n"
+             "    to_port     = 0\n    cidr_blocks = [\"0.0.0.0/0\"]\n  }\n}", CAMPAIGN),
+]
+
+
+def check_applicable(tf_root: Path = TF) -> list[str]:
+    """Problems with the mutation list against the current files (each `old` exactly once)."""
+    problems = []
+    for m in MUTATIONS:
+        text = (tf_root / m.path).read_text()
+        if text.count(m.old) != 1:
+            problems.append(f"{m.name}: expected 1 occurrence in {m.path}, found {text.count(m.old)}")
+    if len({m.name for m in MUTATIONS}) != len(MUTATIONS):
+        problems.append("duplicate mutation names")
+    return problems
+
+
+def run(m: Mutation, env: dict) -> bool:
+    """True when the mutation is detected (the tests fail)."""
+    with tempfile.TemporaryDirectory(prefix=f"pdr-mut-{m.name}-") as tmp:
+        # The whole infra/ tree: the campaign root reads infra/smart-keys.json.
+        shutil.copytree(TF.parent, Path(tmp) / "infra", ignore=shutil.ignore_patterns(".terraform"))
+        copy = Path(tmp) / "infra" / "terraform"
+        target = copy / m.path
+        target.write_text(target.read_text().replace(m.old, m.new, 1))
+        d = copy / m.test_dir
+        init = subprocess.run(["terraform", f"-chdir={d}", "init", "-backend=false", "-input=false", "-no-color"],
+                              capture_output=True, text=True, env=env)
+        if init.returncode != 0:
+            print(f"   init failed: {init.stderr[-500:]}")
+            return False
+        filters = [] if m.test_dir == IAM else ["-filter=tests/guard.tftest.hcl"]
+        test = subprocess.run(["terraform", f"-chdir={d}", "test", "-no-color", *filters], capture_output=True, text=True, env=env)
+        return test.returncode != 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--only", help="run one mutation by name")
+    args = ap.parse_args(argv)
+    for v in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE"):
+        if os.environ.get(v):
+            print(f"refusing to run with {v} set", file=sys.stderr)
+            return 1
+    problems = check_applicable()
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
+        return 2
+    env = dict(os.environ, TF_IN_AUTOMATION="1", CHECKPOINT_DISABLE="1",
+               TF_PLUGIN_CACHE_DIR=os.environ.get("TF_PLUGIN_CACHE_DIR", str(ROOT / ".tools" / "plugin-cache")),
+               PATH=f"{ROOT / '.tools' / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}")
+    selected = [m for m in MUTATIONS if not args.only or m.name == args.only]
+    survived = []
+    for m in selected:
+        ok = run(m, env)
+        print(f"{'detected' if ok else 'SURVIVED'}  {m.name}")
+        if not ok:
+            survived.append(m.name)
+    print(f"{len(selected) - len(survived)} of {len(selected)} mutations detected")
+    return 1 if survived else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

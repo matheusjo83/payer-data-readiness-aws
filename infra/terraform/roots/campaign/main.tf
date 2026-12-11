@@ -29,6 +29,21 @@ module "network" {
   enable_nat  = var.enable_nat
 }
 
+# Remove every rule from the VPC's default security group so nothing can use it by accident.
+# A-70: no tags. CreateVpc creates this group untagged, so tagging it would be a post-creation
+# ec2:CreateTags, which the deploy role may not make (G2: EC2 tags only at creation). With the
+# provider alias without default_tags, AWS provider 6.75.0 calls CreateTags only when the
+# desired tags differ from the group's (none), and still revokes every rule at creation.
+# Terraform's delete is a no-op; AWS deletes the group with the VPC. The cleanup and the
+# inventory never select it (no ownership tags), as intended.
+resource "aws_default_security_group" "locked" {
+  provider = aws.untagged
+
+  vpc_id  = module.network.vpc_id
+  ingress = []
+  egress  = []
+}
+
 module "security_groups" {
   source = "../../modules/security-groups"
 

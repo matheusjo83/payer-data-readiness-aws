@@ -17,13 +17,8 @@ resource "aws_vpc" "this" {
   # checkov:skip=CKV2_AWS_11: VPC flow logs are off in experiments (ingestion cost, no inbound exposure); revisit for production-like profiles
 }
 
-# Remove every rule from the default security group so nothing can use it by accident.
-resource "aws_default_security_group" "this" {
-  vpc_id  = aws_vpc.this.id
-  ingress = []
-  egress  = []
-  tags    = { Name = "${var.name_prefix}-default-locked" }
-}
+# The VPC's default security group is locked (no rules) in the campaign root, through the
+# provider alias without default_tags (A-70): see roots/campaign/main.tf.
 
 resource "aws_internet_gateway" "this" {
   vpc_id = aws_vpc.this.id

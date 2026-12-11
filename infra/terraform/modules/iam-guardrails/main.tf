@@ -22,6 +22,46 @@ locals {
   in_region = { StringEquals = { "aws:RequestedRegion" = local.reg } }
   tagged    = { StringEquals = { "aws:ResourceTag/pdr:project" = "payer-data-readiness" } }
 
+  # G1 (D-76): a destructive action on a resource that supports aws:ResourceTag needs the project
+  # tag and a deployment ID (shared or permanent resources carry no deployment ID), in us-east-1.
+  campaign_tagged = {
+    StringEquals = { "aws:ResourceTag/pdr:project" = "payer-data-readiness", "aws:RequestedRegion" = var.region }
+    Null         = { "aws:ResourceTag/pdr:deployment-id" = "false" }
+  }
+
+  # G2 (D-76): the ownership and lifecycle tags read by the inventory, the cleanup and the watchdog.
+  control_tag_keys = ["pdr:project", "pdr:deployment-id", "pdr:expires-at", "pdr:lifecycle"]
+  # Every tag-removing action of the services the roles reach. No GitHub role removes a tag.
+  tag_remove_actions = [
+    "ec2:DeleteTags", "rds:RemoveTagsFromResource", "ecs:UntagResource", "logs:UntagResource", "logs:UntagLogGroup",
+    "states:UntagResource", "scheduler:UntagResource", "lambda:UntagResource", "ecr:UntagResource",
+    "secretsmanager:UntagResource", "iam:UntagRole", "elasticloadbalancing:RemoveTags", "sns:UntagResource",
+    "s3:DeleteBucketTagging", "s3:DeleteObjectTagging",
+  ]
+  # Every tag-writing action. Only the deploy role writes tags, at creation (EC2) or on campaign names.
+  tag_write_actions = [
+    "ec2:CreateTags", "rds:AddTagsToResource", "ecs:TagResource", "logs:TagResource", "logs:TagLogGroup",
+    "states:TagResource", "scheduler:TagResource", "lambda:TagResource", "ecr:TagResource",
+    "secretsmanager:TagResource", "iam:TagRole", "elasticloadbalancing:AddTags", "sns:TagResource",
+    "s3:PutBucketTagging", "s3:PutObjectTagging",
+  ]
+  # The EC2 actions the campaign creates resources with; the provider sends tags in each of them
+  # (TagSpecifications, AWS provider 6.75.0), so ec2:CreateTags is needed only with ec2:CreateAction.
+  ec2_create_actions = [
+    "CreateVpc", "CreateSubnet", "CreateInternetGateway", "CreateRouteTable", "CreateSecurityGroup",
+    "AuthorizeSecurityGroupIngress", "AuthorizeSecurityGroupEgress", "CreateVpcEndpoint", "AllocateAddress", "CreateNatGateway",
+  ]
+  # The EC2 removals of a campaign network (official reference: each supports aws:ResourceTag).
+  ec2_remove_actions = [
+    "ec2:DeleteVpc", "ec2:DeleteSubnet", "ec2:DeleteInternetGateway", "ec2:DetachInternetGateway",
+    "ec2:DeleteRouteTable", "ec2:DeleteRoute", "ec2:DisassociateRouteTable", "ec2:DeleteSecurityGroup",
+    "ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress", "ec2:DeleteVpcEndpoints",
+    "ec2:ReleaseAddress", "ec2:DeleteNatGateway",
+  ]
+  # D1 (D-76): the account's default VPCs, from a read-only data source of the guardrails root at
+  # plan time. Never written in the repository.
+  default_vpc_arns = [for id in var.protected_vpc_ids : "arn:${local.p}:ec2:${local.reg}:${local.acct}:vpc/${id}"]
+
   # Campaign resources are named pdr-<environment>-<experiment>-... (modules/context); the
   # environments are the validated set of modules/context. Guardrail resources never use these
   # prefixes (pdr-github-*, pdr-watchdog*, pdr-guardrails-*, pdr-tfstate-*, pdr-boundary).
@@ -39,6 +79,8 @@ locals {
   campaign_state = "arn:${local.p}:s3:::pdr-tfstate-*/campaigns/*"
   state_locks    = "arn:${local.p}:s3:::pdr-tfstate-*/campaigns/*.tflock"
   registry       = "arn:${local.p}:s3:::pdr-tfstate-*/registry/deployments.json"
+  # A-71: one lease object per deployment, written with S3 conditional requests and never deleted.
+  leases = "arn:${local.p}:s3:::pdr-tfstate-*/leases/*"
 
   read_only_actions = [
     "ec2:Describe*", "rds:Describe*", "rds:ListTagsForResource", "ecs:Describe*", "ecs:List*",
@@ -51,7 +93,7 @@ locals {
 
   # Explicit Deny statements carried by every GitHub role (D-73 proposed). An explicit Deny wins
   # over any Allow, including an Allow added later by mistake.
-  guardrail_denies = [
+  guardrail_denies = concat([
     {
       # Identity: no GitHub role may write to an IAM entity other than a campaign role. This keeps
       # every role away from its own trust policy and policy, the other GitHub roles, the
@@ -99,11 +141,12 @@ locals {
       Resource = [local.state_bucket, local.state_objects]
     },
     {
-      # The deployment registry is never deleted; only the deploy role writes it (statement below).
+      # The deployment registry and the leases are never deleted (A-71: a lease is released by an
+      # overwrite, so a takeover always needs the current version's ETag).
       Sid      = "DenyRegistryDeletion"
       Effect   = "Deny"
       Action   = ["s3:DeleteObject"]
-      Resource = [local.registry]
+      Resource = [local.registry, local.leases]
     },
     {
       Sid       = "DenyOtherRegions"
@@ -112,7 +155,69 @@ locals {
       Resource  = "*"
       Condition = { StringNotEquals = { "aws:RequestedRegion" = local.reg } }
     },
-  ]
+    {
+      # G2: no GitHub role removes a tag, so no resource can be hidden from the inventory, the
+      # cleanup or the watchdog by stripping its ownership tags.
+      Sid      = "DenyTagRemoval"
+      Effect   = "Deny"
+      Action   = local.tag_remove_actions
+      Resource = "*"
+    },
+    {
+      # G2: a control tag of a resource that already carries a deployment ID is never rewritten
+      # (no re-attribution to another deployment, no change of expiry or lifecycle). Tagging at
+      # creation is not affected: the resource has no tags yet.
+      Sid      = "DenyControlTagRewrite"
+      Effect   = "Deny"
+      Action   = local.tag_write_actions
+      Resource = "*"
+      Condition = {
+        "ForAnyValue:StringEquals" = { "aws:TagKeys" = local.control_tag_keys }
+        Null                       = { "aws:ResourceTag/pdr:deployment-id" = "false" }
+      }
+    },
+    {
+      # D2: shared or permanent resources (pdr:lifecycle = permanent) are never removed.
+      Sid    = "DenyPermanentRemoval"
+      Effect = "Deny"
+      Action = concat(local.ec2_remove_actions, [
+        "rds:DeleteDBInstance", "rds:DeleteDBSubnetGroup", "rds:DeleteDBParameterGroup", "ecs:DeleteCluster",
+        "ecs:DeleteTaskDefinitions", "logs:DeleteLogGroup", "states:DeleteStateMachine", "lambda:DeleteFunction",
+        "ecr:DeleteRepository", "ecr:DeleteLifecyclePolicy", "ecr:BatchDeleteImage", "secretsmanager:DeleteSecret",
+        "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:DetachRolePolicy",
+      ])
+      Resource  = "*"
+      Condition = { StringEquals = { "aws:ResourceTag/pdr:lifecycle" = "permanent" } }
+    },
+    # The two default VPC statements exist only when the account has a default VPC (an empty
+    # Resource list is invalid IAM).
+    ], slice([
+      {
+        # D1: the account's default VPCs. EC2 has no condition key for "default VPC", so they are
+        # named by ARN (computed at plan time, never committed); their contents through ec2:Vpc.
+        Sid      = "DenyDefaultVpc"
+        Effect   = "Deny"
+        Action   = ["ec2:*"]
+        Resource = local.default_vpc_arns
+      },
+      {
+        # Subnets, security groups, route tables and interfaces in a default VPC (ec2:Vpc is a
+        # resource key; read actions carry no resource, so they are unaffected).
+        Sid       = "DenyDefaultVpcContents"
+        Effect    = "Deny"
+        Action    = ["ec2:*"]
+        Resource  = "*"
+        Condition = { ArnEquals = { "ec2:Vpc" = local.default_vpc_arns } }
+      },
+  ], 0, length(local.default_vpc_arns) == 0 ? 0 : 2))
+
+  # G2: roles other than deploy write no tag at all.
+  deny_tag_writes = {
+    Sid      = "DenyTagWrites"
+    Effect   = "Deny"
+    Action   = local.tag_write_actions
+    Resource = "*"
+  }
 
   # Roles other than deploy never write Terraform state or the registry.
   deny_state_writes = {
@@ -125,22 +230,38 @@ locals {
   deploy_allow = [
     { Sid = "ReadOnly", Effect = "Allow", Action = local.read_only_actions, Resource = "*" },
     {
+      # Creation and configuration of the campaign network. IDs are unknown before creation, so
+      # "*" in us-east-1; default VPCs are denied (D1). The revokes lock the VPC's own default
+      # security group at creation, which is untagged by design (A-70).
       Sid    = "Network"
       Effect = "Allow"
       Action = [
-        "ec2:CreateVpc", "ec2:DeleteVpc", "ec2:ModifyVpcAttribute", "ec2:CreateSubnet", "ec2:DeleteSubnet",
-        "ec2:ModifySubnetAttribute", "ec2:CreateInternetGateway", "ec2:DeleteInternetGateway",
-        "ec2:AttachInternetGateway", "ec2:DetachInternetGateway", "ec2:CreateRouteTable", "ec2:DeleteRouteTable",
-        "ec2:CreateRoute", "ec2:DeleteRoute", "ec2:AssociateRouteTable", "ec2:DisassociateRouteTable",
-        "ec2:CreateSecurityGroup", "ec2:DeleteSecurityGroup", "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:CreateVpc", "ec2:ModifyVpcAttribute", "ec2:CreateSubnet", "ec2:ModifySubnetAttribute",
+        "ec2:CreateInternetGateway", "ec2:AttachInternetGateway", "ec2:CreateRouteTable", "ec2:CreateRoute",
+        "ec2:AssociateRouteTable", "ec2:CreateSecurityGroup", "ec2:AuthorizeSecurityGroupIngress",
         "ec2:AuthorizeSecurityGroupEgress", "ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress",
         "ec2:ModifySecurityGroupRules", "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
-        "ec2:UpdateSecurityGroupRuleDescriptionsIngress", "ec2:CreateVpcEndpoint", "ec2:DeleteVpcEndpoints",
-        "ec2:ModifyVpcEndpoint", "ec2:AllocateAddress", "ec2:ReleaseAddress", "ec2:CreateNatGateway",
-        "ec2:DeleteNatGateway", "ec2:CreateTags", "ec2:DeleteTags",
+        "ec2:UpdateSecurityGroupRuleDescriptionsIngress", "ec2:CreateVpcEndpoint", "ec2:ModifyVpcEndpoint",
+        "ec2:AllocateAddress", "ec2:CreateNatGateway",
       ]
       Resource  = "*"
       Condition = local.in_region
+    },
+    {
+      # G2: EC2 tags only inside a creating call (ec2:CreateAction), never on an existing resource.
+      Sid       = "TagOnCreate"
+      Effect    = "Allow"
+      Action    = ["ec2:CreateTags"]
+      Resource  = "*"
+      Condition = { StringEquals = { "ec2:CreateAction" = local.ec2_create_actions, "aws:RequestedRegion" = var.region } }
+    },
+    {
+      # G1: removals only on resources tagged for this project with a deployment ID.
+      Sid       = "NetworkRemove"
+      Effect    = "Allow"
+      Action    = local.ec2_remove_actions
+      Resource  = "*"
+      Condition = local.campaign_tagged
     },
     {
       # Campaign buckets only (pdr-<environment>-...): the state bucket is not matched.
@@ -165,10 +286,12 @@ locals {
       Action   = ["s3:GetObject", "s3:PutObject"]
       Resource = [local.registry]
     },
+    # A-71: the deployment's lease (conditional writes need s3:GetObject and s3:PutObject).
+    { Sid = "Leases", Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject"], Resource = [local.leases] },
     {
       Sid      = "Registries"
       Effect   = "Allow"
-      Action   = ["ecr:CreateRepository", "ecr:DeleteRepository", "ecr:PutLifecyclePolicy", "ecr:DeleteLifecyclePolicy", "ecr:PutImageScanningConfiguration", "ecr:PutImageTagMutability", "ecr:TagResource", "ecr:UntagResource", "ecr:BatchDeleteImage"]
+      Action   = ["ecr:CreateRepository", "ecr:DeleteRepository", "ecr:PutLifecyclePolicy", "ecr:DeleteLifecyclePolicy", "ecr:PutImageScanningConfiguration", "ecr:PutImageTagMutability", "ecr:TagResource", "ecr:BatchDeleteImage"]
       Resource = ["arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-*"]
     },
     {
@@ -176,7 +299,7 @@ locals {
       Effect = "Allow"
       Action = ["rds:CreateDBInstance", "rds:DeleteDBInstance", "rds:ModifyDBInstance", "rds:RebootDBInstance",
         "rds:CreateDBSubnetGroup", "rds:DeleteDBSubnetGroup", "rds:ModifyDBSubnetGroup", "rds:CreateDBParameterGroup",
-      "rds:DeleteDBParameterGroup", "rds:ModifyDBParameterGroup", "rds:AddTagsToResource", "rds:RemoveTagsFromResource"]
+      "rds:DeleteDBParameterGroup", "rds:ModifyDBParameterGroup", "rds:AddTagsToResource"]
       Resource = ["arn:${local.p}:rds:${local.reg}:${local.acct}:db:pdr-*", "arn:${local.p}:rds:${local.reg}:${local.acct}:subgrp:pdr-*", "arn:${local.p}:rds:${local.reg}:${local.acct}:pg:pdr-*"]
     },
     {
@@ -197,18 +320,19 @@ locals {
       Sid    = "Containers"
       Effect = "Allow"
       Action = ["ecs:CreateCluster", "ecs:DeleteCluster", "ecs:UpdateCluster", "ecs:PutClusterCapacityProviders",
-      "ecs:TagResource", "ecs:UntagResource", "ecs:DeregisterTaskDefinition", "ecs:DeleteTaskDefinitions"]
+      "ecs:TagResource", "ecs:DeleteTaskDefinitions"]
       Resource = ["arn:${local.p}:ecs:${local.reg}:${local.acct}:cluster/pdr-*", "arn:${local.p}:ecs:${local.reg}:${local.acct}:task-definition/pdr-*"]
     },
-    { Sid = "RegisterTaskDefinitions", Effect = "Allow", Action = ["ecs:RegisterTaskDefinition"], Resource = "*", Condition = local.in_region },
+    # The official reference lists no resource type for these two: they cannot be scoped below "*".
+    { Sid = "TaskDefinitionRevisions", Effect = "Allow", Action = ["ecs:RegisterTaskDefinition", "ecs:DeregisterTaskDefinition"], Resource = "*", Condition = local.in_region },
     {
       # The watchdog's function, schedule and log group match these patterns too; DenyWatchdogChanges excludes them.
       Sid    = "LogsStatesSchedulesFunctions"
       Effect = "Allow"
-      Action = ["logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy", "logs:TagResource", "logs:UntagResource",
-        "states:CreateStateMachine", "states:DeleteStateMachine", "states:UpdateStateMachine", "states:TagResource", "states:UntagResource",
+      Action = ["logs:CreateLogGroup", "logs:DeleteLogGroup", "logs:PutRetentionPolicy", "logs:TagResource",
+        "states:CreateStateMachine", "states:DeleteStateMachine", "states:UpdateStateMachine", "states:TagResource",
         "scheduler:CreateSchedule", "scheduler:DeleteSchedule", "scheduler:UpdateSchedule",
-      "lambda:CreateFunction", "lambda:DeleteFunction", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration", "lambda:TagResource", "lambda:UntagResource"]
+      "lambda:CreateFunction", "lambda:DeleteFunction", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration", "lambda:TagResource"]
       Resource = [
         "arn:${local.p}:logs:${local.reg}:${local.acct}:log-group:/pdr/*", "arn:${local.p}:logs:${local.reg}:${local.acct}:log-group:/aws/lambda/pdr-*",
         "arn:${local.p}:states:${local.reg}:${local.acct}:stateMachine:pdr-*", "arn:${local.p}:scheduler:${local.reg}:${local.acct}:schedule/*/pdr-*",
@@ -225,7 +349,7 @@ locals {
     {
       Sid      = "ManageCampaignRoles"
       Effect   = "Allow"
-      Action   = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole", "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:DetachRolePolicy", "iam:TagRole", "iam:UntagRole", "iam:UpdateAssumeRolePolicy"]
+      Action   = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole", "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:DetachRolePolicy", "iam:TagRole", "iam:UpdateAssumeRolePolicy"]
       Resource = local.campaign_role_arns
     },
     {
@@ -237,37 +361,81 @@ locals {
     },
   ]
 
-  deploy_policy = { Version = "2012-10-17", Statement = concat(local.deploy_allow, local.guardrail_denies) }
+  # The shared Deny statements (guardrail_denies) are a managed policy attached to every GitHub
+  # role (github.tf): inline policies are limited to 10,240 characters per role, and deploy's
+  # Allow statements alone are close to it.
+  deploy_policy = { Version = "2012-10-17", Statement = local.deploy_allow }
 
-  # Cleanup (terraform destroy, the tag-scoped sweep, deregistration): the deploy role's statements
-  # reduced to reading and removing, plus stopping what Step Functions started. It can create,
-  # change, tag, pass or run nothing, so its environment needs no reviewer: an emergency cleanup is
-  # never blocked by an approval, and these credentials cannot build or run anything (D-73).
-  cleanup_verbs = ":(Delete|Detach|Disassociate|Revoke|Release|Deregister|Remove|Describe|List|Get|View)"
-  cleanup_allow = concat(
-    [for s in local.deploy_allow : merge(s, { Action = [for a in s.Action : a if can(regex(local.cleanup_verbs, a))] })
-      if length([for a in s.Action : a if can(regex(local.cleanup_verbs, a))]) > 0 && !contains(["CampaignState", "Registry"], s.Sid)
-    ],
-    [
-      {
-        # Terraform destroy writes the campaign state; deregistration rewrites the registry object.
-        Sid      = "CampaignStateAndRegistry"
-        Effect   = "Allow"
-        Action   = ["s3:GetObject", "s3:PutObject"]
-        Resource = [local.campaign_state, local.registry]
-      },
-      {
-        Sid    = "StopRunningWork"
-        Effect = "Allow"
-        Action = ["ecs:StopTask", "states:StopExecution"]
-        Resource = [
-          "arn:${local.p}:ecs:${local.reg}:${local.acct}:task/pdr-*/*",
-          "arn:${local.p}:states:${local.reg}:${local.acct}:execution:pdr-*:*",
-        ]
-      },
-    ],
-  )
-  cleanup_policy = { Version = "2012-10-17", Statement = concat(local.cleanup_allow, local.guardrail_denies) }
+  # Cleanup (terraform destroy, the tag-scoped sweep, deregistration): reading and removing only,
+  # plus stopping what Step Functions started. It can create, change, tag, pass or run nothing, so
+  # its environment needs no reviewer (D-73). G1 (D-76): every removal on a resource type that
+  # supports aws:ResourceTag (AWS Service Authorization Reference, docs/19 section 3) needs the
+  # project tag and a deployment ID; the others keep the campaign name pattern, listed in docs/19.
+  # Every action here is also one of the deploy role's (tested), so the two cannot drift apart.
+  cleanup_allow = [
+    { Sid = "ReadOnly", Effect = "Allow", Action = local.read_only_actions, Resource = "*" },
+    { Sid = "NetworkRemove", Effect = "Allow", Action = local.ec2_remove_actions, Resource = "*", Condition = local.campaign_tagged },
+    {
+      Sid    = "RemoveTagged"
+      Effect = "Allow"
+      Action = [
+        "rds:DeleteDBInstance", "rds:DeleteDBSubnetGroup", "rds:DeleteDBParameterGroup", "ecs:DeleteCluster",
+        "ecs:DeleteTaskDefinitions", "logs:DeleteLogGroup", "states:DeleteStateMachine", "lambda:DeleteFunction",
+        "ecr:DeleteRepository", "ecr:DeleteLifecyclePolicy", "secretsmanager:DeleteSecret",
+        "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:DetachRolePolicy",
+      ]
+      Resource = concat([
+        "arn:${local.p}:rds:${local.reg}:${local.acct}:db:pdr-*", "arn:${local.p}:rds:${local.reg}:${local.acct}:subgrp:pdr-*",
+        "arn:${local.p}:rds:${local.reg}:${local.acct}:pg:pdr-*", "arn:${local.p}:ecs:${local.reg}:${local.acct}:cluster/pdr-*",
+        "arn:${local.p}:ecs:${local.reg}:${local.acct}:task-definition/pdr-*", "arn:${local.p}:logs:${local.reg}:${local.acct}:log-group:/pdr/*",
+        "arn:${local.p}:logs:${local.reg}:${local.acct}:log-group:/aws/lambda/pdr-*", "arn:${local.p}:states:${local.reg}:${local.acct}:stateMachine:pdr-*",
+        "arn:${local.p}:lambda:${local.reg}:${local.acct}:function:pdr-*", "arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-*",
+        "arn:${local.p}:secretsmanager:${local.reg}:${local.acct}:secret:pdr-*/smart/*",
+      ], local.campaign_role_arns)
+      Condition = local.campaign_tagged
+    },
+    {
+      Sid      = "CampaignRoleReads"
+      Effect   = "Allow"
+      Action   = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole"]
+      Resource = local.campaign_role_arns
+    },
+    {
+      # Not taggable (schedules), RDS-managed (master secret) or tag support not confirmed in the
+      # reference (S3 buckets): the campaign name pattern is the IAM limit (docs/19 section 3).
+      Sid      = "RemoveByName"
+      Effect   = "Allow"
+      Action   = ["scheduler:DeleteSchedule", "secretsmanager:DeleteSecret"]
+      Resource = ["arn:${local.p}:scheduler:${local.reg}:${local.acct}:schedule/*/pdr-*", "arn:${local.p}:secretsmanager:${local.reg}:${local.acct}:secret:rds!*"]
+    },
+    {
+      Sid      = "Buckets"
+      Effect   = "Allow"
+      Action   = ["s3:DeleteBucket", "s3:DeleteBucketPolicy", "s3:DeleteObject", "s3:DeleteObjectVersion", "s3:GetBucket*", "s3:GetObject", "s3:GetLifecycleConfiguration", "s3:GetEncryptionConfiguration", "s3:ListBucket", "s3:ListBucketVersions"]
+      Resource = local.campaign_buckets
+    },
+    { Sid = "TaskDefinitionRevisions", Effect = "Allow", Action = ["ecs:DeregisterTaskDefinition"], Resource = "*", Condition = local.in_region },
+    { Sid = "StateBucketList", Effect = "Allow", Action = ["s3:ListBucket", "s3:GetBucketVersioning"], Resource = [local.state_bucket] },
+    { Sid = "CampaignStateLocks", Effect = "Allow", Action = ["s3:DeleteObject"], Resource = [local.state_locks] },
+    {
+      # Terraform destroy writes the campaign state; deregistration rewrites the registry object.
+      Sid      = "CampaignStateAndRegistry"
+      Effect   = "Allow"
+      Action   = ["s3:GetObject", "s3:PutObject"]
+      Resource = [local.campaign_state, local.registry]
+    },
+    { Sid = "Leases", Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject"], Resource = [local.leases] },
+    {
+      Sid    = "StopRunningWork"
+      Effect = "Allow"
+      Action = ["ecs:StopTask", "states:StopExecution"]
+      Resource = [
+        "arn:${local.p}:ecs:${local.reg}:${local.acct}:task/pdr-*/*",
+        "arn:${local.p}:states:${local.reg}:${local.acct}:execution:pdr-*:*",
+      ]
+    },
+  ]
+  cleanup_policy = { Version = "2012-10-17", Statement = concat(local.cleanup_allow, [local.deny_tag_writes]) }
 
   # Workload run (smoke, benchmark, evidence export): starts and stops tasks and executions of an
   # existing campaign, stages inputs and reads evidence; creates, changes and deletes no infrastructure.
@@ -330,7 +498,7 @@ locals {
         Action   = ["iam:PassRole"]
         Resource = [for c in local.campaign_prefixes : "arn:${local.p}:iam::${local.acct}:role/pdr/${c}*-exec-*"]
       },
-    ], local.guardrail_denies, [local.deny_state_writes])
+    ], [local.deny_state_writes, local.deny_tag_writes])
   }
 
   # Residual audit (ADR 0008) and cost reconciliation (02-cost-estimate.md section 6): read only.
@@ -340,8 +508,8 @@ locals {
     Statement = concat([
       { Sid = "ReadOnly", Effect = "Allow", Action = concat(local.read_only_actions, ["iam:GetRole", "iam:ListRoles", "iam:ListRoleTags"]), Resource = "*" },
       { Sid = "CostAndUsage", Effect = "Allow", Action = ["ce:GetCostAndUsage"], Resource = "*" },
-      { Sid = "RegistryRead", Effect = "Allow", Action = ["s3:GetObject"], Resource = [local.registry] },
-    ], local.guardrail_denies, [local.deny_state_writes])
+      { Sid = "RegistryRead", Effect = "Allow", Action = ["s3:GetObject"], Resource = [local.registry, local.leases] },
+    ], [local.deny_state_writes, local.deny_tag_writes])
   }
 
   # Image publication: push by digest into the campaign's immutable repositories; never changes a
@@ -362,7 +530,7 @@ locals {
         Action   = ["ecr:BatchDeleteImage", "ecr:Create*", "ecr:Delete*", "ecr:PutImageScanningConfiguration", "ecr:PutImageTagMutability", "ecr:PutLifecyclePolicy", "ecr:PutRegistry*", "ecr:PutReplicationConfiguration", "ecr:SetRepositoryPolicy"]
         Resource = "*"
       },
-    ], local.guardrail_denies, [local.deny_state_writes])
+    ], [local.deny_state_writes, local.deny_tag_writes])
   }
 
   boundary_policy = {
@@ -454,6 +622,13 @@ locals {
         Effect   = "Allow"
         Action   = ["s3:GetObject"]
         Resource = ["arn:${local.p}:s3:::pdr-tfstate-*/registry/deployments.json"]
+      },
+      {
+        # A-71: the watchdog takes a deployment's lease before acting (conditional writes only).
+        Sid      = "Leases"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = [local.leases]
       },
       {
         Sid    = "DestroyTaggedOnly"

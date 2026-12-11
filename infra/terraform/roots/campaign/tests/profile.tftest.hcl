@@ -12,6 +12,11 @@ mock_provider "aws" {
   }
 }
 
+# A-70: the provider alias without default_tags (the default security group only).
+mock_provider "aws" {
+  alias = "untagged"
+}
+
 # Values the state machine definitions embed, known at plan so their rendering can be asserted.
 override_resource {
   target          = module.ecs.aws_ecs_cluster.this

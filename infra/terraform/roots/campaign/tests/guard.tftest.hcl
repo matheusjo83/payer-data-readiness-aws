@@ -11,6 +11,11 @@ mock_provider "aws" {
   }
 }
 
+# A-70: the provider alias without default_tags (the default security group only).
+mock_provider "aws" {
+  alias = "untagged"
+}
+
 variables {
   account_id    = "111111111111"
   environment   = "smoke"
@@ -33,6 +38,14 @@ run "valid_plan" {
   assert {
     condition     = module.network.nat_enabled == false
     error_message = "campaigns run without NAT by default (D-13)"
+  }
+  assert {
+    condition     = length(aws_default_security_group.locked.ingress) == 0 && length(aws_default_security_group.locked.egress) == 0
+    error_message = "the VPC's default security group must have no rules"
+  }
+  assert {
+    condition     = aws_default_security_group.locked.tags == null || length(aws_default_security_group.locked.tags) == 0
+    error_message = "A-70: the default security group carries no tags (a post-creation CreateTags is not allowed)"
   }
   assert {
     condition     = length(module.alb.target_group_arn[*]) == 0

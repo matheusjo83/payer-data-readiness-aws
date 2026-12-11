@@ -23,10 +23,6 @@ run "experiment_network_has_no_nat" {
     error_message = "public subnet must not assign public IPs by default"
   }
   assert {
-    condition     = length(aws_default_security_group.this.ingress) == 0 && length(aws_default_security_group.this.egress) == 0
-    error_message = "default security group must have no rules"
-  }
-  assert {
     condition     = aws_vpc_endpoint.s3.vpc_endpoint_type == "Gateway" && aws_vpc_endpoint.s3.service_name == "com.amazonaws.us-east-1.s3"
     error_message = "S3 must use a gateway endpoint"
   }
