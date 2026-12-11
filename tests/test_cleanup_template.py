@@ -100,7 +100,9 @@ class TemplateStructureTest(unittest.TestCase):
             with self.subTest(job=name):
                 self.assertEqual(job["environment"], env)
                 self.assertIn("github.ref == 'refs/heads/main'", job["if"])
-                self.assertEqual(job["permissions"], {"contents": "read", "id-token": "write", "actions": "read"})
+                # verify calls no GitHub API (same-run artifacts need no token scope): no actions: read
+                extra = {} if name == "verify" else {"actions": "read"}
+                self.assertEqual(job["permissions"], {"contents": "read", "id-token": "write", **extra})
                 self.assertLessEqual(job["timeout-minutes"], 45)
 
     def test_order_and_always_verify(self):

@@ -318,10 +318,14 @@ class Lease:
                     # Our previous write may have landed with its response lost (an ambiguous
                     # outcome): adopt it once if the object still names this owner and generation.
                     cur = self._read()
-                    mine = cur is not None and cur[0].get("status") == "held" and \
+                    mine = cur is not None and \
                         (cur[0].get("holder") or {}).get("owner_id") == self.holder.owner_id and \
                         cur[0].get("generation") == rec["generation"]
-                    if not mine:
+                    if mine and release and cur[0].get("status") == "released":
+                        # the earlier release landed with its response lost: done, nothing to write
+                        self._etag, self._record = None, cur[0]
+                        return dict(cur[0])
+                    if not (mine and cur[0].get("status") == "held"):
                         raise
                     self._write(rec, if_match=cur[1])
             except (PreconditionFailed, NotFound) as exc:
@@ -351,6 +355,8 @@ class Lease:
         with self._lock:
             if self._lost or self._etag is None:
                 raise LeaseLost("not held")
+            if self.monotonic() >= self._deadline:
+                raise LeaseLost("local deadline passed without a successful renewal")
             if self.remaining() < min_remaining_s:
                 raise LeaseLost(f"less than {min_remaining_s:.0f} s of lease validity left")
 

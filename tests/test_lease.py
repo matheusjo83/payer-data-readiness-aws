@@ -270,6 +270,53 @@ class HolderTest(unittest.TestCase):
         self.assertEqual(rec["holder"]["owner_id"], x.holder.owner_id)
         self.assertEqual(len(s.writes), 1)
 
+    def test_runtime_bound_needs_the_skew_allowance_too(self):
+        """Found by tools/checks/lease_mutations.py (no-clock-skew-allowance)."""
+        rec = self.s.record()
+        bound = rec["holder"]["max_runtime_s"]
+        last = dt.datetime.fromisoformat(rec["renewed_at"])
+        self.assertFalse(L.proven_inactive_by_runtime(rec, last + dt.timedelta(seconds=bound + L.SKEW_S - 1)))
+        self.assertTrue(L.proven_inactive_by_runtime(rec, last + dt.timedelta(seconds=bound + L.SKEW_S)))
+
+    def test_held_ends_at_the_local_deadline_without_any_write(self):
+        """Found by the mutation run (held-ignores-deadline): a silent holder stops counting itself
+        as the owner at send time + ttl - safety, whatever S3 says."""
+        self.c.advance(600 - 120 - 1)
+        self.assertTrue(self.a.held)
+        self.c.advance(1)
+        self.assertFalse(self.a.held)
+        with self.assertRaises(L.LeaseLost):
+            self.a.ensure()
+
+    def test_intent_refused_without_the_minimum_validity(self):
+        """Found by the mutation run (intent-ignores-remaining-validity)."""
+        self.assertEqual(self.a.intent("delete x", min_remaining_s=60), self.a.generation)
+        with self.assertRaises(L.LeaseLost):
+            self.a.intent("delete y", min_remaining_s=600 - 120 + 1)  # more than a fresh write can give
+
+    def test_adopt_refuses_a_forged_owner_with_the_right_generation(self):
+        """Found by the mutation run (adopt-without-owner-check): the generation alone is not
+        ownership."""
+        own = self.a.ownership()
+        forged = {**own, "owner_id": "f" * 32}
+        with self.assertRaises(L.LeaseLost):
+            L.Lease.adopt(self.s, forged, L.Holder("cleanup", "999", 3600, owner_id="f" * 32), 600, 120,
+                          self.c, self.c.monotonic)
+
+    def test_ambiguous_release_is_recognized_on_retry(self):
+        self.s.ambiguous_next = 1
+        with self.assertRaises(L.LeaseUnavailable):
+            self.a.release("clean")  # landed, response lost
+        rec = self.a.release("clean")  # 412, re-read shows our own release: done, not "lost"
+        self.assertEqual((rec["status"], self.s.record()["status"]), ("released", "released"))
+        self.assertFalse(self.a.held)
+        writes = len(self.s.writes)
+        b = make(self.s, self.c, run="other")
+        b.acquire()  # a released lease is free: no proof needed
+        self.assertEqual(len(self.s.writes), writes + 1)
+        with self.assertRaises(L.LeaseLost):
+            self.a.release("clean")  # never again once another holder took it
+
     def test_release_only_by_the_owner_and_never_a_delete(self):
         own = self.a.ownership()
         stranger = L.Holder("cleanup", "999", 3600)

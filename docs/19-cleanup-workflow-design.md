@@ -3,8 +3,10 @@
 Status: **A-63 to A-69 approved by the owner on 2026-12-11, subject to the refinements in this
 revision (D-76). A-70 (option a) and A-71 approved with conditions (D-77).** The G1, G2, A-70 and
 A-71 IAM changes are implemented offline
-([evidence](evidence/v0.8.0/iam-g1-g2-offline.md)) and not applied. This is a design only:
-no workflow, code or Terraform change, and no AWS call. AWS spend: USD 0.00.
+([evidence](evidence/v0.8.0/iam-g1-g2-offline.md)) and not applied. **Implemented offline in
+PR #11 (merged at `11c345a`) and its review follow-up PR #12 (section 12):** the lease, the cleanup stages, the not-runnable `cleanup.yml` template and
+their tests. Not run against AWS, not moved into `.github/workflows/`. AWS spend: USD 0.00.
+Sections 1–11 are the approved design; where the build differs, section 12.2 says how and why.
 
 Figures are labelled **measured**, **estimate** or **hypothesis**. "Official reference" means
 the AWS Service Authorization Reference, read on 2026-12-11 (section 3).
@@ -250,10 +252,10 @@ status.
 - **Cleanup:** `execute` acquires it before its first write, and `verify` releases it
   (`if: always()`). If the lease is valid and held by a campaign or cleanup run that the GitHub
   API shows in progress, cleanup refuses. The owner cancels that run first.
-- **Watchdog:** acquires it per deployment per invocation (expiry 10 minutes; the Lambda timeout
-  is 120 s). It skips a deployment whose lease is valid and held by someone else. A campaign
-  lease past `expires_at` is void, because enforcing the expiry is the watchdog's purpose (cost
-  cap).
+- **Watchdog:** acquires it per deployment per invocation. It skips a deployment whose lease is
+  valid and held by someone else. *Superseded by D-77 and [document 21](21-watchdog-lease-integration.md):*
+  a campaign lease past the deployment's `expires_at` is **not** void; the watchdog takes it over
+  only with the runtime proof (section 12.1), never on expiry alone.
 - **Takeover:** only if the lease is released or expired **and** the holder is inactive. For
   GitHub, the run is in a terminal state. For the watchdog, the expiry has passed.
 - **IAM:** `s3:GetObject` and `s3:PutObject` on `leases/*` for deploy, cleanup and the watchdog,
@@ -458,3 +460,122 @@ no-op check, and exits 0.
   - the guardrails plan and apply for G1, G2 and the leases;
   - the watchdog validation and activation;
   - in an emergency, cancelling a stuck campaign run.
+
+## 12. As built (PR #11 merged at `11c345a`; review fixes and mutation runner in PR #12; 2026-12-11)
+
+PR #11 was merged before its final review commit. That commit carries two lease fixes
+(`ensure()` past the local deadline; a retried release whose first write landed), a
+`*DoesNotExist` code in the executor, eight new tests, the mutation runner and a narrower verify
+job, and goes to `main` through PR #12. Neither lease fix affects a path the merged code calls
+(`ensure()` has no caller; the release fix changes only the report after an ambiguous S3
+response).
+
+### 12.1 Lease protocol (`lifecycle/pdr_lifecycle/lease.py`)
+
+- **Object:** `leases/<deployment id>.json`: `schema`, `deployment_id`, `status` (`held` or
+  `released`), `generation`, `holder` (`kind`, `owner_id` a random UUID per acquisition, `run_id`,
+  `max_runtime_s`), `acquired_at`, `renewed_at`, `expires_at`, `intent` and the last 20
+  transitions (`history`).
+- **Atomic acquisition:** `If-None-Match: *` creates it; `If-Match: <ETag>` replaces a released or
+  taken-over lease. S3 accepts one of two racing writers (412 or 409 for the other); the loser
+  reads again and decides again.
+- **Renewal, intent, release:** every write is `If-Match` on the ETag this holder last wrote.
+  Release is a conditional overwrite with `status = released` and an outcome. No role can delete
+  a lease (`DenyRegistryDeletion` covers `leases/*`).
+- **Fencing token:** `generation`, incremented on every acquisition and takeover.
+- **Takeover:** a held lease is taken over only if it is expired (plus 60 s of clock skew)
+  **and** the holder is proven inactive: by an external check (a terminal GitHub run, cleanup
+  only), or by `renewed_at + max_runtime_s + 60 s` having passed. Expiry alone never authorizes.
+- **Local deadline:** measured on the monotonic clock from when the last successful write was
+  *sent*, `ttl − safety`. Past it, the holder no longer counts itself as owner (`held` is false,
+  `ensure()` raises) whatever S3 says.
+- **Stale processes:** a holder that resumes after a takeover gets 412 on its next write and
+  stops (`LeaseLost`).
+- **Ambiguous writes** (timeout or 5xx after the write landed): the holder re-reads once and
+  adopts the object only if it still names its `owner_id` and `generation`; a release that
+  landed is recognized as done.
+- **S3 unavailable:** `LeaseUnavailable`; no new destructive step starts until a renewal
+  succeeds; past the local deadline it becomes `LeaseLost`.
+- **Heartbeat:** a thread renews every 120 s during `terraform destroy`; on loss it interrupts
+  Terraform (SIGINT, then SIGTERM after 60 s).
+- **Hand-over between jobs:** execute writes `ownership.json` (deployment, `owner_id`,
+  generation); verify adopts the lease only if the object still matches, then releases it.
+
+**Fencing limit (stated).** AWS service APIs accept no fencing token. Before each destructive call
+the executor writes an intent (`lease.intent`) that must leave at least 60 s of validity. A
+process paused for longer than that between the intent write and the call could still issue
+that one call after losing the lease. The window is bounded by the job timeout, not removed.
+
+**Lease objects and the state bucket's lifecycle (measured, guardrails plan):** versioning is
+enabled and noncurrent versions expire after 30 days, so every lease write stays recoverable for
+30 days. Cost: a few hundred bytes per write, negligible (estimate). Object Lock is not enabled.
+
+### 12.2 Cleanup (`lifecycle/pdr_lifecycle/cleanup.py`, `tools/lifecycle/cleanup.py`)
+
+As designed in sections 5.1–5.11, with these differences:
+
+| Design | Built | Why |
+|---|---|---|
+| 5.2: the plan artifact carries the eligible set and a SHA-256 digest | the full plan stays on the plan job's runner. The published `handoff.json` holds HMAC-SHA-256 hashes of the eligible keys under a random 32-byte key; the key passes to execute only as a job output | an artifact of a public repository must hold no ARN or account ID; unkeyed hashes of ARNs could be tested against guesses |
+| 5.6: stop work, then destroy | Terraform init and the lock decision come first, then stop work, then destroy | a lock that may not be released must stop the run before any destructive step (found by test 15) |
+| 5.7: every bucket object hashed | every object **version** is hashed, and an object outside `evidence/` blocks the deletion | a noncurrent version or a stray object would be deleted unverified |
+| 5.8: verify reads execute's report | verify takes execute's verdict and failure count as job outputs (no identifier), re-reads retained items and in-flight deletions from AWS, and waits up to 720 s for deletions still in progress | the execute artifact may be missing (cancelled job); verify must stand alone |
+| 5.3: `audited-clean` while resources exist is an inconsistency | only while **eligible** resources exist; a retained evidence bucket or a deletion already in progress is not | a rerun after a clean run must not refuse because of a kept bucket |
+| Test 20: moto IAM enforcement | static: the recorded calls of the plan and verify stages are matched against the template's session policies | moto does not evaluate session policies; a static match is level S of document 20, not proof |
+
+**F1 (task definitions):** the ARN comes from the state; account, region, `family:revision`,
+the family prefix, the description returned by ECS (ARN, family, revision) and the deployment's
+tags must all match. No prefix match decides alone; external `pdr-*` task definitions are
+never deregistered (tested).
+
+**S3 (gap G-c, confirmed).** The S3 user guide states that `aws:ResourceTag` on general purpose
+buckets is evaluated only after ABAC is enabled on the bucket, and that with ABAC enabled
+`PutBucketTagging` and `DeleteBucketTagging` stop working. ABAC is not enabled on any project
+bucket. **Bucket tag conditions therefore protect nothing in IAM here;** bucket protection is by
+name only (the state bucket and the protected names), and in code a bucket is eligible only with
+registry, tags, name prefix and state together. Tags alone never authorize a delete (tested,
+with and without state). Not confirmed in this review: whether `PutBucketTagging` replaces the
+whole tag set (the earlier evidence says so). Suggested hardening, not applied: add
+`s3:TagResource` and `s3:UntagResource` to the tag-write denies.
+
+**Asynchronous operations:** RDS instances, NAT gateways, endpoints, tasks, clusters and load
+balancers are recorded `in_flight` when their delete is accepted. A lease loss stops new calls
+but cannot recall one already accepted; verify lists what is still deleting.
+
+### 12.3 What is proven, and how
+
+| Category | Items |
+|---|---|
+| **Implemented** | lease protocol (12.1); plan, execute, verify stages; F1 checks; protected set; evidence verification; registry update (`If-Match`, monotonic status); `cleanup.yml` template (not runnable); job-output helper; AROA/AIDA sanitizer pattern (A-69); `interrupted` lifecycle scenario; mutation runner `tools/checks/lease_mutations.py` |
+| **Tested offline (standard library)** | lease protocol against an in-memory store with S3's conditional-write semantics and fault injection (28 tests: simultaneous acquisition, ownership loss, stale process, expiry alone, abrupt interruption, outage, ambiguous writes, heartbeat thread); the cleanup's pure guards; the template's structure; the sanitizer |
+| **Validated with mocks (moto, in process)** | the full stages against moto's EC2, RDS, ECS, S3, Step Functions, Logs and Secrets Manager (STS replaced by a stub that returns the role's identity): positive path, idempotency, partial failure and rerun, lease takeover, lease lost mid-sweep, S3 outage, internal deadline, lock, hidden resources, foreign and protected resources untouched; the S3 conditional writes of the lease adapter; the lifecycle simulation's `interrupted` scenario |
+| **Mutation runs** | 28 mutations of the lease and cleanup safeguards, all detected (15 lease, 6 pure guards, 7 against moto) |
+| **IAM, verified statically only** | the cleanup role's actions and conditions (`terraform test`, 20 runs; IAM mutations 17/17, PR #10); the plan and verify session policies contain only read actions (plus the registry and lease writes for verify), and every call the two stages make is matched by them. **This proves the text, not IAM's decision.** |
+| **Not validated on AWS** | every IAM decision; S3 conditional writes on the real bucket; ECS task definition deletion; RDS deletion with its managed secret and automated backups; Terraform destroy under the cleanup role; the workflow itself (never run) |
+
+**Mock limits (stated):** moto does not evaluate IAM or session policies; it deletes immediately
+where AWS has `deleting` states (RDS, NAT gateways) and removes task definitions at once instead
+of `DELETE_IN_PROGRESS`; `DeleteDBInstanceAutomatedBackup` is not implemented (the code treats a
+backup that disappears with its instance as done); its S3 conditional writes follow the
+documented status codes but not AWS's concurrency timing.
+
+### 12.4 Residual risks
+
+1. **IAM unproven** until levels M, A and C of [document 20](20-iam-validation-matrix.md).
+2. **Fencing window** of 12.1.
+3. **S3 bucket protection by name only** (G-c); schedules (G-a) and the RDS-managed secret (G-b)
+   likewise.
+4. **Plan and verify jobs can read every object** their read-only session policy allows
+   (`s3:GetObject` on `*`, bounded by the role's own policy), including Terraform state.
+5. **The campaign side of the lease is not built** (`campaign.py` does not exist): until it is,
+   only the cleanup and the simulation take the lease.
+6. **The watchdog takes no lease yet** ([document 21](21-watchdog-lease-integration.md)); it must
+   stay disabled.
+
+### 12.5 Pending and blocked
+
+- **Owner:** merge PR #12 (the review fixes, the mutation runner and this documentation).
+- **Needs separate authorization:** moving `cleanup.yml` into `.github/workflows/`; the
+  guardrails apply (G1, G2, A-70, A-71, D-78 fix); IAM validation levels M, A and C; the watchdog
+  proposals A-72 to A-76 and their implementation; C1.
+

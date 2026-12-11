@@ -8,6 +8,7 @@ rule, verdicts) are tested without moto.
 from __future__ import annotations
 
 import datetime as dt
+import io
 import json
 import os
 import re
@@ -89,6 +90,30 @@ class GuardTest(unittest.TestCase):
             self.assertFalse(ok, args)
             self.assertTrue(why)
 
+    def test_registry_status_never_moves_backwards(self):
+        """Found by the mutation run (registry-status-moves-backwards): a late verify of an older
+        run never turns audited-clean back into destroyed."""
+        class S3:
+            def __init__(self, status):
+                self.doc = {"deployments": [{"deployment_id": DEP, "status": status, "other": "kept"},
+                                            {"deployment_id": "x", "status": "active"}]}
+                self.etag, self.puts = '"1"', 0
+
+            def get_object(self, Bucket, Key):
+                return {"ETag": self.etag, "Body": io.BytesIO(json.dumps(self.doc).encode())}
+
+            def put_object(self, Bucket, Key, Body, IfMatch, ContentType):
+                assert IfMatch == self.etag
+                self.doc, self.etag, self.puts = json.loads(Body), f'"{int(self.etag[1:-1]) + 1}"', self.puts + 1
+
+        s3 = S3("audited-clean")
+        self.assertEqual(C.update_registry(s3, "b", DEP, "destroyed"), "unchanged")
+        self.assertEqual((s3.doc["deployments"][0]["status"], s3.puts), ("audited-clean", 0))
+        s3 = S3("active")
+        self.assertEqual(C.update_registry(s3, "b", DEP, "destroyed"), "updated")
+        self.assertEqual(s3.doc["deployments"], [{"deployment_id": DEP, "status": "destroyed", "other": "kept"},
+                                                 {"deployment_id": "x", "status": "active"}])
+
     def test_verdicts(self):
         clean = {"residual": [], "listing_errors": {}}
         self.assertEqual(C.verdict(False, False, False, clean, {}), "clean")
@@ -120,6 +145,15 @@ class GuardTest(unittest.TestCase):
             self.assertIsNotNone(C._task_definition_problem(bad, entry, ACCOUNT, lambda a: td), name)
         other_dep = {**td, "tags": [tags[0], {"key": "pdr:deployment-id", "value": "someone"}]}
         self.assertIn("not tagged", C._task_definition_problem(item, entry, ACCOUNT, lambda a: other_dep))
+        # Found by tools/checks/lease_mutations.py: each ARN check must hold even when ECS returns a
+        # task definition that matches the ARN and carries this deployment's tags.
+        for name, bad_arn in (("other account", arn.replace(ACCOUNT, "2" * 12)),
+                              ("foreign family", arn.replace(f"{PREFIX}-pipeline", "pdr-sim-other-pipeline"))):
+            m = C.TD_ARN.match(bad_arn)
+            mirror = {"taskDefinition": {"taskDefinitionArn": bad_arn, "family": m["family"],
+                                         "revision": int(m["revision"])}, "tags": tags}
+            self.assertIsNotNone(C._task_definition_problem(C.StateItem("task-definition", bad_arn, "x"), entry,
+                                                            ACCOUNT, lambda a, d=mirror: d), name)
         other_rev = {**td, "taskDefinition": {**td["taskDefinition"], "revision": 4}}
         self.assertIn("does not match", C._task_definition_problem(item, entry, ACCOUNT, lambda a: other_rev))
         self.assertEqual(C._task_definition_problem(item, entry, ACCOUNT, lambda a: None), "gone")
@@ -595,6 +629,20 @@ class CleanupTest(unittest.TestCase):
         code, _sess = self.execute()
         self.assertIn(name, {b["Name"] for b in self.s3.list_buckets()["Buckets"]})
 
+    def test_s3_tags_alone_never_authorize_a_delete_without_state(self):
+        """Without a Terraform state only registry, tags and names together decide: a bucket with
+        this deployment's tags but a foreign name is never eligible (found by the mutation run,
+        tags-alone-authorize-a-bucket)."""
+        name = "foreign-name-campaign-tags"
+        self.s3.create_bucket(Bucket=name)
+        self.s3.put_bucket_tagging(Bucket=name, Tagging={"TagSet": [
+            {"Key": "pdr:project", "Value": "payer-data-readiness"}, {"Key": "pdr:deployment-id", "Value": DEP},
+            {"Key": "pdr:expires-at", "Value": EXPIRES.strftime("%Y-%m-%dT%H:%M:%SZ")}]})
+        code, _ = self.plan()
+        self.assertEqual(code, 3, self.report("plan", "plan-report.json"))
+        self.execute()
+        self.assertIn(name, {b["Name"] for b in self.s3.list_buckets()["Buckets"]})
+
     # --- lease during execute ---------------------------------------------------------------------
     def test_lease_lost_mid_sweep_stops_every_later_delete(self):
         self.put_state()
@@ -613,6 +661,9 @@ class CleanupTest(unittest.TestCase):
         rep = self.report("execute")
         self.assertEqual(rep["verdict"], "residual")
         self.assertIn("lease", rep["stopped"])
+        # the loss stops the run where it happens; it is never recorded as one resource's failure
+        # and retried on the next (found by the mutation run, lease-loss-swallowed-in-sweep)
+        self.assertNotIn("Lease", json.dumps(rep["failures"]))
         deletes = [c for c in sess.calls if c[1].startswith("delete")]
         first = next(i for i, c in enumerate(deletes) if c[1] == "delete_vpc_endpoints")
         self.assertEqual(deletes[first + 1:], [], "no destructive call after the lease was lost")

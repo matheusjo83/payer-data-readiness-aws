@@ -1,5 +1,30 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-11 (Claude Code, cleanup review and watchdog proposal)
+
+- **State.** `main` is at `11c345a` (PR #11 merged by the owner at 15:06Z, on `96885ec`). The
+  review commit `bbf9703` was pushed after that merge, so it and the documentation go to `main`
+  through PR #12 from branch `cleanup-review-and-watchdog-proposal` (a new branch from the old
+  branch's head; nothing rewritten, no force push). One worktree, no stash.
+- **Built and merged (PR #11):** the lease (A-71), the cleanup plan, execute and verify stages,
+  the not-runnable `infra/github/templates/cleanup.yml`, the AROA/AIDA sanitizer pattern, the
+  `interrupted` lifecycle scenario.
+- **In PR #12:** two lease fixes found by the new mutation runner, eight tests,
+  `tools/checks/lease_mutations.py` (28 mutations, all detected; in the `adapters` job), the verify
+  job without `actions: read`, document 19 section 12 (as built), document 21 (watchdog
+  proposal, A-72 to A-76), documents 04, 05, 17 and status.
+- **Tests at `bbf9703`:** 447 collected in one run with the development dependencies, 418 passed,
+  0 failed, 29 skipped (28 need `PDR_INTEGRATION=1` with PostgreSQL, 1 needs a real Docker CLI).
+  Ruff, `check_repo.py` (0 findings, with the new files staged), actionlint, zizmor (also the
+  auditor persona on the template) clean.
+- **Not done and not authorized:** guardrails apply; any AWS call after the D-78 plan; IAM
+  validation levels M, A, C; moving `cleanup.yml` into `.github/workflows/`; watchdog changes or
+  activation; C1. Spend USD 0.00 (budget USD 50, C1 USD 3).
+- **Resume.** Watch PR #12's checks; the owner merges. Then, under separate authorizations:
+  the guardrails apply (G1, G2, A-70, A-71 and the D-78 fix), documents 20 and 21 decisions.
+  The `k6` workflow's `upstream` jobs fail by design (recorded zlib Critical); they ran because
+  `tools/security/` changed and fail the same way on `main`.
+
 ## Verified checkpoint — 2026-12-10
 
 - **Objective and ownership.** Codex resumed the local v0.7.0 integration from Claude Code. The branch is

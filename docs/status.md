@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; temporary OIDC role retired; environments and role secrets validated; cleanup.yml design approved with refinements (D-76); G1/G2 IAM change implemented offline (D-77); AWS spend USD 0.00).
+Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; temporary OIDC role retired; environments and role secrets validated; cleanup.yml design approved with refinements (D-76); G1/G2 IAM change implemented offline (D-77); guardrails plan reviewed and the cleanup refresh reads restored (D-78, PR #10 merged); cleanup and lease implemented offline (PR #11 merged; review fixes in PR #12); watchdog lease integration proposed (document 21); AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -74,14 +74,21 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     `aws-campaign-run` and `aws-audit` and added the four role secrets; validated read-only
     through the GitHub API, no divergence ([evidence](evidence/v0.8.0/github-environments.md)).
     The secrets are dormant: no workflow on `main` uses them yet.
-  - `cleanup.yml` (0.8-04): design approved with refinements (D-76,
-    [document 19](19-cleanup-workflow-design.md)); A-70 (the campaign VPC's default security
-    group) and A-71 (lease object) open. Not implemented. Two findings on the applied roles:
+  - `cleanup.yml` (0.8-04): **implemented offline (PR #11 merged at `11c345a`; the review
+    fixes and the mutation runner in PR #12, 2026-12-11)**: the lease (A-71), the
+    plan, execute and verify stages, the not-runnable template, 28 lease and cleanup mutations
+    all detected, and the `interrupted` lifecycle scenario. Proven by unit tests, moto and
+    static checks only; nothing run on AWS ([document 19, section 12](19-cleanup-workflow-design.md)).
+    Gap G-c confirmed: S3 bucket tag conditions are not evaluated without bucket ABAC, so bucket
+    protection is by name and by the code's cross-check. Design history: approved with
+    refinements (D-76); A-70 and A-71 approved with conditions (D-77). Two findings on the applied roles:
     - G1: the cleanup role's EC2 removals are not scoped by tag;
     - G2: tag removal and post-creation EC2 tagging.
 
     Both are to be corrected offline, then applied under separate authorization. The watchdog is
-    still disabled and in dry-run.
+    still disabled and in dry-run, and takes no lease yet. Its lease integration and act-mode
+    criteria are proposed in [document 21](21-watchdog-lease-integration.md) (A-72 to A-76,
+    backlog 0.8-13), with two IAM changes for approval (W1 narrowing, W2 Step Functions reads).
   - G1, G2, A-70 and A-71 (D-77): the IAM change is implemented offline on its own branch
     (backlog 0.8-12, [evidence](evidence/v0.8.0/iam-g1-g2-offline.md)). Results:
     - 20 IAM tests;
@@ -95,7 +102,7 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       permanent resources unchanged; the eight shared denies moved unchanged.
     - The review found that the cleanup role lost three reads a destroy refresh needs. Fixed
       with a guard and mutation 17; the apply must include the fix.
-    - Apply not authorized.
+    - Apply not authorized. PR #10 (the fix) merged at `1b8d7c1`.
     - Validation levels for each permission: [document 20](20-iam-validation-matrix.md).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;

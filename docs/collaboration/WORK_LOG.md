@@ -670,3 +670,72 @@
   log. Later scripts mask before cutting.
 - No apply, import, `state rm`, `force-unlock` or destroy. No IAM change. Spend USD 0.00.
 
+
+## 2026-12-11 — Claude Code, cleanup review, mutation runner and watchdog proposal (PR #12)
+
+- Preservation and sync:
+  - PR #10 merged by the owner (`1b8d7c1`, 14:40Z).
+  - PR #11's base was still `fix-cleanup-refresh-reads` and was retargeted to `main` through the
+    REST API (`gh pr edit` failed on a Projects-classic GraphQL deprecation). Its diff against
+    `main` held only its own commit.
+  - A local `git rebase` onto `origin/main` was undone at once with `git reset --keep` to the
+    pushed head, because publishing it would have needed a force push. Nothing was pushed from it.
+  - The owner merged PR #11 at 15:06Z on `96885ec`. The review commit `bbf9703` was pushed after
+    that, so it goes to `main` through PR #12 from a new branch at the same head. No history was
+    rewritten.
+- CI findings on PR #11, fixed in `96885ec`:
+  - **EXE001:** a shebang without the executable bit, the same as PR #9.
+  - **Nine `check_repo.py` findings in new files:** the local run had reported 0 findings
+    because the files were not yet tracked.
+  - Fixes: placeholder-account ARNs in tests, split regex literals, dummy moto keys set by name.
+  - The lesson is saved in local memory: stage new files before the check, and set the
+    executable bit on every file with a shebang.
+- Review and mutation run (`bbf9703`):
+  - `tools/checks/lease_mutations.py` applies 28 mutations.
+  - **First run: 11 survived:**
+    - two were mutation errors (one deleted a step instead of moving it; one removed one of two
+      redundant protections, now mutated together);
+    - nine were test gaps.
+  - **Two of the gaps were code defects:**
+    - `Lease.ensure()` passed after the local deadline;
+    - a retried release whose first write landed was reported as a lost lease.
+  - Neither path is called by the merged code.
+  - **Second run:** 28 of 28 detected.
+  - The first mutation run copied provider binaries and filled `/tmp` (ENOSPC). The temporary
+    directory was removed automatically; the runner now copies only `git ls-files` output.
+- Template: the verify job loses `actions: read`. It calls no GitHub API. zizmor's auditor
+  persona is now clean.
+- Documentation:
+  - document 19, section 12 (as built, proof categories, residual risks, pending);
+  - document 21 (watchdog proposal, A-72 to A-76; IAM W1 narrowing and W2 Step Functions reads,
+    not applied);
+  - documents 04 (0.8-04, new 0.8-13), 05 (open A-72 to A-76), 17 and status;
+  - the handoff.
+- Tests at `bbf9703`, one run with the development dependencies:
+  - 447 collected, 418 passed, 0 failed, 29 skipped (28 need `PDR_INTEGRATION=1` and
+    PostgreSQL, 1 a real Docker CLI);
+  - Ruff, `check_repo.py`, actionlint and zizmor clean.
+- `k6` workflow: its `upstream` jobs failed on `173f6dc`. This is by design: the recorded zlib
+  Critical. The run was triggered by the change under `tools/security/`, and the jobs fail the
+  same way on `main`.
+- No AWS call, no apply, no IAM change, no watchdog change. Spend USD 0.00.
+
+### Effort record (for the technical article; local clock, UTC)
+
+| Item | Estimated | Measured |
+|---|---|---|
+| This phase (sync, review, mutation runner, fixes, documents, PR) | 1.5 to 2 h (given to the owner before the phase) | 14:57:49Z to 15:16Z wall clock for sync, review, fixes and most documents, by the local clock (AI-assisted; no separate human working time measured) |
+| Unit suite, standard library only | — | 13.0 to 13.3 s per run |
+| Whole suite with the development dependencies (447 tests) | — | 223.6 s |
+| Moto-backed modules (115 tests, earlier run) | — | 189.3 s |
+| Mutation run, 28 mutations | — | 75.9 s (first), 71.7 s (second) |
+| CI wait, PR #11 first commit (`173f6dc`) | — | failed checks reported in about 20 s; run superseded and cancelled after 5 min 18 s |
+| CI wait, `96885ec` | — | 6 min 32 s (14:59:31Z to 15:06:03Z), all five required checks green |
+
+Human interventions (owner):
+- merged PR #10 (14:40Z) and PR #11 (15:06Z);
+- interrupted one test command to ask for the remaining time, then chose "PR with code and tests
+  first";
+- authorized this phase.
+
+Problems and corrections are listed above, in order.

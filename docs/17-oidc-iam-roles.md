@@ -156,6 +156,16 @@ Roles other than deploy and cleanup are also denied every state and registry wri
 The cleanup policy is derived from the deploy policy by keeping only reading and removing verbs,
 so the two cannot drift apart.
 
+**Leases (A-71).** Deploy, cleanup and the watchdog may read and write `leases/*` in the state
+bucket; audit may read; no role may delete a lease (`DenyRegistryDeletion`). The table above
+gives the role's ceiling. In `cleanup.yml` (PR #11 and PR #12, not runnable yet) the plan and verify jobs
+narrow it further with a read-only `inline-session-policy` (verify adds `s3:PutObject` on the
+registry and `leases/*` only). These session policies are checked statically against the
+stages' recorded calls; IAM has not evaluated them
+([document 19, section 12](19-cleanup-workflow-design.md)). The watchdog's
+lease use and two proposed changes to its policy (W1 narrowing to its six actions, W2 Step
+Functions reads) are in [document 21](21-watchdog-lease-integration.md), not applied.
+
 ## 7. R3: delegation through campaign roles, and the boundary
 
 The deploy role must create roles, Lambda functions, state machines and schedules. That makes it,
@@ -361,7 +371,8 @@ the deploy role would share that environment, and their separation would rest on
   - **(c)** Raise the run role's maximum session (up to 12 h). Least preferred.
 - **Emergency cleanup is never blocked by an approval:**
   - `pdr-github-cleanup` in the reviewer-free `aws-campaign-cleanup`, also from `cleanup.yml`
-    (manual dispatch, to be written before C1, backlog 0.8-04);
+    (manual dispatch; implemented offline as a not-runnable template, PRs #11 and #12, backlog 0.8-04;
+    moving it into place needs its own authorization);
   - the independent watchdog (Lambda, hourly, its own role);
   - the owner's local break-glass session.
 - Reconciliation runs later from `reconcile.yml` with the audit role, so it needs no live campaign
