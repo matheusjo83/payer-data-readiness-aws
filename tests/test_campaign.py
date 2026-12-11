@@ -737,13 +737,26 @@ class StageTest(unittest.TestCase):
                 self.assertIsNone(self.lease(rec["deployment_id"]), "a refused deploy leaves no lease behind")
 
     def test_report_is_clean_only_when_destroy_and_audit_agree(self):
-        d = self.dir / "out"
-        for stage, outcome in (("deploy", "success"), ("destroy", "success"), ("audit", "failure")):
-            (d / stage).mkdir(parents=True, exist_ok=True)
-            (d / stage / f"{stage}.json").write_text(json.dumps({"outcome": outcome}))
-        code = K.main(["report", "--campaign", "C1-smoke", "--dir", str(d)])
-        rep = json.loads((d / "report" / "report.json").read_text())
-        self.assertEqual((code, rep["clean"]), (1, False))
+        # each condition alone must block a clean report: the audit outcome, the agreement and a
+        # demotion by reconcile; the remaining fields stay as in a clean campaign
+        good = {"destroy": {"outcome": "success"},
+                "audit": {"outcome": "success", "agreement": "consistent"},
+                "reconcile": {"outcome": "skipped"}}
+        cases = {"clean": ({}, (0, True)),
+                 "destroy failed": ({"destroy": {"outcome": "failure"}}, (1, False)),
+                 "audit failed": ({"audit": {"outcome": "failure", "agreement": "consistent"}}, (1, False)),
+                 "audit disagrees": ({"audit": {"outcome": "success", "agreement": "disagrees with the destroy job"}},
+                                     (1, False)),
+                 "demoted": ({"reconcile": {"outcome": "success", "registry": "audit-failed"}}, (1, False))}
+        for name, (override, expected) in cases.items():
+            with self.subTest(name):
+                d = self.dir / "out" / name.replace(" ", "-")
+                for stage, record in {"deploy": {"outcome": "success"}, **good, **override}.items():
+                    (d / stage).mkdir(parents=True, exist_ok=True)
+                    (d / stage / f"{stage}.json").write_text(json.dumps(record))
+                code = K.main(["report", "--campaign", "C1-smoke", "--dir", str(d)])
+                rep = json.loads((d / "report" / "report.json").read_text())
+                self.assertEqual((code, rep["clean"]), expected)
 
 
 if __name__ == "__main__":
