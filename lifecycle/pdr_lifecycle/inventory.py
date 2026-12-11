@@ -97,6 +97,12 @@ class Lister:
                 attrs = {}
                 if kind == "vpc-endpoint":
                     attrs = {"type": it.get("VpcEndpointType"), "subnets": len(it.get("SubnetIds", []))}
+                # The VPC of an unnamed EC2 resource: the cleanup selects one only inside an eligible VPC.
+                vpc_of = it.get("VpcId") or next((a.get("VpcId") for a in it.get("Attachments", []) if a.get("VpcId")), None)
+                if vpc_of and kind != "vpc":
+                    attrs["vpc_id"] = vpc_of
+                if kind == "vpc":
+                    attrs["is_default"] = bool(it.get("IsDefault"))
                 if kind == "ebs-volume":
                     attrs = {"size_gb": it.get("Size")}
                 out.append(Resource("ec2", kind, it[idk], tags, it.get(statek) if statek else None,
@@ -108,7 +114,9 @@ class Lister:
         for it in _pages(ec2, "describe_network_interfaces", "NetworkInterfaces"):
             tags = _tags(it.get("TagSet"))
             if self.keep(tags):
-                out.append(Resource("ec2", "network-interface", it["NetworkInterfaceId"], tags, it.get("Status")))
+                out.append(Resource("ec2", "network-interface", it["NetworkInterfaceId"], tags, it.get("Status"),
+                                    attrs={"vpc_id": it.get("VpcId"), "requester_managed": bool(it.get("RequesterManaged")),
+                                           "interface_type": it.get("InterfaceType")}))
         for it in _pages(ec2, "describe_snapshots", "Snapshots", OwnerIds=["self"]):
             tags = _tags(it.get("Tags"))
             if self.keep(tags):
@@ -190,7 +198,10 @@ class Lister:
                         arch = next((a.get("value") for a in t.get("attributes") or []
                                      if a.get("name") == "ecs.cpu-architecture"), None)
                         if not t.get("cpu") or not t.get("memory") or arch is None:  # from the task definition
-                            td = ecs.describe_task_definition(taskDefinition=t["taskDefinitionArn"])["taskDefinition"]
+                            try:
+                                td = ecs.describe_task_definition(taskDefinition=t["taskDefinitionArn"])["taskDefinition"]
+                            except Exception:  # noqa: BLE001  (deleted: size unknown, priced as x86 with 0 cpu)
+                                td = {}
                             t = {**t, "cpu": t.get("cpu") or td.get("cpu"), "memory": t.get("memory") or td.get("memory")}
                             arch = arch or (td.get("runtimePlatform") or {}).get("cpuArchitecture", "").lower() or None
                         out.append(Resource("ecs", "task", t["taskArn"], tags, t.get("lastStatus"),

@@ -12,7 +12,7 @@ on:
       scenario:
         description: "Path to exercise"
         type: choice
-        options: [success, failure, cancel, timeout, cost-shutdown]
+        options: [success, failure, cancel, timeout, cost-shutdown, interrupted]
         default: success
 
 permissions:
@@ -77,6 +77,10 @@ jobs:
         id: destroy
         if: always()
         run: python tools/lifecycle/simulate.py destroy --dir "$SIM" --scenario "$SCENARIO"
+      - name: Emergency cleanup (interrupted scenario; the same stage code as cleanup.yml)
+        id: cleanup
+        if: always()
+        run: python tools/lifecycle/simulate.py cleanup --dir "$SIM" --scenario "$SCENARIO"
       - name: Residual audit
         id: audit
         if: always()
@@ -94,6 +98,7 @@ jobs:
           STEP_BENCHMARK: ${{ steps.benchmark.outcome }}
           STEP_EXPORT: ${{ steps.export.outcome }}
           STEP_DESTROY: ${{ steps.destroy.outcome }}
+          STEP_CLEANUP: ${{ steps.cleanup.outcome }}
           STEP_AUDIT: ${{ steps.audit.outcome }}
           STEP_RECONCILE: ${{ steps.reconcile.outcome }}
         run: python tools/lifecycle/simulate.py report --dir "$SIM" --scenario "$SCENARIO" | tee -a "$GITHUB_STEP_SUMMARY"

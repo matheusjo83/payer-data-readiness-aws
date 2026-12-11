@@ -22,7 +22,7 @@ try:
 except ImportError:  # pragma: no cover
     mock_aws = None
 
-AFTER = ("export", "destroy", "audit", "reconcile", "report")
+AFTER = ("export", "destroy", "cleanup", "audit", "reconcile", "report")
 REAL_LOOKING_ACCOUNT = "4" * 4 + "5" * 4 + "6" * 4  # built so this file holds no literal account ID
 
 
@@ -57,7 +57,7 @@ class SimulationTest(unittest.TestCase):
         return codes, json.loads((Path(self.tmp.name) / "state.json").read_text())
 
     def test_paths_reach_export_destroy_audit(self):
-        expected = {"success": 0, "failure": 1, "cancel": 130, "timeout": 124, "cost-shutdown": 3}
+        expected = {"success": 0, "failure": 1, "cancel": 130, "timeout": 124, "cost-shutdown": 3, "interrupted": 1}
         for scenario, code in expected.items():
             with self.subTest(scenario=scenario):
                 self.tearDown()
@@ -69,6 +69,9 @@ class SimulationTest(unittest.TestCase):
                 self.assertEqual(self.stage("verify"), 0)
                 audit = json.loads((Path(self.tmp.name) / "audit.json").read_text())
                 self.assertTrue(audit["clean"] and audit["foreign_resources_intact"])
+                if scenario == "interrupted":  # 0.8-04: the emergency cleanup took over the abandoned lease
+                    self.assertEqual(state["stages"]["destroy"]["outcome"], "not-run")
+                    self.assertEqual(state["stages"]["cleanup"]["lease"], {"status": "released", "generation": 2})
 
     def test_cost_shutdown_crosses_both_thresholds(self):
         self.run_path("cost-shutdown")

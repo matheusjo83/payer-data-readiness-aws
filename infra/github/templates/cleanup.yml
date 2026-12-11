@@ -1,0 +1,245 @@
+# TEMPLATE: NOT RUNNABLE (D-38). GitHub loads workflows only from .github/workflows/, so this
+# file can never run from here. Moving it there needs the owner's explicit authorization (D-78);
+# until then tools/checks/check_repo.py refuses OIDC tokens and AWS credential actions in
+# .github/workflows/.
+#
+# Emergency cleanup of one registered deployment (backlog 0.8-04, document 19, D-76 to D-78).
+# Manual only, from main, in the reviewer-free environment `aws-campaign-cleanup` with the
+# remove-only role pdr-github-cleanup (which trusts this file on main). `plan` (the default)
+# runs only the plan job, under a read-only session policy. `execute` adds the destructive job,
+# under the deployment's lease (A-71), and the verify job, which always runs after it with its
+# own credentials and time budget. Inputs reach the code through env, never inline. The role
+# ARN comes from a secret (never a variable), the account ID is masked, and every report passes
+# tools/security/sanitize.py before upload. The full plan never leaves the plan job: the
+# published handoff holds keyed hashes, and the key travels only as a job output. Tested by
+# tests/test_cleanup_template.py.
+name: cleanup
+run-name: cleanup ${{ inputs.deployment_id }} (${{ inputs.mode }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      deployment_id:
+        description: "Registered deployment ID"
+        required: true
+      mode:
+        description: "plan (read only) or execute"
+        type: choice
+        options: [plan, execute]
+        default: plan
+      confirm:
+        description: "For execute: the deployment ID again (necessary, never sufficient)"
+        default: ""
+      evidence:
+        description: "Evidence bucket: keep, or delete only after checksum verification"
+        type: choice
+        options: [keep, delete-verified]
+        default: keep
+      evidence_run_id:
+        description: "For delete-verified: the campaign run whose evidence artifact verifies the bucket"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanup-${{ inputs.deployment_id }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+  MODE: ${{ inputs.mode }}
+  CONFIRM: ${{ inputs.confirm }}
+  EVIDENCE: ${{ inputs.evidence }}
+  EVIDENCE_RUN_ID: ${{ inputs.evidence_run_id }}
+
+jobs:
+  plan:
+    name: plan
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: aws-campaign-cleanup
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-cleanup, which trusts only its environments and this file on main
+      actions: read  # campaign and cleanup runs in progress
+    outputs:
+      salt: ${{ steps.salt.outputs.salt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Input guard (before any credential)
+        run: python -c 'import os,sys; sys.path.insert(0,"lifecycle"); from pdr_lifecycle import cleanup as C; e=C.check_inputs(os.environ["DEPLOYMENT_ID"],os.environ["MODE"],os.environ["CONFIRM"],os.environ["EVIDENCE"],os.environ["EVIDENCE_RUN_ID"]); print(*e, sep="\n"); sys.exit(2 if e else 0)'
+      - name: Plan key (job output only, never in an artifact or a log)
+        id: salt
+        run: python -c 'import secrets; print("salt=" + secrets.token_hex(32))' >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          role-session-name: pdr-cleanup-plan-${{ github.run_id }}
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[{"Sid":"ReadOnly","Effect":"Allow","Action":["ec2:Describe*",
+            "rds:Describe*","rds:ListTagsForResource","ecs:Describe*","ecs:List*","logs:Describe*",
+            "logs:ListTagsForResource","logs:ListTagsLogGroup","states:Describe*","states:List*","scheduler:Get*",
+            "scheduler:List*","lambda:Get*","lambda:List*","ecr:Describe*","ecr:List*","secretsmanager:DescribeSecret",
+            "secretsmanager:ListSecrets","elasticloadbalancing:Describe*","sqs:ListQueues","sqs:ListQueueTags",
+            "sns:List*","kms:List*","kms:Describe*","tag:GetResources","s3:ListAllMyBuckets","s3:GetBucketTagging",
+            "s3:GetBucketLocation","s3:ListBucket","s3:ListBucketVersions","s3:GetObject"],"Resource":"*"}]}
+      - name: Guards, cross-check, eligible set (read only)
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          PDR_PLAN_SALT: ${{ steps.salt.outputs.salt }}
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/lifecycle/cleanup.py plan --deployment-id "$DEPLOYMENT_ID" --out out/plan
+      - name: Publish the handoff and the sanitized report only
+        if: always()
+        run: |
+          mkdir -p publish/plan
+          cp out/plan/handoff.json publish/plan/ 2>/dev/null || true
+          cp out/plan/plan-report.json out/plan/plan-refused.json out/plan/plan-error.json publish/plan/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: cleanup-plan-${{ inputs.deployment_id }}-${{ github.run_id }}
+          path: publish/
+          retention-days: 90
+
+  execute:
+    name: execute
+    needs: plan
+    if: inputs.mode == 'execute' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45  # the lease records this bound; no new deletion starts after 30 minutes
+    environment: aws-campaign-cleanup
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-cleanup, which trusts only its environments and this file on main
+      actions: read  # campaign and cleanup runs in progress, the evidence artifact
+    outputs:
+      verdict: ${{ steps.run.outputs.verdict }}
+      failures: ${{ steps.run.outputs.failures }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Input guard (before any credential)
+        run: python -c 'import os,sys; sys.path.insert(0,"lifecycle"); from pdr_lifecycle import cleanup as C; e=C.check_inputs(os.environ["DEPLOYMENT_ID"],os.environ["MODE"],os.environ["CONFIRM"],os.environ["EVIDENCE"],os.environ["EVIDENCE_RUN_ID"]); print(*e, sep="\n"); sys.exit(2 if e else 0)'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: cleanup-plan-${{ inputs.deployment_id }}-${{ github.run_id }}
+          path: in
+      - name: Evidence checksums of the campaign run (delete-verified only)
+        if: inputs.evidence == 'delete-verified'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$EVIDENCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name campaign-evidence --dir evidence-artifact
+      - name: Toolchain (pinned, checksum-verified)
+        run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          role-session-name: pdr-cleanup-execute-${{ github.run_id }}
+      - name: Lease, revalidation against the plan, stop, destroy, sweep
+        id: run
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          PDR_PLAN_SALT: ${{ needs.plan.outputs.salt }}
+          PDR_EVIDENCE_SUMS_FILE: evidence-artifact/SHA256SUMS
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python tools/lifecycle/cleanup.py execute --deployment-id "$DEPLOYMENT_ID" --confirm "$CONFIRM" \
+            --plan in/plan/handoff.json --out out/execute --evidence "$EVIDENCE" --evidence-run-id "$EVIDENCE_RUN_ID"
+          code=$?
+          python tools/lifecycle/outputs.py out/execute >> "$GITHUB_OUTPUT"
+          exit "$code"
+      - name: Sanitize before upload
+        if: always()
+        run: |
+          mkdir -p publish
+          cp -r out/execute publish/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: cleanup-execute-${{ inputs.deployment_id }}-${{ github.run_id }}
+          path: publish/
+          retention-days: 90
+
+  verify:
+    name: verify
+    needs: [plan, execute]
+    if: always() && inputs.mode == 'execute' && needs.plan.result != 'skipped' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20  # its own budget: never squeezed by a slow destroy
+    environment: aws-campaign-cleanup
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-cleanup, which trusts only its environments and this file on main
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        continue-on-error: true  # no artifact when execute never started: the lease was not taken
+        with:
+          name: cleanup-execute-${{ inputs.deployment_id }}-${{ github.run_id }}
+          path: in
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          role-session-name: pdr-cleanup-verify-${{ github.run_id }}
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[{"Sid":"ReadOnly","Effect":"Allow","Action":["ec2:Describe*",
+            "rds:Describe*","rds:ListTagsForResource","ecs:Describe*","ecs:List*","logs:Describe*",
+            "logs:ListTagsForResource","logs:ListTagsLogGroup","states:Describe*","states:List*","scheduler:Get*",
+            "scheduler:List*","lambda:Get*","lambda:List*","ecr:Describe*","ecr:List*","secretsmanager:DescribeSecret",
+            "secretsmanager:ListSecrets","elasticloadbalancing:Describe*","sqs:ListQueues","sqs:ListQueueTags",
+            "sns:List*","kms:List*","kms:Describe*","tag:GetResources","s3:ListAllMyBuckets","s3:GetBucketTagging",
+            "s3:GetBucketLocation","s3:ListBucket","s3:ListBucketVersions","s3:GetObject"],"Resource":"*"},
+            {"Sid":"RegistryAndLease","Effect":"Allow","Action":["s3:PutObject"],"Resource":[
+            "arn:aws:s3:::pdr-tfstate-*/registry/deployments.json","arn:aws:s3:::pdr-tfstate-*/leases/*"]}]}
+      - name: Residual audit, registry status, lease release
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          EXECUTE_VERDICT: ${{ needs.execute.outputs.verdict }}
+          EXECUTE_FAILURES: ${{ needs.execute.outputs.failures }}
+        run: |
+          python tools/lifecycle/cleanup.py verify --deployment-id "$DEPLOYMENT_ID" --out out/verify \
+            --ownership in/execute/ownership.json --execute-verdict "${EXECUTE_VERDICT:-incomplete}" \
+            --execute-failures "${EXECUTE_FAILURES:-0}"
+      - name: Sanitize before upload
+        if: always()
+        run: |
+          mkdir -p publish
+          cp -r out/verify publish/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: cleanup-verify-${{ inputs.deployment_id }}-${{ github.run_id }}
+          path: publish/
+          retention-days: 90

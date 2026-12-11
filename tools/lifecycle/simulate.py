@@ -13,7 +13,9 @@ forbids cloud deployment.
 Scenarios (the benchmark stage): success; failure (it fails); cancel (it cancels its own workflow
 run, or simulates the interruption locally); timeout (it outlives the step's timeout-minutes);
 cost-shutdown (the cost meter passes USD 35 on the simulated clock and the stage stops for the
-preventive shutdown).
+preventive shutdown); interrupted (0.8-04: the benchmark fails, the campaign's destroy never runs
+and its lease is left behind; the emergency cleanup stage takes over the lease of the finished
+run and removes the deployment with the same stage code as `cleanup.yml`).
 """
 
 from __future__ import annotations
@@ -32,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "lifecycle"))
 
-from pdr_lifecycle import costmeter, fake, inventory, teardown, watchdog
+from pdr_lifecycle import costmeter, fake, inventory, lease, teardown, watchdog
 from pdr_lifecycle.tags import Deployment, Registry
 
 from tools.lifecycle import evidence, preflight, reconcile
@@ -41,11 +43,11 @@ REGION = "us-east-1"
 ACCOUNT = "1" * 12  # the documented placeholder: the fake backend accepts nothing else
 VERSION = "v0.4.0"
 CAMPAIGN = "C1-smoke"
-GUARDRAILS_BUCKET = "pdr-sim-guardrails"
+GUARDRAILS_BUCKET = "pdr-tfstate-sim"  # the state bucket: registry, leases (found by prefix, as in AWS)
 REGISTRY_KEY = "registry/deployments.json"
-SCENARIOS = ("success", "failure", "cancel", "timeout", "cost-shutdown")
+SCENARIOS = ("success", "failure", "cancel", "timeout", "cost-shutdown", "interrupted")
 EXIT_SHUTDOWN = 3
-STAGES = ("preflight", "deploy", "smoke", "benchmark", "export", "destroy", "audit", "reconcile", "report")
+STAGES = ("preflight", "deploy", "smoke", "benchmark", "export", "destroy", "cleanup", "audit", "reconcile", "report")
 
 
 class Campaign:
@@ -141,6 +143,11 @@ def stage_deploy(c: Campaign, args) -> int:
     reg.deployments.append(Deployment(dep_id, REGION, f"pdr-sim-{dep_id}", expires))
     write_registry(s, reg)  # written before any resource: the watchdog can always find them
     fake.plant_foreign(s, REGION, "d-unregistered", start - dt.timedelta(hours=1))
+    if c.scenario == "interrupted":
+        # the campaign's lease (A-71); a short lease, so the abandoned holder's lease has expired
+        # when the emergency cleanup comes
+        lease.Lease(lease.S3Store(s.client("s3"), GUARDRAILS_BUCKET), dep_id,
+                    lease.Holder("campaign", "sim-campaign-run", 3600), 2, 1).acquire()
     ids = fake.deploy(s, REGION, dep_id, c.prefix, expires, tasks=2)
     c.state["deployed_at"] = start.isoformat()
     (c.dir / "deploy.json").write_text(json.dumps(ids, indent=2) + "\n")
@@ -187,7 +194,7 @@ def stage_benchmark(c: Campaign, args) -> int:
             return EXIT_SHUTDOWN
         if m["state"] == "restricted":
             print("restricted: optional steps skipped")
-    if c.scenario == "failure":
+    if c.scenario in ("failure", "interrupted"):
         c.record("benchmark", "failure", reason="simulated benchmark failure")
         return 1
     if c.scenario == "cancel":
@@ -272,6 +279,9 @@ def stage_destroy(c: Campaign, args) -> int:
     if not c.state.get("deployment_id"):
         c.record("destroy", "skipped", reason="nothing deployed")
         return 0
+    if c.scenario == "interrupted":
+        c.record("destroy", "not-run", reason="the campaign was interrupted before its destroy job")
+        return 0
     s = c.session()
     gates = json.loads((ROOT / "release-gates.json").read_text())
     try:
@@ -293,6 +303,62 @@ def stage_destroy(c: Campaign, args) -> int:
     return 1 if out["failed"] else 0
 
 
+class SimGitHub:
+    """The interrupted campaign's run has finished; nothing else is in progress."""
+
+    def runs_in_progress(self, exclude_run):
+        return []
+
+    def run_terminal(self, run_id):
+        return True
+
+
+def cleanup_session():
+    """A session of the cleanup role in the fake cloud: the identity guard sees an assumed role."""
+    import boto3
+    iam = boto3.client("iam", region_name=REGION)
+    try:
+        arn = iam.get_role(RoleName="pdr-github-cleanup")["Role"]["Arn"]
+    except iam.exceptions.NoSuchEntityException:
+        arn = iam.create_role(RoleName="pdr-github-cleanup", Path="/pdr/", AssumeRolePolicyDocument=json.dumps(
+            {"Version": "2012-10-17", "Statement": []}))["Role"]["Arn"]
+    cr = boto3.client("sts", region_name=REGION).assume_role(RoleArn=arn, RoleSessionName="sim-cleanup")["Credentials"]
+    # moto's temporary credentials, mapped by name (no key assignment in this file: check_repo.py)
+    names = (("access_key_id", "AccessKeyId"), ("secret_access_key", "SecretAccessKey"), ("session_token", "SessionToken"))
+    return boto3.Session(region_name=REGION, **{f"aws_{k}": cr[v] for k, v in names}), arn
+
+
+def stage_cleanup(c: Campaign, args) -> int:
+    """The emergency cleanup (0.8-04) for the interrupted scenario: plan, execute, verify."""
+    if c.scenario != "interrupted" or not c.state.get("deployment_id"):
+        c.record("cleanup", "skipped", reason="the campaign's own destroy ran")
+        return 0
+    from tools.lifecycle import cleanup as cli
+    session, arn = cleanup_session()
+    os.environ["PDR_ROLE_ARN"] = arn
+    dep, out = c.state["deployment_id"], c.dir / "cleanup"
+    time.sleep(3)  # the campaign's 2-second lease has expired; its run is terminal (SimGitHub)
+    later = lambda: lease.utcnow() + dt.timedelta(minutes=5)
+    codes = {"plan": cli.main(["plan", "--deployment-id", dep, "--out", str(out / "plan")], session=session,
+                              github=SimGitHub())}
+    # the export verified the evidence outside the cloud: delete the bucket only if every object
+    # matches the exported SHA256SUMS (A-67); otherwise it is kept and the audit reports it
+    sums = c.dir / "evidence" / evidence.SUMS
+    evidence_args = ["--evidence", "delete-verified", "--evidence-run-id", "1"] if sums.exists() else []
+    os.environ["PDR_EVIDENCE_SUMS_FILE"] = str(sums)
+    codes["execute"] = cli.main(["execute", "--deployment-id", dep, "--confirm", dep, "--plan",
+                                 str(out / "plan" / "plan.json"), "--out", str(out / "execute"), *evidence_args],
+                                session=session, github=SimGitHub(), clock=later)
+    codes["verify"] = cli.main(["verify", "--deployment-id", dep, "--execute", str(out / "execute" / "execute.json"),
+                                "--ownership", str(out / "execute" / "ownership.json"), "--out", str(out / "verify")],
+                               session=session, github=SimGitHub(), clock=later, sleep=lambda s: None)
+    rec = lease.read(lease.S3Store(c.session().client("s3"), GUARDRAILS_BUCKET), dep)
+    ok = codes == {"plan": 0, "execute": 0, "verify": 0} and bool(rec) and rec["status"] == "released"
+    c.record("cleanup", "success" if ok else "failure", exits=codes,
+             lease={k: rec.get(k) for k in ("status", "generation")} if rec else None)
+    return 0 if ok else 1
+
+
 def stage_audit(c: Campaign, args) -> int:
     if not c.state.get("deployment_id"):
         c.record("audit", "skipped", reason="nothing deployed")
@@ -306,7 +372,7 @@ def stage_audit(c: Campaign, args) -> int:
     a["foreign_resources_intact"] = foreign_intact
     (c.dir / "audit.json").write_text(teardown.dumps(a))
     ok = a["clean"] and foreign_intact
-    if ok:
+    if ok and c.scenario != "interrupted":  # the emergency cleanup's verify already recorded it
         reg = read_registry(s)
         reg.deployments = [Deployment(d.deployment_id, d.region, d.name_prefix, d.expires_at,
                                       "audited-clean" if d.deployment_id == c.state["deployment_id"] else d.status)
@@ -352,7 +418,7 @@ def stage_report(c: Campaign, args) -> int:
 
 
 EXPECTED_BENCHMARK = {"success": "success", "failure": "failure", "cancel": "cancel-requested",
-                      "timeout": "timeout-expected", "cost-shutdown": "shutdown"}
+                      "timeout": "timeout-expected", "cost-shutdown": "shutdown", "interrupted": "failure"}
 
 
 def verify_path(state: dict, scenario: str) -> list[str]:
@@ -362,10 +428,11 @@ def verify_path(state: dict, scenario: str) -> list[str]:
     got = st.get("benchmark", {}).get("outcome")
     if got != EXPECTED_BENCHMARK[scenario]:
         problems.append(f"benchmark: expected {EXPECTED_BENCHMARK[scenario]}, recorded {got}")
-    for name in ("export", "destroy", "audit", "reconcile"):
+    removal = ("cleanup",) if scenario == "interrupted" else ("destroy",)
+    for name in ("export", *removal, "audit", "reconcile"):
         if st.get(name, {}).get("outcome") != "success":
             problems.append(f"{name}: {st.get(name, {}).get('outcome', 'not run')}")
-    if not st.get("destroy", {}).get("evidence_verified_before_destroy"):
+    if scenario != "interrupted" and not st.get("destroy", {}).get("evidence_verified_before_destroy"):
         problems.append("destroy ran without verified evidence")
     return problems
 
@@ -388,7 +455,8 @@ def main(argv=None) -> int:
     if args.stage != "preflight" or args.backend == "fake":
         fake.assert_fake(None)  # every stage after preflight talks to the fake cloud only
     return {"preflight": stage_preflight, "deploy": stage_deploy, "smoke": stage_smoke, "benchmark": stage_benchmark,
-            "export": stage_export, "destroy": stage_destroy, "audit": stage_audit, "reconcile": stage_reconcile,
+            "export": stage_export, "destroy": stage_destroy, "cleanup": stage_cleanup, "audit": stage_audit,
+            "reconcile": stage_reconcile,
             "report": stage_report}[args.stage](c, args)
 
 

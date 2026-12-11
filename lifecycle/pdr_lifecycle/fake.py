@@ -93,8 +93,10 @@ def deploy(session, region: str, deployment_id: str, prefix: str, expires_at: dt
         name = f"{prefix}-{b}"
         kw = {} if region == "us-east-1" else {"CreateBucketConfiguration": {"LocationConstraint": region}}
         s3.create_bucket(Bucket=name, **kw)
-        s3.put_bucket_tagging(Bucket=name, Tagging={"TagSet": _kv(tags)})
-        s3.put_object(Bucket=name, Key="placeholder.txt", Body=b"simulation")
+        # pdr:bucket as the s3 module sets it (input, lakehouse, evidence)
+        s3.put_bucket_tagging(Bucket=name, Tagging={"TagSet": _kv({**tags, "pdr:bucket": b.replace("inputs", "input")})})
+        if b != "evidence":  # the evidence bucket starts empty, as in AWS: only the export writes it
+            s3.put_object(Bucket=name, Key="placeholder.txt", Body=b"simulation")
         out["buckets"].append(name)
 
     logs = c("logs")
