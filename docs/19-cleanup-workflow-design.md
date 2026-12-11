@@ -1,0 +1,456 @@
+# Emergency cleanup workflow `cleanup.yml` (backlog 0.8-04): design
+
+Status: **A-63 to A-69 approved by the owner on 2026-12-11, subject to the refinements in this
+revision (D-76).** Two new decisions are open: A-70 and A-71 (section 9). This is a design only:
+no workflow, code or Terraform change, and no AWS call. AWS spend: USD 0.00.
+
+Figures are labelled **measured**, **estimate** or **hypothesis**. "Official reference" means
+the AWS Service Authorization Reference, read on 2026-12-11 (section 3).
+
+## 1. Purpose and boundaries
+
+`cleanup.yml` removes everything that belongs to **one registered campaign deployment** when the
+campaign workflow cannot: the destroy job failed, timed out or never ran, or the run was
+cancelled. It is one of three cleanup paths in document 17, section 12. The other two are the
+watchdog and the owner's local break-glass session.
+
+It runs in the reviewer-free environment `aws-campaign-cleanup` with the remove-only role
+`pdr-github-cleanup`. That role already trusts `cleanup.yml` on `main`, and `check_repo.py`
+already confines the environment to `campaign.yml` and `cleanup.yml`. No new environment or
+secret is needed.
+
+Out of scope:
+
+- guardrail, shared or permanent resources;
+- other projects, regions or accounts;
+- any create, change or run action.
+
+**Principle.** IAM is the boundary. Code checks are defence in depth, never a substitute for an
+IAM restriction. Where IAM cannot express a restriction, this document says so and gives the
+alternatives (sections 3.3 and 9).
+
+## 2. What exists (repository at `24c7e9c`, measured)
+
+| Item | State |
+|---|---|
+| `lifecycle/pdr_lifecycle/teardown.py` | `destroy()` (Terraform wrapper, refuses unless the release gate permits deployment), `sweep()` (dependency order, 3 passes, tag-scoped), `audit()` (per-service listing) |
+| `lifecycle/pdr_lifecycle/tags.py` | `belongs()` requires both `pdr:project = payer-data-readiness` and `pdr:deployment-id`. Registry entries have status `active`, `destroyed` or `audited-clean` |
+| `infra/github/templates/campaign.yml` | `destroy` job (cleanup role) and `audit` job (audit role); `tools/lifecycle/campaign.py` (the C1 controller) is not written |
+| Campaign root | S3 backend, `use_lockfile = true`, key `campaigns/<deployment id>.tfstate` (R6). Provider `default_tags` on every resource. The network module adopts the VPC's default security group (`aws_default_security_group`, all rules removed) |
+| Watchdog | applied; **schedule disabled, handler in dry-run** (C1 preflight, D-42). Its own delete statement already requires `aws:ResourceTag/pdr:project` |
+| Cleanup policy | the deploy statements reduced to removal and read verbs, plus state and registry read and write, `ecs:StopTask` and `states:StopExecution`, plus the shared guardrail Deny statements |
+
+## 3. G1 and G2: IAM review
+
+### 3.1 EC2 actions of the cleanup role, one by one (official reference)
+
+Source: [Actions defined by Amazon EC2](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonec2.html).
+In the applied policy, every action below is granted on `Resource = "*"` with a region condition
+only (measured, `modules/iam-guardrails/main.tf`, statement `Network`).
+
+| Action | Resource types (* required) | `aws:ResourceTag` supported | Needed by cleanup | Proposed |
+|---|---|---|---|---|
+| `DeleteVpc` | vpc* | yes | yes | Allow with tag conditions (3.2) |
+| `DeleteSubnet` | subnet* | yes | yes | Allow with tag conditions |
+| `DeleteInternetGateway` | internet-gateway* | yes | yes | Allow with tag conditions |
+| `DetachInternetGateway` | internet-gateway*, vpc* | yes, both types | yes | Allow with tag conditions (both resources must be tagged) |
+| `DeleteRouteTable` | route-table* | yes | yes | Allow with tag conditions |
+| `DeleteRoute` | route-table* | yes | yes | Allow with tag conditions |
+| `DisassociateRouteTable` | route-table, subnet, internet-gateway, others (none required) | yes, each type | yes | Allow with tag conditions |
+| `DeleteSecurityGroup` | security-group* | yes | yes | Allow with tag conditions |
+| `RevokeSecurityGroupIngress` | security-group* | yes | yes | Allow with tag conditions |
+| `RevokeSecurityGroupEgress` | security-group* | yes | yes | Allow with tag conditions |
+| `DeleteVpcEndpoints` | vpc-endpoint* | yes | yes | Allow with tag conditions |
+| `ReleaseAddress` | elastic-ip (not required) | yes | yes | Allow with tag conditions |
+| `DeleteNatGateway` | natgateway* | yes | yes | Allow with tag conditions |
+| `DeleteTags` | about 60 types; `aws:RequestTag`, `aws:TagKeys` | — | **no** | **Remove** (G2) |
+| `DeleteNetworkInterface` | network-interface* | yes | not granted today | Not granted. ENIs left by Lambda or ECS are service-managed and untagged, so a tag condition would never match them. The service releases them; the audit reports a blocked VPC deletion, and the next run retries |
+| `DeleteVolume`, `DeleteSnapshot`, `TerminateInstances` | volume*, snapshot*, instance* | yes (`TerminateInstances` only partly read) | not granted; the campaign creates no instances or volumes | Not granted. The sweep's handlers for these kinds remain for the audit only |
+
+Two facts from the reference shape the design:
+
+- **No condition key identifies a default VPC** (`ec2:IsDefault` does not exist; `ec2:Tenancy`
+  "default" is a tenancy value). Default VPCs are therefore protected by tag absence (3.2) and by
+  an explicit Deny on their ARNs (3.2, D2).
+- When an action names several resources (`DetachInternetGateway`, `DisassociateRouteTable`), a
+  tag condition is evaluated on each authorized resource. Every one must be a campaign resource.
+
+### 3.2 Proposed cleanup statements (A-66, as refined)
+
+- **C1, Allow.** The 13 actions above with `Resource = "*"` and `StringEquals`:
+  - `aws:ResourceTag/pdr:project = payer-data-readiness`;
+  - `aws:RequestedRegion = us-east-1`.
+
+  This also needs `Null: aws:ResourceTag/pdr:deployment-id = false`: permanent or shared
+  resources carry the project tag but no deployment ID.
+- **D1, Deny (all GitHub roles).** Every EC2 write on the default VPCs of the account and on
+  resources inside them: by ARN for the VPC, and by `ec2:Vpc` for subnets, security groups and
+  route tables. The ARNs come from a read-only `aws_vpcs` data source (`isDefault = true`) in
+  the guardrails root. With no default VPC, the statement is empty.
+- **D2, Deny (all GitHub roles).** Removal actions on resources tagged
+  `pdr:lifecycle = permanent`. This tag is reserved for shared resources, for example
+  repositories of published images.
+- **Other services.** Each removal action of the cleanup role (RDS, ECS, Logs, Step Functions,
+  Scheduler, Lambda, ECR, Secrets Manager, S3, IAM) is checked against its service's reference
+  when the Terraform change is written.
+  - Where `aws:ResourceTag` is supported, it gets the C1 conditions.
+  - Where it is not (for example S3 bucket deletion, to be confirmed), the `pdr-*` name pattern
+    stays the IAM limit. The gap is listed in the change's evidence, with the code checks of 5.3
+    as a second layer.
+  - The verified support is recorded per action in the pull request.
+
+### 3.3 G2: control tags (`pdr:project`, `pdr:deployment-id`, `pdr:expires-at`, `pdr:lifecycle`)
+
+**Review of every role (measured, applied policies):**
+
+| Role | Tag-writing or tag-removing actions today |
+|---|---|
+| deploy | `ec2:CreateTags`, `ec2:DeleteTags` (`Resource = "*"`); `rds:AddTagsToResource`, `rds:RemoveTagsFromResource`; `ecs:`, `logs:`, `states:`, `lambda:`, `ecr:` `TagResource` and `UntagResource`; `secretsmanager:TagResource`; `iam:TagRole`, `iam:UntagRole`; `s3:PutBucket*` (includes bucket tagging). All except EC2 are scoped to `pdr-*` names; the watchdog's are denied |
+| cleanup | `ec2:DeleteTags`, `rds:RemoveTagsFromResource` (inherited through the removal verbs) |
+| run, audit, publish | none |
+| watchdog | none |
+| campaign roles (boundary) | none (the ceiling has no tag action) |
+
+Proposed:
+
+1. **Cleanup:** remove `ec2:DeleteTags` and `rds:RemoveTagsFromResource`. The cleanup verb filter
+   excludes tag actions by name, so they cannot return through a future deploy change.
+2. **Deploy, removal of tags:** remove every untag action (`ec2:DeleteTags`,
+   `rds:RemoveTagsFromResource`, `*:UntagResource`, `iam:UntagRole`). Ephemeral create and
+   destroy never removes a tag. A later re-apply that drops a tag would fail visibly, which is
+   acceptable.
+3. **Deploy, EC2 tags:** `ec2:CreateTags` only with `ec2:CreateAction` set to the creating
+   actions the campaign uses. The official reference lists the key on `CreateTags`, and the EC2
+   guide states that with it users "are not permitted to tag any existing resources". The
+   actions are `CreateVpc`, `CreateSubnet`, `CreateInternetGateway`, `CreateRouteTable`,
+   `CreateSecurityGroup`, `AuthorizeSecurityGroupIngress`, `AuthorizeSecurityGroupEgress`,
+   `CreateVpcEndpoint`, `AllocateAddress` and `CreateNatGateway`. This blocks forging the
+   project tag onto a foreign or default resource.
+   - **Limitation found (decision A-70):** `aws_default_security_group` tags the VPC's default
+     security group, which `CreateVpc` created without tags. That is a post-creation
+     `CreateTags`, which point 3 forbids (section 9).
+   - **Hypothesis to confirm when the change is written:** that AWS provider 6.75.0 tags each
+     resource above in its create call. Where it does not, the resource's own post-creation
+     tagging is listed with the same treatment as A-70.
+4. **Deploy, other services:** tag writes stay scoped to `pdr-*` names. A Deny is added on
+   writing a control key to a resource that already carries a different `pdr:deployment-id`
+   (`StringNotEquals` on `aws:ResourceTag` with a `Null` guard), where the service supports both
+   keys. It is verified per service as in 3.2.
+5. **All roles other than deploy:** an explicit Deny on every tag-writing and tag-removing action,
+   so drift cannot add them back.
+
+**Residual (documented):**
+
+- The deploy role, which needs the owner's approval for every run, can still tag `pdr-*` named
+  resources of other services. Two layers bound this: the single-active-campaign preflight rule,
+  and the ownership cross-check of 5.3 (state against tags).
+- Hiding a resource by stripping its tags is no longer possible for any GitHub role. A resource
+  in the state without matching tags is reported as an inconsistency (5.3).
+
+## 4. Alternatives for the workflow (A-63, approved)
+
+| Option | Decision |
+|---|---|
+| **A. Standalone `cleanup.yml`, plan by default, shared stage code** | **Approved** |
+| B. Reusable `destroy` of `campaign.yml` | Rejected: changes `job_workflow_ref` and couples the emergency path to the campaign |
+| C. Owner's break-glass only | Fallback when GitHub is unavailable (same stage code) |
+
+## 5. Design (option A, refined)
+
+### 5.1 Trigger and inputs
+
+`workflow_dispatch` only, from `main`. Inputs reach the code through `env:`, never inline (zizmor).
+
+| Input | Rule |
+|---|---|
+| `deployment_id` (required) | `^[a-z0-9][a-z0-9-]{2,62}$`; must name a registry entry of this project in us-east-1 |
+| `mode`: `plan` (default) or `execute` | `plan` runs only the plan job |
+| `confirm` | for `execute`, must equal `deployment_id`. **Necessary, never sufficient:** every guard below still applies |
+| `evidence`: `keep` (default) or `delete-verified` | section 5.7 |
+| `evidence_run_id` | the campaign run whose artifact verifies the evidence bucket |
+
+`concurrency: cleanup-${{ inputs.deployment_id }}`, `cancel-in-progress: false`. The group is
+separate from the campaign's group, because GitHub keeps one pending run per group and would
+replace a queued one. Exclusion across systems is the lease (5.4).
+
+### 5.2 Jobs and time budget
+
+Every job runs in `aws-campaign-cleanup` and assumes `pdr-github-cleanup` itself
+(`role-duration-seconds: 3600`, actions pinned by SHA). The permissions are
+`contents: read`, `id-token: write`, `actions: read`.
+
+| Job | Session policy (`inline-session-policy`) | Timeout | Work |
+|---|---|---|---|
+| `plan` | **read only**: `Describe*`, `List*`, `Get*`, `tag:GetResources`, `s3:GetObject` on the registry, lease and campaign state. Every write is denied by IAM for this session | 15 min | guards, cross-check, inventory, eligible set, cost of waiting; plan artifact with a SHA-256 digest |
+| `execute` (only `mode = execute`, `needs: plan`) | none (the role's own policy) | 45 min. Internal deadline at 30 min: no new deletion starts after it | lease, revalidation against the plan, stop, destroy, sweep, evidence bucket |
+| `verify` (`needs: [plan, execute]`, `if: always()` when execute was requested) | read only, plus `s3:PutObject` on the registry and lease objects | 20 min | residual audit, registry status, lease release, sanitized report, artifact upload |
+
+The final audit and the evidence publication run in their own job, with fresh credentials and a
+dedicated time budget. They are never squeezed by a slow destroy.
+
+**Guards in every job, before any other AWS call:**
+
+- **Input guard.** The `deployment_id` regex, `confirm`, and the input combination are checked
+  before credentials are requested. A failure exits 2.
+- **Identity guard.** `sts:GetCallerIdentity` must return the assumed role `pdr-github-cleanup`,
+  in the account named by the role secret. The account ID is masked (`::add-mask::`) before any
+  output. A mismatch exits 2.
+- **Campaign guard.** The GitHub API is asked for `campaign.yml` and `cleanup.yml` runs in
+  progress, and the lease (5.4) is checked.
+
+### 5.3 Ownership cross-check (no decision on tags alone)
+
+A resource is **eligible** only if all of these hold:
+
+1. **Registry.** The entry exists, with project `payer-data-readiness`, region `us-east-1` and
+   the deployment ID. Its `name_prefix` and `expires_at` are taken from it.
+2. **Tags.** Both ownership tags match. If present, `pdr:expires-at` equals the registry's
+   `expires_at`. `pdr:lifecycle = permanent` is never eligible.
+3. **State.** A Terraform-managed kind must be in `campaigns/<id>.tfstate`, matched by ID or ARN.
+   A kind created outside Terraform is eligible only from a closed list: tasks started by Step
+   Functions, log groups created by services, RDS automated backups. It must also pass 4.
+4. **Identifiers.**
+   - The ARN's account is the caller's, and the region is us-east-1.
+   - Named resources start with the registry's `name_prefix`.
+   - Unnamed EC2 resources lie in a VPC that is itself eligible.
+5. **Protected set.** Not in the protected set: the state bucket, the registry, leases,
+   `pdr-watchdog*`, `pdr-guardrails-*`, `pdr-github-*`, `pdr-boundary`, default VPCs and their
+   contents, `pdr:lifecycle = permanent`, and the evidence bucket unless 5.7 passes.
+
+**Inconsistency stops the destructive phase.** In any of these cases `execute` stops before its
+first write, or at once if a write has started:
+
+- a state resource without matching tags;
+- a tagged resource that matches neither the state nor the closed list;
+- a name, account, region or expiry mismatch;
+- a registry entry already `audited-clean` while resources exist;
+- an execute-time eligible set that contains anything absent from the plan (time-of-check
+  protection).
+
+The verdict is `inconsistent` (exit 3), and the report gives every reason. The owner decides
+through break-glass. Without state (deploy failed before the first write), 3 falls back to 1, 2
+and 4 together, never to tags alone.
+
+### 5.4 Mutual exclusion: campaign, cleanup, watchdog (A-71)
+
+A **lease object** `leases/<deployment id>.json` in the state bucket uses S3 conditional writes:
+`If-None-Match: *` to create it and `If-Match: <ETag>` to take it over or release it. Its content
+is holder (`campaign`, `cleanup`, `watchdog`), run reference, acquisition time, expiry and
+status.
+
+- **Campaign:** the deploy job acquires it until the deployment's `expires_at`. The campaign's
+  destroy job releases it.
+- **Cleanup:** `execute` acquires it before its first write, and `verify` releases it
+  (`if: always()`). If the lease is valid and held by a campaign or cleanup run that the GitHub
+  API shows in progress, cleanup refuses. The owner cancels that run first.
+- **Watchdog:** acquires it per deployment per invocation (expiry 10 minutes; the Lambda timeout
+  is 120 s). It skips a deployment whose lease is valid and held by someone else. A campaign
+  lease past `expires_at` is void, because enforcing the expiry is the watchdog's purpose (cost
+  cap).
+- **Takeover:** only if the lease is released or expired **and** the holder is inactive. For
+  GitHub, the run is in a terminal state. For the watchdog, the expiry has passed.
+- **IAM:** `s3:GetObject` and `s3:PutObject` on `leases/*` for deploy, cleanup and the watchdog,
+  and read for audit. No role gets `s3:DeleteObject` on leases: release is an overwrite. This
+  changes the guardrails root (with A-66) and the watchdog policy (watchdog proposal).
+
+### 5.5 Terraform lock (A-68, refined: age is never enough)
+
+`execute` releases a Terraform lock (`campaigns/<id>.tfstate.tflock`) only if all hold:
+
+1. the cleanup run holds the lease (5.4);
+2. the GitHub API shows no `campaign.yml` or `cleanup.yml` run in progress, other than this one;
+3. the lock is at least 60 minutes old;
+4. the lock is read with its ETag and ID, then read again immediately before
+   `terraform force-unlock`, and both reads are identical.
+
+Otherwise the run waits with `-lock-timeout=10m` and then stops with verdict `locked`. The lock
+ID, its age and both reads are recorded.
+
+### 5.6 Execute steps
+
+1. Acquire the lease. Revalidate the guards and the cross-check, and compare the eligible set
+   with the plan's.
+2. Stop running work: `states:StopExecution` and `ecs:StopTask` on eligible items only.
+3. `terraform destroy` on the state with the deploy-time variable file (A-65), if both exist.
+   Cleanup is not gated by the release gate (A-64): removal-only, registry and cross-check
+   instead. A destroy error is recorded and the step continues with the sweep.
+4. Sweep the eligible set in dependency order, hourly charges first. Three passes, stopping at
+   the internal deadline.
+5. Handle the evidence bucket (5.7).
+
+### 5.7 Evidence before destruction (A-67)
+
+- `keep` (default): the evidence bucket is retained and listed. Its storage is well under USD
+  0.01 a month for C1-sized evidence (estimate).
+- `delete-verified`: the `campaign-evidence` artifact of `evidence_run_id` is downloaded, and its
+  `SHA256SUMS` is checked against every bucket object, read and hashed. The bucket is deleted
+  only on a full match. Otherwise it is kept, with the reason.
+- The bucket is never deleted in a run whose plan or cross-check reported anything inconsistent.
+
+### 5.8 Verify, registry and verdicts
+
+- Residual audit (`teardown.audit()`) with fresh credentials.
+- **`audited-clean` only when every service was listed without error and nothing eligible is
+  left**, apart from listed mandatory waits and a bucket retained by decision. A listing error
+  leaves the status at `destroyed`, with verdict `incomplete`.
+- Registry: a conditional write (`If-Match`) that changes only the target entry's `status`. On
+  HTTP 412 it re-reads, at most 3 times. It never removes an entry or changes `expires_at`.
+- Verdicts and exits:
+
+| Verdict | Exit |
+|---|---|
+| `clean` | 0 |
+| `residual` or `incomplete` | 1 |
+| `refused` | 2 |
+| `inconsistent` | 3 |
+| `locked` | 4 |
+
+### 5.9 Idempotency
+
+Every step converges to absence:
+
+- a missing state skips Terraform;
+- `NotFound` counts as done;
+- a status that is already set is not rewritten;
+- artifacts are named with the run ID.
+
+A second `execute` on a clean deployment makes no write call except the lease and the registry
+no-op check, and exits 0.
+
+### 5.10 Sanitized evidence (A-69)
+
+- The JSON report is schema-validated (`tools/lifecycle/schema.py`). It holds inputs, guards,
+  cross-check, plan digest, actions, failures, retained items, inconsistencies, lease and
+  registry transitions, and the hourly cost estimate.
+- Every file passes `sanitize.py` before upload. The new pattern for AWS unique IDs
+  (`AROA…`, `AIDA…`) closes R2.
+- Terraform output is kept as a sanitized tail only, and the account ID is masked in the log.
+- The artifact is named `cleanup-<deployment id>-<run id>` and kept for 90 days. A summary
+  record reaches `docs/evidence/` by pull request.
+
+### 5.11 Cost protection
+
+- The cleanup role creates nothing, and its calls have no list price. Runners are free for a
+  public repository. **Estimate: USD 0.00 per run.**
+- Hourly charges go first, and `plan` shows the estimated cost of waiting.
+- The budget (USD 50) only alerts. Until the watchdog acts, `cleanup.yml` and the owner are the
+  removal paths. The watchdog in act mode is a C1 gate (section 8), proposed separately.
+- C1 stays within USD 3 and the project within USD 50.
+
+## 6. Tests (offline: moto on loopback, fake `terraform`, lifecycle simulation; no AWS call)
+
+**Positive**
+
+1. `plan` lists the deployment, and the recorded calls contain no write.
+2. `execute` stops, destroys and sweeps in order, and the audit is clean.
+3. A second `execute` deletes nothing and exits 0.
+4. Without state, the sweep runs on registry, tags and names together.
+5. A lock that meets every condition of 5.5 is released.
+6. `delete-verified` with matching checksums deletes the evidence bucket.
+7. A partial failure followed by a rerun converges.
+8. A registry 412 is re-read, and no other entry is lost.
+9. A lease takeover from a terminated holder succeeds.
+
+**Negative** (each also asserts zero writes on foreign or protected resources)
+
+10. Untagged, other-project, other-deployment, `permanent`-tagged and default-VPC resources:
+    never touched.
+11. The protected set: never touched.
+12. Unregistered deployment, wrong region in the entry, bad regex, `confirm` mismatch:
+    refused, exit 2.
+13. Wrong role name or account: refused before any write.
+14. A campaign run in progress, or a valid foreign lease: refused.
+15. A lock younger than 60 minutes, a run in progress, a changed lock between the two reads,
+    or no lease held: no force-unlock.
+16. A checksum mismatch or missing artifact: the bucket is kept.
+17. **Hidden resources:**
+    - a state resource with its `pdr:deployment-id` removed: inconsistency, exit 3, no write;
+    - a resource with a forged project tag, absent from state and from the closed list:
+      inconsistency;
+    - the audit lists both.
+18. Eligible set at execute larger than the plan: inconsistency.
+19. A listing error in verify: status stays `destroyed`, verdict `incomplete`.
+20. Plan job: any write attempted under the read-only session policy fails. Tested with moto's
+    IAM enforcement (`INITIAL_NO_AUTH_ACTION_COUNT`) where it supports session policies;
+    otherwise statically, by asserting the workflow's session policy has no write action.
+
+**IAM (`terraform test`, offline with mocks)**
+
+21. Cleanup EC2 removals carry the C1 conditions. No role other than deploy has any tag write or
+    removal action. Deploy has no untag action, and `ec2:CreateTags` has `ec2:CreateAction`.
+    D1 and D2 are present.
+22. Mutation runs: removing a condition, adding a tag action or widening a resource is detected.
+
+**Workflow and repository**
+
+23. `tests/test_cleanup_template.py` checks:
+    - `workflow_dispatch` only, the environment, only `PDR_CLEANUP_ROLE_ARN`;
+    - the jobs and timeouts of 5.2, with the plan job's session policy;
+    - permissions, SHA pins, inputs through `env:`.
+24. `check_repo.py` confinement unchanged. Mutations adding another environment or secret are
+    refused.
+25. A `cleanup` scenario in `tools/lifecycle/simulate.py` and `lifecycle.yml` (fake cloud, free
+    CI): campaign interrupted, then cleanup, including the lease.
+
+## 7. Acceptance criteria
+
+1. Tests 1–25 pass. Every negative test asserts zero writes on foreign and protected resources.
+2. Idempotency (test 3) and plan-without-writes (tests 1 and 20) pass.
+3. Static checks are clean: `check_repo.py` 0 findings, the unit tests, Ruff, ShellCheck,
+   actionlint, zizmor, and `tools/terraform/check.sh` (TFLint, Checkov).
+4. The `lifecycle` simulation passes the cleanup scenario on free CI.
+5. Generated reports pass `sanitize.py` with 0 replacements, and the unique-ID pattern is tested.
+6. The per-service condition-key verification (3.2, 3.3) is recorded, with every gap stated.
+7. This document is updated as built. Document 17 (sections 4, 6 and 12), the backlog and the
+   status are updated.
+8. No AWS call during implementation; USD 0.00.
+9. Live, each step under its own authorization: the G1 and G2 apply with a drift-free plan
+   afterwards; a `plan` run against the C1 deployment; a clean residual audit after C1.
+
+## 8. Gates before C1 (the owner's, 2026-12-11)
+
+1. G1 and G2 corrected, applied and validated, each under separate authorization.
+2. Cleanup implemented and passing the offline tests.
+3. Watchdog validated and running in act mode (separate proposal).
+4. The emergency recovery procedure documented (this document, sections 5 and 10).
+5. The cost limits verified: USD 3 for C1, USD 50 for the project.
+6. Explicit authorization of C1.
+
+## 9. Decisions
+
+| ID | Decision | Status |
+|---|---|---|
+| A-63 | Option A | Approved with refinements (D-76) |
+| A-64 | Not gated by the release gate; registry and cross-check instead | Approved with refinements (D-76) |
+| A-65 | Deploy stores the non-secret variable file at `campaigns/<id>.tfvars.json` | Approved (D-76) |
+| A-66 | G1 and G2 in the guardrails root, as refined in section 3 | Approved with refinements (D-76) |
+| A-67 | Evidence bucket kept by default; deleted only after checksum verification | Approved (D-76) |
+| A-68 | Force-unlock under every condition of 5.5 (age is never enough) | Approved with refinements (D-76) |
+| A-69 | Sanitizer pattern for AWS unique IDs | Approved (D-76) |
+| **A-70** | **The campaign VPC's default security group** (3.3, point 3). (a) **Recommended:** keep `aws_default_security_group` but give it no tags (`tags = {}` and the provider's default tags excluded for this resource; with provider 6.x, to be confirmed). Terraform only revokes its rules, and AWS deletes it with the VPC. (b) A narrow post-creation `CreateTags` Allow on security groups, conditioned on the project tag in the request, with D1 protecting the default VPC. This weakens G2 for security groups. (c) Drop the resource, keep AWS's default rules on an unused group, and add a Checkov waiver | **Open** |
+| **A-71** | Lease object in the state bucket for mutual exclusion (5.4), with its IAM paths in the guardrails change and the watchdog proposal | **Open** |
+
+If (a) proves impossible with provider 6.75.0 (the default tags cannot be excluded), the
+fallback is presented to the owner before going on. No automatic switch to (b).
+
+## 10. Emergency recovery procedure (summary)
+
+1. Run `cleanup.yml` in `plan` for the deployment and read the report: eligible set,
+   inconsistencies, hourly cost.
+2. If a campaign run is in progress, cancel it in GitHub. Its `if: always()` export, destroy
+   and audit run.
+3. Run `execute` with `confirm`, and read `verify`.
+4. For `inconsistent`, `locked` or `incomplete`: do not force. The owner decides, with
+   break-glass (local profile, same stage code, same report).
+5. If GitHub is unavailable: the watchdog (once in act mode) removes expired hourly charges,
+   and the owner uses break-glass.
+
+## 11. Manual steps for the owner
+
+- **None for the offline implementation.**
+- **Later, each under its own authorization:**
+  - decisions A-70 and A-71;
+  - the merge of each pull request;
+  - the guardrails plan and apply for G1, G2 and the leases;
+  - the watchdog validation and activation;
+  - in an emergency, cancelling a stuck campaign run.

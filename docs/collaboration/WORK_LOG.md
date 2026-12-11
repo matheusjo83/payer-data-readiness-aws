@@ -534,3 +534,58 @@
 - The owner authorized commit, push (no force) and the pull request; the merge stays with the
   owner. The owner sets up the environments and secrets (document 17, section 11.3) by hand.
 - Pending: the owner's merge; environments and secrets; 0.8-04.
+
+## 2026-12-11 — Claude Code, environments validation and cleanup design (0.8-04)
+
+- Verified read-only: PR #7 merged by the owner as `24c7e9c` (2026-12-11T12:49:50Z); no open
+  pull request, one clean worktree, no stash; local `main` fast-forwarded to `24c7e9c` with no
+  concurrent change.
+- Authorized by the owner: read-only GitHub API validation, local records and the design of
+  `cleanup.yml`. No AWS call, implementation, commit, push, merge, Terraform, campaign, image
+  publication or new environment.
+- GitHub API calls (read-only):
+  - environments, their deployment branch policies, secret names (values never requested) and
+    variables;
+  - repository secrets and variables, the OIDC subject customization, the workflows on `main`,
+    and ruleset 29247946.
+
+  Result: as the owner stated and as document 17, section 11.3 requires; no divergence.
+- Design read: `teardown.py`, `inventory.py`, `tags.py`, `watchdog.py`, `simulate.py`,
+  `campaign.yml` template, `modules/iam-guardrails` (cleanup policy), `budget-guardrails`
+  (watchdog schedule disabled and handler in dry-run by default, as the C1 preflight records).
+- Findings for the owner (design document, section 2.1):
+  - G1: the cleanup role's EC2 removals are not scoped by tag (`Resource = "*"`, region
+    condition only);
+  - G2: tag-removal verbs (`ec2:DeleteTags`, `rds:RemoveTagsFromResource`) are inherited;
+  - G3: the registry is one object (versioned, recoverable);
+  - G4: destroy may need non-removal calls (hypothesis until C1).
+- Files (branch `github-environments-and-cleanup-design`, not committed):
+  - new: `docs/evidence/v0.8.0/github-environments.md`, `docs/19-cleanup-workflow-design.md`;
+  - changed: document 17 (sections 11.3, 16), backlog 0.8-04, status, handoff, this log.
+- Spend: USD 0.00 (no AWS call).
+- Pending: the owner's decisions A-63 to A-69; commit and pull request of these records.
+
+## 2026-12-11 — Claude Code, D-76: cleanup design refinements (0.8-04)
+
+- The owner approved A-63 to A-69 and option A, subject to refinements (G1, G2, cleanup
+  safeguards). Recorded as D-76 in the approvals log.
+- Preservation check before editing:
+  - one worktree, no stash, no open pull request;
+  - `origin/main` at `24c7e9c`, no remote change since;
+  - the local uncommitted records of the previous step intact;
+  - no other agent's work found.
+- AWS documentation read through the web-fetch agent:
+  - the EC2 Service Authorization Reference: every cleanup EC2 action supports
+    `aws:ResourceTag`; no condition key identifies a default VPC; `ec2:CreateAction` is
+    available on `CreateTags`;
+  - the RDS reference, partly read: `RemoveTagsFromResource` supports `aws:TagKeys`;
+  - the EC2 guide on tagging at creation;
+  - the IAM guide on tag-based access control.
+
+  Pages not read in full are noted in document 19.
+- New finding: `aws_default_security_group` in `modules/network` tags the VPC's default security
+  group after creation, which create-time-only EC2 tagging forbids. Decision A-70 opened with
+  three alternatives. A-71 (lease object) is also open.
+- Files: document 19 rewritten; approvals (D-76), document 17 section 16, backlog 0.8-04,
+  status, handoff, this log.
+- No AWS call; spend USD 0.00.

@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; temporary OIDC role retired; AWS spend USD 0.00).
+Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; temporary OIDC role retired; environments and role secrets validated; cleanup.yml design approved with refinements (D-76); AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -70,8 +70,25 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
   - 0.8-03 done (2026-12-11): secret removed by the owner; `aws-oidc-check.yml` and its exception
     removed (PR #6, `50d3166`); role deleted by the owner. CloudTrail shows one assumption, by
     run 48700735970, and none after it; the OIDC provider is unchanged ([evidence](evidence/v0.8.0/temporary-role-retirement.md)).
-  - Next, each under separate authorization: the environment secrets with the new role ARNs;
-    `cleanup.yml` (0.8-04); C1.
+  - Environments and role secrets (2026-12-11): the owner created `aws-campaign-cleanup`,
+    `aws-campaign-run` and `aws-audit` and added the four role secrets; validated read-only
+    through the GitHub API, no divergence ([evidence](evidence/v0.8.0/github-environments.md)).
+    The secrets are dormant: no workflow on `main` uses them yet.
+  - `cleanup.yml` (0.8-04): design approved with refinements (D-76,
+    [document 19](19-cleanup-workflow-design.md)); A-70 (the campaign VPC's default security
+    group) and A-71 (lease object) open. Not implemented. Two findings on the applied roles:
+    - G1: the cleanup role's EC2 removals are not scoped by tag;
+    - G2: tag removal and post-creation EC2 tagging.
+
+    Both are to be corrected offline, then applied under separate authorization. The watchdog is
+    still disabled and in dry-run.
+  - Gates before C1 (D-76):
+    - G1 and G2 applied and validated;
+    - cleanup passing offline;
+    - the watchdog validated in act mode;
+    - the recovery procedure documented;
+    - cost limits verified;
+    - explicit C1 authorization.
   - Benchmark credential refresh is mandatory before C2 (backlog 0.8-06).
   - C1 estimate: USD 2.26 of USD 3. The global budget stays USD 50.
   - Open finding: the equivalence run on tag `v0.7.0` failed matched x86_64 on FHIR validation
