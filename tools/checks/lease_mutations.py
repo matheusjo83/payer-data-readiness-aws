@@ -256,6 +256,25 @@ MUTATIONS += [
 ]
 
 
+# W4: the state bucket's lease statements, evaluated by tests/test_lease_write_policy.py, and the
+# lease code's refusal to send an unconditional write.
+LEASE_TPL = "infra/terraform/modules/budget-guardrails/lease-protection.json.tftpl"
+W4_TESTS = ("tests.test_lease_write_policy",)
+MUTATIONS += [
+    Mutation("w4-policy-blind-write", LEASE_TPL, '"Condition": {"Null": {"s3:if-match": "true", "s3:if-none-match": "true"}}',
+             '"Condition": {"Null": {"s3:if-match": "true", "s3:if-none-match": "false"}}', W4_TESTS),
+    Mutation("w4-policy-wildcard-if-match", LEASE_TPL, '{"StringEquals": {"s3:if-match": "*"}}',
+             '{"StringEquals": {"s3:if-match": "never"}}', W4_TESTS),
+    Mutation("w4-policy-if-none-match-any-value", LEASE_TPL, '"Null": {"s3:if-none-match": "false"}, ', "", W4_TESTS,
+             also=(('"StringNotEquals": {"s3:if-none-match": "*"}', '"StringEquals": {"s3:if-none-match": "never"}'),)),
+    Mutation("w4-policy-version-removal", LEASE_TPL, '"Action": ["s3:DeleteObject", "s3:DeleteObjectVersion"]',
+             '"Action": ["s3:DeleteObject"]', W4_TESTS),
+    Mutation("w4-policy-denies-the-protocol", LEASE_TPL, '"Condition": {"Null": {"s3:if-match": "true", "s3:if-none-match": "true"}}',
+             '"Condition": {"Null": {"s3:if-match": "true"}}', W4_TESTS),
+    Mutation("lease-code-sends-unconditional-writes", LEASE, "        if not kw:\n            raise ValueError",
+             "        if False:\n            raise ValueError", W4_TESTS),
+]
+
 def tracked_and_new() -> list[str]:
     """The repository's own files: tracked, plus untracked ones that are not ignored."""
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,

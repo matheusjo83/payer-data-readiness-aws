@@ -81,6 +81,11 @@ locals {
   registry       = "arn:${local.p}:s3:::pdr-tfstate-*/registry/deployments.json"
   # A-71: one lease object per deployment, written with S3 conditional requests and never deleted.
   leases = "arn:${local.p}:s3:::pdr-tfstate-*/leases/*"
+  # W4: a lease write with neither conditional header (a blind overwrite) is denied. IAM sees only
+  # whether a header is present; S3 checks its value (412 on a wrong ETag) and the lease code checks
+  # the holder. The state bucket policy (modules/budget-guardrails) adds the value checks for every
+  # principal, break-glass included.
+  lease_unconditional_write = { Null = { "s3:if-match" = "true", "s3:if-none-match" = "true" } }
 
   # A-81: the persistent image registry (modules/image-registry), pdr-images/<image>. Published only
   # by the publish role; never changed, emptied or deleted by any other GitHub role.
@@ -172,6 +177,14 @@ locals {
       Effect   = "Deny"
       Action   = ["s3:DeleteObject"]
       Resource = [local.registry, local.leases]
+    },
+    {
+      # W4: no blind overwrite of a lease (version removal is denied by DenyStateBucketChanges).
+      Sid       = "DenyUnconditionalLeaseWrites"
+      Effect    = "Deny"
+      Action    = ["s3:PutObject"]
+      Resource  = [local.leases]
+      Condition = local.lease_unconditional_write
     },
     {
       Sid       = "DenyOtherRegions"
@@ -671,6 +684,21 @@ locals {
         Sid      = "Leases"
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = [local.leases]
+      },
+      {
+        # W4: the managed guardrails policy is not attached here, so its lease protections are
+        # restated: no blind overwrite, no deletion and no version removal of a lease.
+        Sid       = "DenyUnconditionalLeaseWrites"
+        Effect    = "Deny"
+        Action    = ["s3:PutObject"]
+        Resource  = [local.leases]
+        Condition = local.lease_unconditional_write
+      },
+      {
+        Sid      = "DenyLeaseDeletion"
+        Effect   = "Deny"
+        Action   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
         Resource = [local.leases]
       },
       {

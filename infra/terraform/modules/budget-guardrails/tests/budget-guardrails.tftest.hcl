@@ -87,3 +87,44 @@ run "rejects_budget_above_cap" {
   variables { monthly_limit_usd = 100 }
   expect_failures = [var.monthly_limit_usd]
 }
+
+run "w4_lease_protection_for_every_principal" {
+  command = plan
+
+  override_resource {
+    target          = aws_s3_bucket.state
+    override_during = plan
+    values          = { id = "pdr-tfstate-test", arn = "arn:aws:s3:::pdr-tfstate-test" }
+  }
+
+  assert {
+    condition = one([for s in jsondecode(aws_s3_bucket_policy.state.policy).Statement : s if s.Sid == "DenyUnconditionalLeaseWrites"]) == {
+      Sid      = "DenyUnconditionalLeaseWrites", Effect = "Deny", Principal = "*", Action = "s3:PutObject",
+      Resource = "arn:aws:s3:::pdr-tfstate-test/leases/*", Condition = { Null = { "s3:if-match" = "true", "s3:if-none-match" = "true" } }
+    }
+    error_message = "W4: a lease write with neither conditional header is denied to every principal"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_s3_bucket_policy.state.policy).Statement : s if s.Sid == "DenyWildcardLeaseOverwrite"]).Condition == { StringEquals = { "s3:if-match" = "*" } }
+    error_message = "W4: If-Match: * (overwrite whatever is there) is denied on leases"
+  }
+  assert {
+    condition = one([for s in jsondecode(aws_s3_bucket_policy.state.policy).Statement : s if s.Sid == "DenyLeaseCreateExceptIfAbsent"]).Condition == {
+      Null = { "s3:if-none-match" = "false" }, StringNotEquals = { "s3:if-none-match" = "*" }
+    }
+    error_message = "W4: If-None-Match is accepted only as *, create-if-absent"
+  }
+  assert {
+    condition = one([for s in jsondecode(aws_s3_bucket_policy.state.policy).Statement : s if s.Sid == "DenyLeaseDeletion"]).Action == ["s3:DeleteObject", "s3:DeleteObjectVersion"] && one(
+    [for s in jsondecode(aws_s3_bucket_policy.state.policy).Statement : s if s.Sid == "DenyLeaseDeletion"]).Principal == "*"
+    error_message = "W4: no principal deletes a lease or removes one of its versions"
+  }
+  assert {
+    condition     = alltrue([for s in jsondecode(aws_s3_bucket_policy.state.policy).Statement : s.Effect == "Deny"])
+    error_message = "the state bucket policy only denies; it grants nothing"
+  }
+  assert {
+    condition     = length([for s in jsondecode(aws_s3_bucket_policy.state.policy).Statement : s if s.Sid == "DenyInsecureTransport"]) == 1
+    error_message = "the TLS-only statement is kept"
+  }
+}

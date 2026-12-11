@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 TF = ROOT / "infra" / "terraform"
 IAM = "modules/iam-guardrails"
 CAMPAIGN = "roots/campaign"
+BUDGET = "modules/budget-guardrails"
+LEASE_TPL = f"{BUDGET}/lease-protection.json.tftpl"
 REGISTRY = "modules/image-registry"
 
 
@@ -88,8 +90,9 @@ MUTATIONS = [
              '{ Sid = "Leases", Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject"], Resource = [local.leases] },\n    {\n      Sid    = "StopRunningWork"',
              '{ Sid = "Leases", Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], Resource = [local.leases] },\n'
              '    {\n      Sid    = "StopRunningWork"', IAM),
-    Mutation("a71-leases-deletable", f"{IAM}/main.tf", "Resource = [local.registry, local.leases]\n    },\n    {\n      Sid       = \"DenyOtherRegions\"",
-             "Resource = [local.registry]\n    },\n    {\n      Sid       = \"DenyOtherRegions\"", IAM),
+    Mutation("a71-leases-deletable", f"{IAM}/main.tf",
+             "Resource = [local.registry, local.leases]\n    },\n    {\n      # W4: no blind overwrite",
+             "Resource = [local.registry]\n    },\n    {\n      # W4: no blind overwrite", IAM),
     Mutation("cleanup-missing-refresh-read", f"{IAM}/main.tf",
              '"s3:GetAccelerateConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket", "s3:ListBucketVersions"]',
              '"s3:GetAccelerateConfiguration", "s3:ListBucket", "s3:ListBucketVersions"]', IAM),
@@ -135,6 +138,30 @@ MUTATIONS = [
              "  vpc_id  = module.network.vpc_id\n  ingress = []\n  egress  = []\n}",
              "  vpc_id  = module.network.vpc_id\n  ingress = []\n  egress {\n    protocol    = \"-1\"\n    from_port   = 0\n"
              "    to_port     = 0\n    cidr_blocks = [\"0.0.0.0/0\"]\n  }\n}", CAMPAIGN),
+    # W4: lease writes must be conditional and leases are never deleted, for every role and principal.
+    Mutation("w4-shared-blind-lease-write", f"{IAM}/main.tf",
+             '      Sid       = "DenyUnconditionalLeaseWrites"\n      Effect    = "Deny"\n      Action    = ["s3:PutObject"]',
+             '      Sid       = "DenyUnconditionalLeaseWrites"\n      Effect    = "Deny"\n      Action    = ["s3:GetObject"]', IAM),
+    Mutation("w4-condition-ignores-if-none-match", f"{IAM}/main.tf",
+             'lease_unconditional_write = { Null = { "s3:if-match" = "true", "s3:if-none-match" = "true" } }',
+             'lease_unconditional_write = { Null = { "s3:if-match" = "true" } }', IAM),
+    Mutation("w4-watchdog-may-remove-lease-versions", f"{IAM}/main.tf",
+             '        Action   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]\n        Resource = [local.leases]',
+             '        Action   = ["s3:DeleteObject"]\n        Resource = [local.leases]', IAM),
+    Mutation("w4-watchdog-blind-lease-write", f"{IAM}/main.tf",
+             '        Sid       = "DenyUnconditionalLeaseWrites"\n        Effect    = "Deny"',
+             '        Sid       = "DenyUnconditionalLeaseWrites"\n        Effect    = "Allow"', IAM),
+    Mutation("w4-bucket-blind-lease-write", LEASE_TPL, '"Condition": {"Null": {"s3:if-match": "true", "s3:if-none-match": "true"}}',
+             '"Condition": {"Null": {"s3:if-match": "true", "s3:if-none-match": "false"}}', BUDGET),
+    Mutation("w4-bucket-wildcard-if-match", LEASE_TPL, '{"StringEquals": {"s3:if-match": "*"}}',
+             '{"StringEquals": {"s3:if-match": "never"}}', BUDGET),
+    Mutation("w4-bucket-if-none-match-any-value", LEASE_TPL, '"StringNotEquals": {"s3:if-none-match": "*"}',
+             '"StringNotEquals": {"s3:if-none-match": ["*", "\\"etag-1\\""]}', BUDGET),
+    Mutation("w4-bucket-lease-versions-removable", LEASE_TPL, '"Action": ["s3:DeleteObject", "s3:DeleteObjectVersion"]',
+             '"Action": ["s3:DeleteObject"]', BUDGET),
+    Mutation("w4-bucket-statements-dropped", f"{BUDGET}/main.tf",
+             'jsondecode(templatefile("${path.module}/lease-protection.json.tftpl", { leases = "${aws_s3_bucket.state.arn}/leases/*" }))',
+             "[]", BUDGET),
 ]
 
 
