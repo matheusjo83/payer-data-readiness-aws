@@ -311,3 +311,14 @@
 - Finance: C1 estimate USD 2.26 (2.16 plus a USD 0.10 Cost Explorer cap) of USD 3; USD 50 global
   unchanged; cost-model line pending (0.8-05).
 - Backlog: 0.8-01 to 0.8-08 in `04-release-plan.md`.
+
+## 2026-12-10 — Claude Code, v0.7.0 tag equivalence record
+
+- Scope: documentation only, in a separate commit from the D-73 security change. No workflow run.
+- The `equivalence-reports` artifact of run 48678520244 was archived unchanged under
+  `docs/evidence/v0.7.0/tag-run-48678520244/`, with `SHA256SUMS` and the artifact digest. The
+  sensitive-value scan found nothing.
+- ci-matched x86_64 is formally recorded as NOT SHOWN EQUIVALENT. A release-notes addendum says
+  full x86_64 equivalence is not claimed. Backlog 0.8-09 covers the FHIR validation
+  instability.
+- No gate, threshold, volatile entry or earlier evidence changed.

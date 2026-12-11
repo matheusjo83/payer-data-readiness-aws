@@ -1,0 +1,3225 @@
+{
+  "label": "ci 1x x86_64",
+  "fingerprint": {
+    "equal": false,
+    "reference": "742e47b8b366d97899ddf6a43aa8b12dc29292310a7719a368f857a87c749c03",
+    "adapted": "30342fb71e018482dfdea973fb29ccdef4aadc2f276de2b562e9cb65b9d4cacf",
+    "differing": [
+      "file data/synthea/fhir/AllergyIntolerance.ndjson"
+    ]
+  },
+  "steps": {
+    "equal": true,
+    "differences": [],
+    "failed": [
+      "dq-check (reference)",
+      "dq-check (adapted)"
+    ],
+    "failed_on_both_sides_known": {
+      "dq-check": "Upstream's quality history checks read the CI runs of main of the repository the run is in (GITHUB_REPOSITORY, workflow ci.yml) and expect at least two earlier runs of main with quality snapshots; outside upstream's own repository they cannot pass (measured 2026-12-08: same failed checks on both sides). The other dq-check checks are compared through data/quality_check.json."
+    },
+    "failed_on_both_sides_unexplained": []
+  },
+  "dbt": {
+    "equal": true,
+    "nodes": 402,
+    "differences": [],
+    "difference_count": 0
+  },
+  "gold": {
+    "equal": false,
+    "relations": 46,
+    "tables": {
+      "cdc_latency": {
+        "equal": false,
+        "rows": {
+          "reference": 7,
+          "adapted": 7
+        },
+        "only_in_reference": 7,
+        "only_in_adapted": 7,
+        "differing_columns": [
+          "changes",
+          "inserts",
+          "updates",
+          "deletes",
+          "p50_latency_seconds",
+          "p95_latency_seconds",
+          "max_latency_seconds",
+          "last_commit_at",
+          "last_loaded_at"
+        ]
+      },
+      "cdc_slot_lag": {
+        "equal": false,
+        "rows": {
+          "reference": 1,
+          "adapted": 1
+        },
+        "only_in_reference": 1,
+        "only_in_adapted": 1,
+        "differing_columns": [
+          "first_observed_at",
+          "last_observed_at",
+          "max_seconds_between_syncs",
+          "p95_pending_mb",
+          "max_pending_mb",
+          "max_retained_mb",
+          "last_retained_mb"
+        ]
+      },
+      "dim_member": {
+        "equal": false,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 37,
+        "only_in_adapted": 37,
+        "differing_columns": [
+          "zip_code",
+          "updated_at"
+        ]
+      },
+      "dim_plan": {
+        "equal": true,
+        "rows": {
+          "reference": 5,
+          "adapted": 5
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "dim_provider": {
+        "equal": true,
+        "rows": {
+          "reference": 300,
+          "adapted": 300
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "dq_issue_summary": {
+        "equal": false,
+        "rows": {
+          "reference": 7,
+          "adapted": 7
+        },
+        "only_in_reference": 4,
+        "only_in_adapted": 4,
+        "differing_columns": [
+          "population"
+        ]
+      },
+      "fct_claims": {
+        "equal": false,
+        "rows": {
+          "reference": 25047,
+          "adapted": 25051
+        },
+        "only_in_reference": 115,
+        "only_in_adapted": 119,
+        "differing_columns": [
+          "claim_id",
+          "member_id",
+          "provider_id",
+          "claim_type",
+          "service_from_date",
+          "service_to_date",
+          "received_date",
+          "adjudicated_date",
+          "claim_status",
+          "total_charged",
+          "total_paid",
+          "network_status",
+          "type_of_bill",
+          "institutional_setting",
+          "place_of_service_code",
+          "days_supply",
+          "dispense_as_written_code",
+          "refill_number",
+          "refills_authorized",
+          "updated_at",
+          "line_count",
+          "lines_charged",
+          "lines_paid",
+          "has_known_member",
+          "plan_id",
+          "eligibility_id",
+          "is_within_eligibility",
+          "paid_exceeds_charged",
+          "days_to_adjudicate"
+        ]
+      },
+      "fct_member_months": {
+        "equal": true,
+        "rows": {
+          "reference": 178823,
+          "adapted": 178823
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fct_pbm_claims": {
+        "equal": true,
+        "rows": {
+          "reference": 5275,
+          "adapted": 5275
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fct_prior_auth_timeliness": {
+        "equal": false,
+        "rows": {
+          "reference": 3043,
+          "adapted": 3032
+        },
+        "only_in_reference": 113,
+        "only_in_adapted": 102,
+        "differing_columns": [
+          "prior_auth_id",
+          "member_id",
+          "is_expedited",
+          "requested_at",
+          "decided_at",
+          "decision",
+          "timeframe_hours",
+          "decision_hours",
+          "within_timeframe"
+        ]
+      },
+      "fhir_coverage": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_explanation_of_benefit": {
+        "equal": false,
+        "rows": {
+          "reference": 29241,
+          "adapted": 29245
+        },
+        "only_in_reference": 113,
+        "only_in_adapted": 117,
+        "differing_columns": [
+          "id",
+          "resource"
+        ]
+      },
+      "fhir_explanation_of_benefit_basis": {
+        "equal": false,
+        "rows": {
+          "reference": 29241,
+          "adapted": 29245
+        },
+        "only_in_reference": 113,
+        "only_in_adapted": 117,
+        "differing_columns": [
+          "id",
+          "resource"
+        ]
+      },
+      "fhir_organization": {
+        "equal": true,
+        "rows": {
+          "reference": 326,
+          "adapted": 326
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_p2p_consent_revocation": {
+        "equal": false,
+        "rows": {
+          "reference": 1,
+          "adapted": 1
+        },
+        "only_in_reference": 1,
+        "only_in_adapted": 1,
+        "differing_columns": [
+          "resource"
+        ]
+      },
+      "fhir_patient": {
+        "equal": false,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 38,
+        "only_in_adapted": 38,
+        "differing_columns": [
+          "resource"
+        ]
+      },
+      "fhir_prior_authorization": {
+        "equal": false,
+        "rows": {
+          "reference": 3043,
+          "adapted": 3032
+        },
+        "only_in_reference": 113,
+        "only_in_adapted": 102,
+        "differing_columns": [
+          "id",
+          "resource"
+        ]
+      },
+      "fhir_provider_consent": {
+        "equal": false,
+        "rows": {
+          "reference": 137,
+          "adapted": 136
+        },
+        "only_in_reference": 15,
+        "only_in_adapted": 14,
+        "differing_columns": [
+          "id",
+          "member_id",
+          "effective_date",
+          "end_date",
+          "resource"
+        ]
+      },
+      "fhir_provider_group": {
+        "equal": true,
+        "rows": {
+          "reference": 300,
+          "adapted": 300
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_view_parity": {
+        "equal": false,
+        "rows": {
+          "reference": 8,
+          "adapted": 8
+        },
+        "only_in_reference": 3,
+        "only_in_adapted": 3,
+        "differing_columns": [
+          "view_rows",
+          "reference_rows"
+        ]
+      },
+      "identity_dedupe_quality": {
+        "equal": true,
+        "rows": {
+          "reference": 2,
+          "adapted": 2
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_eval_metrics": {
+        "equal": false,
+        "rows": {
+          "reference": 84,
+          "adapted": 84
+        },
+        "only_in_reference": 8,
+        "only_in_adapted": 8,
+        "differing_columns": [
+          "predicted",
+          "correct",
+          "false_negatives",
+          "in_review",
+          "recall",
+          "f1"
+        ]
+      },
+      "identity_match_quality": {
+        "equal": false,
+        "rows": {
+          "reference": 48,
+          "adapted": 48
+        },
+        "only_in_reference": 4,
+        "only_in_adapted": 4,
+        "differing_columns": [
+          "linked_correct",
+          "not_linked",
+          "in_review",
+          "recall"
+        ]
+      },
+      "identity_matches_deterministic": {
+        "equal": false,
+        "rows": {
+          "reference": 2808,
+          "adapted": 2809
+        },
+        "only_in_reference": 16,
+        "only_in_adapted": 17,
+        "differing_columns": [
+          "cardholder_id",
+          "member_id",
+          "candidate_members",
+          "rules",
+          "status"
+        ]
+      },
+      "identity_matches_splink": {
+        "equal": false,
+        "rows": {
+          "reference": 3206,
+          "adapted": 3207
+        },
+        "only_in_reference": 3206,
+        "only_in_adapted": 3207,
+        "differing_columns": [
+          "cardholder_id",
+          "member_id",
+          "match_weight",
+          "match_probability",
+          "gamma_first_name",
+          "gamma_last_name",
+          "gamma_birth_date",
+          "gamma_gender",
+          "gamma_zip_code"
+        ]
+      },
+      "identity_pbm_duplicates_splink": {
+        "equal": false,
+        "rows": {
+          "reference": 130,
+          "adapted": 130
+        },
+        "only_in_reference": 130,
+        "only_in_adapted": 130,
+        "differing_columns": [
+          "match_weight",
+          "match_probability"
+        ]
+      },
+      "identity_people": {
+        "equal": false,
+        "rows": {
+          "reference": 8269,
+          "adapted": 8269
+        },
+        "only_in_reference": 37,
+        "only_in_adapted": 37,
+        "differing_columns": [
+          "zip_code"
+        ]
+      },
+      "identity_pr_curve": {
+        "equal": false,
+        "rows": {
+          "reference": 34,
+          "adapted": 34
+        },
+        "only_in_reference": 6,
+        "only_in_adapted": 6,
+        "differing_columns": [
+          "predicted",
+          "correct",
+          "precision",
+          "recall",
+          "f1"
+        ]
+      },
+      "identity_review_audit": {
+        "equal": false,
+        "rows": {
+          "reference": 183,
+          "adapted": 183
+        },
+        "only_in_reference": 176,
+        "only_in_adapted": 176,
+        "differing_columns": [
+          "current_match_probability"
+        ]
+      },
+      "identity_review_queue": {
+        "equal": false,
+        "rows": {
+          "reference": 20,
+          "adapted": 21
+        },
+        "only_in_reference": 7,
+        "only_in_adapted": 8,
+        "differing_columns": [
+          "review_type",
+          "cardholder_id",
+          "candidate_id",
+          "reason",
+          "match_probability",
+          "second_probability",
+          "pbm_first_name",
+          "candidate_first_name",
+          "pbm_last_name",
+          "candidate_last_name",
+          "pbm_birth_date",
+          "candidate_birth_date",
+          "pbm_gender",
+          "candidate_gender",
+          "pbm_zip_code",
+          "candidate_zip_code"
+        ]
+      },
+      "load_reliability": {
+        "equal": false,
+        "rows": {
+          "reference": 48,
+          "adapted": 48
+        },
+        "only_in_reference": 48,
+        "only_in_adapted": 48,
+        "differing_columns": [
+          "total_rows",
+          "last_max_rows",
+          "avg_seconds",
+          "last_load_at"
+        ]
+      },
+      "member_xref": {
+        "equal": false,
+        "rows": {
+          "reference": 3269,
+          "adapted": 3269
+        },
+        "only_in_reference": 3037,
+        "only_in_adapted": 3037,
+        "differing_columns": [
+          "member_id",
+          "match_probability",
+          "match_weight",
+          "second_probability",
+          "model_status",
+          "status",
+          "reason"
+        ]
+      },
+      "pbm_duplicate_pairs": {
+        "equal": false,
+        "rows": {
+          "reference": 120,
+          "adapted": 120
+        },
+        "only_in_reference": 62,
+        "only_in_adapted": 62,
+        "differing_columns": [
+          "match_probability"
+        ]
+      },
+      "pbm_persons": {
+        "equal": true,
+        "rows": {
+          "reference": 3269,
+          "adapted": 3269
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "provider_attribution": {
+        "equal": true,
+        "rows": {
+          "reference": 16539,
+          "adapted": 16539
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "quality_history": {
+        "equal": false,
+        "rows": {
+          "reference": 392,
+          "adapted": 392
+        },
+        "only_in_reference": 392,
+        "only_in_adapted": 392,
+        "excluded_rows": {
+          "reference": 0,
+          "adapted": 0
+        },
+        "differing_columns": [
+          "run_at",
+          "value"
+        ]
+      },
+      "quality_runs": {
+        "equal": false,
+        "rows": {
+          "reference": 1,
+          "adapted": 1
+        },
+        "only_in_reference": 1,
+        "only_in_adapted": 1,
+        "differing_columns": [
+          "run_at",
+          "legacy_claims"
+        ]
+      },
+      "terminology_code_check": {
+        "equal": false,
+        "rows": {
+          "reference": 74,
+          "adapted": 74
+        },
+        "only_in_reference": 58,
+        "only_in_adapted": 58,
+        "differing_columns": [
+          "resources",
+          "occurrences",
+          "first_service_date",
+          "last_service_date"
+        ]
+      },
+      "vd_legacy__coverage_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__eob_items": {
+        "equal": false,
+        "rows": {
+          "reference": 66025,
+          "adapted": 66041
+        },
+        "only_in_reference": 157,
+        "only_in_adapted": 173,
+        "differing_columns": [
+          "eob_id",
+          "item_sequence",
+          "product_system",
+          "product_code",
+          "serviced_start",
+          "net_amount"
+        ]
+      },
+      "vd_legacy__eob_summary": {
+        "equal": false,
+        "rows": {
+          "reference": 29241,
+          "adapted": 29245
+        },
+        "only_in_reference": 113,
+        "only_in_adapted": 117,
+        "differing_columns": [
+          "eob_id",
+          "patient_id",
+          "claim_type",
+          "status",
+          "outcome",
+          "created",
+          "billable_start",
+          "item_count",
+          "submitted_amount",
+          "paid_amount"
+        ]
+      },
+      "vd_legacy__patient_demographics": {
+        "equal": false,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 37,
+        "only_in_adapted": 37,
+        "differing_columns": [
+          "postal_code"
+        ]
+      },
+      "vd_legacy__prior_auth_summary": {
+        "equal": false,
+        "rows": {
+          "reference": 3043,
+          "adapted": 3032
+        },
+        "only_in_reference": 113,
+        "only_in_adapted": 102,
+        "differing_columns": [
+          "prior_auth_id",
+          "patient_id",
+          "provider_id",
+          "service_code",
+          "priority",
+          "outcome",
+          "requested_at",
+          "review_action",
+          "decided_at",
+          "requested_amount"
+        ]
+      },
+      "vd_synthea__eob_items": {
+        "equal": true,
+        "rows": {
+          "reference": 175049,
+          "adapted": 175049
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_synthea__eob_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 53738,
+          "adapted": 53738
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_synthea__patient_demographics": {
+        "equal": true,
+        "rows": {
+          "reference": 556,
+          "adapted": 556
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      }
+    }
+  },
+  "counts": {
+    "equal": false,
+    "relations": 123,
+    "differences": {
+      "bronze.legacy_clm_hdr_changes": {
+        "reference": 25087,
+        "adapted": 25100
+      },
+      "bronze.legacy_clm_ln_changes": {
+        "reference": 62983,
+        "adapted": 63051
+      },
+      "bronze.legacy_mbr_cnsnt_changes": {
+        "reference": 144,
+        "adapted": 140
+      },
+      "bronze.legacy_mbr_mstr_changes": {
+        "reference": 5106,
+        "adapted": 5119
+      },
+      "bronze.legacy_pa_req_changes": {
+        "reference": 3107,
+        "adapted": 3085
+      },
+      "gold.fct_claims": {
+        "reference": 25047,
+        "adapted": 25051
+      },
+      "gold.fct_prior_auth_timeliness": {
+        "reference": 3043,
+        "adapted": 3032
+      },
+      "gold.fhir_explanation_of_benefit": {
+        "reference": 29241,
+        "adapted": 29245
+      },
+      "gold.fhir_explanation_of_benefit_basis": {
+        "reference": 29241,
+        "adapted": 29245
+      },
+      "gold.fhir_prior_authorization": {
+        "reference": 3043,
+        "adapted": 3032
+      },
+      "gold.fhir_provider_consent": {
+        "reference": 137,
+        "adapted": 136
+      },
+      "gold.identity_matches_deterministic": {
+        "reference": 2808,
+        "adapted": 2809
+      },
+      "gold.identity_matches_splink": {
+        "reference": 3206,
+        "adapted": 3207
+      },
+      "gold.identity_review_queue": {
+        "reference": 20,
+        "adapted": 21
+      },
+      "gold.vd_legacy__eob_items": {
+        "reference": 66025,
+        "adapted": 66041
+      },
+      "gold.vd_legacy__eob_summary": {
+        "reference": 29241,
+        "adapted": 29245
+      },
+      "gold.vd_legacy__prior_auth_summary": {
+        "reference": 3043,
+        "adapted": 3032
+      },
+      "silver.cdc_current__clm_hdr": {
+        "reference": 25052,
+        "adapted": 25064
+      },
+      "silver.cdc_current__clm_ln": {
+        "reference": 62914,
+        "adapted": 62959
+      },
+      "silver.cdc_current__mbr_cnsnt": {
+        "reference": 137,
+        "adapted": 136
+      },
+      "silver.cdc_current__pa_req": {
+        "reference": 3043,
+        "adapted": 3032
+      },
+      "silver.stg_legacy__claim_lines": {
+        "reference": 62905,
+        "adapted": 62921
+      },
+      "silver.stg_legacy__claims": {
+        "reference": 25047,
+        "adapted": 25051
+      },
+      "silver.stg_legacy__consents": {
+        "reference": 137,
+        "adapted": 136
+      },
+      "silver.stg_legacy__prior_auths": {
+        "reference": 3043,
+        "adapted": 3032
+      }
+    },
+    "explained_by_excluded_rows": {},
+    "ignored": []
+  },
+  "reports": {
+    "equal": false,
+    "reports": {
+      "cdc_reconcile.json": {
+        "equal": false,
+        "values": 40,
+        "excluded_values": 0,
+        "differences": [
+          {
+            "path": "[4].source_rows",
+            "reference": 25047,
+            "adapted": 25051
+          },
+          {
+            "path": "[5].source_rows",
+            "reference": 62905,
+            "adapted": 62921
+          },
+          {
+            "path": "[6].source_rows",
+            "reference": 3043,
+            "adapted": 3032
+          },
+          {
+            "path": "[8].source_rows",
+            "reference": 137,
+            "adapted": 136
+          }
+        ],
+        "difference_count": 4,
+        "difference_paths": [
+          "[4].source_rows",
+          "[5].source_rows",
+          "[6].source_rows",
+          "[8].source_rows"
+        ],
+        "declared_differences": {}
+      },
+      "fhir_api.json": {
+        "equal": true,
+        "values": 956,
+        "excluded_values": 1,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_failure.json": {
+        "equal": true,
+        "values": 129,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_prior_auth.json": {
+        "equal": false,
+        "values": 1392,
+        "excluded_values": 1,
+        "differences": [
+          {
+            "path": "checks[105].actual[1][1]",
+            "reference": "D",
+            "adapted": "A"
+          },
+          {
+            "path": "checks[105].actual[2][0]",
+            "reference": "D",
+            "adapted": "A"
+          },
+          {
+            "path": "checks[105].actual[2][1]",
+            "reference": "A",
+            "adapted": "D"
+          },
+          {
+            "path": "checks[105].expected[1][1]",
+            "reference": "D",
+            "adapted": "A"
+          },
+          {
+            "path": "checks[105].expected[2][0]",
+            "reference": "D",
+            "adapted": "A"
+          },
+          {
+            "path": "checks[105].expected[2][1]",
+            "reference": "A",
+            "adapted": "D"
+          },
+          {
+            "path": "checks[106].actual[1]",
+            "reference": "D",
+            "adapted": "A"
+          },
+          {
+            "path": "checks[106].expected[1]",
+            "reference": "D",
+            "adapted": "A"
+          },
+          {
+            "path": "checks[47].actual[0]",
+            "reference": "R1796948605-imaging-pneumonia-expedited",
+            "adapted": "R1796948729-imaging-pneumonia-expedited"
+          },
+          {
+            "path": "checks[47].actual[1]",
+            "reference": "R1796948605-imaging-repeat",
+            "adapted": "R1796948729-imaging-repeat"
+          },
+          {
+            "path": "checks[47].actual[2]",
+            "reference": "R1796948605-imaging-short-cough",
+            "adapted": "R1796948729-imaging-short-cough"
+          },
+          {
+            "path": "checks[47].actual[3]",
+            "reference": "R1796948605-imaging-unanswered",
+            "adapted": "R1796948729-imaging-unanswered"
+          },
+          {
+            "path": "checks[47].actual[4]",
+            "reference": "R1796948605-no-documentation",
+            "adapted": "R1796948729-no-documentation"
+          },
+          {
+            "path": "checks[47].actual[5]",
+            "reference": "R1796948605-therapy-criteria-met",
+            "adapted": "R1796948729-therapy-criteria-met"
+          },
+          {
+            "path": "checks[47].actual[6]",
+            "reference": "R1796948605-therapy-many-visits",
+            "adapted": "R1796948729-therapy-many-visits"
+          },
+          {
+            "path": "checks[47].actual[7]",
+            "reference": "R1796948605-therapy-no-goals",
+            "adapted": "R1796948729-therapy-no-goals"
+          },
+          {
+            "path": "checks[47].actual[8]",
+            "reference": "R1796948605-therapy-short-trial",
+            "adapted": "R1796948729-therapy-short-trial"
+          },
+          {
+            "path": "checks[47].expected[0]",
+            "reference": "R1796948605-imaging-pneumonia-expedited",
+            "adapted": "R1796948729-imaging-pneumonia-expedited"
+          },
+          {
+            "path": "checks[47].expected[1]",
+            "reference": "R1796948605-imaging-repeat",
+            "adapted": "R1796948729-imaging-repeat"
+          },
+          {
+            "path": "checks[47].expected[2]",
+            "reference": "R1796948605-imaging-short-cough",
+            "adapted": "R1796948729-imaging-short-cough"
+          },
+          {
+            "path": "checks[47].expected[3]",
+            "reference": "R1796948605-imaging-unanswered",
+            "adapted": "R1796948729-imaging-unanswered"
+          },
+          {
+            "path": "checks[47].expected[4]",
+            "reference": "R1796948605-no-documentation",
+            "adapted": "R1796948729-no-documentation"
+          },
+          {
+            "path": "checks[47].expected[5]",
+            "reference": "R1796948605-therapy-criteria-met",
+            "adapted": "R1796948729-therapy-criteria-met"
+          },
+          {
+            "path": "checks[47].expected[6]",
+            "reference": "R1796948605-therapy-many-visits",
+            "adapted": "R1796948729-therapy-many-visits"
+          },
+          {
+            "path": "checks[47].expected[7]",
+            "reference": "R1796948605-therapy-no-goals",
+            "adapted": "R1796948729-therapy-no-goals"
+          },
+          {
+            "path": "checks[47].expected[8]",
+            "reference": "R1796948605-therapy-short-trial",
+            "adapted": "R1796948729-therapy-short-trial"
+          },
+          {
+            "path": "run",
+            "reference": "R1796948605",
+            "adapted": "R1796948729"
+          }
+        ],
+        "difference_count": 27,
+        "difference_paths": [
+          "checks[105].actual[1][1]",
+          "checks[105].actual[2][0]",
+          "checks[105].actual[2][1]",
+          "checks[105].expected[1][1]",
+          "checks[105].expected[2][0]",
+          "checks[105].expected[2][1]",
+          "checks[106].actual[1]",
+          "checks[106].expected[1]",
+          "checks[47].actual[0]",
+          "checks[47].actual[1]",
+          "checks[47].actual[2]",
+          "checks[47].actual[3]",
+          "checks[47].actual[4]",
+          "checks[47].actual[5]",
+          "checks[47].actual[6]",
+          "checks[47].actual[7]",
+          "checks[47].actual[8]",
+          "checks[47].expected[0]",
+          "checks[47].expected[1]",
+          "checks[47].expected[2]",
+          "checks[47].expected[3]",
+          "checks[47].expected[4]",
+          "checks[47].expected[5]",
+          "checks[47].expected[6]",
+          "checks[47].expected[7]",
+          "checks[47].expected[8]",
+          "run"
+        ],
+        "declared_differences": {
+          "notifications.y_retry_gaps[4]": "Upstream's notification retry gaps (fhir/prior_auth_check.py): wall-clock seconds between delivery attempts, rounded to whole seconds, so a gap near a half second rounds either way (measured run 48144038453, ci arm64: reference 33, adapted 32, control 33 for the 32 s retry). Timing, not an output; the backoff itself stays compared through upstream's own check ('provider Y: retries after 2, 4, 8, 16, 32 and 64 s (backoff)', each gap within -1 to +3 s), which must pass on both sides. Approved 2026-12-08 (D-59).",
+          "notifications.y_retry_gaps[5]": "Upstream's notification retry gaps (fhir/prior_auth_check.py): wall-clock seconds between delivery attempts, rounded to whole seconds, so a gap near a half second rounds either way (measured run 48144038453, ci arm64: reference 33, adapted 32, control 33 for the 32 s retry). Timing, not an output; the backoff itself stays compared through upstream's own check ('provider Y: retries after 2, 4, 8, 16, 32 and 64 s (backoff)', each gap within -1 to +3 s), which must pass on both sides. Approved 2026-12-08 (D-59)."
+        }
+      },
+      "fhir_provider_api.json": {
+        "equal": false,
+        "values": 8102,
+        "excluded_values": 9,
+        "differences": [
+          {
+            "path": "checks[117].check",
+            "reference": "p2p-match-0a3a631505bd42e9: Patient IDs",
+            "adapted": "p2p-match-158e8f099d524c55: Patient IDs"
+          },
+          {
+            "path": "checks[118].check",
+            "reference": "p2p-match-0a3a631505bd42e9: Patient equal to gold apart from meta",
+            "adapted": "p2p-match-158e8f099d524c55: Patient equal to gold apart from meta"
+          },
+          {
+            "path": "checks[119].check",
+            "reference": "p2p-match-0a3a631505bd42e9: Coverage IDs",
+            "adapted": "p2p-match-158e8f099d524c55: Coverage IDs"
+          },
+          {
+            "path": "checks[120].check",
+            "reference": "p2p-match-0a3a631505bd42e9: Coverage equal to gold apart from meta",
+            "adapted": "p2p-match-158e8f099d524c55: Coverage equal to gold apart from meta"
+          },
+          {
+            "path": "checks[121].check",
+            "reference": "p2p-match-0a3a631505bd42e9: ExplanationOfBenefit IDs",
+            "adapted": "p2p-match-158e8f099d524c55: ExplanationOfBenefit IDs"
+          },
+          {
+            "path": "checks[122].check",
+            "reference": "p2p-match-0a3a631505bd42e9: ExplanationOfBenefit equal to gold apart from meta",
+            "adapted": "p2p-match-158e8f099d524c55: ExplanationOfBenefit equal to gold apart from meta"
+          },
+          {
+            "path": "checks[123].check",
+            "reference": "p2p-match-0a3a631505bd42e9: Organization IDs",
+            "adapted": "p2p-match-158e8f099d524c55: Organization IDs"
+          },
+          {
+            "path": "checks[124].check",
+            "reference": "p2p-match-0a3a631505bd42e9: Organization equal to gold apart from meta",
+            "adapted": "p2p-match-158e8f099d524c55: Organization equal to gold apart from meta"
+          },
+          {
+            "path": "checks[125].check",
+            "reference": "p2p-match-0a3a631505bd42e9: no amount on any claim",
+            "adapted": "p2p-match-158e8f099d524c55: no amount on any claim"
+          },
+          {
+            "path": "checks[145].actual",
+            "reference": "Fri, 11 Dec 2026 00:20:19 GMT",
+            "adapted": "Fri, 11 Dec 2026 00:22:12 GMT"
+          },
+          {
+            "path": "checks[145].expected",
+            "reference": "Fri, 11 Dec 2026 00:20:19 GMT",
+            "adapted": "Fri, 11 Dec 2026 00:22:12 GMT"
+          },
+          {
+            "path": "checks[155].actual[1].transactionTime",
+            "reference": "2026-12-11T00:20:27.972+00:00",
+            "adapted": "2026-12-11T00:22:22.050+00:00"
+          },
+          {
+            "path": "checks[155].actual[2]",
+            "reference": "Fri, 11 Dec 2026 01:20:44 GMT",
+            "adapted": "Fri, 11 Dec 2026 01:22:37 GMT"
+          },
+          {
+            "path": "checks[155].expected[1].transactionTime",
+            "reference": "2026-12-11T00:20:27.972+00:00",
+            "adapted": "2026-12-11T00:22:22.050+00:00"
+          },
+          {
+            "path": "checks[155].expected[2]",
+            "reference": "Fri, 11 Dec 2026 01:20:44 GMT",
+            "adapted": "Fri, 11 Dec 2026 01:22:37 GMT"
+          },
+          {
+            "path": "checks[93].actual[0]",
+            "reference": "2026-12-11T00:18:22.969+00:00",
+            "adapted": "2026-12-11T00:20:17.052+00:00"
+          },
+          {
+            "path": "checks[93].expected[0]",
+            "reference": "2026-12-11T00:18:22.969+00:00",
+            "adapted": "2026-12-11T00:20:17.052+00:00"
+          },
+          {
+            "path": "payer_to_payer.match_group",
+            "reference": "p2p-match-0a3a631505bd42e9",
+            "adapted": "p2p-match-158e8f099d524c55"
+          },
+          {
+            "path": "payer_to_payer.member_revocation.match_groups[0]",
+            "reference": "p2p-match-05e033b3714c4710",
+            "adapted": "p2p-match-1423021a8174493c"
+          },
+          {
+            "path": "payer_to_payer.member_revocation.match_groups[1]",
+            "reference": "p2p-match-650b7af102bb4d3f",
+            "adapted": "p2p-match-de7a00461d3e4dda"
+          }
+        ],
+        "difference_count": 20,
+        "difference_paths": [
+          "checks[117].check",
+          "checks[118].check",
+          "checks[119].check",
+          "checks[120].check",
+          "checks[121].check",
+          "checks[122].check",
+          "checks[123].check",
+          "checks[124].check",
+          "checks[125].check",
+          "checks[145].actual",
+          "checks[145].expected",
+          "checks[155].actual[1].transactionTime",
+          "checks[155].actual[2]",
+          "checks[155].expected[1].transactionTime",
+          "checks[155].expected[2]",
+          "checks[93].actual[0]",
+          "checks[93].expected[0]",
+          "payer_to_payer.match_group",
+          "payer_to_payer.member_revocation.match_groups[0]",
+          "payer_to_payer.member_revocation.match_groups[1]"
+        ],
+        "declared_differences": {
+          "checks[156].actual.http://localhost:8092/fhir/$export-file/5c584239777c4594af66c291c7b650af/Coverage.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].actual.http://localhost:8092/fhir/$export-file/5c584239777c4594af66c291c7b650af/Coverage.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].actual.http://localhost:8092/fhir/$export-file/5c584239777c4594af66c291c7b650af/Patient.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].actual.http://localhost:8092/fhir/$export-file/5c584239777c4594af66c291c7b650af/Patient.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].actual.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Coverage.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].actual.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Coverage.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].actual.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Patient.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].actual.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Patient.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].expected.http://localhost:8092/fhir/$export-file/5c584239777c4594af66c291c7b650af/Coverage.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].expected.http://localhost:8092/fhir/$export-file/5c584239777c4594af66c291c7b650af/Coverage.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].expected.http://localhost:8092/fhir/$export-file/5c584239777c4594af66c291c7b650af/Patient.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].expected.http://localhost:8092/fhir/$export-file/5c584239777c4594af66c291c7b650af/Patient.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].expected.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Coverage.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].expected.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Coverage.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].expected.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Patient.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+          "checks[156].expected.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Patient.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side."
+        }
+      },
+      "fhir_publish.json": {
+        "equal": true,
+        "values": 57,
+        "excluded_values": 7,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_publish_check.json": {
+        "equal": false,
+        "values": 90,
+        "excluded_values": 5,
+        "differences": [
+          {
+            "path": "checks[4].actual",
+            "reference": 20,
+            "adapted": 19
+          },
+          {
+            "path": "checks[4].check",
+            "reference": "provider-access: changed resources on the server equal to gold (20 read)",
+            "adapted": "provider-access: changed resources on the server equal to gold (19 read)"
+          },
+          {
+            "path": "checks[4].expected",
+            "reference": 20,
+            "adapted": 19
+          },
+          {
+            "path": "incremental.patient-access.deleted",
+            "reference": 5,
+            "adapted": 13
+          },
+          {
+            "path": "incremental.patient-access.new",
+            "reference": 95,
+            "adapted": 96
+          },
+          {
+            "path": "incremental.patient-access.resources",
+            "reference": 42610,
+            "adapted": 42603
+          },
+          {
+            "path": "incremental.patient-access.sent",
+            "reference": 182,
+            "adapted": 186
+          },
+          {
+            "path": "incremental.provider-access.deleted",
+            "reference": 5,
+            "adapted": 13
+          },
+          {
+            "path": "incremental.provider-access.resources",
+            "reference": 43048,
+            "adapted": 43040
+          }
+        ],
+        "difference_count": 9,
+        "difference_paths": [
+          "checks[4].actual",
+          "checks[4].check",
+          "checks[4].expected",
+          "incremental.patient-access.deleted",
+          "incremental.patient-access.new",
+          "incremental.patient-access.resources",
+          "incremental.patient-access.sent",
+          "incremental.provider-access.deleted",
+          "incremental.provider-access.resources"
+        ],
+        "declared_differences": {}
+      },
+      "fhir_publish_provider.json": {
+        "equal": true,
+        "values": 81,
+        "excluded_values": 10,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_security.json": {
+        "equal": true,
+        "values": 724,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {
+          "checks[111].check": "Upstream's security check (v3.8.0 item 10.2, AUDIT-02) scans the logs of every running container named payer-* and names their number in its label. Upstream's Compose runs its three databases as containers (payer-legacy-db, payer-lakehouse-catalog, payer-fhir-db): 9; on the adapted side they are the RDS stand-ins (A-55), not payer-* containers, so the shim lists the 6 API containers (measured, run 48376703307: reference and control 9, adapted 6, x86_64 and arm64). The check's verdict (no token found) is still compared and passes on every side; the wording must match with only the number free. The database logs on AWS (RDS) are checked in the smoke test (docs/15, section 9)."
+        }
+      },
+      "fhir_validation_carin-bb/summary.json": {
+        "equal": true,
+        "values": 98,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_validation_payer-to-payer/summary.json": {
+        "equal": true,
+        "values": 74,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_validation_pdex/summary.json": {
+        "equal": true,
+        "values": 58,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_validation_prior-auth/summary.json": {
+        "equal": true,
+        "values": 114,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_validation_provider-access/summary.json": {
+        "equal": true,
+        "values": 98,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "pdr_state_checks.json": {
+        "equal": true,
+        "values": 11,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "quality_check.json": {
+        "equal": false,
+        "values": 357,
+        "excluded_values": 0,
+        "differences": [
+          {
+            "path": "checks[11].actual[1]",
+            "reference": 0.9338,
+            "adapted": 0.9341
+          },
+          {
+            "path": "checks[11].expected[1]",
+            "reference": 0.9338,
+            "adapted": 0.9341
+          },
+          {
+            "path": "checks[12].actual[1]",
+            "reference": 0.9733,
+            "adapted": 0.9729
+          },
+          {
+            "path": "checks[12].expected[1]",
+            "reference": 0.9733,
+            "adapted": 0.9729
+          },
+          {
+            "path": "checks[13].actual[1]",
+            "reference": 0.9833,
+            "adapted": 0.9829
+          },
+          {
+            "path": "checks[13].expected[1]",
+            "reference": 0.9833,
+            "adapted": 0.9829
+          },
+          {
+            "path": "checks[20].actual[1]",
+            "reference": 0.9338,
+            "adapted": 0.9341
+          },
+          {
+            "path": "checks[20].actual[2]",
+            "reference": 0.9634,
+            "adapted": 0.9636
+          },
+          {
+            "path": "checks[20].expected[1]",
+            "reference": 0.9338,
+            "adapted": 0.9341
+          },
+          {
+            "path": "checks[20].expected[2]",
+            "reference": 0.9634,
+            "adapted": 0.9636
+          },
+          {
+            "path": "checks[21].actual[1]",
+            "reference": 0.9733,
+            "adapted": 0.9729
+          },
+          {
+            "path": "checks[21].actual[2]",
+            "reference": 0.9864,
+            "adapted": 0.9863
+          },
+          {
+            "path": "checks[21].expected[1]",
+            "reference": 0.9733,
+            "adapted": 0.9729
+          },
+          {
+            "path": "checks[21].expected[2]",
+            "reference": 0.9864,
+            "adapted": 0.9863
+          },
+          {
+            "path": "checks[22].actual[1]",
+            "reference": 0.9833,
+            "adapted": 0.9829
+          },
+          {
+            "path": "checks[22].actual[2]",
+            "reference": 0.9916,
+            "adapted": 0.9914
+          },
+          {
+            "path": "checks[22].expected[1]",
+            "reference": 0.9833,
+            "adapted": 0.9829
+          },
+          {
+            "path": "checks[22].expected[2]",
+            "reference": 0.9916,
+            "adapted": 0.9914
+          },
+          {
+            "path": "checks[23].actual[1]",
+            "reference": 0.9731,
+            "adapted": 0.9728
+          },
+          {
+            "path": "checks[23].actual[2]",
+            "reference": 0.985,
+            "adapted": 0.9848
+          },
+          {
+            "path": "checks[23].expected[1]",
+            "reference": 0.9731,
+            "adapted": 0.9728
+          },
+          {
+            "path": "checks[23].expected[2]",
+            "reference": 0.985,
+            "adapted": 0.9848
+          },
+          {
+            "path": "checks[24].actual[1]",
+            "reference": 0.9721,
+            "adapted": 0.9718
+          },
+          {
+            "path": "checks[24].actual[2]",
+            "reference": 0.9859,
+            "adapted": 0.9857
+          },
+          {
+            "path": "checks[24].expected[1]",
+            "reference": 0.9721,
+            "adapted": 0.9718
+          },
+          {
+            "path": "checks[24].expected[2]",
+            "reference": 0.9859,
+            "adapted": 0.9857
+          },
+          {
+            "path": "checks[25].actual[1]",
+            "reference": 0.9831,
+            "adapted": 0.9828
+          },
+          {
+            "path": "checks[25].actual[2]",
+            "reference": 0.9906,
+            "adapted": 0.9905
+          },
+          {
+            "path": "checks[25].expected[1]",
+            "reference": 0.9831,
+            "adapted": 0.9828
+          },
+          {
+            "path": "checks[25].expected[2]",
+            "reference": 0.9906,
+            "adapted": 0.9905
+          },
+          {
+            "path": "checks[26].actual[1]",
+            "reference": 0.9825,
+            "adapted": 0.9822
+          },
+          {
+            "path": "checks[26].actual[2]",
+            "reference": 0.9912,
+            "adapted": 0.991
+          },
+          {
+            "path": "checks[26].expected[1]",
+            "reference": 0.9825,
+            "adapted": 0.9822
+          },
+          {
+            "path": "checks[26].expected[2]",
+            "reference": 0.9912,
+            "adapted": 0.991
+          },
+          {
+            "path": "checks[34].actual",
+            "reference": 445.0,
+            "adapted": 513.0
+          },
+          {
+            "path": "checks[34].expected",
+            "reference": 445.0,
+            "adapted": 513.0
+          },
+          {
+            "path": "checks[50].actual.Linkage recall (Splink, reviewed)",
+            "reference": "0.9833",
+            "adapted": "0.9829"
+          },
+          {
+            "path": "checks[50].expected.Linkage recall (Splink, reviewed)",
+            "reference": "0.9833",
+            "adapted": "0.9829"
+          }
+        ],
+        "difference_count": 38,
+        "difference_paths": [
+          "checks[11].actual[1]",
+          "checks[11].expected[1]",
+          "checks[12].actual[1]",
+          "checks[12].expected[1]",
+          "checks[13].actual[1]",
+          "checks[13].expected[1]",
+          "checks[20].actual[1]",
+          "checks[20].actual[2]",
+          "checks[20].expected[1]",
+          "checks[20].expected[2]",
+          "checks[21].actual[1]",
+          "checks[21].actual[2]",
+          "checks[21].expected[1]",
+          "checks[21].expected[2]",
+          "checks[22].actual[1]",
+          "checks[22].actual[2]",
+          "checks[22].expected[1]",
+          "checks[22].expected[2]",
+          "checks[23].actual[1]",
+          "checks[23].actual[2]",
+          "checks[23].expected[1]",
+          "checks[23].expected[2]",
+          "checks[24].actual[1]",
+          "checks[24].actual[2]",
+          "checks[24].expected[1]",
+          "checks[24].expected[2]",
+          "checks[25].actual[1]",
+          "checks[25].actual[2]",
+          "checks[25].expected[1]",
+          "checks[25].expected[2]",
+          "checks[26].actual[1]",
+          "checks[26].actual[2]",
+          "checks[26].expected[1]",
+          "checks[26].expected[2]",
+          "checks[34].actual",
+          "checks[34].expected",
+          "checks[50].actual.Linkage recall (Splink, reviewed)",
+          "checks[50].expected.Linkage recall (Splink, reviewed)"
+        ],
+        "declared_differences": {}
+      },
+      "quality_snapshot.json": {
+        "equal": false,
+        "values": 1585,
+        "excluded_values": 318,
+        "differences": [
+          {
+            "path": "metrics.cdc.cdc_changes.-.value",
+            "reference": 445.0,
+            "adapted": 513.0
+          },
+          {
+            "path": "metrics.cdc.cdc_changes.clm_hdr.value",
+            "reference": 87.0,
+            "adapted": 100.0
+          },
+          {
+            "path": "metrics.cdc.cdc_changes.clm_ln.value",
+            "reference": 188.0,
+            "adapted": 256.0
+          },
+          {
+            "path": "metrics.cdc.cdc_changes.mbr_cnsnt.value",
+            "reference": 12.0,
+            "adapted": 8.0
+          },
+          {
+            "path": "metrics.cdc.cdc_changes.mbr_mstr.value",
+            "reference": 12.0,
+            "adapted": 25.0
+          },
+          {
+            "path": "metrics.cdc.cdc_changes.pa_req.value",
+            "reference": 107.0,
+            "adapted": 85.0
+          },
+          {
+            "path": "metrics.cdc.reconcile_source_rows.-.value",
+            "reference": 101570.0,
+            "adapted": 101578.0
+          },
+          {
+            "path": "metrics.fhir.terminology_codes.unverified.value",
+            "reference": 74823.0,
+            "adapted": 74889.0
+          },
+          {
+            "path": "metrics.fhir.terminology_codes.valid.value",
+            "reference": 114981.0,
+            "adapted": 114962.0
+          },
+          {
+            "path": "metrics.linkage.eval_linkage_pair_f1.deterministic.value",
+            "reference": 0.9634,
+            "adapted": 0.9636
+          },
+          {
+            "path": "metrics.linkage.eval_linkage_pair_f1.splink.value",
+            "reference": 0.9864,
+            "adapted": 0.9863
+          },
+          {
+            "path": "metrics.linkage.eval_linkage_pair_f1.splink_reviewed.value",
+            "reference": 0.9916,
+            "adapted": 0.9914
+          },
+          {
+            "path": "metrics.linkage.eval_linkage_pair_recall.deterministic.value",
+            "reference": 0.9338,
+            "adapted": 0.9341
+          },
+          {
+            "path": "metrics.linkage.eval_linkage_pair_recall.splink.value",
+            "reference": 0.9733,
+            "adapted": 0.9729
+          },
+          {
+            "path": "metrics.linkage.eval_linkage_pair_recall.splink_reviewed.value",
+            "reference": 0.9833,
+            "adapted": 0.9829
+          },
+          {
+            "path": "metrics.linkage.eval_persons_cluster_f1.splink.value",
+            "reference": 0.985,
+            "adapted": 0.9848
+          },
+          {
+            "path": "metrics.linkage.eval_persons_cluster_f1.splink_reviewed.value",
+            "reference": 0.9906,
+            "adapted": 0.9905
+          },
+          {
+            "path": "metrics.linkage.eval_persons_cluster_pairwise_f1.splink.value",
+            "reference": 0.9859,
+            "adapted": 0.9857
+          },
+          {
+            "path": "metrics.linkage.eval_persons_cluster_pairwise_f1.splink_reviewed.value",
+            "reference": 0.9912,
+            "adapted": 0.991
+          },
+          {
+            "path": "metrics.linkage.eval_persons_cluster_pairwise_recall.splink.value",
+            "reference": 0.9721,
+            "adapted": 0.9718
+          },
+          {
+            "path": "metrics.linkage.eval_persons_cluster_pairwise_recall.splink_reviewed.value",
+            "reference": 0.9825,
+            "adapted": 0.9822
+          },
+          {
+            "path": "metrics.linkage.eval_persons_cluster_recall.splink.value",
+            "reference": 0.9731,
+            "adapted": 0.9728
+          },
+          {
+            "path": "metrics.linkage.eval_persons_cluster_recall.splink_reviewed.value",
+            "reference": 0.9831,
+            "adapted": 0.9828
+          },
+          {
+            "path": "metrics.linkage.match_in_review.splink.value",
+            "reference": 93.0,
+            "adapted": 94.0
+          },
+          {
+            "path": "metrics.linkage.match_in_review.splink_reviewed.value",
+            "reference": 19.0,
+            "adapted": 20.0
+          },
+          {
+            "path": "metrics.linkage.match_recall.deterministic.value",
+            "reference": 0.9338,
+            "adapted": 0.9341
+          },
+          {
+            "path": "metrics.linkage.match_recall.splink.value",
+            "reference": 0.9733,
+            "adapted": 0.9729
+          },
+          {
+            "path": "metrics.linkage.match_recall.splink_reviewed.value",
+            "reference": 0.9833,
+            "adapted": 0.9829
+          },
+          {
+            "path": "metrics.load.load_rows.-.value",
+            "reference": 1624815.0,
+            "adapted": 1624883.0
+          },
+          {
+            "path": "metrics.volume.fhir_explanations_of_benefit.-.value",
+            "reference": 29241.0,
+            "adapted": 29245.0
+          },
+          {
+            "path": "metrics.volume.legacy_claim_lines.-.value",
+            "reference": 62905.0,
+            "adapted": 62921.0
+          },
+          {
+            "path": "metrics.volume.legacy_claims.-.value",
+            "reference": 25047.0,
+            "adapted": 25051.0
+          },
+          {
+            "path": "metrics.volume.legacy_prior_auths.-.value",
+            "reference": 3043.0,
+            "adapted": 3032.0
+          }
+        ],
+        "difference_count": 33,
+        "difference_paths": [
+          "metrics.cdc.cdc_changes.-.value",
+          "metrics.cdc.cdc_changes.clm_hdr.value",
+          "metrics.cdc.cdc_changes.clm_ln.value",
+          "metrics.cdc.cdc_changes.mbr_cnsnt.value",
+          "metrics.cdc.cdc_changes.mbr_mstr.value",
+          "metrics.cdc.cdc_changes.pa_req.value",
+          "metrics.cdc.reconcile_source_rows.-.value",
+          "metrics.fhir.terminology_codes.unverified.value",
+          "metrics.fhir.terminology_codes.valid.value",
+          "metrics.linkage.eval_linkage_pair_f1.deterministic.value",
+          "metrics.linkage.eval_linkage_pair_f1.splink.value",
+          "metrics.linkage.eval_linkage_pair_f1.splink_reviewed.value",
+          "metrics.linkage.eval_linkage_pair_recall.deterministic.value",
+          "metrics.linkage.eval_linkage_pair_recall.splink.value",
+          "metrics.linkage.eval_linkage_pair_recall.splink_reviewed.value",
+          "metrics.linkage.eval_persons_cluster_f1.splink.value",
+          "metrics.linkage.eval_persons_cluster_f1.splink_reviewed.value",
+          "metrics.linkage.eval_persons_cluster_pairwise_f1.splink.value",
+          "metrics.linkage.eval_persons_cluster_pairwise_f1.splink_reviewed.value",
+          "metrics.linkage.eval_persons_cluster_pairwise_recall.splink.value",
+          "metrics.linkage.eval_persons_cluster_pairwise_recall.splink_reviewed.value",
+          "metrics.linkage.eval_persons_cluster_recall.splink.value",
+          "metrics.linkage.eval_persons_cluster_recall.splink_reviewed.value",
+          "metrics.linkage.match_in_review.splink.value",
+          "metrics.linkage.match_in_review.splink_reviewed.value",
+          "metrics.linkage.match_recall.deterministic.value",
+          "metrics.linkage.match_recall.splink.value",
+          "metrics.linkage.match_recall.splink_reviewed.value",
+          "metrics.load.load_rows.-.value",
+          "metrics.volume.fhir_explanations_of_benefit.-.value",
+          "metrics.volume.legacy_claim_lines.-.value",
+          "metrics.volume.legacy_claims.-.value",
+          "metrics.volume.legacy_prior_auths.-.value"
+        ],
+        "declared_differences": {}
+      },
+      "slot_drill.json": {
+        "equal": true,
+        "values": 13,
+        "excluded_values": 5,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {
+          "checkpoint_method": "The adapted run uses the slot drill adapter (D-28): WAL by pg_logical_emit_message and server checkpoints instead of pg_switch_wal() and CHECKPOINT. It records its method, and the slot is lost after a different number of rounds (measured 72 upstream, 67 adapter, design \u00a75c); alert, loss and recovery are compared through the drill's checks.",
+          "lost_after_switches": "The adapted run uses the slot drill adapter (D-28): WAL by pg_logical_emit_message and server checkpoints instead of pg_switch_wal() and CHECKPOINT. It records its method, and the slot is lost after a different number of rounds (measured 72 upstream, 67 adapter, design \u00a75c); alert, loss and recovery are compared through the drill's checks.",
+          "variant": "The adapted run uses the slot drill adapter (D-28): WAL by pg_logical_emit_message and server checkpoints instead of pg_switch_wal() and CHECKPOINT. It records its method, and the slot is lost after a different number of rounds (measured 72 upstream, 67 adapter, design \u00a75c); alert, loss and recovery are compared through the drill's checks.",
+          "wal_method": "The adapted run uses the slot drill adapter (D-28): WAL by pg_logical_emit_message and server checkpoints instead of pg_switch_wal() and CHECKPOINT. It records its method, and the slot is lost after a different number of rounds (measured 72 upstream, 67 adapter, design \u00a75c); alert, loss and recovery are compared through the drill's checks."
+        }
+      },
+      "sof_conformance.json": {
+        "equal": true,
+        "values": 81,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "traceability.json": {
+        "equal": true,
+        "values": 993,
+        "excluded_values": 1,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {
+          "requirements[50].checks[0]": "The traceability matrix (v3.8.0 item 10.5) repeats the label of the security check above, with its container count: the same platform difference."
+        }
+      }
+    }
+  },
+  "suite": "ci",
+  "upstream": "v3.9.0",
+  "control": {
+    "fingerprint": {
+      "equal": false,
+      "reference": "742e47b8b366d97899ddf6a43aa8b12dc29292310a7719a368f857a87c749c03",
+      "adapted": "30342fb71e018482dfdea973fb29ccdef4aadc2f276de2b562e9cb65b9d4cacf",
+      "differing": [
+        "file data/synthea/fhir/AllergyIntolerance.ndjson"
+      ]
+    },
+    "steps": {
+      "equal": true,
+      "differences": [],
+      "failed": [
+        "dq-check (reference)",
+        "dq-check (adapted)"
+      ],
+      "failed_on_both_sides_known": {
+        "dq-check": "Upstream's quality history checks read the CI runs of main of the repository the run is in (GITHUB_REPOSITORY, workflow ci.yml) and expect at least two earlier runs of main with quality snapshots; outside upstream's own repository they cannot pass (measured 2026-12-08: same failed checks on both sides). The other dq-check checks are compared through data/quality_check.json."
+      },
+      "failed_on_both_sides_unexplained": []
+    },
+    "dbt": {
+      "equal": true,
+      "nodes": 402,
+      "differences": [],
+      "difference_count": 0
+    },
+    "gold": {
+      "equal": false,
+      "relations": 46,
+      "tables": {
+        "cdc_latency": {
+          "equal": false,
+          "rows": {
+            "reference": 7,
+            "adapted": 7
+          },
+          "only_in_reference": 7,
+          "only_in_adapted": 7,
+          "differing_columns": [
+            "changes",
+            "inserts",
+            "updates",
+            "deletes",
+            "p50_latency_seconds",
+            "p95_latency_seconds",
+            "max_latency_seconds",
+            "last_commit_at",
+            "last_loaded_at"
+          ]
+        },
+        "cdc_slot_lag": {
+          "equal": false,
+          "rows": {
+            "reference": 1,
+            "adapted": 1
+          },
+          "only_in_reference": 1,
+          "only_in_adapted": 1,
+          "differing_columns": [
+            "first_observed_at",
+            "last_observed_at",
+            "max_seconds_between_syncs",
+            "p95_pending_mb",
+            "max_pending_mb",
+            "max_retained_mb",
+            "last_retained_mb"
+          ]
+        },
+        "dim_member": {
+          "equal": false,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 29,
+          "only_in_adapted": 29,
+          "differing_columns": [
+            "zip_code",
+            "updated_at"
+          ]
+        },
+        "dim_plan": {
+          "equal": true,
+          "rows": {
+            "reference": 5,
+            "adapted": 5
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "dim_provider": {
+          "equal": true,
+          "rows": {
+            "reference": 300,
+            "adapted": 300
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "dq_issue_summary": {
+          "equal": false,
+          "rows": {
+            "reference": 7,
+            "adapted": 7
+          },
+          "only_in_reference": 4,
+          "only_in_adapted": 4,
+          "differing_columns": [
+            "population"
+          ]
+        },
+        "fct_claims": {
+          "equal": false,
+          "rows": {
+            "reference": 25047,
+            "adapted": 25052
+          },
+          "only_in_reference": 119,
+          "only_in_adapted": 124,
+          "differing_columns": [
+            "claim_id",
+            "member_id",
+            "provider_id",
+            "claim_type",
+            "service_from_date",
+            "service_to_date",
+            "received_date",
+            "adjudicated_date",
+            "claim_status",
+            "total_charged",
+            "total_paid",
+            "network_status",
+            "type_of_bill",
+            "institutional_setting",
+            "place_of_service_code",
+            "days_supply",
+            "dispense_as_written_code",
+            "refill_number",
+            "refills_authorized",
+            "updated_at",
+            "line_count",
+            "lines_charged",
+            "lines_paid",
+            "has_known_member",
+            "plan_id",
+            "eligibility_id",
+            "is_within_eligibility",
+            "paid_exceeds_charged",
+            "days_to_adjudicate"
+          ]
+        },
+        "fct_member_months": {
+          "equal": true,
+          "rows": {
+            "reference": 178823,
+            "adapted": 178823
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fct_pbm_claims": {
+          "equal": true,
+          "rows": {
+            "reference": 5275,
+            "adapted": 5275
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fct_prior_auth_timeliness": {
+          "equal": false,
+          "rows": {
+            "reference": 3043,
+            "adapted": 3040
+          },
+          "only_in_reference": 113,
+          "only_in_adapted": 110,
+          "differing_columns": [
+            "prior_auth_id",
+            "member_id",
+            "is_expedited",
+            "requested_at",
+            "decided_at",
+            "decision",
+            "timeframe_hours",
+            "decision_hours",
+            "within_timeframe"
+          ]
+        },
+        "fhir_coverage": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_explanation_of_benefit": {
+          "equal": false,
+          "rows": {
+            "reference": 29241,
+            "adapted": 29246
+          },
+          "only_in_reference": 118,
+          "only_in_adapted": 123,
+          "differing_columns": [
+            "id",
+            "resource"
+          ]
+        },
+        "fhir_explanation_of_benefit_basis": {
+          "equal": false,
+          "rows": {
+            "reference": 29241,
+            "adapted": 29246
+          },
+          "only_in_reference": 118,
+          "only_in_adapted": 123,
+          "differing_columns": [
+            "id",
+            "resource"
+          ]
+        },
+        "fhir_organization": {
+          "equal": true,
+          "rows": {
+            "reference": 326,
+            "adapted": 326
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_p2p_consent_revocation": {
+          "equal": false,
+          "rows": {
+            "reference": 1,
+            "adapted": 1
+          },
+          "only_in_reference": 1,
+          "only_in_adapted": 1,
+          "differing_columns": [
+            "resource"
+          ]
+        },
+        "fhir_patient": {
+          "equal": false,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 29,
+          "only_in_adapted": 29,
+          "differing_columns": [
+            "resource"
+          ]
+        },
+        "fhir_prior_authorization": {
+          "equal": false,
+          "rows": {
+            "reference": 3043,
+            "adapted": 3040
+          },
+          "only_in_reference": 113,
+          "only_in_adapted": 110,
+          "differing_columns": [
+            "id",
+            "resource"
+          ]
+        },
+        "fhir_provider_consent": {
+          "equal": false,
+          "rows": {
+            "reference": 137,
+            "adapted": 137
+          },
+          "only_in_reference": 14,
+          "only_in_adapted": 14,
+          "differing_columns": [
+            "member_id",
+            "end_date",
+            "resource"
+          ]
+        },
+        "fhir_provider_group": {
+          "equal": true,
+          "rows": {
+            "reference": 300,
+            "adapted": 300
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_view_parity": {
+          "equal": false,
+          "rows": {
+            "reference": 8,
+            "adapted": 8
+          },
+          "only_in_reference": 3,
+          "only_in_adapted": 3,
+          "differing_columns": [
+            "view_rows",
+            "reference_rows"
+          ]
+        },
+        "identity_dedupe_quality": {
+          "equal": true,
+          "rows": {
+            "reference": 2,
+            "adapted": 2
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_eval_metrics": {
+          "equal": false,
+          "rows": {
+            "reference": 84,
+            "adapted": 84
+          },
+          "only_in_reference": 2,
+          "only_in_adapted": 2,
+          "differing_columns": [
+            "predicted",
+            "correct",
+            "false_negatives",
+            "recall",
+            "f1"
+          ]
+        },
+        "identity_match_quality": {
+          "equal": false,
+          "rows": {
+            "reference": 48,
+            "adapted": 48
+          },
+          "only_in_reference": 2,
+          "only_in_adapted": 2,
+          "differing_columns": [
+            "linked_correct",
+            "not_linked",
+            "recall"
+          ]
+        },
+        "identity_matches_deterministic": {
+          "equal": false,
+          "rows": {
+            "reference": 2808,
+            "adapted": 2808
+          },
+          "only_in_reference": 13,
+          "only_in_adapted": 13,
+          "differing_columns": [
+            "cardholder_id",
+            "member_id",
+            "rules"
+          ]
+        },
+        "identity_matches_splink": {
+          "equal": false,
+          "rows": {
+            "reference": 3206,
+            "adapted": 3206
+          },
+          "only_in_reference": 3206,
+          "only_in_adapted": 3206,
+          "differing_columns": [
+            "match_weight",
+            "match_probability",
+            "gamma_zip_code"
+          ]
+        },
+        "identity_pbm_duplicates_splink": {
+          "equal": false,
+          "rows": {
+            "reference": 130,
+            "adapted": 130
+          },
+          "only_in_reference": 130,
+          "only_in_adapted": 130,
+          "differing_columns": [
+            "match_weight",
+            "match_probability"
+          ]
+        },
+        "identity_people": {
+          "equal": false,
+          "rows": {
+            "reference": 8269,
+            "adapted": 8269
+          },
+          "only_in_reference": 29,
+          "only_in_adapted": 29,
+          "differing_columns": [
+            "zip_code"
+          ]
+        },
+        "identity_pr_curve": {
+          "equal": false,
+          "rows": {
+            "reference": 34,
+            "adapted": 34
+          },
+          "only_in_reference": 10,
+          "only_in_adapted": 10,
+          "differing_columns": [
+            "predicted",
+            "correct",
+            "precision",
+            "recall",
+            "f1"
+          ]
+        },
+        "identity_review_audit": {
+          "equal": false,
+          "rows": {
+            "reference": 183,
+            "adapted": 183
+          },
+          "only_in_reference": 176,
+          "only_in_adapted": 176,
+          "differing_columns": [
+            "current_match_probability"
+          ]
+        },
+        "identity_review_queue": {
+          "equal": false,
+          "rows": {
+            "reference": 20,
+            "adapted": 20
+          },
+          "only_in_reference": 8,
+          "only_in_adapted": 8,
+          "differing_columns": [
+            "reason",
+            "match_probability",
+            "second_probability",
+            "candidate_zip_code"
+          ]
+        },
+        "load_reliability": {
+          "equal": false,
+          "rows": {
+            "reference": 48,
+            "adapted": 48
+          },
+          "only_in_reference": 48,
+          "only_in_adapted": 48,
+          "differing_columns": [
+            "total_rows",
+            "last_max_rows",
+            "avg_seconds",
+            "last_load_at"
+          ]
+        },
+        "member_xref": {
+          "equal": false,
+          "rows": {
+            "reference": 3269,
+            "adapted": 3269
+          },
+          "only_in_reference": 3037,
+          "only_in_adapted": 3037,
+          "differing_columns": [
+            "match_probability",
+            "match_weight",
+            "second_probability",
+            "reason"
+          ]
+        },
+        "pbm_duplicate_pairs": {
+          "equal": false,
+          "rows": {
+            "reference": 120,
+            "adapted": 120
+          },
+          "only_in_reference": 61,
+          "only_in_adapted": 61,
+          "differing_columns": [
+            "match_probability"
+          ]
+        },
+        "pbm_persons": {
+          "equal": true,
+          "rows": {
+            "reference": 3269,
+            "adapted": 3269
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "provider_attribution": {
+          "equal": true,
+          "rows": {
+            "reference": 16539,
+            "adapted": 16539
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "quality_history": {
+          "equal": false,
+          "rows": {
+            "reference": 392,
+            "adapted": 392
+          },
+          "only_in_reference": 392,
+          "only_in_adapted": 392,
+          "excluded_rows": {
+            "reference": 0,
+            "adapted": 0
+          },
+          "differing_columns": [
+            "run_at",
+            "value"
+          ]
+        },
+        "quality_runs": {
+          "equal": false,
+          "rows": {
+            "reference": 1,
+            "adapted": 1
+          },
+          "only_in_reference": 1,
+          "only_in_adapted": 1,
+          "differing_columns": [
+            "run_at",
+            "legacy_claims"
+          ]
+        },
+        "terminology_code_check": {
+          "equal": false,
+          "rows": {
+            "reference": 74,
+            "adapted": 74
+          },
+          "only_in_reference": 59,
+          "only_in_adapted": 59,
+          "differing_columns": [
+            "resources",
+            "occurrences",
+            "first_service_date",
+            "last_service_date"
+          ]
+        },
+        "vd_legacy__coverage_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__eob_items": {
+          "equal": false,
+          "rows": {
+            "reference": 66025,
+            "adapted": 66048
+          },
+          "only_in_reference": 129,
+          "only_in_adapted": 152,
+          "differing_columns": [
+            "eob_id",
+            "item_sequence",
+            "product_system",
+            "product_code",
+            "serviced_start",
+            "net_amount"
+          ]
+        },
+        "vd_legacy__eob_summary": {
+          "equal": false,
+          "rows": {
+            "reference": 29241,
+            "adapted": 29246
+          },
+          "only_in_reference": 118,
+          "only_in_adapted": 123,
+          "differing_columns": [
+            "eob_id",
+            "patient_id",
+            "claim_type",
+            "status",
+            "outcome",
+            "created",
+            "billable_start",
+            "item_count",
+            "submitted_amount",
+            "paid_amount"
+          ]
+        },
+        "vd_legacy__patient_demographics": {
+          "equal": false,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 29,
+          "only_in_adapted": 29,
+          "differing_columns": [
+            "postal_code"
+          ]
+        },
+        "vd_legacy__prior_auth_summary": {
+          "equal": false,
+          "rows": {
+            "reference": 3043,
+            "adapted": 3040
+          },
+          "only_in_reference": 113,
+          "only_in_adapted": 110,
+          "differing_columns": [
+            "prior_auth_id",
+            "patient_id",
+            "provider_id",
+            "service_code",
+            "priority",
+            "outcome",
+            "requested_at",
+            "review_action",
+            "decided_at",
+            "requested_amount"
+          ]
+        },
+        "vd_synthea__eob_items": {
+          "equal": true,
+          "rows": {
+            "reference": 175049,
+            "adapted": 175049
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_synthea__eob_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 53738,
+            "adapted": 53738
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_synthea__patient_demographics": {
+          "equal": true,
+          "rows": {
+            "reference": 556,
+            "adapted": 556
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        }
+      }
+    },
+    "counts": {
+      "equal": false,
+      "relations": 123,
+      "differences": {
+        "bronze.legacy_clm_hdr_changes": {
+          "reference": 25087,
+          "adapted": 25095
+        },
+        "bronze.legacy_clm_ln_changes": {
+          "reference": 62983,
+          "adapted": 63018
+        },
+        "bronze.legacy_mbr_cnsnt_changes": {
+          "reference": 144,
+          "adapted": 140
+        },
+        "bronze.legacy_mbr_mstr_changes": {
+          "reference": 5106,
+          "adapted": 5111
+        },
+        "bronze.legacy_pa_req_changes": {
+          "reference": 3107,
+          "adapted": 3098
+        },
+        "gold.fct_claims": {
+          "reference": 25047,
+          "adapted": 25052
+        },
+        "gold.fct_prior_auth_timeliness": {
+          "reference": 3043,
+          "adapted": 3040
+        },
+        "gold.fhir_explanation_of_benefit": {
+          "reference": 29241,
+          "adapted": 29246
+        },
+        "gold.fhir_explanation_of_benefit_basis": {
+          "reference": 29241,
+          "adapted": 29246
+        },
+        "gold.fhir_prior_authorization": {
+          "reference": 3043,
+          "adapted": 3040
+        },
+        "gold.vd_legacy__eob_items": {
+          "reference": 66025,
+          "adapted": 66048
+        },
+        "gold.vd_legacy__eob_summary": {
+          "reference": 29241,
+          "adapted": 29246
+        },
+        "gold.vd_legacy__prior_auth_summary": {
+          "reference": 3043,
+          "adapted": 3040
+        },
+        "silver.cdc_current__clm_hdr": {
+          "reference": 25052,
+          "adapted": 25057
+        },
+        "silver.cdc_current__clm_ln": {
+          "reference": 62914,
+          "adapted": 62938
+        },
+        "silver.cdc_current__pa_req": {
+          "reference": 3043,
+          "adapted": 3040
+        },
+        "silver.stg_legacy__claim_lines": {
+          "reference": 62905,
+          "adapted": 62928
+        },
+        "silver.stg_legacy__claims": {
+          "reference": 25047,
+          "adapted": 25052
+        },
+        "silver.stg_legacy__prior_auths": {
+          "reference": 3043,
+          "adapted": 3040
+        }
+      },
+      "explained_by_excluded_rows": {},
+      "ignored": []
+    },
+    "reports": {
+      "equal": false,
+      "reports": {
+        "cdc_reconcile.json": {
+          "equal": false,
+          "values": 40,
+          "excluded_values": 0,
+          "differences": [
+            {
+              "path": "[4].source_rows",
+              "reference": 25047,
+              "adapted": 25052
+            },
+            {
+              "path": "[5].source_rows",
+              "reference": 62905,
+              "adapted": 62928
+            },
+            {
+              "path": "[6].source_rows",
+              "reference": 3043,
+              "adapted": 3040
+            }
+          ],
+          "difference_count": 3,
+          "difference_paths": [
+            "[4].source_rows",
+            "[5].source_rows",
+            "[6].source_rows"
+          ],
+          "declared_differences": {}
+        },
+        "fhir_api.json": {
+          "equal": true,
+          "values": 956,
+          "excluded_values": 1,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_failure.json": {
+          "equal": true,
+          "values": 129,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_prior_auth.json": {
+          "equal": false,
+          "values": 1392,
+          "excluded_values": 1,
+          "differences": [
+            {
+              "path": "checks[47].actual[0]",
+              "reference": "R1796948605-imaging-pneumonia-expedited",
+              "adapted": "R1796948770-imaging-pneumonia-expedited"
+            },
+            {
+              "path": "checks[47].actual[1]",
+              "reference": "R1796948605-imaging-repeat",
+              "adapted": "R1796948770-imaging-repeat"
+            },
+            {
+              "path": "checks[47].actual[2]",
+              "reference": "R1796948605-imaging-short-cough",
+              "adapted": "R1796948770-imaging-short-cough"
+            },
+            {
+              "path": "checks[47].actual[3]",
+              "reference": "R1796948605-imaging-unanswered",
+              "adapted": "R1796948770-imaging-unanswered"
+            },
+            {
+              "path": "checks[47].actual[4]",
+              "reference": "R1796948605-no-documentation",
+              "adapted": "R1796948770-no-documentation"
+            },
+            {
+              "path": "checks[47].actual[5]",
+              "reference": "R1796948605-therapy-criteria-met",
+              "adapted": "R1796948770-therapy-criteria-met"
+            },
+            {
+              "path": "checks[47].actual[6]",
+              "reference": "R1796948605-therapy-many-visits",
+              "adapted": "R1796948770-therapy-many-visits"
+            },
+            {
+              "path": "checks[47].actual[7]",
+              "reference": "R1796948605-therapy-no-goals",
+              "adapted": "R1796948770-therapy-no-goals"
+            },
+            {
+              "path": "checks[47].actual[8]",
+              "reference": "R1796948605-therapy-short-trial",
+              "adapted": "R1796948770-therapy-short-trial"
+            },
+            {
+              "path": "checks[47].expected[0]",
+              "reference": "R1796948605-imaging-pneumonia-expedited",
+              "adapted": "R1796948770-imaging-pneumonia-expedited"
+            },
+            {
+              "path": "checks[47].expected[1]",
+              "reference": "R1796948605-imaging-repeat",
+              "adapted": "R1796948770-imaging-repeat"
+            },
+            {
+              "path": "checks[47].expected[2]",
+              "reference": "R1796948605-imaging-short-cough",
+              "adapted": "R1796948770-imaging-short-cough"
+            },
+            {
+              "path": "checks[47].expected[3]",
+              "reference": "R1796948605-imaging-unanswered",
+              "adapted": "R1796948770-imaging-unanswered"
+            },
+            {
+              "path": "checks[47].expected[4]",
+              "reference": "R1796948605-no-documentation",
+              "adapted": "R1796948770-no-documentation"
+            },
+            {
+              "path": "checks[47].expected[5]",
+              "reference": "R1796948605-therapy-criteria-met",
+              "adapted": "R1796948770-therapy-criteria-met"
+            },
+            {
+              "path": "checks[47].expected[6]",
+              "reference": "R1796948605-therapy-many-visits",
+              "adapted": "R1796948770-therapy-many-visits"
+            },
+            {
+              "path": "checks[47].expected[7]",
+              "reference": "R1796948605-therapy-no-goals",
+              "adapted": "R1796948770-therapy-no-goals"
+            },
+            {
+              "path": "checks[47].expected[8]",
+              "reference": "R1796948605-therapy-short-trial",
+              "adapted": "R1796948770-therapy-short-trial"
+            },
+            {
+              "path": "run",
+              "reference": "R1796948605",
+              "adapted": "R1796948770"
+            }
+          ],
+          "difference_count": 19,
+          "difference_paths": [
+            "checks[47].actual[0]",
+            "checks[47].actual[1]",
+            "checks[47].actual[2]",
+            "checks[47].actual[3]",
+            "checks[47].actual[4]",
+            "checks[47].actual[5]",
+            "checks[47].actual[6]",
+            "checks[47].actual[7]",
+            "checks[47].actual[8]",
+            "checks[47].expected[0]",
+            "checks[47].expected[1]",
+            "checks[47].expected[2]",
+            "checks[47].expected[3]",
+            "checks[47].expected[4]",
+            "checks[47].expected[5]",
+            "checks[47].expected[6]",
+            "checks[47].expected[7]",
+            "checks[47].expected[8]",
+            "run"
+          ],
+          "declared_differences": {
+            "notifications.y_retry_gaps[4]": "Upstream's notification retry gaps (fhir/prior_auth_check.py): wall-clock seconds between delivery attempts, rounded to whole seconds, so a gap near a half second rounds either way (measured run 48144038453, ci arm64: reference 33, adapted 32, control 33 for the 32 s retry). Timing, not an output; the backoff itself stays compared through upstream's own check ('provider Y: retries after 2, 4, 8, 16, 32 and 64 s (backoff)', each gap within -1 to +3 s), which must pass on both sides. Approved 2026-12-08 (D-59).",
+            "notifications.y_retry_gaps[5]": "Upstream's notification retry gaps (fhir/prior_auth_check.py): wall-clock seconds between delivery attempts, rounded to whole seconds, so a gap near a half second rounds either way (measured run 48144038453, ci arm64: reference 33, adapted 32, control 33 for the 32 s retry). Timing, not an output; the backoff itself stays compared through upstream's own check ('provider Y: retries after 2, 4, 8, 16, 32 and 64 s (backoff)', each gap within -1 to +3 s), which must pass on both sides. Approved 2026-12-08 (D-59)."
+          }
+        },
+        "fhir_provider_api.json": {
+          "equal": false,
+          "values": 8102,
+          "excluded_values": 9,
+          "differences": [
+            {
+              "path": "checks[117].check",
+              "reference": "p2p-match-0a3a631505bd42e9: Patient IDs",
+              "adapted": "p2p-match-18e1fbe686f74d1a: Patient IDs"
+            },
+            {
+              "path": "checks[118].check",
+              "reference": "p2p-match-0a3a631505bd42e9: Patient equal to gold apart from meta",
+              "adapted": "p2p-match-18e1fbe686f74d1a: Patient equal to gold apart from meta"
+            },
+            {
+              "path": "checks[119].check",
+              "reference": "p2p-match-0a3a631505bd42e9: Coverage IDs",
+              "adapted": "p2p-match-18e1fbe686f74d1a: Coverage IDs"
+            },
+            {
+              "path": "checks[120].check",
+              "reference": "p2p-match-0a3a631505bd42e9: Coverage equal to gold apart from meta",
+              "adapted": "p2p-match-18e1fbe686f74d1a: Coverage equal to gold apart from meta"
+            },
+            {
+              "path": "checks[121].check",
+              "reference": "p2p-match-0a3a631505bd42e9: ExplanationOfBenefit IDs",
+              "adapted": "p2p-match-18e1fbe686f74d1a: ExplanationOfBenefit IDs"
+            },
+            {
+              "path": "checks[122].check",
+              "reference": "p2p-match-0a3a631505bd42e9: ExplanationOfBenefit equal to gold apart from meta",
+              "adapted": "p2p-match-18e1fbe686f74d1a: ExplanationOfBenefit equal to gold apart from meta"
+            },
+            {
+              "path": "checks[123].check",
+              "reference": "p2p-match-0a3a631505bd42e9: Organization IDs",
+              "adapted": "p2p-match-18e1fbe686f74d1a: Organization IDs"
+            },
+            {
+              "path": "checks[124].check",
+              "reference": "p2p-match-0a3a631505bd42e9: Organization equal to gold apart from meta",
+              "adapted": "p2p-match-18e1fbe686f74d1a: Organization equal to gold apart from meta"
+            },
+            {
+              "path": "checks[125].check",
+              "reference": "p2p-match-0a3a631505bd42e9: no amount on any claim",
+              "adapted": "p2p-match-18e1fbe686f74d1a: no amount on any claim"
+            },
+            {
+              "path": "checks[145].actual",
+              "reference": "Fri, 11 Dec 2026 00:20:19 GMT",
+              "adapted": "Fri, 11 Dec 2026 00:22:59 GMT"
+            },
+            {
+              "path": "checks[145].expected",
+              "reference": "Fri, 11 Dec 2026 00:20:19 GMT",
+              "adapted": "Fri, 11 Dec 2026 00:22:59 GMT"
+            },
+            {
+              "path": "checks[155].actual[1].transactionTime",
+              "reference": "2026-12-11T00:20:27.972+00:00",
+              "adapted": "2026-12-11T00:23:08.484+00:00"
+            },
+            {
+              "path": "checks[155].actual[2]",
+              "reference": "Fri, 11 Dec 2026 01:20:44 GMT",
+              "adapted": "Fri, 11 Dec 2026 01:23:24 GMT"
+            },
+            {
+              "path": "checks[155].expected[1].transactionTime",
+              "reference": "2026-12-11T00:20:27.972+00:00",
+              "adapted": "2026-12-11T00:23:08.484+00:00"
+            },
+            {
+              "path": "checks[155].expected[2]",
+              "reference": "Fri, 11 Dec 2026 01:20:44 GMT",
+              "adapted": "Fri, 11 Dec 2026 01:23:24 GMT"
+            },
+            {
+              "path": "checks[93].actual[0]",
+              "reference": "2026-12-11T00:18:22.969+00:00",
+              "adapted": "2026-12-11T00:21:03.481+00:00"
+            },
+            {
+              "path": "checks[93].expected[0]",
+              "reference": "2026-12-11T00:18:22.969+00:00",
+              "adapted": "2026-12-11T00:21:03.481+00:00"
+            },
+            {
+              "path": "export_expiry.restart.state_at_kill",
+              "reference": "in-progress",
+              "adapted": "accepted"
+            },
+            {
+              "path": "payer_to_payer.match_group",
+              "reference": "p2p-match-0a3a631505bd42e9",
+              "adapted": "p2p-match-18e1fbe686f74d1a"
+            },
+            {
+              "path": "payer_to_payer.member_revocation.match_groups[0]",
+              "reference": "p2p-match-05e033b3714c4710",
+              "adapted": "p2p-match-9e1468cf931e4cc6"
+            },
+            {
+              "path": "payer_to_payer.member_revocation.match_groups[1]",
+              "reference": "p2p-match-650b7af102bb4d3f",
+              "adapted": "p2p-match-0ffb395d6c6045e0"
+            }
+          ],
+          "difference_count": 21,
+          "difference_paths": [
+            "checks[117].check",
+            "checks[118].check",
+            "checks[119].check",
+            "checks[120].check",
+            "checks[121].check",
+            "checks[122].check",
+            "checks[123].check",
+            "checks[124].check",
+            "checks[125].check",
+            "checks[145].actual",
+            "checks[145].expected",
+            "checks[155].actual[1].transactionTime",
+            "checks[155].actual[2]",
+            "checks[155].expected[1].transactionTime",
+            "checks[155].expected[2]",
+            "checks[93].actual[0]",
+            "checks[93].expected[0]",
+            "export_expiry.restart.state_at_kill",
+            "payer_to_payer.match_group",
+            "payer_to_payer.member_revocation.match_groups[0]",
+            "payer_to_payer.member_revocation.match_groups[1]"
+          ],
+          "declared_differences": {
+            "checks[156].actual.http://localhost:8092/fhir/$export-file/6b75e6db8501476390539424a5c211a5/Coverage.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].actual.http://localhost:8092/fhir/$export-file/6b75e6db8501476390539424a5c211a5/Coverage.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].actual.http://localhost:8092/fhir/$export-file/6b75e6db8501476390539424a5c211a5/Patient.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].actual.http://localhost:8092/fhir/$export-file/6b75e6db8501476390539424a5c211a5/Patient.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].actual.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Coverage.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].actual.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Coverage.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].actual.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Patient.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].actual.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Patient.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].expected.http://localhost:8092/fhir/$export-file/6b75e6db8501476390539424a5c211a5/Coverage.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].expected.http://localhost:8092/fhir/$export-file/6b75e6db8501476390539424a5c211a5/Coverage.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].expected.http://localhost:8092/fhir/$export-file/6b75e6db8501476390539424a5c211a5/Patient.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].expected.http://localhost:8092/fhir/$export-file/6b75e6db8501476390539424a5c211a5/Patient.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].expected.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Coverage.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].expected.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Coverage.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].expected.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Patient.ndjson[0]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side.",
+            "checks[156].expected.http://localhost:8092/fhir/$export-file/6cf8917c5a984e16a337d366bf3a405d/Patient.ndjson[1]": "v3.7.0 item 9.1's restart check keys each file by its URL, which carries the export job's random ID (32 hex digits, new on every run), so no two runs share a key; the bytes (SHA-256) differ between two upstream runs too (measured, run 48175672274 x86_64: reference 67831ae9... and control e2b13fa4... for Patient.ndjson). The check's own verdict (checks[N].passed, the same file before and after the restart on each run) is still compared: true on every side."
+          }
+        },
+        "fhir_publish.json": {
+          "equal": true,
+          "values": 57,
+          "excluded_values": 7,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_publish_check.json": {
+          "equal": false,
+          "values": 90,
+          "excluded_values": 5,
+          "differences": [
+            {
+              "path": "checks[4].actual",
+              "reference": 20,
+              "adapted": 18
+            },
+            {
+              "path": "checks[4].check",
+              "reference": "provider-access: changed resources on the server equal to gold (20 read)",
+              "adapted": "provider-access: changed resources on the server equal to gold (18 read)"
+            },
+            {
+              "path": "checks[4].expected",
+              "reference": 20,
+              "adapted": 18
+            },
+            {
+              "path": "incremental.patient-access.new",
+              "reference": 95,
+              "adapted": 97
+            },
+            {
+              "path": "incremental.patient-access.resources",
+              "reference": 42610,
+              "adapted": 42612
+            },
+            {
+              "path": "incremental.patient-access.sent",
+              "reference": 182,
+              "adapted": 190
+            },
+            {
+              "path": "incremental.provider-access.new",
+              "reference": 101,
+              "adapted": 103
+            },
+            {
+              "path": "incremental.provider-access.resources",
+              "reference": 43048,
+              "adapted": 43050
+            },
+            {
+              "path": "incremental.provider-access.sent",
+              "reference": 195,
+              "adapted": 199
+            }
+          ],
+          "difference_count": 9,
+          "difference_paths": [
+            "checks[4].actual",
+            "checks[4].check",
+            "checks[4].expected",
+            "incremental.patient-access.new",
+            "incremental.patient-access.resources",
+            "incremental.patient-access.sent",
+            "incremental.provider-access.new",
+            "incremental.provider-access.resources",
+            "incremental.provider-access.sent"
+          ],
+          "declared_differences": {}
+        },
+        "fhir_publish_provider.json": {
+          "equal": true,
+          "values": 81,
+          "excluded_values": 10,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_security.json": {
+          "equal": true,
+          "values": 724,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_validation_carin-bb/summary.json": {
+          "equal": true,
+          "values": 98,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_validation_payer-to-payer/summary.json": {
+          "equal": true,
+          "values": 74,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_validation_pdex/summary.json": {
+          "equal": true,
+          "values": 58,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_validation_prior-auth/summary.json": {
+          "equal": true,
+          "values": 114,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_validation_provider-access/summary.json": {
+          "equal": true,
+          "values": 98,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "pdr_state_checks.json": {
+          "equal": true,
+          "values": 11,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "quality_check.json": {
+          "equal": false,
+          "values": 357,
+          "excluded_values": 0,
+          "differences": [
+            {
+              "path": "checks[34].actual",
+              "reference": 445.0,
+              "adapted": 480.0
+            },
+            {
+              "path": "checks[34].expected",
+              "reference": 445.0,
+              "adapted": 480.0
+            }
+          ],
+          "difference_count": 2,
+          "difference_paths": [
+            "checks[34].actual",
+            "checks[34].expected"
+          ],
+          "declared_differences": {}
+        },
+        "quality_snapshot.json": {
+          "equal": false,
+          "values": 1585,
+          "excluded_values": 318,
+          "differences": [
+            {
+              "path": "metrics.cdc.cdc_changes.-.value",
+              "reference": 445.0,
+              "adapted": 480.0
+            },
+            {
+              "path": "metrics.cdc.cdc_changes.clm_hdr.value",
+              "reference": 87.0,
+              "adapted": 95.0
+            },
+            {
+              "path": "metrics.cdc.cdc_changes.clm_ln.value",
+              "reference": 188.0,
+              "adapted": 223.0
+            },
+            {
+              "path": "metrics.cdc.cdc_changes.mbr_cnsnt.value",
+              "reference": 12.0,
+              "adapted": 8.0
+            },
+            {
+              "path": "metrics.cdc.cdc_changes.mbr_mstr.value",
+              "reference": 12.0,
+              "adapted": 17.0
+            },
+            {
+              "path": "metrics.cdc.cdc_changes.pa_req.value",
+              "reference": 107.0,
+              "adapted": 98.0
+            },
+            {
+              "path": "metrics.cdc.reconcile_source_rows.-.value",
+              "reference": 101570.0,
+              "adapted": 101595.0
+            },
+            {
+              "path": "metrics.fhir.terminology_codes.unverified.value",
+              "reference": 74823.0,
+              "adapted": 74872.0
+            },
+            {
+              "path": "metrics.fhir.terminology_codes.valid.value",
+              "reference": 114981.0,
+              "adapted": 115002.0
+            },
+            {
+              "path": "metrics.load.load_rows.-.value",
+              "reference": 1624815.0,
+              "adapted": 1624850.0
+            },
+            {
+              "path": "metrics.volume.fhir_explanations_of_benefit.-.value",
+              "reference": 29241.0,
+              "adapted": 29246.0
+            },
+            {
+              "path": "metrics.volume.legacy_claim_lines.-.value",
+              "reference": 62905.0,
+              "adapted": 62928.0
+            },
+            {
+              "path": "metrics.volume.legacy_claims.-.value",
+              "reference": 25047.0,
+              "adapted": 25052.0
+            },
+            {
+              "path": "metrics.volume.legacy_prior_auths.-.value",
+              "reference": 3043.0,
+              "adapted": 3040.0
+            }
+          ],
+          "difference_count": 14,
+          "difference_paths": [
+            "metrics.cdc.cdc_changes.-.value",
+            "metrics.cdc.cdc_changes.clm_hdr.value",
+            "metrics.cdc.cdc_changes.clm_ln.value",
+            "metrics.cdc.cdc_changes.mbr_cnsnt.value",
+            "metrics.cdc.cdc_changes.mbr_mstr.value",
+            "metrics.cdc.cdc_changes.pa_req.value",
+            "metrics.cdc.reconcile_source_rows.-.value",
+            "metrics.fhir.terminology_codes.unverified.value",
+            "metrics.fhir.terminology_codes.valid.value",
+            "metrics.load.load_rows.-.value",
+            "metrics.volume.fhir_explanations_of_benefit.-.value",
+            "metrics.volume.legacy_claim_lines.-.value",
+            "metrics.volume.legacy_claims.-.value",
+            "metrics.volume.legacy_prior_auths.-.value"
+          ],
+          "declared_differences": {}
+        },
+        "slot_drill.json": {
+          "equal": true,
+          "values": 7,
+          "excluded_values": 2,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "sof_conformance.json": {
+          "equal": true,
+          "values": 81,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "traceability.json": {
+          "equal": true,
+          "values": 993,
+          "excluded_values": 1,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        }
+      }
+    }
+  },
+  "pooled_controls": 3,
+  "verdict": {
+    "steps": true,
+    "dbt": true,
+    "exact_data": {
+      "adapted": [],
+      "controls": []
+    },
+    "fingerprint": {
+      "differ": 1,
+      "also_between_upstream_runs": 1,
+      "accepted_from_earlier_runs": {},
+      "unexplained": []
+    },
+    "gold": {
+      "differ": 32,
+      "also_between_upstream_runs": 32,
+      "accepted_from_earlier_runs": {},
+      "unexplained": []
+    },
+    "counts": {
+      "differ": 25,
+      "also_between_upstream_runs": 22,
+      "accepted_from_earlier_runs": {},
+      "unexplained": [
+        "gold.identity_matches_deterministic",
+        "gold.identity_matches_splink",
+        "gold.identity_review_queue"
+      ]
+    },
+    "reports": {
+      "differ": 131,
+      "also_between_upstream_runs": 120,
+      "accepted_from_earlier_runs": {},
+      "unexplained": [
+        "quality_check.json checks[11].actual[1]",
+        "quality_check.json checks[11].expected[1]",
+        "quality_check.json checks[20].actual[1]",
+        "quality_check.json checks[20].actual[2]",
+        "quality_check.json checks[20].expected[1]",
+        "quality_check.json checks[20].expected[2]",
+        "quality_snapshot.json metrics.linkage.eval_linkage_pair_f1.deterministic.value",
+        "quality_snapshot.json metrics.linkage.eval_linkage_pair_recall.deterministic.value",
+        "quality_snapshot.json metrics.linkage.match_in_review.splink.value",
+        "quality_snapshot.json metrics.linkage.match_in_review.splink_reviewed.value",
+        "quality_snapshot.json metrics.linkage.match_recall.deterministic.value"
+      ]
+    },
+    "equivalent": false
+  },
+  "functional_passed": true,
+  "equivalent": false
+}

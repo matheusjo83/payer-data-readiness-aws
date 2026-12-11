@@ -136,6 +136,8 @@
   failed only the Grype step of the two upstream jobs (the retained Critical); the derived jobs
   passed. The matched FHIR validation is therefore not reproducible run to run on identical
   runtime. It needs triage before equivalence evidence is relied on again. Not presumed expected.
+  Formally recorded as NOT SHOWN EQUIVALENT in the
+  [tag-run record](../evidence/v0.7.0/tag-run-48678520244/README.md); backlog 0.8-09.
 - **Resume.** Wait for the owner. Next gate: push and a pull request to `main`
   (authorization needed). Then the owner's manual set-up ([17 §11.5](../17-oidc-iam-roles.md#115-sequence)),
   then one authorized `aws-oidc-check` run (0.8-01).

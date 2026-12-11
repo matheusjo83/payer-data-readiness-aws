@@ -61,7 +61,9 @@ Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 di
   - Benchmark credential refresh is mandatory before C2 (backlog 0.8-06).
   - C1 estimate: USD 2.26 of USD 3. The global budget stays USD 50.
   - Open finding: the equivalence run on tag `v0.7.0` failed matched x86_64 on FHIR validation
-    steps on both sides ([handoff](collaboration/HANDOFF.md)).
+    steps on both sides. It is recorded as NOT SHOWN EQUIVALENT
+    ([record](evidence/v0.7.0/tag-run-48678520244/README.md), backlog 0.8-09); full x86_64
+    equivalence is not claimed.
 - **Assessment (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
   v3.9.0 (Phase 11, findings, no new scope; upstream work finished) are released. Instead of one
   assessment per release, one impact assessment covers v3.7.0 to v3.9.0 (v3.8.0's changes
