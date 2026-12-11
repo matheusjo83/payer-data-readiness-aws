@@ -65,7 +65,7 @@ class ResolveTest(unittest.TestCase):
     def test_references_are_digests_of_the_persistent_registry(self):
         images, arns = D.resolve(record(), ACCOUNT)
         self.assertRegex(images["pipeline"], r"^1{12}\.dkr\.ecr\.us-east-1\.amazonaws\.com/pdr-images/pipeline@sha256:a{64}$")
-        self.assertEqual(arns["pipeline"], ":".join(["arn:aws:ecr:us-east-1", ACCOUNT, "repository/pdr-images/pipeline"]))
+        self.assertEqual(arns["pipeline"], "arn:aws:ecr:us-east-1:" + ACCOUNT + ":repository/pdr-images/pipeline")
 
     def test_bad_account_or_region(self):
         for acct, region in (("123", "us-east-1"), (ACCOUNT, "us-west-2")):
