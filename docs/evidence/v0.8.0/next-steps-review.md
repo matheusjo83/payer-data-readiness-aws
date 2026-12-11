@@ -162,43 +162,58 @@ Legend: **done**; **offline** (implemented and tested offline, not validated on 
 - authorize each of: the plan, the apply, the level M session, the A1 session, moving
   `cleanup.yml`, its `plan` run, the watchdog decisions and activation, C1.
 
-## 5. Critical path to C1, updated (as of `17e5335`, with pull requests #16 and #17 open)
+## 5. Critical path to C1, updated (as of `52005fc`, 2026-12-11, evening)
 
-The offline work of D-80 changed items 6, 7, 10 and 11, and added the image and `aws-preflight`
-items. The plan of 2026-12-11 (`6334336`) is valid for the code on `main` today. It becomes
-stale when #16 or #17 merges, because both change `lifecycle/`, the watchdog package.
+**Merged:** #13, #14, #15 and #16 (`52005fc`).
+
+**Open, all offline and spending nothing:**
+- #17: break-glass;
+- #18: this documentation;
+- #19: restores the watchdog mutations lost in a merge;
+- #20: decisions A-77 to A-80 and W4;
+- #21: A-81 registry and `publish.yml`;
+- #22: test 20.
+
+The plan of `6334336` is stale. The watchdog package changed with #16 (source hash `775e9f85…`
+then `847dec2b…`); it stays historical evidence and is never applied.
 
 | # | Item | State | Depends on | Authorization needed | Effort left (estimate) |
 |---|---|---|---|---|---|
 | 1 | OIDC trust, V-1, guardrails root, environments and secrets | **done** | — | — | — |
-| 2 | Guardrails change: G1, G2, A-70, A-71 (`main`), W1 and W2 (#16), `breakglass` holder (#17), A-81 repository (proposal) | **offline**; plan `6334336` valid for `main` only | merges of #16, #17; A-81 | **one** new plan after those merges; then the apply | plan and review 45 min; apply 15 min |
-| 3 | IAM validation, level M of the new plan (M-pre covered the old policy) | protocol ready | 2 (plan) | a read-only simulation session | 1 h |
+| 2 | Guardrails change: G1, G2, A-70, A-71, W1, W2 (`main`); `breakglass` holder (#17); A-81 registry, denies and publish scope (#21); A-80 and W4 if approved | **offline**; no valid plan | merges of #17, #19, #21; the owner's decision on A-80 and W4 (both change the plan) | **one** new plan after those; then the apply | plan and review 45 min; apply 15 min |
+| 3 | IAM validation, level M of the new plan, including the registry, publish and pull scenarios | protocol ready | 2 (plan) | a read-only simulation session (authorized, gated by 2) | 1 to 1.5 h |
 | 4 | Emergency cleanup (0.8-04) | **offline** | 2 | moving `cleanup.yml`, then a `plan` run (A2) | 30 min each |
-| 5 | Lease, level A1 | protocol ready | 2 | a test session | 30 min |
-| 6 | Campaign side of the lease | **offline** (#15, merged) | — | — | — |
-| 7 | `campaign.py` controller | **offline** (#15, merged); A-77 to A-80 open | — | the decisions | reviews only |
-| 8 | `aws-preflight` and `PDR_STATE_BUCKET` | **instructions ready** ([setup](aws-preflight-setup.md)) | — | the owner creates them | 10 min (owner) |
-| 9 | C1 images | **proposal** A-81 ([proposal](image-registry-proposal.md)) | 2 | A-81; `publish.yml` (0.8-07); `aws-publish`; one publication | 0.5 to 1 day (estimate) |
-| 10 | Watchdog lease integration, W1, W2 | **offline** (#16, open); act mode under A-75 | 2 | merge; apply with 2; the act-mode stages | test 20 (simulation scenario) 1 to 2 h |
-| 11 | Break-glass wrapper | **offline** (#17, open) | — | merge | — |
-| 12 | Recovery procedure | **done** (document) | — | — | rehearsal under A-76 |
-| 13 | Cost limits (gate 5) | **re-assessed** ([reassessment](c1-cost-reassessment.md)): two lifecycles fit; a retry does not | — | the C1 rules of section 4 of the reassessment | — |
-| 14 | C1 workload confirmation | **decision** A-79 | — | the owner | — |
-| 15 | Explicit C1 authorization | **decision** | 1 to 14 | the owner | — |
-| 16 | IAM validation, level C | happens in C1 | 15 | the C1 authorization | — |
+| 5 | Lease, level A1 (and W4's conditions, if approved) | protocol ready | 2 | a test session | 30 to 45 min |
+| 6 | Campaign controller | **offline** (`main`); A-77 to A-79 presented (#20) | the decisions | the owner | A-79 (b): 1 h offline |
+| 7 | `aws-preflight` and `PDR_STATE_BUCKET` | **step-by-step ready** ([setup](aws-preflight-setup.md)) | — | the owner creates them | 7 min (owner) |
+| 8 | C1 image | **offline** (#21): registry, denies, digest guard, template | 2 (apply creates the registry) | `aws-publish` and its secret; moving `publish.yml`; one publication | build and publish 1 h; reproducibility may need a fix (hypothesis) |
+| 9 | Watchdog | **offline** (`main`); test 20 (#22) | 2 | act mode under A-75 (not for C1 by default) | — |
+| 10 | Break-glass wrapper | **offline** (#17) | — | merge | — |
+| 11 | Recovery procedure | **done** (document) | — | — | rehearsal under A-76 |
+| 12 | Cost controls | **approved** (D-80 section 9); decision logic in the [reassessment](c1-cost-reassessment.md), section 5 | — | — | — |
+| 13 | C1 workload | **presented** (A-79, #20): recommendation (b) | — | the owner | — |
+| 14 | Explicit C1 authorization | **decision** | 1 to 13 | the owner | — |
+| 15 | IAM validation, level C | happens in C1 | 14 | the C1 authorization | — |
 
-**Recommendation on the guardrails apply** (D-80, item 12):
-- Wait for #16 and #17 (and A-81, if approved quickly).
-- Then make one plan and run one level-M simulation, for one apply.
-
-Applying the `6334336` plan now would give two IAM changes and two package uploads, and would not
-shorten the path: the watchdog stays disabled either way, and items 8, 9 and 14 are not on that
-plan.
+**Order from here:**
+1. The owner reviews and merges #19, #17, #21, #22, #20 and #18. #19 first: it restores
+   mutations. #21 and #17 change the guardrails plan.
+2. The owner decides A-80 and W4: implement now, or defer past C1. Either answer fixes the plan's
+   content. **The plan waits for this answer** (D-80 section 7).
+3. One connected plan on the merged `main`, then a level-M simulation (authorized, gated by 1 and
+   2).
+4. The apply, under its own authorization. It creates the registry and updates the policies.
+5. `aws-preflight` and `PDR_STATE_BUCKET`, then `aws-publish`, then one publication of the
+   pipeline image (each under authorization).
+6. A-77 to A-79 decided. A-79 (b) adds the SMART writer step to the controller (offline).
+7. Levels A1 and A2, then the C1 authorization.
 
 **Files that invalidate a guardrails plan:**
-- every file under `lifecycle/` except `pdr_lifecycle/fake.py`, which is the watchdog package;
+- every file under `lifecycle/` except `pdr_lifecycle/fake.py`, which is the watchdog package
+  (#21 changes `cleanup.py`);
 - `infra/terraform/modules/iam-guardrails/**`;
 - `infra/terraform/modules/budget-guardrails/**`;
+- `infra/terraform/modules/image-registry/**` (new with #21);
 - `infra/terraform/roots/guardrails/**`;
 - `.terraform.lock.hcl`;
 - the provider versions.
