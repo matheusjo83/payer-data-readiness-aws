@@ -293,10 +293,10 @@ Keep the role without any permission policy and with a maximum session of 1 hour
 | Secret | Scope | Value | When |
 |---|---|---|---|
 | `PDR_OIDC_CHECK_ROLE_ARN` | environment `aws-campaign` | ARN of `github-payer-data-readiness-aws` | removed by the owner 2026-12-11 (11.6, step 1) |
-| `PDR_DEPLOY_ROLE_ARN` | environment `aws-campaign` | output `github_role_arns.deploy` of the guardrails root | now: the temporary role is retired (11.6, 2026-12-11) |
-| `PDR_CLEANUP_ROLE_ARN` | environment `aws-campaign-cleanup` | `github_role_arns.cleanup` | after the guardrails apply |
-| `PDR_RUN_ROLE_ARN` | environment `aws-campaign-run` | `github_role_arns.run` | after the guardrails apply |
-| `PDR_AUDIT_ROLE_ARN` | environment `aws-audit` | `github_role_arns.audit` | after the guardrails apply |
+| `PDR_DEPLOY_ROLE_ARN` | environment `aws-campaign` | output `github_role_arns.deploy` of the guardrails root | added by the owner 2026-12-11, after 11.6 ([evidence](evidence/v0.8.0/github-environments.md)) |
+| `PDR_CLEANUP_ROLE_ARN` | environment `aws-campaign-cleanup` | `github_role_arns.cleanup` | added by the owner 2026-12-11 |
+| `PDR_RUN_ROLE_ARN` | environment `aws-campaign-run` | `github_role_arns.run` | added by the owner 2026-12-11 |
+| `PDR_AUDIT_ROLE_ARN` | environment `aws-audit` | `github_role_arns.audit` | added by the owner 2026-12-11 |
 | `PDR_PUBLISH_ROLE_ARN` | environment `aws-publish` | `github_role_arns.publish` | when `publish.yml` is approved |
 | `PDR_ACCOUNT_ID` | environment `aws-preflight` | the 12-digit experiment account | before `campaign.yml` is moved into place |
 
@@ -434,9 +434,16 @@ Done:
   budget applied, state migrated (2026-12-11,
   [evidence](evidence/v0.8.0/guardrails-apply.md));
 - the temporary role retired (section 11.6, 0.8-03, 2026-12-11,
-  [evidence](evidence/v0.8.0/temporary-role-retirement.md)).
+  [evidence](evidence/v0.8.0/temporary-role-retirement.md));
+- environments `aws-campaign-cleanup`, `aws-campaign-run` and `aws-audit` created, and the four
+  role secrets added by the owner, validated read-only (2026-12-11,
+  [evidence](evidence/v0.8.0/github-environments.md)).
 
 Next, each under separate authorization:
 
-1. The environment secrets with the new role ARNs (section 11.3).
-2. `cleanup.yml` (0.8-04). Then the remaining C1 prerequisites of D-72.
+1. `cleanup.yml` (0.8-04): design approved with refinements (D-76,
+   [document 19](19-cleanup-workflow-design.md)); A-70 and A-71 open. Offline implementation
+   after the documentation pull request is merged.
+2. G1 and G2 on the guardrails roles (A-66): an offline Terraform change, then a plan and apply
+   under separate authorization.
+3. The watchdog in act mode (proposal), then the remaining C1 gates of D-76.

@@ -211,8 +211,34 @@
   the guardrails apply. Evidence:
   [temporary-role-retirement.md](../evidence/v0.8.0/temporary-role-retirement.md). Recorded on
   branch `record-temporary-role-retirement`, pull request to `main` (merge by the owner).
-- **Resume.** Each under separate authorization:
-  - the owner's merge of the 0.8-03 record;
-  - the owner creates the environments and adds the secrets with the new role ARNs (document 17,
-    section 11.3);
-  - `cleanup.yml` (0.8-04), then the remaining C1 prerequisites of D-72.
+- **Environments and secrets (2026-12-11).** The owner merged PR #7 (`24c7e9c`), created
+  `aws-campaign-cleanup`, `aws-campaign-run` and `aws-audit`, and added the four role secrets.
+  Validated read-only through the GitHub API:
+  - four environments, branch `main` only, no tags, no variables, no wait timer, no admin bypass;
+  - only `aws-campaign` has a reviewer;
+  - one secret each, with the expected name;
+  - no repository secret or variable; `protect-main` unchanged;
+  - no workflow on `main` uses the environments.
+
+  Evidence: [github-environments.md](../evidence/v0.8.0/github-environments.md).
+- **0.8-04 design approved with refinements (D-76, 2026-12-11).**
+  [Document 19](../19-cleanup-workflow-design.md) has been revised:
+  - G1 reviewed action by action against the AWS Service Authorization Reference;
+  - G2 reviewed for every role;
+  - plan under a read-only session policy;
+  - ownership cross-check, lease-based mutual exclusion and lock rules;
+  - plan, execute and verify jobs;
+  - the C1 gates.
+
+  Open: A-70 (default security group tagging conflicts with create-time-only EC2 tagging) and
+  A-71 (lease object).
+- The records are on branch `github-environments-and-cleanup-design`, in a documentation pull
+  request (merge by the owner).
+- **Resume.** Authorized by D-76, offline only:
+  - after the documentation pull request is merged: `cleanup.yml` and its components, on a
+    separate branch;
+  - the G1 and G2 Terraform change, preferably as a separate pull request (needs A-70 first);
+  - the watchdog activation proposal.
+
+  Not authorized: any merge, AWS call, connected plan or apply, workflow run with AWS access, or
+  C1.
