@@ -158,11 +158,17 @@ so the two cannot drift apart.
 
 **Leases (A-71).** Deploy, cleanup and the watchdog may read and write `leases/*` in the state
 bucket; audit may read; no role may delete a lease (`DenyRegistryDeletion`). The table above
-gives the role's ceiling. In `cleanup.yml` (PR #11 and PR #12, not runnable yet) the plan and verify jobs
-narrow it further with a read-only `inline-session-policy` (verify adds `s3:PutObject` on the
-registry and `leases/*` only). These session policies are checked statically against the
-stages' recorded calls; IAM has not evaluated them
-([document 19, section 12](19-cleanup-workflow-design.md)). The watchdog's
+gives the role's ceiling. In `cleanup.yml` (PRs #11 and #12, not runnable yet) each job has a
+different scope ([document 19, section 12.6](19-cleanup-workflow-design.md)):
+
+- **plan**: read only (an `inline-session-policy` with read actions alone);
+- **execute**: the role's own policy, that is the authorized and controlled removals, under the
+  lease and the code's cross-check;
+- **verify**: resource reads plus the two operational writes it needs, `s3:PutObject` on the
+  registry object and on `leases/*`. It cannot create or delete any campaign resource.
+
+These session policies are checked statically against the stages' recorded calls; IAM has not
+evaluated them. The watchdog's
 lease use and two proposed changes to its policy (W1 narrowing to its six actions, W2 Step
 Functions reads) are in [document 21](21-watchdog-lease-integration.md), not applied.
 

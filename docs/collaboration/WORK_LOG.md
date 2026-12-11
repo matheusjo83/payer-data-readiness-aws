@@ -739,3 +739,49 @@ Human interventions (owner):
 - authorized this phase.
 
 Problems and corrections are listed above, in order.
+
+## 2026-12-11 — Claude Code, review before the watchdog and any AWS step (no commit)
+
+- **Sync and preservation:**
+  - PR #12 was merged by the owner (`6334336`, 15:27:34Z).
+  - Local `main` was fast-forwarded; no open PR, no stash, one worktree.
+  - Both code fixes and the mutation runner are confirmed on `main`.
+  - The edits below are on the local branch `review-next-steps-local`, uncommitted (commit not
+    authorized).
+- **Local memory:**
+  - The overwritten file was compared with its original, recovered from the session
+    transcript: 25 of 25 fact lines present.
+  - A snapshot of the memory directory and the recovered original are kept outside the
+    repository.
+  - New rule: snapshot first, targeted edits only, diff afterwards.
+- **Documents updated locally:**
+  - document 19:
+    - 12.6, session policies by job (plan read only; execute controlled removals; verify reads
+      plus the registry and lease writes);
+    - 12.7, the intent-to-call window, risk reduced, not eliminated;
+    - gate 7, the campaign side of the lease;
+  - document 20:
+    - section 4, protocols for levels S, M, A and C;
+    - section 5, state of the D-78 plan;
+  - document 21:
+    - section 14, W1 and W2 in detail;
+    - section 15, decision records A-72 to A-76;
+    - the cleanup's `max_runtime_s` corrected to 2700;
+  - document 17 (session policy wording);
+  - status;
+  - the docstrings of two tests;
+  - the new [review record](../evidence/v0.8.0/next-steps-review.md) (k6, the untested tests,
+    the effort record, the critical path to C1).
+- **Findings:**
+  - the D-78 plan files are stale: the watchdog package includes `lifecycle/`, which changed
+    after them. A new plan from `main` is required before any apply;
+  - a break-glass lease has no platform bound;
+  - `aws-preflight` does not exist;
+  - the Docker-shim test needs the absence of Docker, so it runs nowhere;
+  - the 28 integration tests run in CI (`adapters`, 65.9 s on PR #12).
+- **CI wait:** PR #12, 7 min 32 s.
+- No AWS call, no Terraform run, no commit, push or merge. Spend USD 0.00.
+- **Follow-up (15:38Z):** the owner approved this review for a pull request and recorded D-79
+  (A-72 to A-76 with conditions) and D-80 (parallel offline work, one guardrails plan, M-pre).
+  - Work fronts are logged separately from here on: documentation, guardrails plan, M-pre,
+    `campaign.py`, watchdog, break-glass, tests, images, `aws-preflight`.

@@ -48,7 +48,9 @@ hypotheses until C1, whatever passed before.
 
 ## 3. Proposed order (each step needs its own authorization)
 
-1. Apply of the guardrails with the cleanup-read fix (D-78 plan).
+0. **A new guardrails plan from `main`** (section 5): the D-78 plans are stale for the watchdog
+   package. Optionally, level M-pre on the planned policy documents before the apply.
+1. Apply of the guardrails with the cleanup-read fix, from that new plan.
 2. Simulation (M) of rows 1–3, 5, 7, 10–16 and 19, from a local session. Results are recorded
    sanitized. Cost USD 0.00.
 3. Level A: a conditional-write test of a lease on the state bucket (row 16), and the session
@@ -58,3 +60,96 @@ hypotheses until C1, whatever passed before.
 
 A refusal at any level fails closed: the campaign or cleanup stops and the evidence is kept. No
 permission is widened without a recorded decision.
+
+## 4. Protocols by level (prepared 2026-12-11; none run)
+
+Nothing below has been run. Each level needs the owner's specific authorization, given for that
+level and that session. Identifiers (account, ARNs) are used inside the session and never printed;
+evidence passes `tools/security/sanitize.py` before it is kept.
+
+### 4.1 Level S: static (done, repeatable offline)
+
+| Field | Content |
+|---|---|
+| Objective | the policy documents contain what the design says, and nothing more |
+| Tools | `tools/terraform/check.sh` (`terraform test` with mocks, TFLint, Checkov), `tools/checks/iam_mutations.py` (17), `tools/checks/lease_mutations.py` (28), `tests/test_cleanup_template.py`, the session-policy fit test in `tests/test_cleanup.py` |
+| Permissions, AWS calls, resources | none |
+| State change, cost | none; USD 0.00 |
+| Evidence | CI logs of the `terraform`, `checks` and `adapters` jobs |
+| Acceptance | every test and mutation passes |
+| Limits | proves the text, never IAM's decision or a service's behaviour |
+
+### 4.2 Level M: IAM policy simulation
+
+| Field | Content |
+|---|---|
+| Objective | IAM's evaluation of rows 1–3, 5, 7, 10–16 and 19 for chosen actions, resources and context keys, including the expected **denials** |
+| Tools | `aws iam simulate-principal-policy` (applied roles) and `aws iam simulate-custom-policy` (policy documents, before or after the apply: **M-pre** uses the planned JSON from the plan file, so it can run before any apply) |
+| Permissions needed (the owner's local session) | `iam:SimulatePrincipalPolicy`, `iam:SimulateCustomPolicy`, `iam:GetRole`, `iam:GetRolePolicy`, `iam:ListRolePolicies`, `iam:ListAttachedRolePolicies`, `iam:GetPolicy`, `iam:GetPolicyVersion`; `sts:GetCallerIdentity` |
+| AWS calls | IAM read and simulation APIs only, plus one STS identity call |
+| Resources involved | the six roles under `/pdr/`, `pdr-boundary`, `pdr-github-guardrails`; resource ARNs passed as simulation input (built in the session from the account ID, never printed) |
+| State change | **none**: simulation evaluates, it does not call the simulated action |
+| Cost | IAM has no charge for these calls (AWS IAM pricing page; to be re-read at the time) — USD 0.00 (estimate) |
+| Evidence | a sanitized JSON per row: action, resource pattern with the account masked, context entries, `EvalDecision` (`allowed`, `explicitDeny`, `implicitDeny`), matched statement IDs; the command list; tool versions |
+| Acceptance | every expected decision matches, **both ways**: allowed with the right tags, region and names; denied with a foreign or missing `pdr:project`, another `pdr:deployment-id`, another region, the default VPC's ARN, `pdr:lifecycle = permanent`, the state bucket, a lease delete, a tag removal, `ec2:CreateTags` without `ec2:CreateAction`, a role without `pdr-boundary` |
+| Limits | session policies are not evaluated as an intersection (row 17 needs level A); service-side calls (RDS deleting its secret, forward access sessions) are not simulated; context keys are what the operator supplies, so a wrong context gives a wrong answer; S3 bucket ABAC behaviour is not simulated |
+| Dependencies | authorization of the session; for the applied roles, the apply (step 1); for M-pre, only a current plan file |
+
+### 4.3 Level A: real calls outside a campaign
+
+| Field | Content |
+|---|---|
+| Objective | (A1) S3 conditional-write behaviour on the real state bucket for the lease (row 16); (A2) the cleanup plan job's session policy refuses a write (row 17); (A3) each environment's OIDC trust on first use (row 20) |
+| Tools | A1: the lease library through a small script (`lifecycle/pdr_lifecycle/lease.py`, `S3Store`) from the owner's local session; A2 and A3: a workflow run of `cleanup.yml` in `plan` mode, which requires moving the template into `.github/workflows/` (separate authorization, D-25 rule) |
+| Permissions needed | A1: `s3:GetObject`, `s3:PutObject` on one test key under `leases/` (the owner's identity, not a project role: this tests S3, not the roles' IAM); A2: the cleanup role through OIDC; plus `ec2:Describe*` with `DryRun` |
+| AWS calls | A1: about 6 `GetObject` and 6 conditional `PutObject` on `leases/validation-<UTC>.json` (create, conflicting create expecting 412, update with a stale ETag expecting 412, update with the current ETag, release); A2: the plan stage's reads, then one write attempt that must be refused (an EC2 delete call with `DryRun=true`, expecting `UnauthorizedOperation`, not `DryRunOperation`) |
+| Resources involved | A1: one new lease object, no other key; A2: none created; the call targets an identifier that does not exist |
+| State change | A1: **yes, one small object** that no project role may delete (`DenyRegistryDeletion`); it stays as a released lease, removable only by the owner's break-glass; versions expire after 30 days. A2: none (`DryRun`) |
+| Cost | A1: about 12 requests, under USD 0.0001 (estimate); A2: runner minutes free for a public repository, API calls free |
+| Evidence | sanitized transcript of status codes (200, 412, 409 if any), the object's final JSON without identifiers; for A2 the job log after `sanitize.py` and the error code |
+| Acceptance | A1: exactly the documented codes, the final object `released`, generation as expected; A2: the write is refused by the session policy, the plan stage completes |
+| Limits | A1 runs as the owner, so it shows S3 semantics, not the roles' IAM; A2 shows one refused action, not every one; neither shows a real deletion |
+| Dependencies | the apply; A2 and A3 need the template in place, which needs its own authorization |
+
+### 4.4 Level C: the C1 campaign
+
+| Field | Content |
+|---|---|
+| Objective | rows 4, 6, 9, 11 (A-70) and 12: the provider's real call sequence (create with tags, refresh, destroy), RDS deleting its managed secret and backups, the default security group without `CreateTags`, every create sending its tags |
+| Tools | the campaign workflow (`campaign.yml` with `campaign.py`, not written), Terraform, the residual audit, CloudTrail event history (free, 90 days, management events) |
+| Permissions needed | the deploy, run, cleanup and audit roles as applied |
+| AWS calls | the whole C1 lifecycle |
+| Resources involved | the C1 smoke profile's resources, all tagged and registered |
+| State change | **yes**: creation and removal of the campaign deployment |
+| Cost | estimate USD 2.16 to 2.26 against the USD 3 allocation (D-72) |
+| Evidence | sanitized Terraform logs, the residual audit, the registry status `audited-clean`, a CloudTrail review (principal, action, error code for every call by the project roles), the billed cost when available |
+| Acceptance | deploy and destroy succeed; no `AccessDenied` other than expected denials; the audit is clean; CloudTrail shows only the project roles acting on project resources; spend within USD 3 |
+| Limits | one profile, one run: a permission used only by other profiles (benchmark, HA) stays unproven |
+| Dependencies | every gate of document 19, section 8, including the campaign side of the lease |
+
+## 5. State of the D-78 guardrails plan (review, 2026-12-11)
+
+- **Run:** yes, twice, on 2026-12-11 (UTC):
+  - 13:52:44Z, `main` at `7587d51`;
+  - 13:56:33Z, with the D-78 fix `ab90077`.
+- **Tools:** Terraform 1.17.3, `hashicorp/aws` 6.75.0, `hashicorp/archive` 2.8.1. The lock file
+  was identical to the repository's.
+- **Result** (sanitized, [evidence](evidence/v0.8.0/guardrails-plan-g1g2.md)):
+  - 6 to add (the managed policy and five attachments), 6 to change (five GitHub inline policies
+    and the watchdog's lease statement), 0 to replace or destroy;
+  - 24 unchanged, among them the OIDC provider and every permanent resource (state bucket and
+    its configuration, budget, alert topic, watchdog function, schedule and log group).
+- **Coverage:** the second plan includes G1, G2, A-70 (IAM part), A-71 (lease paths) and the
+  D-78 read fix.
+- **Since then:** `infra/terraform/` has not changed (`ab90077` to `6334336`). The watchdog
+  package (`archive_file`, source `lifecycle/`) has: PRs #11 and #12 changed `inventory.py` and
+  added `lease.py` and `cleanup.py`. The plans were made with the `lifecycle/` of `46197cc`.
+  - **A plan from `main` would also show an in-place update of `aws_lambda_function.watchdog`**
+    (new package hash). The deployed handler's behaviour changes only through `inventory.py`:
+    VPC attributes are added, and the schedule stays disabled and the mode dry-run.
+  - **The saved plan files are therefore stale with respect to `main`.** Applying them would
+    deploy policies matching `main` but a watchdog package older than `main`.
+- **Needed before any apply:** a new plan from `main`, under its own authorization. Expected, as a
+  hypothesis: the same 6 to add, and 7 to change (the watchdog function added), 0 to destroy. Any
+  other difference blocks the apply.
+

@@ -720,7 +720,8 @@ if __name__ == "__main__":
     @unittest.skipIf(yaml is None, "PyYAML not installed")
     def test_plan_and_verify_calls_fit_their_session_policies(self):
         """Level S of document 20: every call of the plan and verify stages is allowed by their job's
-        read-only session policy in cleanup.yml (the policy text against the code, not IAM)."""
+        session policy in cleanup.yml (plan: reads; verify: reads plus the registry and lease
+        writes). The policy text against the code, not IAM's decision."""
         self.put_state()
         _, sess = self.plan()
         plan_calls = {iam_action(s, op) for s, op, _ in sess.calls}

@@ -104,13 +104,24 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       with a guard and mutation 17; the apply must include the fix.
     - Apply not authorized. PR #10 (the fix) merged at `1b8d7c1`.
     - Validation levels for each permission: [document 20](20-iam-validation-matrix.md).
+  - D-79 (2026-12-11): A-72 to A-76 approved with conditions (document 21, section 16).
+    D-80: offline work in parallel (`campaign.py`, the watchdog integration with W1 and W2, a
+    break-glass wrapper), one new guardrails plan and IAM simulation M-pre. Nothing applied.
+  - Review of 2026-12-11 after PR #12 ([record](evidence/v0.8.0/next-steps-review.md)):
+    - the D-78 guardrails plan is stale for the watchdog package; a new plan from `main` is needed
+      before any apply ([document 20, section 5](20-iam-validation-matrix.md));
+    - level M, A and C protocols are prepared, none run;
+    - the critical path to C1 is listed. The largest open item is `campaign.py` with the
+      campaign side of the lease, now a mandatory C1 gate (document 19, section 8, gate 7);
+    - the environment `aws-preflight` used by `campaign.yml` does not exist yet.
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;
     - the watchdog validated in act mode;
     - the recovery procedure documented;
     - cost limits verified;
-    - explicit C1 authorization.
+    - explicit C1 authorization;
+    - the campaign side of the lease in `campaign.py` (owner, 2026-12-11).
   - Benchmark credential refresh is mandatory before C2 (backlog 0.8-06).
   - C1 estimate: USD 2.26 of USD 3. The global budget stays USD 50.
   - Open finding: the equivalence run on tag `v0.7.0` failed matched x86_64 on FHIR validation
