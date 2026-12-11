@@ -139,9 +139,7 @@ excluded by design; it is a stated limit.
   lease of each registered deployment.
 - **moto** reports no `startedAt` for ECS tasks. In the fake-cloud tests the tasks are dated before
   the window. An undated task in AWS counts as activity (fail closed).
-- **Not built:** the lifecycle-simulation scenario `watchdog` (document 21, section 10, test 20:
-  an interrupted campaign, the watchdog in act mode, then `cleanup.yml`). The protocol is covered
-  by tests 1 to 19. The end-to-end scenario is pending.
+- **Test 20** (the lifecycle-simulation scenario `watchdog`) is built; see section 8.
 - **`rds:DeleteDBInstance` with `DeleteAutomatedBackups`:** whether RDS needs a further
   permission stays unconfirmed (document 20, level M or C).
 - **No GitHub check:** after a dead campaign the watchdog waits for the campaign's runtime bound
@@ -163,3 +161,49 @@ mode dry-run. Then run a new level-M simulation, and apply only under a separate
 Applying first and again after the merge gives two IAM changes and two package uploads for no gain:
 - the watchdog is disabled either way;
 - C1 is blocked by other gates (document 19, section 8).
+
+## 8. Test 20: the watchdog on an abandoned campaign (simulation)
+
+Added 2026-12-11. `tools/lifecycle/simulate.py STAGE --scenario watchdog` runs the scenario on the
+fake cloud (moto), offline. The test is
+`tests/test_lifecycle_simulation.py::test_20_watchdog_on_an_abandoned_campaign`, and the
+`lifecycle` workflow offers it as a choice.
+
+The setup:
+- The campaign holds a lease with the controller's parameters (TTL 7,200 s, safety 600 s, maximum
+  runtime of 24 h + 900 s).
+- Its benchmark fails, and its destroy never runs.
+- Its resources expire 24 h after deployment.
+- The watchdog stage runs the real `watchdog.run` in mode `act` against the fake cloud, on a
+  simulated clock, one invocation per row:
+
+| Probe | Simulated time | Expected and shown |
+|---|---|---|
+| P1: nothing expired | +1 h | no selection, no lease write |
+| P2: lease expired, owner not proven gone | +24 h 5 min | `stale-lease` alert; no takeover, no call, no lease write |
+| P3: running Step Functions execution | +25 h | `expired-but-active`; no lease write |
+| P3: undated ECS task (moto) | +25 h | `expired-but-active` (fail closed); no lease write |
+| P3: Step Functions unreadable | +25 h | `read-failed`; no lease write |
+| P4: lease lost during recovery | +25 h | takeover from the campaign (runtime bound elapsed), one call. The call stalls for 400 s, and an emergency cleanup takes the lease over (the watchdog's own bound elapsed). The next intent fails: `lease-lost`, no later call |
+| P5: recovery | +27 h | the remaining hourly charges (an RDS instance and interface endpoints) removed; lease released |
+| Asynchronous completion | +27 h | the charged set is polled, with a bound of 3, until nothing is charged or in progress; anything left goes to the emergency cleanup |
+| P6: idempotency | +28 h | no selection, no lease write |
+
+After the watchdog stage:
+- **Exposure:** USD 0.13 an hour in the watchdog's kinds before (cost meter, list prices,
+  estimate), 0 after.
+- **The registry still says `active`.** The watchdog never writes it.
+- **The residuals** go to the emergency cleanup (the `cleanup.yml` stage code): VPC, subnets,
+  security group, buckets, cluster, task definitions, state machines, log groups, secret.
+- **`audited-clean`** comes only from the cleanup's verify. The independent audit agrees, and the
+  foreign resources (another deployment's NAT gateway, RDS instance and buckets) are intact.
+
+Limits of the simulation:
+- moto completes deletions at once, so the asynchronous path (a `deleting` state) is exercised by
+  the polling code but not observed.
+- moto records no task start time: the scenario leaves no task running, and stopping tasks is
+  covered by tests 1 to 19.
+- The C1 smoke profile has no load balancer, NAT gateway or Elastic IP, so neither does the
+  scenario.
+- This is not evidence of AWS behaviour. Act mode in AWS stays unauthorized (D-79).
+
