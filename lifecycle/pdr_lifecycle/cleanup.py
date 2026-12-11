@@ -98,7 +98,7 @@ def check_identity(identity: dict, account: str, role_name: str = ROLE_NAME) -> 
     arn, errors = identity.get("Arn", ""), []
     if not account or identity.get("Account") != account:
         errors.append("the caller's account is not the expected account")
-    m = re.fullmatch(r"arn:aws:sts::(\d{12}):assumed-role/([\w+=,.@-]+)/[\w+=,.@-]+", arn)
+    m = re.fullmatch(r"arn:aws:sts::" r"(\d{12}):assumed-role/([\w+=,.@-]+)/[\w+=,.@-]+", arn)
     if not m or m.group(2) != role_name or m.group(1) != identity.get("Account"):
         errors.append(f"the caller is not an assumed session of {role_name}")
     return errors

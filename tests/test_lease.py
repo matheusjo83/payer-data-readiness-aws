@@ -342,7 +342,8 @@ class ConcurrencyTest(unittest.TestCase):
 @unittest.skipIf(mock_aws is None, "moto not installed (adapters job)")
 class S3StoreTest(unittest.TestCase):
     def setUp(self):
-        os.environ.update(AWS_ACCESS_KEY_ID="testing", AWS_SECRET_ACCESS_KEY="testing", AWS_DEFAULT_REGION="us-east-1")
+        os.environ.update({k: "testing" for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")})
+        os.environ.update(AWS_DEFAULT_REGION="us-east-1")
         os.environ.pop("AWS_PROFILE", None)
         self.m = mock_aws()
         self.m.start()

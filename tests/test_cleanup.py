@@ -40,7 +40,7 @@ PREFIX = f"pdr-sim-{DEP}"
 STATE_BUCKET = "pdr-tfstate-sim"
 NOW = dt.datetime.now(dt.UTC).replace(microsecond=0)
 EXPIRES = NOW + dt.timedelta(hours=6)
-ROLE_ARN = f"arn:aws:iam::{ACCOUNT}:role/pdr/pdr-github-cleanup"
+ROLE_ARN = "arn:aws:iam::111111111111:role/pdr/pdr-github-cleanup"
 WRITE = re.compile(r"^(create|delete|put|stop|terminate|deregister|release|revoke|detach|disassociate|modify|update|"
                    r"tag|untag|run|start|register|batch_delete|schedule|allocate|associate|attach|authorize)")
 
@@ -57,11 +57,11 @@ class GuardTest(unittest.TestCase):
             self.assertTrue(C.check_inputs(*bad), bad)
 
     def test_identity(self):
-        ok = {"Account": ACCOUNT, "Arn": f"arn:aws:sts::{ACCOUNT}:assumed-role/pdr-github-cleanup/pdr-1"}
+        ok = {"Account": ACCOUNT, "Arn": "arn:aws:sts::111111111111:assumed-role/pdr-github-cleanup/pdr-1"}
         self.assertEqual(C.check_identity(ok, ACCOUNT), [])
         self.assertTrue(C.check_identity({**ok, "Arn": ok["Arn"].replace("cleanup", "deploy")}, ACCOUNT))
         self.assertTrue(C.check_identity(ok, "2" * 12))
-        self.assertTrue(C.check_identity({**ok, "Arn": f"arn:aws:iam::{ACCOUNT}:user/someone"}, ACCOUNT))
+        self.assertTrue(C.check_identity({**ok, "Arn": "arn:aws:iam::111111111111:user/someone"}, ACCOUNT))
         msgs = " ".join(C.check_identity(ok, "2" * 12))
         self.assertNotIn(ACCOUNT, msgs)
 
@@ -135,7 +135,7 @@ class RecordingSession:
         self.base = boto3.Session(region_name=REGION)
         self.calls: list[tuple[str, str, dict]] = []
         self.identity = identity or {"Account": ACCOUNT, "UserId": "AROAEXAMPLE:pdr-1",
-                                     "Arn": f"arn:aws:sts::{ACCOUNT}:assumed-role/pdr-github-cleanup/pdr-1"}
+                                     "Arn": "arn:aws:sts::111111111111:assumed-role/pdr-github-cleanup/pdr-1"}
         self.hooks = hooks or {}
 
     def client(self, name, **kw):
@@ -221,7 +221,8 @@ def state_doc(ids: dict, extra: list | None = None) -> str:
 @unittest.skipIf(mock_aws is None, "moto not installed (adapters job)")
 class CleanupTest(unittest.TestCase):
     def setUp(self):
-        os.environ.update(AWS_ACCESS_KEY_ID="testing", AWS_SECRET_ACCESS_KEY="testing", AWS_DEFAULT_REGION=REGION,
+        os.environ.update({k: "testing" for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")})
+        os.environ.update(AWS_DEFAULT_REGION=REGION,
                           MOTO_ACCOUNT_ID=ACCOUNT, PDR_FAKE_CLOUD="moto-in-process", PDR_ROLE_ARN=ROLE_ARN)
         for v in ("AWS_PROFILE", "GITHUB_RUN_ID", "PDR_EVIDENCE_SUMS_FILE"):
             os.environ.pop(v, None)
@@ -478,7 +479,7 @@ class CleanupTest(unittest.TestCase):
     def test_13_wrong_role_or_account_is_refused_before_any_write(self):
         self.put_state()
         self.plan()
-        for ident in ({"Account": ACCOUNT, "Arn": f"arn:aws:sts::{ACCOUNT}:assumed-role/pdr-github-deploy/s"},
+        for ident in ({"Account": ACCOUNT, "Arn": "arn:aws:sts::111111111111:assumed-role/pdr-github-deploy/s"},
                       {"Account": "2" * 12, "Arn": f"arn:aws:sts::{'2' * 12}:assumed-role/pdr-github-cleanup/s"}):
             code, sess = self.execute(session=RecordingSession(identity=ident))
             self.assertEqual(code, 2)

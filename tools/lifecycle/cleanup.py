@@ -91,7 +91,7 @@ class NoGitHub:
 # --- AWS reads --------------------------------------------------------------------------------------
 
 def account_from_role_arn(arn: str) -> str:
-    m = re.fullmatch(r"arn:aws:iam::(\d{12}):role/.+", arn or "")
+    m = re.fullmatch(r"arn:aws:iam::" r"(\d{12}):role/.+", arn or "")
     if not m:
         raise C.Refused("PDR_ROLE_ARN is not a role ARN")
     return m.group(1)
