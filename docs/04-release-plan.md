@@ -152,7 +152,7 @@ touches AWS. The expected AWS cost is USD 0.00, except where an item says otherw
 |---|---|---|---|
 | 0.8-01 | **Done 2026-12-11.** V-1: `aws-oidc-check` run 48700735970 passed under the full trust, so IAM evaluates `job_workflow_ref` ([evidence](evidence/v0.8.0/v1-oidc-check.md)) | owner authorization of the run (given) | D-73 acceptance (accepted) |
 | 0.8-02 | **Done 2026-12-11.** Guardrails root applied at `46197cc`: 1 imported (the OIDC provider), 29 added, 1 changed (provider tags), 0 destroyed; state migrated to the created bucket ([evidence](evidence/v0.8.0/guardrails-apply.md), [17 §10](17-oidc-iam-roles.md#10-importing-the-oidc-provider)) | owner authorization of plan, import and apply (given) | C1 |
-| 0.8-03 | Retire the hand-made role ([17 §11.6](17-oidc-iam-roles.md#116-retiring-the-temporary-role-after-the-guardrails-roles-pass-their-checks)) before `PDR_DEPLOY_ROLE_ARN` is added | owner | C1 deploy |
+| 0.8-03 | **In progress 2026-12-11:** secret removed (owner); workflow and exception removal prepared. Retire the hand-made role ([17 §11.6](17-oidc-iam-roles.md#116-retiring-the-temporary-role-after-the-guardrails-roles-pass-their-checks)) before `PDR_DEPLOY_ROLE_ARN` is added | owner | C1 deploy |
 | 0.8-04 | `cleanup.yml`: manual, reviewer-free emergency cleanup with `pdr-github-cleanup` (destroy, tag sweep, deregistration) | design approval | C1 |
 | 0.8-05 | Cost Explorer in the cost model: price in the snapshot, a cap line in `cost/cost-model.json`, tag activation, `reconcile.yml` | approval of the line and workflow | the first real Cost Explorer query |
 | 0.8-06 | Benchmark credentials over one session (R4): split the job (recommended), refresh in the job, or a longer run-role session | design approval | **C2 (mandatory)** |

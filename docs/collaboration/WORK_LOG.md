@@ -476,3 +476,30 @@
 - AWS: the guardrail stack only. Session spend USD 0.00 (measured: no priced calls); about
   USD 0.05 a month from now on (estimate).
 - Pending: 0.8-03 (retire the temporary role), environment secrets, 0.8-04 (`cleanup.yml`).
+
+## 2026-12-11 — Claude Code, retire the temporary authentication check (0.8-03, local only)
+
+- Authorized by the owner: local preparation only. No commit, push, merge, IAM change, role
+  deletion, Terraform against AWS, secret or deploy.
+- Verified read-only through the GitHub API: PR #5 merged as `e3fda1d`; environment
+  `aws-campaign` holds no secret; no repository secret or variable; `aws-campaign` is the only
+  environment; `aws-oidc-check` has one run, 48700735970 (2026-12-11T02:46:21Z, success); no open
+  pull request; one worktree, clean, no stash.
+- Branch `retire-temporary-oidc-role` from `main` at `e3fda1d`:
+  - removed `.github/workflows/aws-oidc-check.yml`;
+  - `tools/checks/check_repo.py`: the exception and its rules removed (D-25 has no exception);
+    `aws-campaign` reserved for `campaign.yml`;
+  - `tests/test_oidc_check.py`: the exception's mutation tests replaced by tests that refuse its
+    return; the environment-confinement tests kept;
+  - residual references updated: document 17 (sections 8, 11.3, 11.6, 16), ADR 0010, security
+    requirement S-02, the comment in `modules/iam-guardrails/github.tf` (comment only), status,
+    backlog 0.8-03. Historical records unchanged, the V-1 evidence included.
+- Tests: `check_repo.py` 0 findings; unit tests 372 OK (102 skipped); `tools/terraform/check.sh`
+  passed (Checkov 127 passed, 0 failed); Ruff, actionlint and zizmor (offline, auditor) clean.
+- AWS: no call. Spend USD 0.00.
+- The owner then authorized commit, push (no force) and the pull request only. Rechecked before
+  the commit: `origin/main` still `e3fda1d`, no open pull request; the `github.tf` change is
+  comment-only (no non-comment line, `terraform fmt` clean); no account ID, ARN, key or endpoint
+  in the added lines.
+- Pending: the owner's merge; after it, role deletion by the owner and the CloudTrail check, each
+  under separate authorization.

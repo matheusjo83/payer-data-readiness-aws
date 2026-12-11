@@ -13,11 +13,8 @@
    attempts per retrier (ADR 0003), and only transitions to states that exist.
 5. Deployment guards (D-25): no workflow runs `terraform plan` or `terraform apply`, requests an
    OIDC token or configures AWS credentials; no Terraform backend block names a bucket, key or
-   region. One exception (D-73 proposed): `.github/workflows/aws-oidc-check.yml` may request an
-   OIDC token and configure AWS credentials, and only while it keeps every rule of
-   `oidc_check_findings` (manual trigger, environment aws-campaign, main only, pinned action, no
-   checkout, 900-second credentials, `aws sts get-caller-identity` as its only AWS call, nothing
-   printed about the identity, no artifacts, no Terraform).
+   region. There is no exception: the D-73 authentication check (`aws-oidc-check.yml`) was
+   retired with the temporary role (backlog 0.8-03, document 17, section 11.6).
 
 Exits non-zero on any finding. Standard library only; uses `git ls-files`, so untracked and
 ignored files (for example `.cache/`) are not scanned.
@@ -184,103 +181,16 @@ def backend_findings(path: str, text: str) -> list[str]:
     return found
 
 
-# D-73 proposed: the one workflow that may authenticate to AWS before v0.8.0, and the rules that
-# keep it an authentication check. Any change outside these rules makes the repository check fail.
-OIDC_CHECK_WORKFLOW = ".github/workflows/aws-oidc-check.yml"
-OIDC_CHECK_ACTION = "aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e"
-OIDC_CHECK_EXEMPT = {"OIDC token permission", "AWS credentials action"}
-OIDC_CHECK_REQUIRED = {
-    "top-level permissions {}": re.compile(r"^permissions:\s*\{\}\s*$"),
-    "environment aws-campaign": re.compile(r"^\s+environment:\s*aws-campaign\s*$"),
-    "main only": re.compile(r"^\s+if:\s*github\.ref\s*==\s*'refs/heads/main'\s*$"),
-    "900-second credentials": re.compile(r"^\s+role-duration-seconds:\s*900\s*$"),
-    "account ID masked": re.compile(r"^\s+mask-aws-account-id:\s*true\s*$"),
-    "role from the environment secret": re.compile(
-        r"^\s+role-to-assume:\s*\$\{\{\s*secrets\.PDR_OIDC_CHECK_ROLE_ARN\s*\}\}\s*$"),
-    "region us-east-1": re.compile(r"^\s+aws-region:\s*us-east-1\s*$"),
-    "one attempt": re.compile(r"^\s+retry-max-attempts:\s*1\s*$"),
-    "timeout of at most 5 minutes": re.compile(r"^\s+timeout-minutes:\s*[1-5]\s*$"),
-}
-OIDC_CHECK_FORBIDDEN = {
-    "terraform": re.compile(r"\bterraform\b", re.IGNORECASE),
-    "checkout": re.compile(r"actions/checkout"),
-    "artifact upload": re.compile(r"upload-artifact|actions/cache"),
-    "credentials as outputs": re.compile(r"output-credentials|output-env-credentials:\s*false"),
-    "role chaining or session policies": re.compile(r"role-chaining|inline-session-policy|managed-session-policies"
-                                                     r"|aws-access-key-id|aws-secret-access-key|web-identity-token-file"),
-    "other interpreters or tools": re.compile(r"\b(python3?|node|ruby|perl|pip|npm|npx|docker|curl|wget|gh|eval|source)\b"
-                                              r"|\b(?:ba)?sh\s+-c\b"),
-    "token request variables": re.compile(r"ACTIONS_ID_TOKEN_REQUEST"),
-    "outputs, summaries or exported environment": re.compile(r"GITHUB_(OUTPUT|STEP_SUMMARY|ENV|PATH|STATE)"),
-    "debug tracing": re.compile(r"set\s+-[a-z]*x|ACTIONS_STEP_DEBUG|SHOW_STACK_TRACE"),
-    "automatic or reusable trigger": re.compile(r"^\s*(push|pull_request\w*|schedule|workflow_call|workflow_run|"
-                                                r"repository_dispatch|issue\w*|release|merge_group)\s*:"),
-    "variables or other secrets": re.compile(r"\bvars\.|secrets\.(?!PDR_OIDC_CHECK_ROLE_ARN\b)"),
-}
-OIDC_CHECK_AWS_CALL = re.compile(r"\baws\s+([a-z0-9-]+)(?:\s+([a-z0-9-]+))?")
-
-
 def _strip_comment(line: str) -> str:
     """The line without a trailing YAML comment (a '#' preceded by whitespace or at the start)."""
     return re.split(r"(?:^|\s)#", line, maxsplit=1)[0].rstrip()
 
 
-def oidc_check_findings(path: str, text: str) -> list[str]:
-    """Rules of the D-73 exception; each finding names the rule it breaks."""
-    lines = [_strip_comment(l) for l in text.splitlines()]
-    body = [l for l in lines if l.strip()]
-    found = []
-
-    def finding(rule: str) -> None:
-        found.append(f"{path}: OIDC check exception (D-73) broken: {rule}")
-
-    for rule, rx in OIDC_CHECK_REQUIRED.items():
-        if sum(1 for l in body if rx.search(l)) != 1:
-            finding(f"needs exactly one line for: {rule}")
-    for rule, rx in OIDC_CHECK_FORBIDDEN.items():
-        if any(rx.search(l) for l in body):
-            finding(f"forbidden: {rule}")
-
-    # Trigger: workflow_dispatch alone, without inputs.
-    try:
-        start = next(i for i, l in enumerate(body) if re.match(r"^(on|\"on\"|'on'):\s*$", l))
-    except StopIteration:
-        finding("needs an 'on:' block with workflow_dispatch only")
-    else:
-        block = []
-        for l in body[start + 1:]:
-            if not l.startswith((" ", "\t")):
-                break
-            block.append(l.strip())
-        if block != ["workflow_dispatch:"]:
-            finding("the only trigger is workflow_dispatch, without inputs")
-
-    uses = [m.group(1) for l in body for m in [re.search(r"\buses:\s*(\S+)", l)] if m]
-    if uses != [OIDC_CHECK_ACTION]:
-        finding(f"the only action is {OIDC_CHECK_ACTION} (found {uses})")
-    if sum(1 for l in body if re.search(r"\bruns-on:", l)) != 1:
-        finding("exactly one job")
-    writes = [l.strip() for l in body if re.search(r":\s*write\s*$", l)]
-    if writes != ["id-token: write"]:
-        finding(f"the only write permission is id-token (found {writes})")
-
-    calls = [(m.group(1), m.group(2)) for l in body if not re.search(r"\buses:|aws-region:|configure-aws", l)
-             for m in OIDC_CHECK_AWS_CALL.finditer(l)]
-    if calls != [("sts", "get-caller-identity")]:
-        finding(f"the only explicit AWS call is 'aws sts get-caller-identity' (found {calls})")
-
-    # Nothing about the identity is printed: output commands carry literal text only.
-    for l in body:
-        if re.search(r"\b(echo|printf|tee|cat)\b", l) and ("$" in l or "::" in l):
-            finding(f"prints a variable or a workflow command: {l.strip()}")
-    return found
-
-
-# D-73 proposed: each AWS environment is referenced only by the workflow files its role trusts, so the
+# D-73: each AWS environment is referenced only by the workflow files its role trusts, so the
 # separation between roles does not depend on IAM evaluating job_workflow_ref (V-1). Workflows not
 # written yet are listed so the rule needs no change when they are moved into place.
 AWS_ENVIRONMENTS = {
-    "aws-campaign": {"aws-oidc-check.yml", "campaign.yml"},
+    "aws-campaign": {"campaign.yml"},
     "aws-campaign-run": {"campaign.yml"},
     "aws-campaign-cleanup": {"campaign.yml", "cleanup.yml"},
     "aws-audit": {"campaign.yml", "reconcile.yml"},
@@ -323,11 +233,7 @@ def check_guards(files: list[str]) -> list[str]:
     for f in files:
         if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
             errors += environment_findings(f, (ROOT / f).read_text())
-        if f == OIDC_CHECK_WORKFLOW:
-            text = (ROOT / f).read_text()
-            errors += [e for e in workflow_findings(f, text) if e.rsplit(": ", 1)[1] not in OIDC_CHECK_EXEMPT]
-            errors += oidc_check_findings(f, text)
-        elif f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
+        if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
             errors += workflow_findings(f, (ROOT / f).read_text())
         elif f.endswith(".tf"):
             errors += backend_findings(f, (ROOT / f).read_text())

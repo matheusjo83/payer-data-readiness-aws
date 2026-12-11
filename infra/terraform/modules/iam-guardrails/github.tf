@@ -4,11 +4,11 @@
 # the role's own protected environments (sub claim, evaluated by IAM) and, with bind_workflow,
 # (2) runs one of the role's workflow files from the default branch (job_workflow_ref claim).
 # No two roles share an environment, so the environment alone separates them; check_repo.py
-# also confines each environment to its workflow files. Whether IAM evaluates job_workflow_ref
-# for a workflow that is not reusable is not settled by the documentation (V-1 in
-# docs/17-oidc-iam-roles.md); the binding fails closed, and aws-oidc-check verifies it.
-# The temporary authentication role used by .github/workflows/aws-oidc-check.yml was created by
-# hand and is not managed here (docs/17-oidc-iam-roles.md, section 7); it has no permissions.
+# also confines each environment to its workflow files. IAM evaluates job_workflow_ref for a
+# workflow that is not reusable: V-1 passed in the authentication check (run 48700735970,
+# docs/evidence/v0.8.0/v1-oidc-check.md); the binding fails closed. That check and its hand-made,
+# permission-less role were never managed here and are retired (backlog 0.8-03,
+# docs/17-oidc-iam-roles.md, section 11.6).
 
 locals {
   github_subject_prefix = var.github_immutable_subject ? format(

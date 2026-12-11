@@ -178,6 +178,11 @@ log group. Bounded campaign roles cannot invoke it.
 
 ## 8. The authentication check (`aws-oidc-check.yml`)
 
+**Retired (0.8-03, 2026-12-11).** The check ran once (V-1, run 48700735970,
+[evidence](evidence/v0.8.0/v1-oidc-check.md)). The workflow, its exception in `check_repo.py`
+and the exception's mutation tests were removed in one reviewed change; `tests/test_oidc_check.py`
+now refuses the exception's return. This section is kept as the record of what V-1 ran.
+
 | Requirement | How | Enforced by |
 |---|---|---|
 | Manual only | `workflow_dispatch` without inputs; no other trigger | `oidc_check_findings`, 36 mutations in `tests/test_oidc_check.py` |
@@ -287,7 +292,7 @@ Keep the role without any permission policy and with a maximum session of 1 hour
 
 | Secret | Scope | Value | When |
 |---|---|---|---|
-| `PDR_OIDC_CHECK_ROLE_ARN` | environment `aws-campaign` | ARN of `github-payer-data-readiness-aws` | now |
+| `PDR_OIDC_CHECK_ROLE_ARN` | environment `aws-campaign` | ARN of `github-payer-data-readiness-aws` | removed by the owner 2026-12-11 (11.6, step 1) |
 | `PDR_DEPLOY_ROLE_ARN` | environment `aws-campaign` | output `github_role_arns.deploy` of the guardrails root | after the guardrails apply, and after the temporary role is retired (11.6) |
 | `PDR_CLEANUP_ROLE_ARN` | environment `aws-campaign-cleanup` | `github_role_arns.cleanup` | after the guardrails apply |
 | `PDR_RUN_ROLE_ARN` | environment `aws-campaign-run` | `github_role_arns.run` | after the guardrails apply |
@@ -322,11 +327,13 @@ Create them only when their secrets exist.
 
 ### 11.6 Retiring the temporary role (after the guardrails roles pass their checks)
 
-1. Delete `PDR_OIDC_CHECK_ROLE_ARN`.
-2. Remove `aws-oidc-check.yml` and its exception in one reviewed change.
+1. Delete `PDR_OIDC_CHECK_ROLE_ARN`. **Done by the owner, 2026-12-11** (verified through the
+   GitHub API: `aws-campaign` holds no secret).
+2. Remove `aws-oidc-check.yml` and its exception in one reviewed change. **Prepared 2026-12-11**
+   (branch `retire-temporary-oidc-role`), in a pull request pending merge.
 3. Confirm the role has no policy, then delete it.
 4. Check CloudTrail for `AssumeRoleWithWebIdentity` on it after the last approved run, and record
-   the result.
+   the result. The last approved run, and the only one, is 48700735970 (2026-12-11, 02:46 UTC).
 5. Never delete the provider.
 
 Add `PDR_DEPLOY_ROLE_ARN` to `aws-campaign` only after step 1. Until then the temporary role and
@@ -423,6 +430,7 @@ Done:
 
 Next, each under separate authorization:
 
-1. Retire the temporary role (section 11.6, 0.8-03) before `PDR_DEPLOY_ROLE_ARN` is added.
+1. Retire the temporary role (section 11.6, 0.8-03) before `PDR_DEPLOY_ROLE_ARN` is added. Steps 1
+   and 2 done or prepared; steps 3 and 4 remain.
 2. The environment secrets with the new role ARNs (section 11.3).
 3. `cleanup.yml` (0.8-04). Then the remaining C1 prerequisites of D-72.
