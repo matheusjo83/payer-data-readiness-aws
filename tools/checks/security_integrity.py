@@ -42,7 +42,7 @@ RUNNERS = {  # kind -> (runner file, base directory of Mutation.path)
 }
 KINDS = (*RUNNERS, "unittest", "terraform_test")
 ID = re.compile(r"^[A-Za-z0-9_.:/-]+$")
-RUN = re.compile(r'^run\s+"([^"]+)"', re.M)
+RUN = re.compile(r'^run\s+"([^"]+)"', re.MULTILINE)
 
 
 def load_runner(kind: str):
