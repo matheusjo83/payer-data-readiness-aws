@@ -380,3 +380,35 @@
     uses AWS or publishes anything. `k6` should repeat the known upstream Grype failure.
 - These handoff and work-log edits are not committed: no commit or push was authorized in this
   step.
+
+## 2026-12-11 — Claude Code, main protection, merge of PR #1, v3.10.0 assessment
+
+- Ruleset `protect-main`, validated through the GitHub REST API (read-only):
+  - active; `refs/heads/main` only; no bypass actors;
+  - deletion and non-fast-forward pushes blocked;
+  - pull request required: 0 approvals, review threads resolved;
+  - strict required checks: `checks`, `lint`, `security`, `terraform`, `adapters` (integration
+    15368).
+  - Residual R8: the owner, as administrator, can still edit or disable the ruleset. Squash and
+    rebase remain allowed merge methods.
+- Before the merge:
+  - environment `aws-campaign` unchanged;
+  - PR #1 head `1c4cfe0`, with all five checks successful on that head;
+  - no concurrent change;
+  - earlier commits contained in the branch;
+  - equivalence evidence checksums verified.
+- The merge was authorized by the owner: a merge commit pinned to the head, `dbfc777`. The branch
+  was kept, no ruleset was bypassed, and no tag or release changed.
+- Runs on `dbfc777`:
+  - `ci` 48696513948 succeeded;
+  - `images` 48696513902 succeeded;
+  - `ducklake-stress` 48696514127 succeeded (23 minutes);
+  - `k6` 48696514004 failed only the Grype step of `upstream (amd64)` and `upstream (arm64)`.
+    This is the same pattern as tag run 48678520295, the retained Critical. Not suppressed.
+- `aws-oidc-check.yml` on `main` is identical to the reviewed file. The exception rule finds
+  nothing, and the workflow has 0 runs. Its only explicit AWS call is `sts get-caller-identity`.
+- Upstream v3.10.0 assessment (read-only clone outside the repository):
+  - [document 18](../18-upstream-v3.10.0-impact.md), D-74 proposed, backlog 0.8-10;
+  - patch `0001` fails `git apply --check`; patch `0002` applies;
+  - v3.10.0 does not touch the FHIR validation steps behind 0.8-09.
+- No AWS call or workflow run. AWS spend USD 0.00.

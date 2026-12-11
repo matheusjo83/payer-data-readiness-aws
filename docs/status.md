@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 direction approved, committed locally, V-1 open; AWS spend USD 0.00).
+Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 merged to main, V-1 pending; D-74 proposed; AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -51,6 +51,9 @@ Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 di
   [preflight](evidence/v0.8.0/c1-preflight.md) verified AWS authentication and
   the local inputs and estimate. Deployment is blocked on the live lifecycle
   controller and protected OIDC prerequisites.
+- **Upstream v3.10.0 (Phase 12, FHIR referential integrity) assessed (2026-12-11), read-only.**
+  Proposal D-74: keep C1 on v3.9.0, and adopt v3.10.0 after C1 and before C2. Patch `0001` must be
+  rebuilt; v3.10.0 does not address 0.8-09 ([18-upstream-v3.10.0-impact.md](18-upstream-v3.10.0-impact.md)).
 - **D-73 direction approved (2026-12-10), committed locally, not pushed.** GitHub OIDC trust
   per environment and workflow. One IAM role per responsibility (deploy, remove-only cleanup,
   run, audit, publish) with shared guardrail Deny statements. A campaign boundary confined to
