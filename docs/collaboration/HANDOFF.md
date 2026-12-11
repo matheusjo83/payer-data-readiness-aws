@@ -192,9 +192,11 @@
 - **Guardrails plan (2026-12-11).** 1 import, 29 to add, 1 to change (provider tags), 0 to destroy.
   D-75: the watchdog reservation is optional (the account Lambda quota is 10), and the first apply
   uses local state in `~/.pdr/state/`, then migrates it.
-- **Resume.** After the D-75 pull request is merged: a fresh plan on `main`, then the apply only
-  with the owner's explicit authorization. Then:
-  - migrate the state to the bucket;
-  - the owner subscribes an email address to the alert topic;
-  - retire the temporary role (0.8-03);
-  - `cleanup.yml` (0.8-04).
+- **Guardrails applied (2026-12-11, 0.8-02).** The owner merged PR #4 (`46197cc`) and authorized
+  the apply on a fresh plan: 1 imported, 29 added, 1 changed, 0 destroyed. The state was migrated
+  to the created bucket; a later plan showed no changes. The owner subscribed an email address to
+  the alert topic. Evidence: [guardrails-apply.md](../evidence/v0.8.0/guardrails-apply.md).
+- **Resume.** Each under separate authorization:
+  - retire the temporary role (0.8-03), before `PDR_DEPLOY_ROLE_ARN` is added;
+  - the owner adds the environment secrets with the new role ARNs (document 17, section 11.3);
+  - `cleanup.yml` (0.8-04), then the remaining C1 prerequisites of D-72.

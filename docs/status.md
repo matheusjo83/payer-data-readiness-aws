@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 approved; AWS spend USD 0.00).
+Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -62,8 +62,13 @@ Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
   - On `main` since PR #1 (`dbfc777`). `main` is protected by ruleset `protect-main`.
   - V-1 passed in the authorized check, run 48700735970: IAM evaluates `job_workflow_ref`
     ([evidence](evidence/v0.8.0/v1-oidc-check.md)).
-  - Next, each under separate authorization: the guardrails import, plan and apply; the
-    retirement of the temporary role; `cleanup.yml`; C1.
+  - Guardrails root applied (2026-12-11, 0.8-02) at `46197cc` under D-75: 1 imported (the OIDC
+    provider), 29 added, 1 changed (provider tags), 0 destroyed. The watchdog has no reserved
+    concurrency (account Lambda quota 10; restore under 0.8-11). State migrated to the created
+    bucket ([evidence](evidence/v0.8.0/guardrails-apply.md)). The guardrail stack runs at about
+    USD 0.05 a month (estimate).
+  - Next, each under separate authorization: the retirement of the temporary role (0.8-03); the
+    environment secrets with the new role ARNs; `cleanup.yml` (0.8-04); C1.
   - Benchmark credential refresh is mandatory before C2 (backlog 0.8-06).
   - C1 estimate: USD 2.26 of USD 3. The global budget stays USD 50.
   - Open finding: the equivalence run on tag `v0.7.0` failed matched x86_64 on FHIR validation
