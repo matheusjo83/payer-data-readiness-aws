@@ -14,8 +14,14 @@
 # the role of its responsibility (modules/iam-guardrails/github.tf), which trusts only its own
 # environments and this workflow file on main. Tested by tests/test_campaign_template.py. Role
 # ARNs and the account ID come from environment and repository secrets, which GitHub masks in
-# logs (a variable would print the ARN in the step's input listing), never from this file. tools/lifecycle/campaign.py, the `aws` backend of the stages that
-# tools/lifecycle/simulate.py runs against the fake cloud, is written with the v0.8.0 change.
+# logs (a variable would print the ARN in the step's input listing), never from this file.
+# tools/lifecycle/campaign.py is the `aws` backend of the stages that tools/lifecycle/simulate.py
+# runs against the fake cloud (D-80, document 22; offline, never run against AWS). Every job
+# uploads its stage record as an artifact; export packages them, report merges them. The
+# deployment ID is the deploy job's output, written even when deploy fails, so destroy and audit
+# always know what to remove and check. The run role cannot list buckets: the state bucket name
+# comes from the secret PDR_STATE_BUCKET. The images file is written by publish.yml (0.8-07, not
+# yet built); deploy refuses images that are not pinned by digest.
 name: campaign
 run-name: campaign ${{ inputs.campaign }} (${{ inputs.release }})
 
@@ -58,10 +64,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python tools/release/gate.py "$RELEASE"
-      - name: Preflight (gate, account and region, estimate, inputs, no active campaign)
+      - name: Preflight (controller spec, lease coverage, estimate, gate, account and region)
         env:
           ACCOUNT: ${{ secrets.PDR_ACCOUNT_ID }}
-        run: python tools/lifecycle/campaign.py preflight --release "$RELEASE" --campaign "$CAMPAIGN" --account "$ACCOUNT"
+        run: python tools/lifecycle/campaign.py preflight --release "$RELEASE" --campaign "$CAMPAIGN" --account "$ACCOUNT" --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-preflight
+          path: out/
+          retention-days: 90
 
   deploy:
     name: deploy
@@ -72,10 +84,15 @@ jobs:
     permissions:
       contents: read
       id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
+    outputs:
+      deployment_id: ${{ steps.id.outputs.deployment_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
@@ -85,8 +102,22 @@ jobs:
           role-session-name: pdr-deploy-${{ github.run_id }}
       - name: Toolchain (pinned, checksum-verified)
         run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
-      - name: Register the deployment, then apply the campaign root
-        run: python tools/lifecycle/campaign.py deploy --release "$RELEASE" --campaign "$CAMPAIGN"
+      - name: Lease, registry entry, checked plan, then apply under the lease
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
+        run: python tools/lifecycle/campaign.py deploy --release "$RELEASE" --campaign "$CAMPAIGN" --images images/digests.json --out out
+      - name: Deployment ID (also when deploy failed, for destroy and audit)
+        id: id
+        if: always()
+        run: |
+          f=out/deploy/deployment.json
+          if [ -f "$f" ]; then echo "deployment_id=$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["deployment_id"])' "$f")" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-deploy
+          path: out/
+          retention-days: 90
 
   smoke:
     name: smoke
@@ -101,17 +132,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 3600
-      - run: python tools/lifecycle/campaign.py smoke --campaign "$CAMPAIGN"
+      - name: The campaign workload, under the cost guard
+        env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          PDR_ROLE_ARN: ${{ secrets.PDR_RUN_ROLE_ARN }}
+          STATE_BUCKET: ${{ secrets.PDR_STATE_BUCKET }}
+        run: python tools/lifecycle/campaign.py smoke --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --state-bucket "$STATE_BUCKET" --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-smoke
+          path: out/
+          retention-days: 90
 
   benchmark:
     name: benchmark
-    needs: smoke
+    needs: [deploy, smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 600
     environment: aws-campaign-run
@@ -122,18 +167,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 3600
-      - run: python tools/lifecycle/campaign.py benchmark --campaign "$CAMPAIGN"
+      - name: Benchmark (C1 has none; C2 needs A-80 and R4)
+        env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          PDR_ROLE_ARN: ${{ secrets.PDR_RUN_ROLE_ARN }}
+        run: python tools/lifecycle/campaign.py benchmark --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-benchmark
+          path: out/
+          retention-days: 90
 
   export:
     name: export
     needs: [deploy, smoke, benchmark]
-    if: always() && needs.deploy.result != 'skipped'
+    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     environment: aws-campaign-run
@@ -144,6 +202,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: campaign-stage-*
+          path: out
+          merge-multiple: true
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
@@ -151,17 +217,27 @@ jobs:
           mask-aws-account-id: true
           role-duration-seconds: 3600
       - name: Export, sanitize, seal, download and verify outside AWS
-        run: python tools/lifecycle/campaign.py export --campaign "$CAMPAIGN" --out evidence
+        env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          PDR_ROLE_ARN: ${{ secrets.PDR_RUN_ROLE_ARN }}
+          STATE_BUCKET: ${{ secrets.PDR_STATE_BUCKET }}
+        run: python tools/lifecycle/campaign.py export --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --state-bucket "$STATE_BUCKET" --dir out --out out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: campaign-evidence
-          path: evidence/
+          path: out/export/evidence/
+          retention-days: 90
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-export
+          path: out/
           retention-days: 90
 
   destroy:
     name: destroy
     needs: [deploy, export]
-    if: always() && needs.deploy.result != 'skipped'
+    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     environment: aws-campaign-cleanup
@@ -172,6 +248,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        if: needs.export.result == 'success'
+        with:
+          name: campaign-evidence
+          path: exported
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
@@ -180,15 +264,23 @@ jobs:
           role-duration-seconds: 3600
       - name: Toolchain (pinned, checksum-verified)
         run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
-      - name: terraform destroy, then the tag-scoped sweep (evidence bucket kept unless export verified)
+      - name: Adopt the lease; terraform destroy, the tag-scoped sweep, the registry status, the release
         env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          PDR_ROLE_ARN: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
           EXPORT_RESULT: ${{ needs.export.result }}
-        run: python tools/lifecycle/campaign.py destroy --campaign "$CAMPAIGN" --export-result "$EXPORT_RESULT"
+        run: python tools/lifecycle/campaign.py destroy --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --export-result "$EXPORT_RESULT" --evidence-sums exported/SHA256SUMS --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-destroy
+          path: out/
+          retention-days: 90
 
   audit:
     name: audit
     needs: [deploy, destroy]
-    if: always() && needs.deploy.result != 'skipped'
+    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: aws-audit
@@ -199,17 +291,39 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_AUDIT_ROLE_ARN }}
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 3600
-      - name: Residual audit (per service, by deployment tag)
-        run: python tools/lifecycle/campaign.py audit --campaign "$CAMPAIGN" --out audit
+      - name: Residual audit (per service, by deployment tag), registry status and lease, read only
+        env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          PDR_ROLE_ARN: ${{ secrets.PDR_AUDIT_ROLE_ARN }}
+        run: python tools/lifecycle/campaign.py audit --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --out out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: campaign-audit
-          path: audit/
+          name: campaign-stage-audit
+          path: out/
+          retention-days: 90
+      - name: Every stage record
+        if: always()
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: campaign-stage-*
+          path: out
+          merge-multiple: true
+      - name: Final record (clean only when destroy and audit agree)
+        if: always()
+        run: python tools/lifecycle/campaign.py report --campaign "$CAMPAIGN" --dir out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-report
+          path: out/report/
           retention-days: 90
