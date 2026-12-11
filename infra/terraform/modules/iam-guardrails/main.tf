@@ -619,9 +619,15 @@ locals {
     ]
   }
 
+  # W1 (D-79): the watchdog's destructive calls, the same list as watchdog.ACTIONS.
+  watchdog_actions = ["ecs:StopTask", "rds:DeleteDBInstance", "ec2:DeleteNatGateway", "ec2:DeleteVpcEndpoints",
+  "elasticloadbalancing:DeleteLoadBalancer", "ec2:ReleaseAddress"]
+  watchdog_permanent      = { StringEquals = { "aws:ResourceTag/pdr:lifecycle" = "permanent" } }
+  watchdog_in_default_vpc = { ArnEquals = { "ec2:Vpc" = local.default_vpc_arns } }
+
   watchdog_policy = {
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       # D-62: the watchdog inventories only the services of its own actions (EC2, ELB, RDS, ECS:
       # lifecycle/pdr_lifecycle/watchdog.py INVENTORY); reads only.
       { Sid = "Inventory", Effect = "Allow", Action = ["tag:GetResources", "ec2:Describe*", "rds:Describe*", "rds:ListTagsForResource", "ecs:Describe*", "ecs:List*",
@@ -641,16 +647,40 @@ locals {
         Resource = [local.leases]
       },
       {
-        Sid    = "DestroyTaggedOnly"
-        Effect = "Allow"
-        Action = ["ec2:DeleteNatGateway", "ec2:ReleaseAddress", "ec2:DeleteVpcEndpoints", "ec2:DeleteSubnet", "ec2:DeleteRouteTable",
-          "ec2:DisassociateRouteTable", "ec2:DetachInternetGateway", "ec2:DeleteInternetGateway", "ec2:DeleteSecurityGroup",
-          "ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress", "ec2:DeleteVpc",
-          "rds:DeleteDBInstance", "rds:DeleteDBSubnetGroup", "rds:DeleteDBParameterGroup", "ecs:StopTask", "ecs:DeleteCluster",
-        "elasticloadbalancing:DeleteLoadBalancer"]
-        Resource = "*"
-        # Merge the inner maps: a shallow merge of the two conditions would let the region
-        # condition replace the tag condition (both use the StringEquals key).
+        # W1 (D-79): exactly the six calls of lifecycle/pdr_lifecycle/watchdog.py ACTIONS, on
+        # resources tagged for the project with a deployment ID (G1, as the campaign roles), in
+        # us-east-1. Every action supports aws:ResourceTag on its resource (Service Authorization
+        # Reference, checked 2026-12-11; document 23). The managed guardrails policy is not
+        # attached to this role, so its protections are restated here.
+        Sid       = "DestroyTaggedOnly"
+        Effect    = "Allow"
+        Action    = local.watchdog_actions
+        Resource  = "*"
+        Condition = local.campaign_tagged
+      },
+      {
+        # W1, D2: shared or permanent resources are never removed, whatever their other tags say.
+        Sid       = "DenyPermanentRemoval"
+        Effect    = "Deny"
+        Action    = local.watchdog_actions
+        Resource  = "*"
+        Condition = local.watchdog_permanent
+      },
+      {
+        # W2 (D-79): the Step Functions activity signal, read only. ListStateMachines has no
+        # resource type and no condition key in the reference, so it needs Resource "*"; the
+        # tag and execution reads are limited to pdr-* state machines of the project.
+        Sid       = "ActivityList"
+        Effect    = "Allow"
+        Action    = ["states:ListStateMachines"]
+        Resource  = "*"
+        Condition = local.in_region
+      },
+      {
+        Sid       = "ActivityRead"
+        Effect    = "Allow"
+        Action    = ["states:ListTagsForResource", "states:ListExecutions"]
+        Resource  = ["arn:${local.p}:states:${local.reg}:${local.acct}:stateMachine:pdr-*"]
         Condition = { StringEquals = merge(local.tagged.StringEquals, local.in_region.StringEquals) }
       },
       # D-62: no destruction by name. The watchdog stops or deletes only the hourly charges of ADR 0008,
@@ -675,7 +705,15 @@ locals {
         Resource  = "*" # PutMetricData supports no resource; limited to the project namespace
         Condition = { StringEquals = { "cloudwatch:namespace" = "PDR/Watchdog" } }
       },
-    ]
+      # W1, D1: nothing inside a default VPC. Of the six actions only DeleteNatGateway's resource
+      # has the ec2:Vpc key; endpoints and addresses are kept out by the code (protected_reason).
+      ], slice([{
+        Sid       = "DenyDefaultVpcContents"
+        Effect    = "Deny"
+        Action    = ["ec2:DeleteNatGateway"]
+        Resource  = "*"
+        Condition = local.watchdog_in_default_vpc
+    }], 0, length(local.default_vpc_arns) == 0 ? 0 : 1))
   }
 }
 

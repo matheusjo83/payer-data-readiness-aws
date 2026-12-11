@@ -76,12 +76,18 @@ class ShimTest(unittest.TestCase):
         self.assertEqual(self.docker("compose", "fail", platform="local").returncode, 7)
 
     def test_local_without_real_docker_is_a_config_error(self):
-        r = self.docker("ps", platform="local", PATH=f"{SHIM.parent}{os.pathsep}/usr/bin:/bin",
-                        PDR_DOCKER_REAL="")
-        if Path("/usr/bin/docker").exists() or Path("/bin/docker").exists():
-            self.skipTest("a real Docker CLI is installed in /usr/bin or /bin")
-        self.assertEqual(r.returncode, 2)
+        # PATH holds only the shim and a python3 for its shebang, so no Docker CLI is reachable,
+        # whether or not one is installed on this machine (it runs on runners that have Docker).
+        pybin = self.dir / "pybin"
+        pybin.mkdir()
+        python = pybin / "python3"
+        python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+        python.chmod(python.stat().st_mode | stat.S_IEXEC)
+        path = f"{SHIM.parent}{os.pathsep}{pybin}"
+        r = self.docker("ps", platform="local", PATH=path, PDR_DOCKER_REAL="")
+        self.assertEqual(r.returncode, 2, r.stderr)
         self.assertIn("no Docker CLI", r.stderr)
+        self.assertEqual(self.fake_calls(), [])
 
     # --- aws platform ---------------------------------------------------------------
 

@@ -49,6 +49,7 @@ CAMPAIGN_PURE = ("tests.test_campaign.PureTest", "tests.test_campaign.SuperviseT
 CAMPAIGN_STAGES = ("tests.test_campaign.StageTest",)
 
 BG_TESTS = ("tests.test_breakglass",)
+WD_TESTS = ("tests.test_watchdog_lease",)
 
 MUTATIONS = [
     # --- break-glass wrapper (D-80; document 24) ------------------------------------------------------

@@ -72,44 +72,77 @@ class FakeCloudCase(unittest.TestCase):
 
 
 class WatchdogTest(FakeCloudCase):
+    """The selection rule against the fake cloud, with the lease (D-79). The fake's tasks start at
+    the real time, so the watchdog's clock is set past the ECS activity window."""
+
     def setUp(self):
         super().setUp()
-        self.fake.deploy(self.s, REGION, "d-expired", "pdr-sim-a", PAST, tasks=2, with_alb=True)
-        self.fake.deploy(self.s, REGION, "d-live", "pdr-sim-b", FUTURE, tasks=1)
-        self.foreign = self.fake.plant_foreign(self.s, REGION, "d-unregistered", PAST)
-        self.reg = registry(("d-expired", "pdr-sim-a", PAST), ("d-live", "pdr-sim-b", FUTURE))
+        from pdr_lifecycle import lease
+        self.now = dt.datetime.now(dt.UTC) + dt.timedelta(seconds=watchdog.ECS_WINDOW_S + 60)
+        past, self.future = self.now - dt.timedelta(hours=1), self.now + dt.timedelta(hours=10)
+        self.fake.deploy(self.s, REGION, "d-expired", "pdr-sim-a", past, tasks=2, with_alb=True)
+        self.fake.deploy(self.s, REGION, "d-live", "pdr-sim-b", self.future, tasks=1)
+        self.foreign = self.fake.plant_foreign(self.s, REGION, "d-unregistered", past)
+        self.reg = registry(("d-expired", "pdr-sim-a", past), ("d-live", "pdr-sim-b", self.future))
+        s3 = self.s.client("s3")
+        s3.create_bucket(Bucket="pdr-tfstate-sim")
+        s3.put_bucket_versioning(Bucket="pdr-tfstate-sim", VersioningConfiguration={"Status": "Enabled"})
+        self.store = lease.S3Store(s3, "pdr-tfstate-sim")
+        # moto reports no startedAt for ECS tasks (Fargate does); an unknown start time is an
+        # activity signal (fail closed), so the fake's tasks are dated before the window here.
+        real, started = inventory.collect, self.now - dt.timedelta(seconds=watchdog.ECS_WINDOW_S + 60)
+
+        def dated(*a, **kw):
+            inv = real(*a, **kw)
+            for r in inv.resources:
+                if r.kind == "task" and r.started_at is None:
+                    r.started_at = started
+            return inv
+        patcher = mock.patch.object(inventory, "collect", dated)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def run_wd(self, mode="dry-run", reg=None, **kw):
+        return watchdog.run(self.s, reg or self.reg, self.now, mode, store=self.store, state_bucket="pdr-tfstate-sim",
+                            clock=lambda: self.now, **kw)
 
     def test_dry_run_selects_only_expired_registered_and_changes_nothing(self):
         before = self.kinds("d-expired", "pdr-sim-a")
-        plan = watchdog.run(self.s, self.reg, NOW)  # default mode
+        plan = self.run_wd()  # default mode
         self.assertEqual(plan.mode, "dry-run")
         self.assertEqual({p["deployment_id"] for p in plan.selected}, {"d-expired"})
         self.assertEqual(sorted(p["kind"] for p in plan.selected),
                          ["db-instance", "load-balancer", "task", "task", "vpc-endpoint", "vpc-endpoint", "vpc-endpoint"])
+        self.assertEqual(len(plan.would_act), 7)
         self.assertGreater(plan.not_expired, 0)  # d-live's resources
-        self.assertEqual(plan.done, [])
+        self.assertEqual((plan.done, plan.calls), ([], 0))
         self.assertEqual(self.kinds("d-expired", "pdr-sim-a"), before)
+        from pdr_lifecycle import lease
+        rec = lease.read(self.store, "d-expired")
+        self.assertEqual(rec["status"], "released")
+        self.assertTrue(all(h["event"] for h in rec["history"]))
+        self.assertIsNone(lease.read(self.store, "d-live"))  # nothing expired: the lease is never written
 
     def test_inventory_limited_to_the_services_of_its_actions(self):
         # D-62: the watchdog role reads only EC2, ELB, RDS and ECS; a wider inventory would only fail
         seen = []
-        real = inventory.collect
+        dated = inventory.collect
 
         def spy(*a, **kw):
             seen.append(kw.get("services"))
-            return real(*a, **kw)
+            return dated(*a, **kw)
         with mock.patch.object(inventory, "collect", spy):
-            plan = watchdog.run(self.s, self.reg, NOW)
+            plan = self.run_wd()
         self.assertTrue(seen)
         self.assertTrue(all(sv == ("ec2", "elbv2", "rds", "ecs") for sv in seen))
         self.assertEqual(plan.errors, {})
         self.assertEqual(len(plan.selected), 7)  # the same selection as the full inventory
 
     def test_unknown_mode_is_a_dry_run(self):
-        self.assertEqual(watchdog.run(self.s, self.reg, NOW, mode="ACT").mode, "dry-run")
+        self.assertEqual(self.run_wd("ACT").mode, "dry-run")
 
     def test_act_never_touches_foreign_unregistered_or_unexpired(self):
-        plan = watchdog.run(self.s, self.reg, NOW, mode="act")
+        plan = self.run_wd("act")
         self.assertEqual(plan.errors, {})
         self.assertEqual(len(plan.done), 7)
         left = self.kinds("d-expired", "pdr-sim-a")
@@ -127,9 +160,35 @@ class WatchdogTest(FakeCloudCase):
         ec2 = self.s.client("ec2")
         ep = inventory.collect(self.s, REGION, "d-expired", "pdr-sim-a").of("vpc-endpoint")[0]
         ec2.create_tags(Resources=[ep.id], Tags=[{"Key": tags.EXPIRES_KEY, "Value": "tomorrow"}])
-        plan = watchdog.run(self.s, self.reg, NOW, mode="act")
+        plan = self.run_wd("act")
         self.assertEqual([x["id"] for x in plan.invalid_expiry], [ep.id])
         self.assertNotIn(ep.id, [x["id"] for x in plan.done])
+
+    def test_permanent_resources_are_never_selected(self):
+        ec2 = self.s.client("ec2")
+        ep = inventory.collect(self.s, REGION, "d-expired", "pdr-sim-a").of("vpc-endpoint")[0]
+        ec2.create_tags(Resources=[ep.id], Tags=[{"Key": "pdr:lifecycle", "Value": "permanent"}])
+        plan = self.run_wd("act")
+        self.assertIn(ep.id, [x["id"] for x in plan.protected])
+        self.assertNotIn(ep.id, [x["id"] for x in plan.done])
+        self.assertIn("vpc-endpoint", self.kinds("d-expired", "pdr-sim-a"))
+
+    def test_a_running_execution_blocks_every_action(self):
+        sfn = self.s.client("stepfunctions")
+        arn = next(m["stateMachineArn"] for m in sfn.list_state_machines()["stateMachines"]
+                   if m["name"] == "pdr-sim-a-lakehouse-full-refresh")
+        sfn.start_execution(stateMachineArn=arn)
+        self.assertEqual(len(watchdog.running_executions(self.s, REGION, "d-expired")), 1)
+        self.assertEqual(watchdog.running_executions(self.s, REGION, "d-live"), [])  # tags, not names, decide
+        plan = self.run_wd("act")
+        self.assertEqual(plan.done, [])
+        self.assertIn("expired-but-active", [a["alert"] for a in plan.alerts])
+        from pdr_lifecycle import lease
+        self.assertIsNone(lease.read(self.store, "d-expired"))  # an active deployment's lease is never written
+
+    def test_the_step_functions_signal_reads_the_deployment_tags(self):
+        self.assertEqual(watchdog.running_executions(self.s, REGION, "d-expired"), [])
+        self.assertEqual(watchdog.running_executions(self.s, REGION, "d-other"), [])
 
     def test_registry_entries_without_expiry_or_of_another_project_authorize_nothing(self):
         reg = Registry.loads(json.dumps({"deployments": [
@@ -137,7 +196,7 @@ class WatchdogTest(FakeCloudCase):
             {"project": "other", "deployment_id": "d-expired", "region": REGION, "name_prefix": "p",
              "expires_at": PAST.isoformat()}]}))
         self.assertEqual(reg.deployments, [])
-        self.assertEqual(watchdog.run(self.s, reg, NOW, mode="act").selected, [])
+        self.assertEqual(self.run_wd("act", reg=reg).selected, [])
 
 
 class TeardownTest(FakeCloudCase):
