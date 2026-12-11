@@ -1,0 +1,45 @@
+{
+  "group": "break-glass",
+  "decision": "Break-glass wrapper (D-80, pull request #17)",
+  "registered_at": "main 3b0bfc4",
+  "required": {
+    "lease_mutations": [
+      "breakglass-any-command-accepted",
+      "breakglass-campaign-role-accepted",
+      "breakglass-command-outlives-the-wrapper",
+      "breakglass-expired-authorization-accepted",
+      "breakglass-lease-loss-ignored",
+      "breakglass-no-intent-before-the-command",
+      "breakglass-no-renewal-after-resume",
+      "breakglass-no-timeout",
+      "breakglass-operator-not-checked",
+      "breakglass-orphan-started",
+      "breakglass-runs-despite-a-held-lease"
+    ],
+    "unittest": [
+      "tests.test_breakglass.AuthorizationTest.test_campaign_and_watchdog_roles_never_break_glass",
+      "tests.test_breakglass.AuthorizationTest.test_iam_user_operator",
+      "tests.test_breakglass.AuthorizationTest.test_missing_fields_and_not_json",
+      "tests.test_breakglass.AuthorizationTest.test_refusals",
+      "tests.test_breakglass.AuthorizationTest.test_timeout_above_the_hard_limit",
+      "tests.test_breakglass.AuthorizationTest.test_unknown_principal",
+      "tests.test_breakglass.InterruptionTest.test_cancellation",
+      "tests.test_breakglass.InterruptionTest.test_intent_failure_means_no_command",
+      "tests.test_breakglass.InterruptionTest.test_lease_loss_interrupts_the_command",
+      "tests.test_breakglass.InterruptionTest.test_the_command_dies_with_the_wrapper",
+      "tests.test_breakglass.InterruptionTest.test_the_launcher_refuses_an_orphan",
+      "tests.test_breakglass.InterruptionTest.test_timeout",
+      "tests.test_breakglass.LeaseTest.test_a_valid_lease_of_any_holder_refuses",
+      "tests.test_breakglass.LeaseTest.test_runs_under_the_lease_with_an_intent_first",
+      "tests.test_breakglass.LeaseTest.test_takeover_only_on_the_runtime_proof",
+      "tests.test_breakglass.LeaseTest.test_the_audit_record",
+      "tests.test_breakglass.LeaseTest.test_unreadable_lease_refuses",
+      "tests.test_breakglass.SuspendWatcherTest.test_boot_clock_jump_renews_at_once",
+      "tests.test_breakglass.SuspendWatcherTest.test_lease_lost_after_resume_interrupts",
+      "tests.test_breakglass.SuspendWatcherTest.test_no_suspension",
+      "tests.test_breakglass.SuspendWatcherTest.test_the_lease_clock_counts_suspension",
+      "tests.test_breakglass.SuspendWatcherTest.test_wall_clock_jump_alone_is_detected"
+    ]
+  },
+  "retired": []
+}
