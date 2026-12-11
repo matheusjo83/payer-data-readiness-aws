@@ -157,6 +157,8 @@ touches AWS. The expected AWS cost is USD 0.00, except where an item says otherw
 | 0.8-13 | Watchdog lease integration and act-mode criteria ([document 21](21-watchdog-lease-integration.md), A-72 to A-76; IAM changes W1 narrowing, W2 Step Functions reads). Watchdog stays disabled, in dry-run. **Implemented offline 2026-12-11 (D-79, D-80)**: lease protocol, activity signals, W1 and W2 in Terraform source, 33 tests, 18 mutations ([document 23](23-watchdog-lease-implementation.md)); not applied; simulation scenario (test 20) pending | approval of A-72 to A-76; implementation offline; apply and activation each under separate authorization | C1 (gate 3 of document 19, section 8) |
 | 0.8-14 | Campaign controller `tools/lifecycle/campaign.py` with the campaign side of the lease (C1 gate 7). **Implemented offline 2026-12-11 (D-80)**: stages, Terraform supervision, 30 tests, 15 mutations ([document 22](22-campaign-controller.md)); open A-77 to A-80 | approval of A-77 to A-80; C1 authorization for any real run | C1 |
 | 0.8-15 | Break-glass wrapper `tools/lifecycle/breakglass.py`: authorization record, operator identity, lease (holder `breakglass`), intent, timeout, suspend detection, audit record. **Implemented offline 2026-12-11 (D-80)** ([document 24](24-break-glass-wrapper.md)); a discipline, not an IAM control | none for offline use; any real use is an emergency procedure of document 19, section 10 | C1 (emergency path) |
+| 0.8-16 | **A-80 gate (deferred by D-81 to before C2):** `GetObject`/`PutObject` on `leases/*` for `pdr-github-run`, so benchmark jobs can renew the campaign lease. Not granted now (least privilege); A-77 and C1 do not depend on it. Steps: IAM change, Terraform plan, policy simulation, real validation (level A1), negative tests (W4 still denies unconditional writes and deletes), apply authorization | owner approval of each step | **C2 (mandatory)** |
+| 0.8-17 | HAPI restart persistence for Patient Access and Provider Access, and the API recovery paths, on AWS (moved from C1 by A-79, D-81) | C3 authorization; the A-53 fixed k6 digest | **C3 (mandatory)**; release v0.8.0 |
 | 0.8-05 | Cost Explorer in the cost model: price in the snapshot, a cap line in `cost/cost-model.json`, tag activation, `reconcile.yml` | approval of the line and workflow | the first real Cost Explorer query |
 | 0.8-06 | Benchmark credentials over one session (R4): split the job (recommended), refresh in the job, or a longer run-role session | design approval | **C2 (mandatory)** |
 | 0.8-07 | `publish.yml` with `pdr-github-publish` in `aws-publish` | design approval | registry publication, C3 digest |
@@ -180,6 +182,10 @@ touches AWS. The expected AWS cost is USD 0.00, except where an item says otherw
   snapshot; [execution plan](16-execution-plan.md) approved for planning under D-71.
 - **v0.8.0.** Smoke test first (C1), destroy and audit, then the benchmark (C2) and reliability
   (C3) under explicit authorization, same datasets, seeds, gates and workloads; ≤ 24 hours each.
+  - C1 covers the pipeline and the SMART key writer (A-79).
+  - The HAPI restart persistence checks (Patient Access, Provider Access) and the API recovery
+    paths are mandatory in C3.
+  - The release requires all of them ([document 16](16-execution-plan.md)).
 - **v0.9.0.** ARM64 vs x86, Spot vs On-Demand, right-sizing, storage, API throughput, recovery
   (C4); baseline results preserved; thresholds unchanged.
 - **v1.0.0.** Consolidated deliverables, with production-like validation distinguished from
