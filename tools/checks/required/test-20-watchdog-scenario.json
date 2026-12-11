@@ -1,0 +1,11 @@
+{
+  "group": "test-20-watchdog-scenario",
+  "decision": "D-79 test 20: the watchdog scenario of the lifecycle simulation (pull request #22)",
+  "registered_at": "pull request #22",
+  "required": {
+    "unittest": [
+      "tests.test_lifecycle_simulation.SimulationTest.test_20_watchdog_on_an_abandoned_campaign"
+    ]
+  },
+  "retired": []
+}

@@ -161,3 +161,62 @@ Legend: **done**; **offline** (implemented and tested offline, not validated on 
 - create `aws-preflight` (or approve a template change);
 - authorize each of: the plan, the apply, the level M session, the A1 session, moving
   `cleanup.yml`, its `plan` run, the watchdog decisions and activation, C1.
+
+## 5. Critical path to C1, updated (as of `52005fc`, 2026-12-11, evening)
+
+**Merged:** #13, #14, #15 and #16 (`52005fc`).
+
+**Open, all offline and spending nothing:**
+- #17: break-glass;
+- #18: this documentation;
+- #19: restores the watchdog mutations lost in a merge;
+- #20: decisions A-77 to A-80 and W4;
+- #21: A-81 registry and `publish.yml`;
+- #22: test 20.
+
+The plan of `6334336` is stale. The watchdog package changed with #16 (source hash `775e9f85…`
+then `847dec2b…`); it stays historical evidence and is never applied.
+
+| # | Item | State | Depends on | Authorization needed | Effort left (estimate) |
+|---|---|---|---|---|---|
+| 1 | OIDC trust, V-1, guardrails root, environments and secrets | **done** | — | — | — |
+| 2 | Guardrails change: G1, G2, A-70, A-71, W1, W2 (`main`); `breakglass` holder (#17); A-81 registry, denies and publish scope (#21); A-80 and W4 if approved | **offline**; no valid plan | merges of #17, #19, #21; the owner's decision on A-80 and W4 (both change the plan) | **one** new plan after those; then the apply | plan and review 45 min; apply 15 min |
+| 3 | IAM validation, level M of the new plan, including the registry, publish and pull scenarios | protocol ready | 2 (plan) | a read-only simulation session (authorized, gated by 2) | 1 to 1.5 h |
+| 4 | Emergency cleanup (0.8-04) | **offline** | 2 | moving `cleanup.yml`, then a `plan` run (A2) | 30 min each |
+| 5 | Lease, level A1 (and W4's conditions, if approved) | protocol ready | 2 | a test session | 30 to 45 min |
+| 6 | Campaign controller | **offline** (`main`); A-77 to A-79 presented (#20) | the decisions | the owner | A-79 (b): 1 h offline |
+| 7 | `aws-preflight` and `PDR_STATE_BUCKET` | **step-by-step ready** ([setup](aws-preflight-setup.md)) | — | the owner creates them | 7 min (owner) |
+| 8 | C1 image | **offline** (#21): registry, denies, digest guard, template | 2 (apply creates the registry) | `aws-publish` and its secret; moving `publish.yml`; one publication | build and publish 1 h; reproducibility may need a fix (hypothesis) |
+| 9 | Watchdog | **offline** (`main`); test 20 (#22) | 2 | act mode under A-75 (not for C1 by default) | — |
+| 10 | Break-glass wrapper | **offline** (#17) | — | merge | — |
+| 11 | Recovery procedure | **done** (document) | — | — | rehearsal under A-76 |
+| 12 | Cost controls | **approved** (D-80 section 9); decision logic in the [reassessment](c1-cost-reassessment.md), section 5 | — | — | — |
+| 13 | C1 workload | **presented** (A-79, #20): recommendation (b) | — | the owner | — |
+| 14 | Explicit C1 authorization | **decision** | 1 to 13 | the owner | — |
+| 15 | IAM validation, level C | happens in C1 | 14 | the C1 authorization | — |
+
+**Order from here:**
+1. The owner reviews and merges #19, #17, #21, #22, #20 and #18. #19 first: it restores
+   mutations. #21 and #17 change the guardrails plan.
+2. The owner decides A-80 and W4: implement now, or defer past C1. Either answer fixes the plan's
+   content. **The plan waits for this answer** (D-80 section 7).
+3. One connected plan on the merged `main`, then a level-M simulation (authorized, gated by 1 and
+   2).
+4. The apply, under its own authorization. It creates the registry and updates the policies.
+5. `aws-preflight` and `PDR_STATE_BUCKET`, then `aws-publish`, then one publication of the
+   pipeline image (each under authorization).
+6. A-77 to A-79 decided. A-79 (b) adds the SMART writer step to the controller (offline).
+7. Levels A1 and A2, then the C1 authorization.
+
+**Files that invalidate a guardrails plan:**
+- every file under `lifecycle/` except `pdr_lifecycle/fake.py`, which is the watchdog package
+  (#21 changes `cleanup.py`);
+- `infra/terraform/modules/iam-guardrails/**`;
+- `infra/terraform/modules/budget-guardrails/**`;
+- `infra/terraform/modules/image-registry/**` (new with #21);
+- `infra/terraform/roots/guardrails/**`;
+- `.terraform.lock.hcl`;
+- the provider versions.
+
+Record the SHA-256 of the sources with each plan, as for `6334336`. Compare them before any apply,
+and re-plan on any difference.
