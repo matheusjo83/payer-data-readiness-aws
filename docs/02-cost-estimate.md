@@ -40,7 +40,7 @@ authorization (AWS v0.8.0 onward).
 | C2-benchmark-v350-timings: Sensitivity: the same benchmark if the integrated upstream keeps v3.5.0 performance | v0.8.0 | 15 | 10.99 | 3.30 | **14.29** | 12.00 | **NO** |
 | C3-reliability: Pipeline, FHIR APIs, authorization, reliability and load at 1x | v0.8.0/v0.9.0 | 10 | 6.69 | 2.01 | **8.70** | 10.00 | yes |
 | C4-optimization: ARM64 and Spot experiments | v0.9.0 | 10 | 6.81 | 2.04 | **8.85** | 10.00 | yes |
-| Planned campaigns (sensitivity lines excluded) | | | | | **29.32** | 35.00 + 15.00 reserve | |
+| Planned campaigns (sensitivity lines excluded) | | | | | **29.54** | 35.00 + 15.00 reserve | |
 
 Findings:
 

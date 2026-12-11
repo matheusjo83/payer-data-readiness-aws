@@ -195,3 +195,19 @@
   Recorded the known unseeded variance separately. The earlier regression
   and k6 results are associated with `48457cc`. No release, registry
   publication, deployment or AWS spend.
+
+## 2026-12-10 — Codex, v0.7.0 release readiness
+
+- On the same runtime SHA `5faaa85`, [regression 48676530821](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676530821)
+  passed all 12 jobs. Both reports found zero regressions with identical
+  workload inputs. [CI 48676537066](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676537066)
+  passed all five jobs, including security, lint and mocked Terraform. The
+  dependency scan reported zero blocking findings and no waivers. The prior
+  equivalence workflow on the same SHA remains the A-62 evidence.
+- Drafted the [release notes](../releases/v0.7.0.md), regenerated the
+  committed estimate byte for byte, and corrected the documentation total to
+  USD 29.54. Recorded actual AWS spend USD 0.00 under v0.7.0 and left the
+  approved limits intact. The targeted local suite passed 75 tests.
+- Saved [the online readiness gate](../evidence/v0.7.0/release-readiness-v0.7.0.txt).
+  The only pending condition is explicit release approval. No tag, GitHub
+  release, image publication, AWS deployment or cloud spend.

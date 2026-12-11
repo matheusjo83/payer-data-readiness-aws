@@ -83,3 +83,13 @@
   at `5faaa85` passed all 20 jobs, both unseeded functional verdicts and all
   four matched and scale comparisons. The release still needs its remaining
   gate evidence and owner approval.
+
+- **v0.7.0 owner review package.** Keep `5faaa85` as the runtime evidence
+  anchor. See the [release draft](../releases/v0.7.0.md) and
+  [execution plan](../16-execution-plan.md), which reconcile to the committed
+  USD 29.54 gross estimate. Actual AWS spend is recorded as USD 0.00.
+  Fresh [regression](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676530821)
+  and [CI](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676537066)
+  passed on the same SHA. The [release-readiness gate](../evidence/v0.7.0/release-readiness-v0.7.0.txt)
+  has one outstanding condition: the owner's approval for the local-only release.
+  AWS activity remains outside this release.

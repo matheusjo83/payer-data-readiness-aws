@@ -191,6 +191,7 @@
         "experimental execution plan submitted for approval"
       ],
       "max_authorized_aws_spend_usd": 0,
+      "recorded_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true,
       "comparison_reference": {

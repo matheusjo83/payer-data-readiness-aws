@@ -42,11 +42,13 @@ Last updated: 2026-12-10 (v0.7.0 in progress; final Claude Code CI rerun verifie
   Log and CI results in [15 §9](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68).
   Under D-70, [equivalence at `5faaa85`](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48669477693)
   passed both matched CDC and both scale cases, with both unseeded functional cases passing.
-  [Regression](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649078932)
-  passed at `48457cc`. A-49 is closed for the local stage. Still open for the release:
-  the security architecture review, the final profiles and
-  pricing snapshot, owner review of the [execution plan](16-execution-plan.md), and every AWS
-  validation listed in 15 §10.4.
+  [Regression](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676530821)
+  and [security CI](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676537066)
+  also passed at `5faaa85`. A-49 and local A-62 validation are complete. The
+  [release gate](evidence/v0.7.0/release-readiness-v0.7.0.txt) awaits owner
+  approval of the local-only release. See the [draft release notes](releases/v0.7.0.md)
+  and [execution plan](16-execution-plan.md). Live AWS validation remains subject
+  to its own authorization.
 - **Assessment (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
   v3.9.0 (Phase 11, findings, no new scope; upstream work finished) are released. Instead of one
   assessment per release, one impact assessment covers v3.7.0 to v3.9.0 (v3.8.0's changes
