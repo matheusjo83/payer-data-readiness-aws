@@ -293,7 +293,7 @@ Keep the role without any permission policy and with a maximum session of 1 hour
 | Secret | Scope | Value | When |
 |---|---|---|---|
 | `PDR_OIDC_CHECK_ROLE_ARN` | environment `aws-campaign` | ARN of `github-payer-data-readiness-aws` | removed by the owner 2026-12-11 (11.6, step 1) |
-| `PDR_DEPLOY_ROLE_ARN` | environment `aws-campaign` | output `github_role_arns.deploy` of the guardrails root | after the guardrails apply, and after the temporary role is retired (11.6) |
+| `PDR_DEPLOY_ROLE_ARN` | environment `aws-campaign` | output `github_role_arns.deploy` of the guardrails root | now: the temporary role is retired (11.6, 2026-12-11) |
 | `PDR_CLEANUP_ROLE_ARN` | environment `aws-campaign-cleanup` | `github_role_arns.cleanup` | after the guardrails apply |
 | `PDR_RUN_ROLE_ARN` | environment `aws-campaign-run` | `github_role_arns.run` | after the guardrails apply |
 | `PDR_AUDIT_ROLE_ARN` | environment `aws-audit` | `github_role_arns.audit` | after the guardrails apply |
@@ -329,12 +329,18 @@ Create them only when their secrets exist.
 
 1. Delete `PDR_OIDC_CHECK_ROLE_ARN`. **Done by the owner, 2026-12-11** (verified through the
    GitHub API: `aws-campaign` holds no secret).
-2. Remove `aws-oidc-check.yml` and its exception in one reviewed change. **Prepared 2026-12-11**
-   (branch `retire-temporary-oidc-role`), in a pull request pending merge.
-3. Confirm the role has no policy, then delete it.
+2. Remove `aws-oidc-check.yml` and its exception in one reviewed change. **Done 2026-12-11**
+   (PR #6, merged as `50d3166`).
+3. Confirm the role has no policy, then delete it. **Done by the owner, 2026-12-11** (console:
+   no policy, no permissions boundary; `DeleteRole` at 12:23:39 UTC; `iam:GetRole` now returns
+   `NoSuchEntity`).
 4. Check CloudTrail for `AssumeRoleWithWebIdentity` on it after the last approved run, and record
    the result. The last approved run, and the only one, is 48700735970 (2026-12-11, 02:46 UTC).
-5. Never delete the provider.
+   **Done 2026-12-11:** one assumption, by that run, and none after it in any enabled region up
+   to 12:41 UTC, past the delivery delay
+   ([evidence](evidence/v0.8.0/temporary-role-retirement.md)).
+5. Never delete the provider. Kept: present, client ID `sts.amazonaws.com`, no change since the
+   guardrails apply (read-only check, 2026-12-11).
 
 Add `PDR_DEPLOY_ROLE_ARN` to `aws-campaign` only after step 1. Until then the temporary role and
 the deploy role would share that environment, and their separation would rest on V-1.
@@ -426,11 +432,11 @@ Done:
 - D-73 accepted;
 - the guardrails root (section 10, 0.8-02): provider imported, roles, boundary, watchdog and
   budget applied, state migrated (2026-12-11,
-  [evidence](evidence/v0.8.0/guardrails-apply.md)).
+  [evidence](evidence/v0.8.0/guardrails-apply.md));
+- the temporary role retired (section 11.6, 0.8-03, 2026-12-11,
+  [evidence](evidence/v0.8.0/temporary-role-retirement.md)).
 
 Next, each under separate authorization:
 
-1. Retire the temporary role (section 11.6, 0.8-03) before `PDR_DEPLOY_ROLE_ARN` is added. Steps 1
-   and 2 done or prepared; steps 3 and 4 remain.
-2. The environment secrets with the new role ARNs (section 11.3).
-3. `cleanup.yml` (0.8-04). Then the remaining C1 prerequisites of D-72.
+1. The environment secrets with the new role ARNs (section 11.3).
+2. `cleanup.yml` (0.8-04). Then the remaining C1 prerequisites of D-72.

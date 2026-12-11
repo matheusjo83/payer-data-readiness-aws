@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; AWS spend USD 0.00).
+Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; temporary OIDC role retired; AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -67,11 +67,11 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     concurrency (account Lambda quota 10; restore under 0.8-11). State migrated to the created
     bucket ([evidence](evidence/v0.8.0/guardrails-apply.md)). The guardrail stack runs at about
     USD 0.05 a month (estimate).
-  - 0.8-03 in progress (2026-12-11): the owner removed `PDR_OIDC_CHECK_ROLE_ARN`; the removal of
-    `aws-oidc-check.yml` and its exception is in a pull request to `main`, not merged. Deleting the role
-    and the CloudTrail check remain.
-  - Next, each under separate authorization: the rest of 0.8-03; the
-    environment secrets with the new role ARNs; `cleanup.yml` (0.8-04); C1.
+  - 0.8-03 done (2026-12-11): secret removed by the owner; `aws-oidc-check.yml` and its exception
+    removed (PR #6, `50d3166`); role deleted by the owner. CloudTrail shows one assumption, by
+    run 48700735970, and none after it; the OIDC provider is unchanged ([evidence](evidence/v0.8.0/temporary-role-retirement.md)).
+  - Next, each under separate authorization: the environment secrets with the new role ARNs;
+    `cleanup.yml` (0.8-04); C1.
   - Benchmark credential refresh is mandatory before C2 (backlog 0.8-06).
   - C1 estimate: USD 2.26 of USD 3. The global budget stays USD 50.
   - Open finding: the equivalence run on tag `v0.7.0` failed matched x86_64 on FHIR validation

@@ -503,3 +503,34 @@
   in the added lines.
 - Pending: the owner's merge; after it, role deletion by the owner and the CloudTrail check, each
   under separate authorization.
+
+## 2026-12-11 — Claude Code, record the temporary role retirement (0.8-03)
+
+- Verified read-only through the GitHub API: PR #6 merged by the owner as `50d3166`
+  (2026-12-11T12:18:18Z), required checks green.
+- The owner deleted the role `github-payer-data-readiness-aws` in the AWS console (no policy, no
+  boundary, confirmed before the deletion); provider and other roles kept (the owner's statement).
+- Authorized by the owner: `iam:GetRole` on the deleted role, read-only CloudTrail lookups and
+  local records only. No AWS change, commit, push, pull request, Terraform, secret, `cleanup.yml`
+  or campaign.
+- AWS calls (profile `pessoal`): `iam:GetRole` (`NoSuchEntity`, 12:29:05Z);
+  `ec2:DescribeRegions` (17 enabled regions, to scope the lookups); `cloudtrail:DescribeTrails`
+  (no trail); `cloudtrail:LookupEvents` by resource name in us-east-1 (`CreateRole`,
+  `UpdateAssumeRolePolicy`, `DeleteRole` at 12:23:39Z, all by the root user identity) and by event
+  name `AssumeRoleWithWebIdentity` in all 17 regions (one event, the V-1 run at 02:49:29Z).
+  Raw output kept outside the repository (contains account identifiers). Repeated in all
+  17 regions up to 12:31:53Z and, with the owner's authorization, a final time up to 12:41:07Z
+  (past the usual 15-minute delivery delay): same single event, no new role event.
+- Provider, read-only with the owner's authorization: `iam:ListOpenIDConnectProviders` (one),
+  `iam:GetOpenIDConnectProvider` (client ID `sts.amazonaws.com`, one thumbprint, ten `pdr:`
+  tags); CloudTrail provider events: the creation (00:35:14Z) and one tagging (03:17:30Z,
+  consistent with the guardrails apply), no delete, thumbprint, client ID or untag event.
+- Tests: `check_repo.py` 0 findings; unit tests 372 OK (102 skipped); the new evidence passes
+  `sanitize.py` unchanged (0 replacements).
+- Files (branch `record-temporary-role-retirement`): new
+  `docs/evidence/v0.8.0/temporary-role-retirement.md`; document 17 (sections 11.3, 11.6, 16),
+  backlog 0.8-03, status, handoff, this log.
+- Spend: USD 0.00 (estimate, no priced call).
+- The owner authorized commit, push (no force) and the pull request; the merge stays with the
+  owner. The owner sets up the environments and secrets (document 17, section 11.3) by hand.
+- Pending: the owner's merge; environments and secrets; 0.8-04.
