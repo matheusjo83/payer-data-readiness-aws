@@ -624,6 +624,9 @@
     default group moved to the root;
   - the mutation harness needed the whole `infra/` tree and module registration.
 - No AWS call; spend USD 0.00.
+- PR #9 opened. The first CI run (48793409453) failed `lint`: Ruff EXE001, a shebang without the
+  executable bit on `tools/checks/iam_mutations.py`. The local Ruff run on the two files did not
+  apply the repository-wide check. Fixed with the executable bit; run 48794249019 passed 5/5.
 - Pending: the owner's review and merge; the guardrails plan and apply (separate authorization);
   then the cleanup implementation.
 
