@@ -1,11 +1,11 @@
 # GitHub OIDC trust and IAM role separation (D-73)
 
-Status: **direction approved by the owner, 2026-12-10; implemented and validated offline.** Final
-acceptance of D-73 waits on verification V-1 (section 5) and the authorized authentication
-check. No AWS call, Terraform plan or apply against AWS, import, workflow run, push or IAM change
-was made. AWS spend remains USD 0.00.
+Status: **accepted by the owner, 2026-12-11 (D-73).** V-1 was resolved by the authorized
+authentication check ([evidence](evidence/v0.8.0/v1-oidc-check.md)). The only AWS calls so far
+were that check's STS calls. No Terraform plan or apply against AWS, import or IAM change was
+made. AWS spend remains USD 0.00.
 
-- Approvals: [D-73](05-approvals.md#open-d-73-github-oidc-trust-and-iam-role-separation).
+- Approvals: [D-73](05-approvals.md#d-73-github-oidc-trust-and-iam-role-separation).
 - Decision record: [ADR 0010](adr/0010-github-oidc-trust-and-role-separation.md).
 - Backlog: [v0.8.0 items](04-release-plan.md#aws-v080--c1-prerequisites-and-open-items).
 
@@ -96,7 +96,10 @@ run code are never available without approval.
 Conclusion: the claims GitHub **issues** and the keys IAM **evaluates** cannot be reconciled from
 the documentation. `sub` is both issued and evaluated. `job_workflow_ref` is named by AWS but
 called unavailable by GitHub, and its presence in tokens of non-reusable workflows is not
-documented. **V-1 stays open.** The policy is not weakened: the binding stays (`bind_workflow =
+documented. **Resolved on 2026-12-11.** Run 48700735970 assumed the temporary role under the full trust, so IAM
+evaluates `job_workflow_ref` for this repository's non-reusable workflow
+([evidence](evidence/v0.8.0/v1-oidc-check.md)). The binding stays, and the alternatives below are
+not needed. Before the run: the policy was not weakened: the binding stays (`bind_workflow =
 true`) and fails closed. The authentication check verifies it for real, since the temporary
 role's trust includes the key.
 
@@ -389,8 +392,10 @@ the deploy role would share that environment, and their separation would rest on
 
 ## 15. Residual risks
 
-- **V-1.** `job_workflow_ref` evaluation (section 5). Fails closed; alternatives (a)–(c).
-- **R2.** The action logs the role unique ID (`AROA…`), which the sanitizer does not cover.
+- **V-1, resolved 2026-12-11.** IAM evaluates `job_workflow_ref` (section 5). The negative cases
+  (another workflow, branch or environment) are enforced offline, not exercised against IAM.
+- **R2.** The action logs the role unique ID (`AROA…`), which the sanitizer does not cover. It
+  was observed in the public log of the V-1 run.
 - **R3a, R3b.** Trust and resource policies on campaign resources can name outside principals.
   Detection via Access Analyzer is pending (0.8-08).
 - **R4.** Benchmark credential expiry, mandatory before C2 (0.8-06).
@@ -404,10 +409,18 @@ the deploy role would share that environment, and their separation would rest on
 
 ## 16. Next approval gate
 
-1. Owner review of this commit, then **separately** authorize push and a pull request to `main`.
-2. The owner applies 11.5 steps 1–5.
-3. Authorization for **one** run of `aws-oidc-check`, which settles V-1. Its sanitized result goes
-   to `docs/evidence/v0.8.0/`.
-4. Final acceptance of D-73, or a decision among the V-1 alternatives.
-5. Separately: guardrails plan, import and apply (section 10), then the C1 prerequisites in the
-   backlog.
+Done:
+
+- the D-73 commit;
+- PR #1, merged as `dbfc777`;
+- the owner's manual set-up;
+- the `protect-main` ruleset;
+- V-1 (0.8-01, passed 2026-12-11);
+- D-73 accepted.
+
+Next, each under separate authorization:
+
+1. Guardrails root: read-only provider check, then plan with the import, then apply (section 10,
+   0.8-02).
+2. Retire the temporary role (section 11.6, 0.8-03) before `PDR_DEPLOY_ROLE_ARN` is added.
+3. `cleanup.yml` (0.8-04). Then the remaining C1 prerequisites of D-72.

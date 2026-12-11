@@ -180,7 +180,17 @@
   `aws-oidc-check.yml` is registered on `main`, identical to the reviewed file, and has 0 runs.
 - **Upstream v3.10.0 assessed (2026-12-11).** [Document 18](../18-upstream-v3.10.0-impact.md), D-74
   proposed, backlog 0.8-10. The pin is unchanged.
-- **Resume.** Wait for the owner. Separate authorizations are needed:
-  - one `aws-oidc-check` run (V-1). D-73 stays conditional on it, and `job_workflow_ref` is never
-    relaxed automatically;
-  - the D-74 decision.
+- **V-1 passed and D-73 accepted (2026-12-11).**
+  - The owner merged PR #2 (`05e7329`).
+  - The owner authorized one `aws-oidc-check` run and approved its `aws-campaign` gate. Run
+    48700735970 passed in 16 s.
+  - IAM evaluates `job_workflow_ref`, so the trust is unchanged.
+  - The log has no account ID or ARN. Credentials are masked. The role unique ID appears (R2).
+  - Evidence: [v1-oidc-check.md](../evidence/v0.8.0/v1-oidc-check.md).
+  - The owner then accepted D-73 and approved D-74: C1 stays on v3.9.0, and v3.10.0 is adopted
+    after C1 and before C2.
+- **Resume.** Wait for the owner. Next, each under separate authorization:
+  - guardrails provider check, then plan with the import, then apply (0.8-02);
+  - retirement of the temporary role (0.8-03);
+  - `cleanup.yml` (0.8-04);
+  - the remaining C1 prerequisites (D-72).

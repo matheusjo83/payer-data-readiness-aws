@@ -412,3 +412,26 @@
   - patch `0001` fails `git apply --check`; patch `0002` applies;
   - v3.10.0 does not touch the FHIR validation steps behind 0.8-09.
 - No AWS call or workflow run. AWS spend USD 0.00.
+
+## 2026-12-11 — Claude Code, V-1 authentication check, D-73 accepted, D-74 approved
+
+- The owner merged PR #2 as `05e7329`; only `ci` ran.
+- Authorized by the owner: one `aws-oidc-check` run.
+  - Run 48700735970 was dispatched on `main`.
+  - The run waited at the `aws-campaign` gate. The owner approved it; Claude Code did not.
+  - The job succeeded in 16 s, with the line `result: pass (the expected role was assumed)`.
+- The log was reviewed in a scratch directory and is not copied into the repository:
+  - no account ID or ARN;
+  - credentials masked;
+  - the role unique ID present (R2);
+  - one sanitizer match, a false positive (a masked variable).
+- Conclusion: IAM evaluates `job_workflow_ref` for this non-reusable workflow, with the immutable
+  environment subject. V-1 is resolved and the trust is unchanged.
+- The owner accepted D-73 and approved D-74 (C1 on v3.9.0; v3.10.0 after C1, before C2).
+- Recorded:
+  - evidence `docs/evidence/v0.8.0/v1-oidc-check.md`;
+  - document 17, ADR 0010 and its index;
+  - D-73 and D-74, backlog 0.8-01 and 0.8-10;
+  - document 18, the compatibility matrix, status and this handoff.
+- AWS: only the STS calls of the check. No provisioning, IAM change, Terraform or ECR. AWS spend
+  USD 0.00.

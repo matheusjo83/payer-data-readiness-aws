@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 merged to main, V-1 pending; D-74 proposed; AWS spend USD 0.00).
+Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 approved; AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -52,15 +52,18 @@ Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 me
   the local inputs and estimate. Deployment is blocked on the live lifecycle
   controller and protected OIDC prerequisites.
 - **Upstream v3.10.0 (Phase 12, FHIR referential integrity) assessed (2026-12-11), read-only.**
-  Proposal D-74: keep C1 on v3.9.0, and adopt v3.10.0 after C1 and before C2. Patch `0001` must be
+  D-74 approved (2026-12-11): C1 stays on v3.9.0, and v3.10.0 is adopted after C1 and before C2. Patch `0001` must be
   rebuilt; v3.10.0 does not address 0.8-09 ([18-upstream-v3.10.0-impact.md](18-upstream-v3.10.0-impact.md)).
-- **D-73 direction approved (2026-12-10), committed locally, not pushed.** GitHub OIDC trust
-  per environment and workflow. One IAM role per responsibility (deploy, remove-only cleanup,
-  run, audit, publish) with shared guardrail Deny statements. A campaign boundary confined to
-  campaign resources. An isolated authentication check (`aws-oidc-check.yml`, the only D-25
-  exception). The import plan for the hand-made OIDC provider. Capped Cost Explorer access.
-  Details: [17-oidc-iam-roles.md](17-oidc-iam-roles.md).
-  - Final acceptance waits on V-1: IAM evaluation of `job_workflow_ref`, which fails closed.
+- **D-73 accepted (2026-12-11).** GitHub OIDC trust per environment and workflow. One IAM role per
+  responsibility (deploy, remove-only cleanup, run, audit, publish) with shared guardrail Deny
+  statements. A campaign boundary confined to campaign resources. An isolated authentication
+  check (`aws-oidc-check.yml`, the only D-25 exception). The import plan for the hand-made OIDC
+  provider. Capped Cost Explorer access. Details: [17-oidc-iam-roles.md](17-oidc-iam-roles.md).
+  - On `main` since PR #1 (`dbfc777`). `main` is protected by ruleset `protect-main`.
+  - V-1 passed in the authorized check, run 48700735970: IAM evaluates `job_workflow_ref`
+    ([evidence](evidence/v0.8.0/v1-oidc-check.md)).
+  - Next, each under separate authorization: the guardrails import, plan and apply; the
+    retirement of the temporary role; `cleanup.yml`; C1.
   - Benchmark credential refresh is mandatory before C2 (backlog 0.8-06).
   - C1 estimate: USD 2.26 of USD 3. The global budget stays USD 50.
   - Open finding: the equivalence run on tag `v0.7.0` failed matched x86_64 on FHIR validation
