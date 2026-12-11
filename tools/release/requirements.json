@@ -203,5 +203,36 @@
         "file:docs/14-upstream-v3.7.0-impact.md"
       ]
     }
+  },
+  "v0.7.0": {
+    "tests": {
+      "local-regression": [
+        "regression/classify"
+      ],
+      "local-1x-equivalence": [
+        "equivalence/compare"
+      ],
+      "security-architecture-review": [
+        "ci/security",
+        "ci/lint"
+      ]
+    },
+    "evidence": {
+      "frozen upstream commit": [
+        "file:upstream.lock",
+        "file:docs/15-upstream-v3.9.0-impact.md"
+      ],
+      "final deployment profiles": [
+        "file:infra/terraform/profiles/benchmark.tfvars.json",
+        "file:infra/terraform/profiles/smoke.tfvars.json"
+      ],
+      "updated pricing snapshot and estimate": [
+        "file:docs/02-cost-estimate.md",
+        "file:cost/estimate.json"
+      ],
+      "experimental execution plan submitted for approval": [
+        "file:docs/16-execution-plan.md"
+      ]
+    }
   }
 }

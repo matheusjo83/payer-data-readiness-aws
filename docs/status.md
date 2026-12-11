@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-09 (v0.6.0 released on pin upstream v3.7.0; next, one assessment from v3.7.0 to upstream v3.9.0).
+Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 direction approved, committed locally, V-1 open; AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -32,11 +32,47 @@ Last updated: 2026-12-09 (v0.6.0 released on pin upstream v3.7.0; next, one asse
   Findings in [§9 of the assessment](14-upstream-v3.7.0-impact.md#9-implementation-log-v060-d-64).
   Still open: the RDS IAM permissions for the smoke test (protected scope); the k6 C3 gate until a
   validated digest with the fixed zlib.
-- **Next (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
+- **AWS v0.7.0 (upstream v3.9.0) released 2026-12-10** (D-71), local and free CI
+  only, AWS spend USD 0.00. Pin v3.9.0 `7920c4d`, v0.6.0 on v3.7.0 the comparison
+  reference; patch 0002 rebuilt with upstream's 100 retries; HAPI's databases on the catalog
+  stand-in over verified TLS (persistence across a restart shown locally); the shim maps the API
+  checks' calls; `smart_auth` and `access_audit` checked functionally; the SMART client keys on
+  AWS implemented as decided (Secrets Manager, an init container per key family, one execution
+  role per key set: [15 §10](15-upstream-v3.9.0-impact.md#10-the-smart-client-keys-on-aws-a-58-d-68-d-69)).
+  Log and CI results in [15 §9](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68).
+  Under D-70, [equivalence at `5faaa85`](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48669477693)
+  passed both matched CDC and both scale cases, with both unseeded functional cases passing.
+  [Regression](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676530821)
+  and [security CI](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676537066)
+  also passed at `5faaa85`. A-49 and local A-62 validation are complete. The
+  [release gate](evidence/v0.7.0/release-gate-v0.7.0.txt) passed with D-71 approval.
+  See the [release notes](releases/v0.7.0.md) and [execution plan](16-execution-plan.md).
+  C1 now has separate owner authorization (D-72). Its
+  [preflight](evidence/v0.8.0/c1-preflight.md) verified AWS authentication and
+  the local inputs and estimate. Deployment is blocked on the live lifecycle
+  controller and protected OIDC prerequisites.
+- **D-73 direction approved (2026-12-10), committed locally, not pushed.** GitHub OIDC trust
+  per environment and workflow. One IAM role per responsibility (deploy, remove-only cleanup,
+  run, audit, publish) with shared guardrail Deny statements. A campaign boundary confined to
+  campaign resources. An isolated authentication check (`aws-oidc-check.yml`, the only D-25
+  exception). The import plan for the hand-made OIDC provider. Capped Cost Explorer access.
+  Details: [17-oidc-iam-roles.md](17-oidc-iam-roles.md).
+  - Final acceptance waits on V-1: IAM evaluation of `job_workflow_ref`, which fails closed.
+  - Benchmark credential refresh is mandatory before C2 (backlog 0.8-06).
+  - C1 estimate: USD 2.26 of USD 3. The global budget stays USD 50.
+  - Open finding: the equivalence run on tag `v0.7.0` failed matched x86_64 on FHIR validation
+    steps on both sides. It is recorded as NOT SHOWN EQUIVALENT
+    ([record](evidence/v0.7.0/tag-run-48678520244/README.md), backlog 0.8-09); full x86_64
+    equivalence is not claimed.
+- **Assessment (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
   v3.9.0 (Phase 11, findings, no new scope; upstream work finished) are released. Instead of one
   assessment per release, one impact assessment covers v3.7.0 to v3.9.0 (v3.8.0's changes
   included), then one pin, one cross-version regression and one 1x equivalence; a v3.8.0 run only
   to isolate an unexplained difference. Read-only first; the pin stays at v3.7.0 until approved.
+  **Assessment written:** [15-upstream-v3.9.0-impact.md](15-upstream-v3.9.0-impact.md), decisions
+  A-54 to A-62 approved (D-68). Main findings: the data pipeline is unchanged; patch 0002 no
+  longer applies (DuckLake retry setting); HAPI needs a PostgreSQL database on AWS; the security
+  check's `docker ps`/`logs` are refused by the shim; gateway keys need a secrets store.
 - **AWS v0.5.0 (upstream v3.6.0 integration) released 2026-12-08** ([release notes](releases/v0.5.0.md),
   tag `v0.5.0`, D-60), local and free CI only, AWS spend USD 0.00. Pin at v3.6.0 `0f8e3d0`
   (D-46 to D-51). Equivalence to upstream on x86_64 and arm64 (run 48151684690, four of four);

@@ -1,0 +1,382 @@
+# Collaboration work log
+
+## 2026-12-09 — Claude Code (recovered checkpoint)
+
+- `a9f09e3`: constrained the equivalence exception for AUDIT-02 container-count
+  wording in `tools/equivalence`, verified local HAPI persistence, and started the
+  final GitHub checks. See [implementation log](../15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68).
+
+## 2026-12-10 — Codex
+
+- Started from clean `a9f09e3`. Recovered project-only memory and independently
+  verified release v0.6.0, current pin, and the final CI outcomes. The artifacts
+  from [equivalence run 48385992389](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48385992389)
+  include the four reports and both proxy proofs. Scale 2/2 equivalent, CI
+  0/2 shown equivalent. [Regression 48385997589](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48385997589)
+  succeeded.
+- Added `AGENTS.md` and `docs/collaboration/`; updated `CLAUDE.md`,
+  `docs/04-release-plan.md`, `docs/15-upstream-v3.9.0-impact.md`, `docs/status.md`,
+  `docs/compatibility-matrix.md` and `upstream.lock`. Hardened the package
+  comparison and configuration checks in `.github/workflows/k6.yml`.
+- Local unit discovery ran 346 tests, 246 passed and 100 skipped. The first
+  run demonstrated socket restrictions; the approved loopback run passed.
+  Terraform fmt, validation, mocked tests (71 passed), TFLint and Checkov passed
+  with cached providers and no backend. Actionlint passed for the k6 workflow.
+  A local Docker command stub accepted the zlib-only replacement and rejected
+  an extra removal, a changed binary hash and changed image configuration.
+  The offline release gate remains
+  negative: owner approval, recorded spend and execution plan are outstanding.
+- The continuity change is identified by the commit containing this entry.
+  The k6 workflow change still needs a real image matrix run. A-62 still needs
+  CI-suite equivalence triage. AWS spend USD 0.00.
+
+## 2026-12-10 — Codex, A-62 artifact triage
+
+- Downloaded all six CI-suite artifacts from run 48385992389 at `a9f09e3`.
+  The PAS audit and repeated-decision checks passed in all six runs. The
+  concurrent review selected approval on the arm64 adapted side and denial
+  on both arm64 upstream sides. The check deliberately races two reviewers
+  and derives its expected transition sequence from the winner; all three
+  x86_64 sides selected approval.
+- The arm64 adapted export was `accepted` in the pre-stop observation; all five
+  other runs observed `in-progress`. The upstream code samples before stopping
+  the database. Timing is plausible, but `accepted` lacked an upstream control
+  observation in this run.
+- The x86_64 identity-review assertion warned on two rows in the reference and
+  three each in the upstream control and adapted run. This establishes
+  upstream variation in the warning count; the current dbt gate still
+  requires an exact match. In the final quality check, x86_64 linkage recall
+  was 0.9733 in both upstream runs and 0.9726 adapted. Arm64 was 0.9729 in both
+  upstream runs and 0.9733 adapted. Precision was 1.0 on every side.
+- Next, correlate post-CDC candidate and truth-table differences with the
+  generated changes before proposing a deterministic diagnostic replay.
+  Preserve the original CI suite and its acceptance conditions. No gate,
+  runtime code, or AWS resource changed in this follow-up.
+
+## 2026-12-10 — Codex, A-62 post-CDC identity trace
+
+- Queried all six exports with DuckDB. PBM truth matched across the artifacts
+  and every CDC reconciliation reported zero unmatched rows. The extra x86_64
+  dbt warning came from the same candidate disappearing in the upstream
+  control and adapted runs after its ZIP changed. Each changed reviewed link
+  involved a legacy member whose ZIP differed.
+- Added [reproducible evidence and diagnostic replay design](../evidence/v0.7.0/a62-ci-cdc.md)
+  and linked it in the handoff and v0.7.0 assessment. CI acceptance and all
+  AWS restrictions remain in effect.
+
+## 2026-12-10 — Codex, A-62 deterministic replay
+
+- Ran upstream's unchanged `change_batch_test.py` from a temporary copy on a
+  disposable PostgreSQL 16.16 instance. Five of five checks passed, including
+  the different-seed negative control.
+- Replayed 200 identical events against independent PostgreSQL source and
+  catalog databases. Compared the local Parquet reference to the patched
+  adapted path on a loopback S3 emulator. All ten source digests matched before
+  and after the batch, all ten tables reconciled on each side, and the selected
+  dbt CDC build passed before and after on both sides. See the
+  [recorded parameters and fingerprints](../evidence/v0.7.0/a62-ci-cdc.md#matched-input-replay-results).
+- Extended the replay to PBM and dbt identity models. Selected candidate, link
+  and decision fields matched for all 253 cardholders and 183 audit rows,
+  and all 48 quality metric rows matched. Both sides emitted the same
+  reduced-fixture warning for 183 unapplied decisions. The CI gate is still open.
+- A Phase 12 stack was running at intake. The diagnostic used its own
+  temporary databases, ephemeral loopback ports and temporary source copies.
+  The temporary containers and emulator were stopped by the replay harness.
+  No AWS operations or changes to the CI acceptance rules. AWS spend USD 0.00.
+
+## 2026-12-10 — Codex, A-62 FHIR outage timing
+
+- Reviewed 22 preserved failure-check reports, including two arm64 upstream
+  reports from run 48376703307. Only the adapted arm64 case in run 48385992389
+  naturally observed `accepted` before the database stop. All four
+  database-down assertions passed in every report.
+- Ran the pinned upstream database-down check against a local Provider Access
+  handler and a disposable PostgreSQL database. Forced both claim orderings
+  using synthetic fixtures, with a superuser and a non-superuser database
+  owner. The initial attempt failed to reconnect on its ephemeral Docker
+  port; the repeated diagnostic used a stable loopback port.
+- Recorded the fixture boundaries and results in the
+  [FHIR pre-stop evidence](../evidence/v0.7.0/a62-fhir-pre-stop.md). The CI
+  equivalence verdict and gate rules remain open and unchanged, respectively.
+  AWS spend USD 0.00.
+
+## 2026-12-10 — Codex, v0.7.0 candidate preparation
+
+- Replayed the unchanged comparison job locally on the 12 artifacts from
+  run 48385992389. The full verdict objects matched the stored reports in
+  all four cases. Both scale cases were equivalent and both CI cases
+  remained open. The replay used prior workload artifacts.
+- Drafted the [execution plan](../16-execution-plan.md) for owner review.
+  Regenerated the cost model output from the tracked snapshot and matched
+  the tracked JSON byte for byte. Actionlint passed and 47 release gate,
+  scan, sanitization and SMART key unit tests passed.
+- The owner authorized a normal push of this branch and free GitHub
+  equivalence, regression and k6 validation. No AWS spend is authorized.
+
+## 2026-12-10 — Codex, authorized candidate CI
+
+- Pushed `48457cc` to `origin/v0.7.0-upstream-v3.9.0` after owner approval
+  and verified the remote SHA. Equivalence and regression were dispatched
+  for that SHA. k6 started on the push.
+- [Regression 48649078932](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649078932)
+  passed all 12 jobs. The reference and adapted reports showed zero
+  regressions with identical dataset and CDC inputs.
+- [k6 48649030265](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649030265)
+  passed both derived jobs, including binary, package and container
+  configuration checks and zero blocking Grype findings. The workflow's
+  aggregate failure was from both pinned upstream jobs retaining the
+  expected Critical zlib CVE-2026-4738. C3 still requires a validated
+  registry digest and separate authorization.
+- [Equivalence 48649070996](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649070996)
+  was running when this checkpoint was recorded. All six scale workload
+  jobs completed successfully; the six CI workloads and final comparison
+  were pending. Treat their final result separately from the offline replay.
+- The offline release gate identified the draft plan file and remained
+  negative pending owner release approval and recorded spend in the gate
+  file. Final security CI review remains pending. AWS spend was USD 0.00.
+
+## 2026-12-10 — Codex, final candidate compare triage
+
+- Reviewed all four reports and six CI snapshots from
+  [equivalence run 48649070996](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48649070996)
+  at `48457cc`. The comparer completed and rejected the CI cases. Both scale
+  comparisons passed, as did all workload jobs and both outage proofs.
+- Joined differing claim IDs back to identity links and the legacy candidate.
+  Each architecture's two PBM claim differences involved one cardholder and
+  a changed legacy ZIP. The arm64 adapted side and upstream control had the
+  exact same stale review decision keys, with three additional stale
+  decisions in the arm64 reference. CDC reconciled on all six sides.
+- Documented the results and an acceptance proposal in
+  [A-62 evidence](../evidence/v0.7.0/a62-ci-cdc.md#published-candidate-rerun).
+  The comparator, quality thresholds and remote candidate remain unchanged.
+  AWS spend USD 0.00.
+
+## 2026-12-10 — Codex, D-70 matched CDC gate
+
+- Implemented the approved acceptance change. The unseeded `ci` matrix still runs
+  the original functional and resilience sequence. Its diagnostic data reports
+  remain available. The new `ci-matched` suite gates on equal CDC evidence and
+  compares outputs after the controlled batch. The original scale and regression
+  gates, FHIR checks, and quality thresholds remain in effect.
+- Ran the new runner through both actual `cdc-check` entry points against
+  PostgreSQL and dbt, with local disk on the reference and loopback S3 on
+  the adapted side. All ten table fingerprints matched before and after
+  the 200-event batch; both reconciliations had zero unmatched rows.
+- Targeted local test discovery passed 44 tests. Ruff, Actionlint, offline
+  Zizmor and the repository checks passed. The full revised GitHub matrix
+  is separate release evidence. No AWS calls or spend.
+- Published `cfa2562` and dispatched [equivalence run 48658643195](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48658643195).
+  The previous run's archived CI artifacts passed both functional verdicts
+  under D-70, while the data differences remained in the reports.
+  In the new run the unseeded arm64 control failed during the Temurin
+  setup step with HTTP 409 (error code 1001), before the workload. The
+  six matched jobs were still running at this checkpoint.
+
+## 2026-12-10 — Codex, matched validation dependency correction
+
+- The first D-70 run finished with both scale cases equivalent, identical
+  matched CDC inputs, dbt and business outputs, and matching incremental
+  publication and HAPI restart assertions on both architectures. The two
+  matched cases failed `fhir-validate-all` because it reads Payer-to-Payer
+  and PAS messages from the unseeded API checks.
+- Selected the three upstream Gold-only validators for matched runs and
+  preserved the full validator in the original unseeded sequence. Added a
+  regression check for producer ordering and one pinned Temurin retry for
+  the setup failure. Targeted local unit tests, Ruff, Actionlint and offline
+  Zizmor passed. See the [D-70 evidence](../evidence/v0.7.0/a62-ci-cdc.md#first-matched-candidate-on-github).
+
+## 2026-12-10 — Codex, revised A-62 matrix accepted
+
+- Verified [run 48669477693](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48669477693)
+  on `5faaa85`: 20 of 20 jobs passed. Read all six reports. Two unseeded
+  functional verdicts passed, both matched CDC cases were equivalent, and
+  both scale cases were equivalent.
+- Closed the equivalence portion of A-62 for that commit under D-70.
+  Recorded the known unseeded variance separately. The earlier regression
+  and k6 results are associated with `48457cc`. No release, registry
+  publication, deployment or AWS spend.
+
+## 2026-12-10 — Codex, v0.7.0 release readiness
+
+- On the same runtime SHA `5faaa85`, [regression 48676530821](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676530821)
+  passed all 12 jobs. Both reports found zero regressions with identical
+  workload inputs. [CI 48676537066](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676537066)
+  passed all five jobs, including security, lint and mocked Terraform. The
+  dependency scan reported zero blocking findings and no waivers. The prior
+  equivalence workflow on the same SHA remains the A-62 evidence.
+- Drafted the [release notes](../releases/v0.7.0.md), regenerated the
+  committed estimate byte for byte, and corrected the documentation total to
+  USD 29.54. Recorded actual AWS spend USD 0.00 under v0.7.0 and left the
+  approved limits intact. The targeted local suite passed 75 tests.
+- Saved [the online readiness gate](../evidence/v0.7.0/release-readiness-v0.7.0.txt).
+  The only pending condition is explicit release approval. No tag, GitHub
+  release, image publication, AWS deployment or cloud spend.
+
+## 2026-12-10 — Codex, v0.7.0 publication
+
+- The owner approved the execution plan and GitHub tag and release under
+  D-71. The [release notes](../releases/v0.7.0.md) retain the successful
+  equivalence, regression and CI runs at `5faaa85`.
+- Recorded the [online release gate](../evidence/v0.7.0/release-gate-v0.7.0.txt)
+  for the approved release snapshot. The planning estimate is USD 29.54,
+  actual AWS spend is USD 0.00, and all AWS operations require separate approval.
+
+## 2026-12-10 — Codex, initial C1 readiness
+
+- Recorded D-72 approval for C1 in us-east-1. Confirmed the named AWS
+  profile with STS in read-only mode. IAM returned no GitHub OIDC provider,
+  tagged inventory returned no project resource, and the protected
+  GitHub environment was absent. Suppressed account and principal identifiers.
+- Verified all 50 locked input files and the USD 2.16 estimate within the
+  USD 3 allocation. Corrected the preflight error for a null AWS spend cap
+  and connected the watchdog to its approved registry key offline. The
+  schedule stays disabled and defaults to dry-run.
+- [C1 readiness](../evidence/v0.8.0/c1-preflight.md) records why no cloud
+  resources were provisioned.
+
+## 2026-12-10 — Claude Code, D-73 OIDC and IAM separation (offline)
+
+- Scope: owner-approved offline implementation only. No push, merge, workflow run, AWS call,
+  Terraform apply or import, image publication or IAM change. AWS spend USD 0.00.
+- Read-only checks:
+  - GitHub REST: the repository is public, OIDC `use_immutable_subject: true`, zero environments.
+  - Source of `aws-actions/configure-aws-credentials` at `dc15517b`: GitHub OIDC token, then
+    `sts:AssumeRoleWithWebIdentity`, then `sts:GetCallerIdentity`; it logs the role unique ID.
+  - GitHub and AWS documentation on environments, subjects, IAM claim keys and Cost Explorer
+    pricing.
+- Files:
+  - `infra/terraform/modules/iam-guardrails/{main,github,variables,outputs}.tf` and its tests;
+  - `infra/terraform/roots/guardrails/{imports,variables,outputs}.tf` and `tests/guard.tftest.hcl`;
+  - `.github/workflows/aws-oidc-check.yml`;
+  - `tools/checks/check_repo.py`;
+  - `infra/github/templates/campaign.yml`;
+  - `tools/lifecycle/billing.py`;
+  - `tests/test_oidc_check.py`, `tests/test_billing.py`, `tests/test_campaign_template.py`;
+  - `docs/17-oidc-iam-roles.md`, ADR 0010 with its index entry and an ADR 0007 pointer, D-73 in
+    `05-approvals.md`, S-02 in `08-security-requirements.md`, status and this handoff.
+- Tests (local):
+  - `python -m unittest discover -s tests`: 367 tests OK, 102 skipped (the skipped tests depend on
+    optional modules or services).
+  - `tools/terraform/check.sh`: exit 0. `iam-guardrails` 14 of 14, guardrails root 4 of 4, all
+    profiles pass; TFLint clean; Checkov 0 failed.
+  - Mutation runs on the IAM tests: a renamed watchdog Deny, widened state scope, the state bucket
+    in the deploy bucket list, a wildcard environment subject, a write on the audit role, a delete
+    on the run role and an exemption of the GitHub roles were all detected. Two test gaps found
+    this way were fixed.
+  - `test_oidc_check`: 36 scope-widening mutations, all refused.
+  - Ruff, actionlint and zizmor (auditor persona): no findings.
+- Evidence review: the equivalence and k6 runs on tag `v0.7.0` (handoff, open finding).
+- Pending:
+  - owner review of D-73;
+  - commit and publication;
+  - environment and trust set-up (document 17, sections 7 and 11);
+  - one authorized `aws-oidc-check` run;
+  - a Cost Explorer price line at the next snapshot refresh;
+  - triage of the A-62 tag-run failure.
+
+## 2026-12-10 — Claude Code, D-73 pre-commit verification and local commit
+
+- Scope: the owner approved the D-73 direction and a local commit only. No push, merge, workflow
+  run, AWS call, Terraform apply or import, image publication or campaign.
+- OIDC compatibility:
+  - The owner and repository IDs and the immutable subject prefix were confirmed through the
+    GitHub REST API.
+  - AWS names `job_workflow_ref` as a GitHub condition key, but GitHub states that custom claims
+    are unsupported in AWS and documents the claim only for reusable workflows. This stays open
+    as V-1.
+  - The trust was not weakened: the binding fails closed. Environment confinement was added to
+    `check_repo.py` as a fallback.
+- IAM (R3):
+  - Cleanup is split from deploy: the reviewer-free environment previously held the create-capable
+    deploy role.
+  - The run role is denied passing `*-exec-*` roles (a key exfiltration path through
+    `RunTask` overrides).
+  - The boundary gained `NotResource` Deny statements for data, secrets, images and work, plus a
+    6,144-character size test.
+  - The audit role also trusts the deferred `reconcile.yml`.
+  - Four new mutations were planted and all were detected.
+  - The trust residuals R3a and R3b are recorded for Access Analyzer.
+- Credentials: every job except benchmark is 55 minutes or less, with explicit
+  `role-duration-seconds: 3600` (tested). Destroy went from 90 to 55 minutes. Benchmark refresh
+  is mandatory before C2 (0.8-06).
+- Tests:
+  - Unit tests in a scratch venv with `tools/requirements-dev.txt` pins: 374 OK, 29 skipped
+    (28 integration, 1 docker-shim by design). The system Python gave 374 OK, 102 skipped.
+  - Integration tests on local containers (pinned `postgres:16`, upstream legacy image, moto on
+    loopback): 28 of 28 OK. Three earlier attempts failed on the harness: `psql` wrapper
+    resolution, mounts, and a reused container. They are kept here; pass criteria were not
+    changed.
+  - `lineage.py --check` OK.
+  - Containers and moto were stopped afterwards.
+- Finance: C1 estimate USD 2.26 (2.16 plus a USD 0.10 Cost Explorer cap) of USD 3; USD 50 global
+  unchanged; cost-model line pending (0.8-05).
+- Backlog: 0.8-01 to 0.8-08 in `04-release-plan.md`.
+
+## 2026-12-10 — Claude Code, v0.7.0 tag equivalence record
+
+- Scope: documentation only, in a separate commit from the D-73 security change. No workflow run.
+- The `equivalence-reports` artifact of run 48678520244 was archived unchanged under
+  `docs/evidence/v0.7.0/tag-run-48678520244/`, with `SHA256SUMS` and the artifact digest. The
+  sensitive-value scan found nothing.
+- ci-matched x86_64 is formally recorded as NOT SHOWN EQUIVALENT. A release-notes addendum says
+  full x86_64 equivalence is not claimed. Backlog 0.8-09 covers the FHIR validation
+  instability.
+- No gate, threshold, volatile entry or earlier evidence changed.
+
+## 2026-12-10 — Claude Code, push and pull request for D-73
+
+- Scope: the owner authorized a push of `v0.8.0-c1-smoke` and a pull request to `main` only.
+  Merge, manual workflow runs, IAM changes, Terraform apply or import, ECR publication,
+  campaigns and release v0.8.0 are not authorized.
+- Remote state:
+  - `origin/main` (`b010cb1`, v0.6.0) is an ancestor of the branch: no divergence, no commit
+    missing locally, no open pull request.
+  - The branch adds three unpublished commits (`9556341`, `6aa3286`, `75100d4`) on top of the
+    published `v0.7.0-upstream-v3.9.0`. The pull request therefore also carries the 24 v0.7.0
+    commits, which `main` never received.
+- Sensitive data:
+  - `check_repo.py`: 364 files, 0 findings.
+  - Added lines and messages of all 27 commits: 0 findings.
+  - Only test placeholder account IDs and the existing author identity appear.
+  - The PR body was scanned the same way.
+- Triggers reviewed:
+  - Only `ci.yml` reacts to a pull request. It reads contents only and uses no secrets, AWS
+    action or environment.
+  - Push-triggered workflows are limited to `main`, tags, or paths unchanged since the published
+    tag.
+  - `aws-oidc-check`, `lifecycle` and `regression` are manual only.
+- Push without force; [PR #1](https://github.com/matheusjo83/payer-data-readiness-aws/pull/1)
+  opened.
+- CI [48693401187](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48693401187):
+  checks, lint, security, terraform and adapters all succeeded. The log has no AWS
+  authentication. The PR is mergeable and clean.
+- This entry and the handoff update are pushed to the same branch as a documentation-only
+  commit.
+
+## 2026-12-10 — Claude Code, manual set-up verification (read-only)
+
+- Scope: record the owner's manual set-up, then check the PR and the V-1 prerequisites. No merge,
+  workflow run, AWS call or provisioning. No sensitive value is recorded.
+- Owner-reported, AWS side not read:
+  - the trust of the temporary role matches document 17, section 11.1, with the immutable `sub`
+    and `job_workflow_ref`;
+  - the role has no infrastructure policy;
+  - no permanent credential exists.
+- GitHub REST, read-only:
+  - environment `aws-campaign`: reviewer `matheusjo83`, `prevent_self_review: false`, no wait
+    timer, `can_admins_bypass: false`;
+  - its branch policy allows `main` only, with no tag;
+  - one environment secret, `PDR_OIDC_CHECK_ROLE_ARN`, and no environment variables;
+  - no repository variables or secrets;
+  - OIDC subject still immutable, prefix unchanged; repository public.
+- PR #1:
+  - open, not a draft, mergeable and clean, 28 commits, head `0d79118`;
+  - `ci` succeeded twice;
+  - no review decision is required.
+- Findings:
+  - `aws-oidc-check.yml` is not registered: it is not on `main`, so V-1 needs the merge first.
+  - `main` has no branch protection or ruleset (R8).
+  - A merge would trigger `ci`, `images`, `k6` and `ducklake-stress` on `main`. None of them
+    uses AWS or publishes anything. `k6` should repeat the known upstream Grype failure.
+- These handoff and work-log edits are not committed: no commit or push was authorized in this
+  step.

@@ -3,14 +3,18 @@
 AWS reference implementation of https://github.com/matheusjo83/payer-data-readiness.
 Current status and open decisions: `docs/status.md` (read it first), `docs/05-approvals.md`.
 
+See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
+
 ## Rules (from the approved version-gated plan)
 
-- Authorized now: AWS releases v0.1.0–v0.6.0 only (all released), local
-  or free CI. **AWS spend USD 0.00**: no `terraform apply`, no AWS resources (console or API), no paid
-  or account API calls, no deploy. Releases v0.7.0+ are blocked (`release-gates.json`).
-- Upstream pinned to v3.7.0 (`upstream.lock`). Never consume upstream `main`; never modify the
+- AWS v0.1.0–v0.7.0 are released. D-72 authorizes only C1 smoke under the
+  approved us-east-1 plan, with a USD 3 allocation. Live deployment stays
+  blocked until the protected OIDC lifecycle, registry, watchdog and cleanup
+  prerequisites are ready. C2, C3, C4 and release v0.8.0 require separate
+  approval. See [C1 readiness](docs/evidence/v0.8.0/c1-preflight.md).
+- Upstream pinned to v3.9.0 (`upstream.lock`); v0.6.0 on v3.7.0 is the comparison reference. Never consume upstream `main`; never modify the
   upstream repository; never upgrade upstream without an impact assessment and approval.
-- Do not re-implement upstream work planned for v3.8.0 or later; do not change Splink thresholds,
+- Do not re-implement upstream work; do not change Splink thresholds,
   quality gates, FHIR authorization or interoperability semantics.
 - Never assume free tier or credits; estimates are gross list prices. Do not claim HIPAA, CMS or
   production readiness.
@@ -27,7 +31,7 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
 - `python tools/checks/check_repo.py` — JSON parses, links resolve, no account IDs/ARNs/keys/endpoints.
 - `tools/terraform/install.sh` — pinned IaC toolchain into `.tools/` (checksum-verified).
 - `tools/terraform/check.sh` — offline fmt, validate, `terraform test` with mocks, TFLint, Checkov.
-  Never `terraform plan`/`apply` against AWS, never `init` with a backend.
+  This check never uses the AWS backend. Real operations belong to the authorized protected campaign workflow.
 - `tools/upstream/fetch.sh && tools/upstream/prepare.sh` — pinned upstream into `.upstream/` (read-only)
   and the patched build copy in `.build/upstream` (listed patches in `patches/upstream/`).
 - `adapters/bin/pdr-step <step>` — workload entry point (upstream `make` target, `docker` shim on PATH);
@@ -55,5 +59,7 @@ Current status and open decisions: `docs/status.md` (read it first), `docs/05-ap
   (patterns shared with `check_repo.py`) before any log or evidence leaves a run.
 - `python tools/release/gate.py VERSION [--commit REF] [--offline] [--out FILE]` — release gate check; run it before every
   `gh release create` (D-40); the `release` workflow runs it on `v*` tags.
+- `python -m pdr_adapters.smart_keys store|stage|promote|register-key|retire-key` (with `PYTHONPATH=adapters`) — the SMART
+  client keys on AWS (A-58): writer post-step and planned rotation; families and secrets in `infra/smart-keys.json`.
 - `python tools/lifecycle/simulate.py STAGE --dir DIR --scenario success|failure|cancel|timeout|cost-shutdown` —
   lifecycle against the fake cloud only (moto at a loopback `AWS_ENDPOINT_URL`); workflow `lifecycle`.

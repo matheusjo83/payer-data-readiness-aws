@@ -45,6 +45,83 @@ class CompareTest(unittest.TestCase):
         code = C.main(["--reference", str(ref), "--adapted", str(ada), "--out", str(out)])
         return code, json.loads((out / "equivalence.json").read_text())
 
+    def test_matched_cdc_rejects_missing_or_different_inputs_before_outputs(self):
+        for variant in ("missing", "before", "after", "batch", "pbm"):
+            with self.subTest(variant=variant), tempfile.TemporaryDirectory() as t:
+                root = Path(t)
+                ref, ada, ctl = (side(root, name) for name in ("ref", "ada", "ctl"))
+                for path in (ref, ada, ctl):
+                    (path / "steps.json").write_text(json.dumps({"suite": "ci-matched"}))
+                    truth = "different" if path == ada and variant == "pbm" else "same"
+                    (path / "fingerprint.json").write_text(json.dumps({"files": {"data/pbm/_truth.txt": truth}}))
+                    data = {"before": {"public.claims": "before"}, "after": {"public.claims": "after"},
+                            "batch": {"as-of": "2026-09-28", "seed": 42}}
+                    if path == ada and variant == "missing":
+                        continue
+                    if path == ada and variant in ("before", "after"):
+                        data[variant]["public.claims"] = "different"
+                    if path == ada and variant == "batch":
+                        data["batch"]["seed"] = 43
+                    (path / "matched-cdc.json").write_text(json.dumps(data))
+                out = root / "out"
+                rc = C.main(["--matched-cdc", "--reference", str(ref), "--adapted", str(ada),
+                             "--control", str(ctl), "--out", str(out)])
+                report = json.loads((out / "equivalence.json").read_text())
+                self.assertEqual(rc, 1)
+                self.assertEqual(len(report["verdict"]["matched_cdc_errors"]), 1)
+                self.assertNotIn("gold", report)
+
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_unseeded_functional_gate_keeps_data_reports_and_blocks_fhir_failure(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            ref = side(root, "ref", gold="(1, 'same')")
+            ada = side(root, "ada", gold="(1, 'changed')")
+            ctl = side(root, "ctl", gold="(1, 'same')")
+            out = root / "out"
+            args = ["--functional", "--reference", str(ref), "--adapted", str(ada),
+                    "--control", str(ctl), "--out", str(out)]
+            for path in (ref, ada, ctl):
+                (path / "steps.json").write_text(json.dumps({
+                    "suite": "ci", "steps": [{"step": "fhir-publish-check", "exit": 0}],
+                }))
+            self.assertEqual(C.main(args), 0)
+            report = json.loads((out / "equivalence.json").read_text())
+            self.assertTrue(report["functional_passed"])
+            self.assertFalse(report["equivalent"])
+            (ada / "steps.json").write_text(json.dumps({
+                "suite": "ci", "steps": [{"step": "fhir-publish-check", "exit": 1}],
+            }))
+            self.assertEqual(C.main(args), 1)
+
+    @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
+    def test_matched_cdc_does_not_accept_control_variation_in_gold_business_data(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            ref = side(root, "ref", gold="(1, 'same')")
+            ada = side(root, "ada", gold="(1, 'same')")
+            ctl = side(root, "ctl", gold="(1, 'same')")
+            for path in (ref, ada, ctl):
+                (path / "steps.json").write_text(json.dumps({
+                    "suite": "ci-matched", "steps": [{"step": "cdc-check", "exit": 0}],
+                }))
+                (path / "fingerprint.json").write_text(json.dumps({"files": {"data/pbm/_truth.txt": "same"}}))
+                (path / "matched-cdc.json").write_text(json.dumps({
+                    "before": {"public.claims": "before"}, "after": {"public.claims": "after"},
+                    "batch": {"as-of": "2026-09-28", "seed": 42},
+                }))
+            out = root / "out"
+            args = ["--matched-cdc", "--reference", str(ref), "--adapted", str(ada),
+                    "--control", str(ctl), "--out", str(out)]
+            self.assertEqual(C.main(args), 0)
+            import duckdb
+            with duckdb.connect() as con:
+                for path in (ada, ctl):
+                    con.execute(f"COPY (SELECT 1 as id, 'changed' as v) TO '{path / 'gold' / 't.parquet'}'")
+            self.assertEqual(C.main(args), 1)
+            report = json.loads((out / "equivalence.json").read_text())
+            self.assertEqual(report["verdict"]["gold"]["unexplained"], ["t"])
+
     @unittest.skipUnless(HAVE_DUCKDB, "duckdb not installed")
     def test_equal_runs_with_different_timings(self):
         with tempfile.TemporaryDirectory() as t:
@@ -226,3 +303,61 @@ class ExportJobsDiagnosticTest(unittest.TestCase):
         spec.loader.exec_module(S)
         with mock.patch.dict(os.environ, {"LEGACY_PG_DSN": "host=127.0.0.1 port=1 dbname=x user=x connect_timeout=1"}):
             self.assertIn("error", S.export_jobs())
+
+
+class FhirUpDirectoriesTest(unittest.TestCase):
+    """The adapted fhir-up creates the directories upstream's fhir-up creates before `docker compose
+    up`: a bind-mount source Docker creates is root's (run 48367463786: fhir-clients could not write
+    data/fhir_auth/gateway on the adapted side)."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("eq_run", ROOT / "tools" / "equivalence" / "run.py")
+        self.R = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.R)
+
+    def test_message_validators_run_only_after_the_api_fixtures(self):
+        ci = self.R.SEQUENCE
+        matched = self.R.MATCHED_SEQUENCE
+        for producer in ("fhir-provider-api-check", "fhir-prior-auth-check"):
+            self.assertLess(ci.index(producer), ci.index("fhir-validate-all"))
+            self.assertNotIn(producer, matched)
+        self.assertNotIn("fhir-validate-all", matched)
+        self.assertLess(matched.index("cdc-check"), matched.index("fhir-publish-check"))
+        self.assertEqual(matched[-3:], ["fhir-validate-carin", "fhir-validate-pdex", "fhir-validate-provider"])
+
+    def test_directories_created(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.R.command("adapted", "fhir-up", Path(t))
+            for d in self.R.FHIR_UP_DIRS:
+                self.assertTrue((Path(t) / d).is_dir(), d)
+
+    @unittest.skipUnless((ROOT / ".build" / "upstream" / "Makefile").is_file(), "needs the prepared upstream")
+    def test_same_directories_as_upstream(self):
+        import re
+
+        mk = (ROOT / ".build" / "upstream" / "Makefile").read_text()
+        recipe = mk.split("\nfhir-up:", 1)[1].split("\n\n", 1)[0]
+        made = {d for line in recipe.splitlines() if "mkdir -p" in line for d in re.findall(r"data/\S+", line)}
+        self.assertEqual(made, set(self.R.FHIR_UP_DIRS))
+
+
+class DeclaredValuesTest(unittest.TestCase):
+    """volatile.json report_values with {"values", "reason"}: declared only if both values match."""
+
+    def run_reports(self, ref: str, ada: str):
+        with tempfile.TemporaryDirectory() as t:
+            for side, label in (("r", ref), ("a", ada)):
+                (Path(t) / side).mkdir()
+                (Path(t) / side / "fhir_security.json").write_text(json.dumps(
+                    {"checks": [{"group": "logs", "check": label, "passed": True}]}))
+            pats = json.loads((ROOT / "tools" / "equivalence" / "volatile.json").read_text())["report_values"]
+            return C.compare_reports(Path(t) / "r", Path(t) / "a", pats)["reports"]["fhir_security.json"]
+
+    def test_only_the_number_may_differ(self):
+        r = self.run_reports("no token in the logs of the 9 running containers", "no token in the logs of the 6 running containers")
+        self.assertTrue(r["equal"], r)
+        self.assertEqual(len(r["declared_differences"]), 1)
+        r = self.run_reports("no token in the logs of the 9 running containers", "a token in the logs of the 6 running containers")
+        self.assertFalse(r["equal"])
+        r = self.run_reports("other check of 9", "other check of 6")
+        self.assertFalse(r["equal"])

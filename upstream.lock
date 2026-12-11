@@ -7,12 +7,12 @@
     "Upgrades are never automatic: a new upstream release gets an impact assessment and an approval before this file changes."
   ],
   "pinned": {
-    "version": "v3.7.0",
-    "tag": "v3.7.0",
-    "commit": "d2769990b8111a81a1b0d5be6f34f877a3569c25",
-    "release_published_at": "2026-12-08T15:02:23Z",
-    "verified_on": "2026-12-08",
-    "verified_how": "gh release list (v3.7.0 marked Latest, not a draft or prerelease); git ls-remote refs/tags/v3.7.0; impact assessment docs/14-upstream-v3.7.0-impact.md approved (D-64)",
+    "version": "v3.9.0",
+    "tag": "v3.9.0",
+    "commit": "7920c4dc87def9495260f6d7a12c0d84548b59f4",
+    "release_published_at": "2026-12-09T04:01:40Z",
+    "verified_on": "2026-12-09",
+    "verified_how": "gh release list (v3.9.0 marked Latest, not a draft or prerelease); git ls-remote refs/tags/v3.9.0 (lightweight tag) and refs/heads/main at the same commit; impact assessment docs/15-upstream-v3.9.0-impact.md approved (D-68), straight from v3.7.0 (v3.8.0 82f880e assessed in it, never pinned)",
     "container_images": {
       "status": "pinned by digest 2026-12-07 (AWS v0.3.0, 0.3-01): multi-arch indexes (amd64, arm64)",
       "resolved_with": "docker buildx imagetools inspect <tag> (registry metadata only)",
@@ -25,11 +25,12 @@
         "grafana/k6:2.4.0": "sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276"
       },
       "notes": {
-        "python:3.12-slim, postgres:16": "moving tags upstream (its Dockerfiles and Compose file); this project builds upstream's Dockerfiles unchanged with these digests substituted through BuildKit named contexts",
+        "python:3.12-slim": "moving tags upstream (its Dockerfiles and Compose file); this project builds upstream's Dockerfiles unchanged with these digests substituted through BuildKit named contexts",
         "eclipse-temurin:17-jre": "added by this project: Java 17 for Synthea and the HL7 validator in the pipeline image (upstream CI uses setup-java temurin 17)",
         "anchore/syft:v1.33.0": "added by this project: SBOM generation in CI",
         "apache/airflow:3.3.2-python3.12": "not used on AWS: replaced by Step Functions (ADR 0003)",
-        "grafana/k6:2.4.0": "upstream v3.7.0 Makefile K6_IMAGE (make fhir-perf, item 9.3), pinned by upstream at this digest; resolved here on 2026-12-08 to the same index (amd64, arm64). Kept for reproduction; its Grype scan fails on zlib 1.3.2-r0 CVE-2026-4738 (Critical), kept visible in the k6 workflow, apart from the images gate (D-65). No official fixed image of k6 2.4.0 on 2026-12-08 (the 2.4.0, v2 and latest tags were pushed 2026-11-12). images/k6 derives from this digest with only zlib upgraded to 1.4-r0 (the k6 binary byte-identical, checked per build). C3 stays blocked until a k6 digest with the fixed zlib is validated; the report stays out of the equivalence"
+        "grafana/k6:2.4.0": "upstream v3.7.0 to v3.9.0 Makefile K6_IMAGE (unchanged) (make fhir-perf, item 9.3), pinned by upstream at this digest; resolved here on 2026-12-08 to the same index (amd64, arm64). Kept for reproduction; its Grype scan fails on zlib 1.3.2-r0 CVE-2026-4738 (Critical), kept visible in the k6 workflow, apart from the images gate (D-65). No official fixed image of k6 2.4.0 on 2026-12-08 (the 2.4.0, v2 and latest tags were pushed 2026-11-12). images/k6 derives from this digest with only zlib upgraded to 1.4-r0 (the k6 binary byte-identical, checked per build). C3 stays blocked until a k6 digest with the fixed zlib is validated; the report stays out of the equivalence",
+        "postgres:16": "upstream v3.9.0 pins this same digest itself in legacy_db/Dockerfile and for the new fhir-db service (item 11.2); the named-context substitution is kept for the other moving uses"
       },
       "built_images": "pdr-pipeline, pdr-api, pdr-dashboard, pdr-legacy-db (images/build.sh); their digests and SBOMs are recorded per CI build (workflow images.yml artifacts), not here: builds are not bit-for-bit reproducible",
       "renewal_checked": "2026-12-08 (D-46): python:3.12-slim and postgres:16 resolve to the pinned digests (tags last pushed 2026-11-28 and 2026-11-26); no newer base image, nothing renewed. docs/evidence/v0.5.0/base-images.md"
@@ -46,18 +47,28 @@
     }
   },
   "observed_not_consumed": {
-    "main_head": "d2769990b8111a81a1b0d5be6f34f877a3569c25",
-    "observed_on": "2026-12-08",
+    "main_head": "7920c4dc87def9495260f6d7a12c0d84548b59f4",
+    "observed_on": "2026-12-09",
     "commits_after_pinned_release": 0,
-    "note": "main pointed at the v3.7.0 tag when it was pinned. Nothing from main is consumed."
+    "note": "main pointed at the v3.9.0 tag when it was pinned. Nothing from main is consumed."
   },
   "upstream_roadmap_as_verified": {
     "v3.5.0": "released 2026-11-16",
     "v3.6.0": "released 2026-12-08",
-    "v3.7.0": "released 2026-12-08 (pinned)",
-    "v3.8.0": "planned (upstream Phase 10, security and conformance): not released"
+    "v3.7.0": "released 2026-12-08",
+    "v3.8.0": "released 2026-12-08 (Phase 10, security and conformance; not pinned: assessed within v3.9.0's assessment, D-67)",
+    "v3.9.0": "released 2026-12-09 (Phase 11, findings, no new scope; pinned). Upstream's planned evolution ends here"
   },
   "previous_pins": [
+    {
+      "version": "v3.7.0",
+      "tag": "v3.7.0",
+      "commit": "d2769990b8111a81a1b0d5be6f34f877a3569c25",
+      "release_published_at": "2026-12-08T15:02:23Z",
+      "verified_on": "2026-12-08",
+      "pinned_until": "2026-12-09 (D-68)",
+      "role": "comparison reference of v0.7.0 (D-68, A-54): AWS v0.6.0 is the adapted baseline on v3.7.0; the cross-version regression runs this pin's pipeline against v3.9.0's"
+    },
     {
       "version": "v3.6.0",
       "tag": "v3.6.0",

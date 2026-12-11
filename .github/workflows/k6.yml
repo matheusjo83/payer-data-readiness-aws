@@ -66,12 +66,18 @@ jobs:
           # The derived image differs from the base by zlib alone, with the same k6 binary.
           sum() { docker run --rm --entrypoint sha256sum "$1" /usr/bin/k6 | cut -d' ' -f1; }
           pkgs() { docker run --rm --entrypoint apk "$1" info -v | sort; }
-          [ "$(sum "$base")" = "$(sum pdr-k6:local)" ] || { echo "::error::k6 binary differs from the base image"; exit 1; }
-          changed="$(diff <(pkgs "$base") <(pkgs pdr-k6:local) | grep -E '^[<>]' || true)"
-          echo "$changed"
-          if [ "$(echo "$changed" | grep -c '^>')" != 1 ] || ! echo "$changed" | grep -q '^> zlib-1.4-r0$'; then
-            echo "::error::packages other than zlib differ from the base image"; exit 1
-          fi
+          config() { docker image inspect --format '{{json .Config.User}} {{json .Config.WorkingDir}} {{json .Config.Entrypoint}}' "$1"; }
+          base_sum="$(sum "$base")"
+          derived_sum="$(sum pdr-k6:local)"
+          [ -n "$base_sum" ] && [ "$base_sum" = "$derived_sum" ] || { echo "::error::k6 binary differs from the base image"; exit 1; }
+          base_config="$(config "$base")"
+          derived_config="$(config pdr-k6:local)"
+          [ "$base_config" = "$derived_config" ] || { echo "::error::k6 user, working directory or entrypoint differs"; exit 1; }
+          base_packages="$(pkgs "$base")"
+          derived_packages="$(pkgs pdr-k6:local)"
+          grep -Fxq 'zlib-1.3.2-r0' <<< "$base_packages"
+          expected_packages="$(awk '$0 == "zlib-1.3.2-r0" { $0 = "zlib-1.4-r0" } { print }' <<< "$base_packages" | sort)"
+          diff -u <(printf '%s\n' "$expected_packages") <(printf '%s\n' "$derived_packages")
           docker run --rm pdr-k6:local version
       - name: SBOM
         env:

@@ -1,0 +1,49 @@
+# Local stand-in of an ECS task's key delivery (A-58, D-68), run by images/smoke.sh with the API
+# image: the init container (pdr-keys) alone receives the key in its environment (ECS `secrets`),
+# writes it on a task volume and exits; the reader (the gateway's place) starts only after that
+# exit succeeded (ECS dependsOn SUCCESS, here service_completed_successfully), mounts the volume
+# read-only and signs an ES384 client assertion with the file, as upstream's gateway does
+# (fhir/gateway/smart.py, Revocation.assertion). No network. The key is synthetic, made by smoke.sh.
+name: pdr-key-delivery
+
+services:
+  pdr-keys:
+    image: pdr-api:local
+    network_mode: none
+    read_only: true
+    user: "10001"
+    entrypoint: ["python", "-I", "/opt/pdr/key_init.py"]
+    command: ["--root", "/run/pdr/fhir_auth", "--file", "PDR_KEY_GATEWAY_PROVIDER_ACCESS=gateway/gateway-provider-access.pem"]
+    environment:
+      PDR_KEY_GATEWAY_PROVIDER_ACCESS: ${PDR_KEY_GATEWAY_PROVIDER_ACCESS:?the synthetic key}
+    volumes:
+      - smart-gateway:/run/pdr/fhir_auth/gateway
+
+  gateway:
+    image: pdr-api:local
+    network_mode: none
+    read_only: true
+    depends_on:
+      pdr-keys:
+        condition: service_completed_successfully
+    volumes:
+      - smart-gateway:/run/pdr/fhir_auth/gateway:ro
+    entrypoint: ["python", "-I", "-c"]
+    command:
+      - |
+        import os, stat, jwt
+        p = "/run/pdr/fhir_auth/gateway/gateway-provider-access.pem"
+        st = os.stat(p)
+        assert os.getuid() == 10001, os.getuid()
+        assert (stat.S_IMODE(st.st_mode), st.st_uid) == (0o400, 10001), (oct(st.st_mode), st.st_uid)
+        try:
+            open(p, "a")
+            raise SystemExit("the key file is writable")
+        except OSError:
+            pass
+        token = jwt.encode({"iss": "gateway-provider-access", "sub": "gateway-provider-access"},
+                           open(p, "rb").read(), algorithm="ES384", headers={"kid": "gateway-provider-access"})
+        print("gateway read its key (0400, uid 10001, read-only volume) and signed an assertion:", len(token) > 0)
+
+volumes:
+  smart-gateway: {}

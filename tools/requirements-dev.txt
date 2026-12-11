@@ -5,3 +5,7 @@ dbt-duckdb==1.11.0
 moto[server]==5.2.7
 boto3==1.44.20
 psycopg[binary]==3.3.6
+# The API image's pins (upstream fhir/gateway/Dockerfile): the SMART key tests run upstream's
+# authorization server and gateway client (A-58).
+pyjwt==2.15.1
+cryptography==50.0.2

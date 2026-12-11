@@ -62,7 +62,7 @@
         "utility_gb": 2,
         "rds_instances": 2,
         "rds_vcpu": 2,
-        "secrets": 3,
+        "secrets": 11,
         "sm_requests": 2000,
         "kms_requests": 2000,
         "lambda_requests": 3000,
@@ -185,7 +185,7 @@
           "service": "Secrets Manager",
           "price": "secretsmanager.secret.month",
           "qty": "secrets * infra_hours / 730",
-          "basis": "RDS-managed master secrets, prorated"
+          "basis": "RDS-managed master secrets and the 8 SMART client key secrets (A-58), prorated"
         },
         {
           "category": "security",
@@ -258,7 +258,7 @@
         "utility_gb": 2,
         "rds_instances": 2,
         "rds_vcpu": 2,
-        "secrets": 3,
+        "secrets": 11,
         "sm_requests": 5000,
         "kms_requests": 5000,
         "lambda_requests": 5000,
@@ -376,7 +376,7 @@
           "service": "Secrets Manager",
           "price": "secretsmanager.secret.month",
           "qty": "secrets * infra_hours / 730",
-          "basis": "RDS-managed master secrets, prorated"
+          "basis": "RDS-managed master secrets and the 8 SMART client key secrets (A-58), prorated"
         },
         {
           "category": "security",
@@ -449,7 +449,7 @@
         "utility_gb": 2,
         "rds_instances": 2,
         "rds_vcpu": 2,
-        "secrets": 3,
+        "secrets": 11,
         "sm_requests": 5000,
         "kms_requests": 5000,
         "lambda_requests": 5000,
@@ -567,7 +567,7 @@
           "service": "Secrets Manager",
           "price": "secretsmanager.secret.month",
           "qty": "secrets * infra_hours / 730",
-          "basis": "RDS-managed master secrets, prorated"
+          "basis": "RDS-managed master secrets and the 8 SMART client key secrets (A-58), prorated"
         },
         {
           "category": "security",
@@ -641,7 +641,7 @@
         "utility_gb": 2,
         "rds_instances": 2,
         "rds_vcpu": 2,
-        "secrets": 4,
+        "secrets": 12,
         "sm_requests": 5000,
         "kms_requests": 5000,
         "lambda_requests": 6000,
@@ -770,7 +770,7 @@
           "service": "Secrets Manager",
           "price": "secretsmanager.secret.month",
           "qty": "secrets * infra_hours / 730",
-          "basis": "RDS-managed master secrets, prorated"
+          "basis": "RDS-managed master secrets and the 8 SMART client key secrets (A-58), prorated"
         },
         {
           "category": "security",
@@ -843,7 +843,7 @@
         "utility_gb": 2,
         "rds_instances": 2,
         "rds_vcpu": 2,
-        "secrets": 3,
+        "secrets": 11,
         "sm_requests": 5000,
         "kms_requests": 5000,
         "lambda_requests": 5000,
@@ -977,7 +977,7 @@
           "service": "Secrets Manager",
           "price": "secretsmanager.secret.month",
           "qty": "secrets * infra_hours / 730",
-          "basis": "RDS-managed master secrets, prorated"
+          "basis": "RDS-managed master secrets and the 8 SMART client key secrets (A-58), prorated"
         },
         {
           "category": "security",
@@ -1865,7 +1865,7 @@
         "utility_gb": 2,
         "rds_instances": 2,
         "rds_vcpu": 2,
-        "secrets": 3,
+        "secrets": 11,
         "sm_requests": 5000,
         "kms_requests": 5000,
         "lambda_requests": 5000,
@@ -1983,7 +1983,7 @@
           "service": "Secrets Manager",
           "price": "secretsmanager.secret.month",
           "qty": "secrets * infra_hours / 730",
-          "basis": "RDS-managed master secrets, prorated"
+          "basis": "RDS-managed master secrets and the 8 SMART client key secrets (A-58), prorated"
         },
         {
           "category": "security",
@@ -2055,7 +2055,7 @@
         "utility_gb": 2,
         "rds_instances": 2,
         "rds_vcpu": 2,
-        "secrets": 3,
+        "secrets": 11,
         "sm_requests": 5000,
         "kms_requests": 5000,
         "lambda_requests": 5000,
@@ -2180,7 +2180,7 @@
           "service": "Secrets Manager",
           "price": "secretsmanager.secret.month",
           "qty": "secrets * infra_hours / 730",
-          "basis": "RDS-managed master secrets, prorated"
+          "basis": "RDS-managed master secrets and the 8 SMART client key secrets (A-58), prorated"
         },
         {
           "category": "security",
@@ -2332,7 +2332,7 @@
         "utility_gb": 2,
         "rds_instances": 2,
         "rds_vcpu": 2,
-        "secrets": 3,
+        "secrets": 11,
         "sm_requests": 5000,
         "kms_requests": 5000,
         "lambda_requests": 5000,
@@ -2437,7 +2437,7 @@
           "service": "Secrets Manager",
           "price": "secretsmanager.secret.month",
           "qty": "secrets * infra_hours / 730",
-          "basis": "RDS-managed master secrets, prorated"
+          "basis": "RDS-managed master secrets and the 8 SMART client key secrets (A-58), prorated"
         },
         {
           "category": "security",

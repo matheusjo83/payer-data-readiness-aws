@@ -14,10 +14,10 @@ release is **blocked** (gates in [`release-gates.json`](../release-gates.json)).
 | v0.4.0 | v3.5.0 | DevSecOps, FinOps and lifecycle controls, local simulations | **released 2026-12-08** ([notes](releases/v0.4.0.md)) | 0 |
 | v0.5.0 | v3.6.0 | Upstream v3.6.0 integration | **in progress**: assessment approved with conditions (D-46 to D-51); pin moved; integration local and in free CI ([as built](13-upstream-v3.6.0-impact.md#11-as-built-integration-local-and-free-ci-only)) | 0 |
 | v0.6.0 | v3.7.0 | Upstream v3.7.0 integration | **blocked**: v3.7.0 not released | 0 |
-| v0.7.0 | v3.8.0 | Upstream v3.8.0 integration, final plan for approval | **blocked**: v3.8.0 not released | 0 |
-| v0.8.0 | v3.8.0 | First cloud campaign: smoke, then 1x/10x/30x | **blocked** | by authorization (plan: 3 + 12 + 10) |
-| v0.9.0 | v3.8.0 | Optimization and evidence | **blocked** | by authorization (plan: 10) |
-| v1.0.0 | v3.8.0 | Consolidated release | **blocked** | 0 |
+| v0.7.0 | v3.9.0 | Upstream v3.9.0 integration, final plan for approval | **released** (local only, D-71) | 0 |
+| v0.8.0 | v3.9.0 | First cloud campaign: smoke, then 1x/10x/30x | **blocked** | by authorization (plan: 3 + 12 + 10) |
+| v0.9.0 | v3.9.0 | Optimization and evidence | **blocked** | by authorization (plan: 10) |
+| v1.0.0 | v3.9.0 | Consolidated release | **blocked** | 0 |
 
 The phases of the first brief map onto releases: Phase 0–1 → v0.1.0; Phase 2 → v0.2.0; Phase 3 →
 v0.3.0–v0.4.0; Phase 4 → v0.8.0 (smoke); Phases 5–7 → v0.8.0; Phase 8 → v0.9.0; Phases 9–10 → v0.9.0–v1.0.0.
@@ -143,6 +143,23 @@ OIDC federation, resource creation and destruction, billing data, the watchdog a
 
 ---
 
+## AWS v0.8.0 — C1 prerequisites and open items
+
+Open items found while preparing C1 and D-73 (2026-12-10). Each needs its own approval where it
+touches AWS. The expected AWS cost is USD 0.00, except where an item says otherwise.
+
+| Item | What | Gate | Before |
+|---|---|---|---|
+| 0.8-01 | V-1: run `aws-oidc-check` once and record whether IAM evaluates `job_workflow_ref` for a non-reusable workflow ([17 §5](17-oidc-iam-roles.md#5-v-1-does-iam-evaluate-job_workflow_ref)). On failure, the owner chooses among alternatives (a)–(c) | owner authorization of the run | D-73 acceptance |
+| 0.8-02 | Guardrails root: import the OIDC provider, plan and apply the roles, boundary, watchdog and budget ([17 §10](17-oidc-iam-roles.md#10-importing-the-oidc-provider)) | owner authorization of plan, import and apply | C1 |
+| 0.8-03 | Retire the hand-made role ([17 §11.6](17-oidc-iam-roles.md#116-retiring-the-temporary-role-after-the-guardrails-roles-pass-their-checks)) before `PDR_DEPLOY_ROLE_ARN` is added | owner | C1 deploy |
+| 0.8-04 | `cleanup.yml`: manual, reviewer-free emergency cleanup with `pdr-github-cleanup` (destroy, tag sweep, deregistration) | design approval | C1 |
+| 0.8-05 | Cost Explorer in the cost model: price in the snapshot, a cap line in `cost/cost-model.json`, tag activation, `reconcile.yml` | approval of the line and workflow | the first real Cost Explorer query |
+| 0.8-06 | Benchmark credentials over one session (R4): split the job (recommended), refresh in the job, or a longer run-role session | design approval | **C2 (mandatory)** |
+| 0.8-07 | `publish.yml` with `pdr-github-publish` in `aws-publish` | design approval | registry publication, C3 digest |
+| 0.8-08 | IAM Access Analyzer external-access check in the residual audit (R3a, R3b) | design approval | C1 audit (best effort), C2 (mandatory) |
+| 0.8-09 | A-62 follow-up: FHIR validation instability. On tag `v0.7.0`, ci-matched x86_64 was NOT SHOWN EQUIVALENT: the reference failed `fhir-validate-pdex`, the adapted run failed `fhir-validate-provider`, and the upstream control failed too ([record](evidence/v0.7.0/tag-run-48678520244/README.md)). Triage on the archived artifacts, then repeat the case. No change to gates, thresholds or exclusions | owner authorization for any workflow run | any claim of full x86_64 equivalence; C2 |
+
 ## Blocked releases (summary)
 
 - **v0.5.0 (upstream v3.6.0).** Review release notes against the compatibility matrix; adopt the
@@ -152,12 +169,28 @@ OIDC federation, resource creation and destruction, billing data, the watchdog a
 - **v0.6.0 (upstream v3.7.0).** Persistent API state, Bulk Export, database persistence (HAPI),
   consent, load testing: validate networking, persistence and orchestration against what was
   actually released; local regression and failure-recovery tests.
-- **v0.7.0 (upstream v3.8.0).** Authorization server per the upstream ADR (neither Keycloak nor the
-  custom server chosen here in advance); freeze the upstream commit; final profiles; new pricing
-  snapshot; final execution plan submitted for approval.
+- **v0.7.0 (upstream v3.9.0, D-68; v3.8.0 assessed within it).** Authorization server per the upstream ADR (neither Keycloak nor the
+  custom server chosen here in advance; upstream ADR 0012 kept its own server, hardened); freeze the upstream commit; final profiles; new pricing
+  snapshot; [execution plan](16-execution-plan.md) approved for planning under D-71.
 - **v0.8.0.** Smoke test first (C1), destroy and audit, then the benchmark (C2) and reliability
   (C3) under explicit authorization, same datasets, seeds, gates and workloads; ≤ 24 hours each.
 - **v0.9.0.** ARM64 vs x86, Spot vs On-Demand, right-sizing, storage, API throughput, recovery
   (C4); baseline results preserved; thresholds unchanged.
 - **v1.0.0.** Consolidated deliverables, with production-like validation distinguished from
   regulated production readiness.
+
+## Continuity classification
+
+This classification tracks open and evidenced portions of the existing items.
+The [implementation log](15-upstream-v3.9.0-impact.md#9-implementation-log-v070-local-d-68)
+records exact run SHAs and results.
+
+| Class | Existing work |
+|---|---|
+| A — Local and actionable | A-62: verify both unseeded functional cases and the four matched CDC and scale cases under D-70. Prepare v0.7.0 evidence and the execution-plan draft within D-68. |
+| B — Implemented, validation open | A-53: run the strengthened package and image configuration assertions on both architectures. A-62: confirm the revised gate on the final runtime candidate. |
+| C — Approval required | v0.7.0 security architecture and release review; Phase 12 integration design after the upstream release. |
+| D — Phase 12 dependency | Reuse the upstream auditor, fixtures and profile/mapping versions after upstream release and validation. |
+| E — AWS authorization required | C1–C4, including C3 and any registry publication; live validation of A-55, A-57 to A-59, and the A-53 fixed digest prerequisite for C3. |
+| F — Evidenced | v0.6.0 release (D-67), A-52 local proxy (D-66), A-49 local HAPI persistence, A-53 prior derivative builds and scans, A-62 scale and regression at `a9f09e3`. |
+| G — Environment limitation | Local scans and builds require the Docker socket. The full integration campaign has resource and fixture prerequisites. CI artifacts are available for read-only diagnosis before starting a new campaign. |

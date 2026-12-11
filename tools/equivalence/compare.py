@@ -80,7 +80,12 @@ def compare_steps(ref, ada, known: dict):
     # Outcome, not the raw code: make exits 2 on a failed recipe, pdr-step 1 (its contract; the
     # upstream code is kept in the step's result JSON).
     def outcome(doc):
-        return {s["step"]: (None if s["exit"] is None else int(s["exit"] != 0)) for s in (doc or {}).get("steps", [])}
+        out, seen = {}, {}
+        for s in (doc or {}).get("steps", []):
+            seen[s["step"]] = seen.get(s["step"], 0) + 1
+            key = s["step"] if seen[s["step"]] == 1 else f"{s['step']}#{seen[s['step']]}"
+            out[key] = None if s["exit"] is None else int(s["exit"] != 0)
+        return out
     r, a = outcome(ref), outcome(ada)
     order = list(r) + [s for s in a if s not in r]
     diffs = [{"step": s, "reference": r.get(s), "adapted": a.get(s)} for s in order if r.get(s) != a.get(s)]
@@ -170,8 +175,23 @@ def compare_counts(ref, ada, ignore: list[str], explained: dict | None = None):
 
 
 def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
-    """declared: {regex on "<report> <path>": reason} from volatile.json, excluded and reported."""
+    """declared: {regex on "<report> <path>": reason} from volatile.json, excluded and reported. A
+    reason may instead be {"values": regex, "reason": text}: then the difference is declared only if
+    both sides' values match the regex in full (a label whose wording is fixed and one number is not)."""
     declared = {re.compile(k): v for k, v in (declared or {}).items()}
+
+    def declared_reason(path: str, ref, ada):
+        for rx, why in declared.items():
+            if not rx.search(path):
+                continue
+            if isinstance(why, dict):
+                vx = re.compile(why["values"])
+                if all(isinstance(v, str) and vx.fullmatch(v) for v in (ref, ada)):
+                    return why["reason"]
+                continue
+            return why
+        return None
+
     out, all_equal = {}, True
     names = sorted({p.relative_to(ref_dir).as_posix() for p in ref_dir.rglob("*.json")} |
                    {p.relative_to(ada_dir).as_posix() for p in ada_dir.rglob("*.json")})
@@ -190,7 +210,7 @@ def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
         for k in keys:
             if volatile(k) or rf.get(k) == af.get(k):
                 continue
-            reason = next((why for rx, why in declared.items() if rx.search(f"{rel} {k}")), None)
+            reason = declared_reason(f"{rel} {k}", rf.get(k), af.get(k))
             if reason:
                 declared_hits[k] = reason
             else:
@@ -203,6 +223,8 @@ def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
 
 
 BASIS = {
+    "ci-matched": "Data basis: upstream CDC and FHIR publication at 1x, with identical simulator "
+                  "parameters and legacy table fingerprints before and after the batch.",
     "scale": "Data basis: upstream's scale benchmark at 1x with its repeatable change batch (seed and as-of); "
              "the same initial dataset and the same applied batch on every side, checked exactly (D-48).",
     "ci": "Data basis: upstream's CI sequence, whose `make changes` and `cdc-check` simulate changes unseeded "
@@ -232,6 +254,11 @@ def markdown(report: dict) -> str:
         x = v[key]
         lines.append(f"| {title} | {x['differ']} differ | {x['also_between_upstream_runs'] if has_control else 'n/a'} | "
                      f"{', '.join(x['unexplained'][:12]) + (' ...' if len(x['unexplained']) > 12 else '') or '-'} |")
+    if v.get("matched_control_steps") is False:
+        lines += ["", "**The matched upstream repeat control failed its workload checks.**"]
+    if report.get("functional_passed") is not None:
+        lines += ["", (f"Functional CI verdict: **{'PASS' if report['functional_passed'] else 'FAIL'}**. "
+                   "The unseeded suite's data comparison is diagnostic.")]
     exact = v.get("exact_data") or {}
     if report.get("suite") == "scale" or exact.get("adapted") or exact.get("controls"):
         lines += ["", "## Same data, exactly (D-48)", "",
@@ -383,7 +410,7 @@ def record_variation(controls: list[dict], run_label: str) -> None:
 
 
 def judge(pair: dict, control: dict | None, pooled: list[dict] | None = None,
-          catalogue: dict[str, dict[str, list[str]]] | None = None) -> dict:
+          catalogue: dict[str, dict[str, list[str]]] | None = None, *, matched: bool = False) -> dict:
     """Equivalent: same step outcomes and dbt results, and every data difference also occurs
     between two upstream runs (the control), i.e. it is upstream's own run-to-run variation."""
     found = differences(pair)
@@ -397,6 +424,11 @@ def judge(pair: dict, control: dict | None, pooled: list[dict] | None = None,
             from_catalogue[k] = (found[k] & set(items)) - varies[k]
             varies[k] |= set(items)
     varies["fingerprint"] = {i for i in varies["fingerprint"] if not i.startswith(EXACT)}
+    if matched:
+        # Observed timing, WAL and quality run metadata may vary between matched controls.
+        # A business relation or a row count must agree on the matched CDC workload.
+        varies["gold"] &= {"cdc_latency", "cdc_slot_lag", "load_reliability", "quality_history", "quality_runs"}
+        varies["counts"].clear()
     basis = sorted({i for c in ([control] if control else []) + list(pooled or [])
                     for i in differences(c)["fingerprint"] if i.startswith(EXACT)})
     verdict = {"steps": pair["steps"]["equal"], "dbt": pair["dbt"]["equal"],
@@ -412,6 +444,29 @@ def judge(pair: dict, control: dict | None, pooled: list[dict] | None = None,
     return verdict
 
 
+def matched_cdc_errors(paths: list[tuple[str, Path]]) -> list[str]:
+    """Fail closed on missing evidence or different CDC inputs, before comparing outputs."""
+    expected, errors = None, []
+    for label, path in paths:
+        meta = load_json(path / "steps.json") or {}
+        data = load_json(path / "matched-cdc.json") or {}
+        before, after, batch = (data.get(k) for k in ("before", "after", "batch"))
+        pbm = {k: v for k, v in (load_json(path / "fingerprint.json") or {}).get("files", {}).items()
+               if k.startswith("data/pbm/")}
+        if (meta.get("suite") != "ci-matched" or not isinstance(before, dict) or not isinstance(after, dict)
+                or not before or before.keys() != after.keys() or before == after
+                or not isinstance(batch, dict) or not batch.get("as-of") or not pbm):
+            errors.append(f"{label}: missing or incomplete matched CDC evidence")
+            continue
+        parts = {"batch parameters": batch, "legacy before CDC": before, "legacy after CDC": after,
+                 "generated PBM files": pbm}
+        if expected is None:
+            expected = parts
+        else:
+            errors.extend(f"{label}: {name} differ from reference" for name in parts if parts[name] != expected[name])
+    return errors
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--reference", type=Path, required=True)
@@ -424,7 +479,26 @@ def main(argv=None) -> int:
                     help="add this workflow run's control differences to upstream_variation.json")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--label", default="1x")
+    modes = ap.add_mutually_exclusive_group()
+    modes.add_argument("--functional", action="store_true",
+                       help="gate unseeded CI on step outcomes; retain the data comparison as evidence")
+    modes.add_argument("--matched-cdc", action="store_true",
+                       help="require matching pre- and post-batch evidence before comparing CI outputs")
     args = ap.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    if args.matched_cdc:
+        if not args.control or args.pool or args.record_variation:
+            ap.error("--matched-cdc requires its own upstream repeat control without pools or catalogue writes")
+        paths = [("reference", args.reference), ("adapted", args.adapted), ("control", args.control)]
+        errors = matched_cdc_errors(paths)
+        if errors:
+            report = {"label": args.label, "suite": "ci-matched", "equivalent": False,
+                      "verdict": {"equivalent": False, "matched_cdc_errors": errors}}
+            message = "# Matched CDC inputs did not agree\n\n" + "\n".join(f"- {e}" for e in errors) + "\n"
+            (args.out / "equivalence.json").write_text(json.dumps(report, indent=2) + "\n")
+            (args.out / "equivalence.md").write_text(message)
+            print(message)
+            return 1
     config = json.loads((HERE / "volatile.json").read_text())
     report = {"label": args.label, **compare_pair(args.reference, args.adapted, config),
               "suite": (load_json(args.reference / "steps.json") or {}).get("suite"),
@@ -436,13 +510,22 @@ def main(argv=None) -> int:
     report["pooled_controls"] = len(pooled)
     if args.record_variation:
         record_variation(([control] if control else []) + pooled, args.record_variation)
-    report["verdict"] = judge(report, control, pooled, load_catalogue())
+    report["verdict"] = judge(report, control, pooled, {} if args.matched_cdc else load_catalogue(),
+                              matched=args.matched_cdc)
+    if args.matched_cdc:
+        report["verdict"]["matched_control_steps"] = control["steps"]["equal"]
+        report["verdict"]["equivalent"] &= control["steps"]["equal"]
+    if args.functional:
+        sides = (args.reference, args.adapted, args.control)
+        report["functional_passed"] = (
+            control is not None and report["verdict"]["steps"] and control["steps"]["equal"]
+            and all((load_json(p / "steps.json") or {}).get("suite") == "ci" for p in sides)
+        )
     report["equivalent"] = report["verdict"]["equivalent"]
-    args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "equivalence.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
     (args.out / "equivalence.md").write_text(markdown(report))
     print(markdown(report))
-    return 0 if report["equivalent"] else 1
+    return 0 if report.get("functional_passed", report["equivalent"]) else 1
 
 
 if __name__ == "__main__":

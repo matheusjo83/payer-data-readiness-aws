@@ -15,6 +15,12 @@ COPY --from=upstream fhir/auth /opt/auth
 # The outage proxy of the test profile (A-52, D-66): run only when the task definition is rendered
 # with test_profile (modules/ecs); standard library only.
 COPY adapters/pdr_adapters/outage_proxy.py /opt/pdr/outage_proxy.py
+# The init container of the API task (A-58, D-68): receives the gateway keys from ECS and writes
+# them read-only on task volumes mounted at /run/pdr/fhir_auth/{keys,gateway}; the directories
+# exist in the image, owned by the API user, so the volumes start with that owner.
+COPY adapters/pdr_adapters/key_init.py /opt/pdr/key_init.py
+RUN mkdir -p /run/pdr/fhir_auth/keys /run/pdr/fhir_auth/gateway \
+    && chown -R 10001:10001 /run/pdr && chmod 0700 /run/pdr/fhir_auth/keys /run/pdr/fhir_auth/gateway
 USER 10001
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8080

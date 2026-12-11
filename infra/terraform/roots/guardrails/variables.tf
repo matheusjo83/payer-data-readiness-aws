@@ -31,3 +31,13 @@ variable "owner" {
   description = "Owner tag (a role or handle, not an email address)."
   type        = string
 }
+
+# The GitHub OIDC provider already exists in the experiment account (created by hand, 2026-12-10,
+# docs/17-oidc-iam-roles.md section 8). An account holds one provider per URL, so the first apply of
+# this root must adopt it instead of creating it. Set to true only for that apply, after the owner
+# approves the plan; it imports, it does not create, change or delete the provider.
+variable "import_existing_oidc_provider" {
+  description = "Import the existing GitHub OIDC provider into this root's state on the next plan/apply."
+  type        = bool
+  default     = false
+}

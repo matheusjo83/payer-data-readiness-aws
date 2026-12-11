@@ -5,36 +5,251 @@ variables {
   account_id = "111111111111"
 }
 
+# --- Trust boundaries (D-73 proposed) --------------------------------------------------------
+
 run "oidc_trust_is_pinned" {
   command = plan
 
   assert {
-    condition     = jsondecode(aws_iam_role.deploy.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == "repo:matheusjo83/payer-data-readiness-aws:environment:aws-campaign"
-    error_message = "the deploy role must trust one repository and one environment exactly"
+    condition = jsondecode(aws_iam_role.github["deploy"].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == [
+      "repo:matheusjo83@139911423/payer-data-readiness-aws@1487703066:environment:aws-campaign",
+    ]
+    error_message = "the deploy role must trust the immutable subject of the reviewed environment only"
   }
   assert {
-    condition     = !can(jsondecode(aws_iam_role.deploy.assume_role_policy).Statement[0].Condition.StringLike)
-    error_message = "no wildcard (StringLike) subjects"
+    condition     = jsondecode(aws_iam_role.github["deploy"].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"] == ["matheusjo83/payer-data-readiness-aws/.github/workflows/campaign.yml@refs/heads/main"]
+    error_message = "the deploy role must trust only the campaign workflow on main"
   }
   assert {
-    condition     = jsondecode(aws_iam_role.deploy.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:aud"] == "sts.amazonaws.com"
-    error_message = "audience must be sts.amazonaws.com"
+    condition = alltrue([for k, r in aws_iam_role.github :
+      !can(jsondecode(r.assume_role_policy).Statement[0].Condition.StringLike) &&
+      jsondecode(r.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:aud"] == "sts.amazonaws.com" &&
+      length(jsondecode(r.assume_role_policy).Statement) == 1 &&
+      jsondecode(r.assume_role_policy).Statement[0].Action == "sts:AssumeRoleWithWebIdentity" &&
+      alltrue([for s in jsondecode(r.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] : !strcontains(s, "*") && !strcontains(s, ":ref:")])
+    ])
+    error_message = "every GitHub role: one statement, audience sts, exact environment subjects, no wildcard and no branch subject"
   }
 }
+
+run "roles_do_not_share_a_trust_boundary" {
+  command = plan
+
+  # No environment is trusted by two roles, so the sub claim alone (always evaluated by IAM)
+  # separates the roles even if job_workflow_ref were not evaluated (V-1).
+  assert {
+    condition = length(distinct(flatten([for k, r in aws_iam_role.github :
+      jsondecode(r.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]]))) == length(flatten([for k, r in aws_iam_role.github :
+    jsondecode(r.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]]))
+    error_message = "two roles trust the same environment"
+  }
+  assert {
+    condition     = toset(keys(aws_iam_role.github)) == toset(["deploy", "cleanup", "run", "audit", "publish"])
+    error_message = "one role per responsibility: deploy, cleanup, run, audit, publish"
+  }
+  assert {
+    condition     = jsondecode(aws_iam_role.github["publish"].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"] == ["matheusjo83/payer-data-readiness-aws/.github/workflows/publish.yml@refs/heads/main"]
+    error_message = "the publish role trusts its own workflow"
+  }
+  assert {
+    condition = jsondecode(aws_iam_role.github["cleanup"].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"] == [
+      "matheusjo83/payer-data-readiness-aws/.github/workflows/campaign.yml@refs/heads/main",
+      "matheusjo83/payer-data-readiness-aws/.github/workflows/cleanup.yml@refs/heads/main",
+    ]
+    error_message = "the cleanup role trusts the campaign workflow and the emergency cleanup workflow"
+  }
+  assert {
+    condition = jsondecode(aws_iam_role.github["audit"].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"] == [
+      "matheusjo83/payer-data-readiness-aws/.github/workflows/campaign.yml@refs/heads/main",
+      "matheusjo83/payer-data-readiness-aws/.github/workflows/reconcile.yml@refs/heads/main",
+    ]
+    error_message = "the audit role trusts the campaign workflow and the deferred reconciliation workflow"
+  }
+}
+
+run "legacy_subject_format_is_still_exact" {
+  command = plan
+  variables { github_immutable_subject = false }
+
+  assert {
+    condition     = jsondecode(aws_iam_role.github["audit"].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == ["repo:matheusjo83/payer-data-readiness-aws:environment:aws-audit"]
+    error_message = "the name-based subject is exact too"
+  }
+}
+
+run "environment_wildcard_refused" {
+  command = plan
+  variables {
+    github_environments = { deploy = "*", cleanup = "c", run = "r", audit = "a", publish = "p" }
+  }
+  expect_failures = [var.github_environments]
+}
+
+run "shared_environment_refused" {
+  command = plan
+  variables {
+    github_environments = { deploy = "aws-campaign", cleanup = "aws-campaign", run = "r", audit = "a", publish = "p" }
+  }
+  expect_failures = [var.github_environments]
+}
+
+run "branch_wildcard_refused" {
+  command = plan
+  variables { github_branch = "*" }
+  expect_failures = [var.github_branch]
+}
+
+# --- Policies ------------------------------------------------------------------------------
 
 run "no_admin_wildcards" {
   command = plan
 
   # Wildcards only as read prefixes (Describe*, List*, Get*) or in Deny statements.
   assert {
-    condition = alltrue(flatten([for doc in [aws_iam_role_policy.deploy.policy, aws_iam_role_policy.watchdog.policy, aws_iam_policy.boundary.policy] :
+    condition = alltrue(flatten([for doc in concat([for k, p in aws_iam_role_policy.github : p.policy], [aws_iam_role_policy.watchdog.policy, aws_iam_policy.boundary.policy]) :
       [for s in jsondecode(doc).Statement : s.Effect == "Deny" || alltrue([for a in flatten([lookup(s, "Action", [])]) :
     a != "*" && !endswith(a, ":*") && (!strcontains(a, "*") || can(regex(":(Describe|List|Get)[A-Za-z]*\\*$", a)) || a == "s3:PutBucket*" || a == "s3:GetBucket*")])]]))
     error_message = "an Allow statement uses an administrative wildcard"
   }
   assert {
-    condition     = length(aws_iam_role_policy.deploy.policy) < 10240
+    condition     = alltrue([for k, p in aws_iam_role_policy.github : length(p.policy) < 10240])
     error_message = "inline role policies are limited to 10,240 characters"
+  }
+  assert {
+    condition     = alltrue([for doc in [for k, p in aws_iam_role_policy.github : p.policy] : alltrue([for s in jsondecode(doc).Statement : s.Effect == "Deny" || !can(s.NotAction)])])
+    error_message = "no Allow with NotAction"
+  }
+}
+
+run "guardrail_denies_on_every_github_role" {
+  command = plan
+
+  assert {
+    condition = alltrue([for k, p in aws_iam_role_policy.github : length(setsubtract(
+      ["DenyIdentityOutsideCampaignRoles", "DenyIdentityEscalation", "DenyWatchdogChanges", "DenyCostAndAuditControls", "DenyAlertTopicChanges", "DenyStateBucketChanges", "DenyRegistryDeletion", "DenyOtherRegions"],
+    [for s in jsondecode(p.policy).Statement : s.Sid if s.Effect == "Deny"])) == 0])
+    error_message = "every GitHub role carries every guardrail Deny"
+  }
+  # Own trust policy, policies and other GitHub roles: IAM writes are denied outside campaign roles.
+  assert {
+    condition = alltrue([for k, p in aws_iam_role_policy.github : alltrue([
+      for a in ["iam:UpdateAssumeRolePolicy", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:AttachRolePolicy", "iam:PassRole", "iam:CreatePolicyVersion", "iam:Tag*"] :
+      contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyIdentityOutsideCampaignRoles"]).Action, a) || anytrue([for x in one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyIdentityOutsideCampaignRoles"]).Action : endswith(x, "*") && startswith(a, trimsuffix(x, "*"))])
+    ])])
+    error_message = "IAM writes outside campaign roles must be denied"
+  }
+  assert {
+    condition = alltrue([for k, p in aws_iam_role_policy.github :
+      one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyIdentityOutsideCampaignRoles"]).NotResource == [
+        "arn:aws:iam::111111111111:role/pdr/pdr-local-*", "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
+        "arn:aws:iam::111111111111:role/pdr/pdr-standard-*", "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
+        "arn:aws:iam::111111111111:role/pdr/pdr-ha-*",
+    ]])
+    error_message = "the only IAM entities a GitHub role may write are campaign roles"
+  }
+  # Campaign role patterns never match a guardrail role.
+  assert {
+    condition = alltrue([for n in concat([for k, r in aws_iam_role.github : r.name], [aws_iam_role.watchdog.name, "pdr-watchdog-scheduler"]) :
+    !anytrue([for c in ["pdr-local-", "pdr-smoke-", "pdr-standard-", "pdr-benchmark-", "pdr-ha-"] : startswith(n, c)])])
+    error_message = "a guardrail role name matches a campaign role pattern"
+  }
+  assert {
+    condition = alltrue([for k, p in aws_iam_role_policy.github :
+      contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyWatchdogChanges"]).Resource, "arn:aws:lambda:*:111111111111:function:pdr-watchdog*") &&
+    contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyWatchdogChanges"]).Action, "lambda:*")])
+    error_message = "no GitHub role may change, invoke or delete the watchdog"
+  }
+  assert {
+    condition = alltrue([for k, p in aws_iam_role_policy.github :
+      contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyStateBucketChanges"]).Action, "s3:DeleteBucket*") &&
+    contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyStateBucketChanges"]).Action, "s3:DeleteObjectVersion*")])
+    error_message = "the state bucket and its versions cannot be deleted"
+  }
+  assert {
+    condition = alltrue([for k, p in aws_iam_role_policy.github : alltrue([
+      for a in ["budgets:Modify*", "budgets:Delete*", "ce:Update*", "cloudtrail:Stop*", "cloudtrail:Delete*"] :
+    contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyCostAndAuditControls"]).Action, a)])])
+    error_message = "budget, Cost Explorer settings and CloudTrail cannot be changed"
+  }
+}
+
+run "state_and_registry_writes" {
+  command = plan
+
+  assert {
+    condition = alltrue([for k in ["run", "audit", "publish"] :
+      one([for s in jsondecode(aws_iam_role_policy.github[k].policy).Statement : s if s.Sid == "DenyStateAndRegistryWrites"]).Resource == ["arn:aws:s3:::pdr-tfstate-*/*"]
+    ])
+    error_message = "only the deploy role writes state or the registry"
+  }
+  assert {
+    condition     = alltrue([for k in ["deploy", "cleanup"] : length([for s in jsondecode(aws_iam_role_policy.github[k].policy).Statement : s if s.Sid == "DenyStateAndRegistryWrites"]) == 0])
+    error_message = "the deploy and cleanup roles write the campaign state and the registry"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == "CampaignStateAndRegistry"]).Resource == ["arn:aws:s3:::pdr-tfstate-*/campaigns/*", "arn:aws:s3:::pdr-tfstate-*/registry/deployments.json"]
+    error_message = "the cleanup role writes only the campaign state and the registry object"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "CampaignState"]).Resource == ["arn:aws:s3:::pdr-tfstate-*/campaigns/*"] && one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "CampaignStateLocks"]).Resource == ["arn:aws:s3:::pdr-tfstate-*/campaigns/*.tflock"]
+    error_message = "the deploy role writes only campaign state keys and deletes only their lock files"
+  }
+  assert {
+    condition = alltrue([for r in one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "Buckets"]).Resource :
+    can(regex("^arn:aws:s3:::pdr-(local|smoke|standard|benchmark|ha)-\\*(/\\*)?$", r))])
+    error_message = "the deploy role's bucket statement must not match the state bucket"
+  }
+}
+
+run "least_privilege_per_role" {
+  command = plan
+
+  # Cleanup removes only: nothing created, changed, tagged, passed, registered or run.
+  assert {
+    condition = alltrue(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : [for a in flatten([s.Action]) :
+    can(regex(":(Delete|Detach|Disassociate|Revoke|Release|Deregister|Remove|Describe|List|Get|View|Stop)", a)) || (a == "s3:PutObject" && s.Sid == "CampaignStateAndRegistry")] if s.Effect == "Allow"]))
+    error_message = "the cleanup role may only read, stop and remove (and write state and the registry)"
+  }
+  assert {
+    condition     = !anytrue(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : [for a in flatten([s.Action]) : contains(["iam:PassRole", "iam:CreateRole", "ecs:RunTask", "lambda:CreateFunction", "ec2:CreateVpc"], a)] if s.Effect == "Allow"]))
+    error_message = "the cleanup role cannot build or run anything"
+  }
+  assert {
+    condition     = contains(one([for s in jsondecode(aws_iam_role_policy.github["run"].policy).Statement : s if s.Sid == "DenyPassingKeyRoles"]).Resource, "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*-exec-*")
+    error_message = "the run role never passes a key-reading execution role (A-58)"
+  }
+
+  assert {
+    condition     = !anytrue([for k in ["run", "audit", "publish"] : anytrue(flatten([for s in jsondecode(aws_iam_role_policy.github[k].policy).Statement : [for a in flatten([s.Action]) : can(regex(":(Create|Delete|Modify|Update|Register|Deregister)", a))] if s.Effect == "Allow"]))])
+    error_message = "run, audit and publish create, change or delete no infrastructure"
+  }
+  assert {
+    condition     = alltrue(flatten([for s in jsondecode(aws_iam_role_policy.github["audit"].policy).Statement : [for a in flatten([s.Action]) : can(regex(":(Describe|List|Get|View)", a))] if s.Effect == "Allow"]))
+    error_message = "the audit role only reads"
+  }
+  assert {
+    condition     = contains(one([for s in jsondecode(aws_iam_role_policy.github["audit"].policy).Statement : s if s.Sid == "CostAndUsage"]).Action, "ce:GetCostAndUsage")
+    error_message = "cost reconciliation reads Cost Explorer from the audit role only"
+  }
+  assert {
+    condition     = !anytrue([for k in ["deploy", "cleanup", "run", "publish"] : anytrue(flatten([for s in jsondecode(aws_iam_role_policy.github[k].policy).Statement : [for a in flatten([s.Action]) : startswith(a, "ce:Get")] if s.Effect == "Allow"]))])
+    error_message = "Cost Explorer queries (charged per request) only from the audit role"
+  }
+  assert {
+    condition     = alltrue(flatten([for s in jsondecode(aws_iam_role_policy.github["publish"].policy).Statement : [for a in flatten([s.Action]) : startswith(a, "ecr:")] if s.Effect == "Allow"]))
+    error_message = "the publish role touches ECR only"
+  }
+  assert {
+    condition     = !anytrue(flatten([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : [for a in flatten([s.Action]) : contains(["ecr:PutImage", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload"], a)] if s.Effect == "Allow"]))
+    error_message = "the deploy role does not publish images"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["run"].policy).Statement : s if s.Sid == "PassTaskRoles"]).Condition.StringEquals["iam:PassedToService"] == "ecs-tasks.amazonaws.com"
+    error_message = "the run role passes campaign roles to ECS tasks only"
+  }
+  assert {
+    condition     = alltrue([for r in one([for s in jsondecode(aws_iam_role_policy.github["run"].policy).Statement : s if s.Sid == "InputsAndEvidence"]).Resource : strcontains(r, "-in-") || strcontains(r, "-ev-")])
+    error_message = "the run role reaches the input and evidence buckets only"
   }
 }
 
@@ -42,22 +257,59 @@ run "roles_created_only_with_boundary" {
   command = plan
 
   assert {
-    condition     = one([for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement : s if s.Sid == "CreateBoundedRoles"]).Condition.StringEquals["iam:PermissionsBoundary"] == "arn:aws:iam::111111111111:policy/pdr/pdr-boundary"
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "CreateBoundedRoles"]).Condition.StringEquals["iam:PermissionsBoundary"] == "arn:aws:iam::111111111111:policy/pdr/pdr-boundary"
     error_message = "the deploy role may create roles only with the boundary"
   }
   assert {
-    condition = alltrue([for a in ["iam:CreateUser", "iam:CreateAccessKey", "iam:DeleteRolePermissionsBoundary"] :
-    contains(one([for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement : s if s.Sid == "DenyIdentityEscalation"]).Action, a)])
+    condition = alltrue([for a in ["iam:CreateUser", "iam:CreateAccessKey", "iam:DeleteRolePermissionsBoundary", "iam:DeleteOpenIDConnectProvider", "sts:AssumeRole"] :
+    contains(one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "DenyIdentityEscalation"]).Action, a)])
     error_message = "identity escalation must be denied explicitly"
   }
   assert {
-    condition     = one([for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement : s if s.Sid == "DenyOtherRegions"]).Condition.StringNotEquals["aws:RequestedRegion"] == "us-east-1"
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "DenyOtherRegions"]).Condition.StringNotEquals["aws:RequestedRegion"] == "us-east-1"
     error_message = "the deploy role must be confined to us-east-1"
+  }
+  assert {
+    condition = alltrue([for sid in ["CreateBoundedRoles", "ManageCampaignRoles", "PassCampaignRoles"] :
+    alltrue([for r in one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == sid]).Resource : can(regex("^arn:aws:iam::111111111111:role/pdr/pdr-(local|smoke|standard|benchmark|ha)-\\*$", r))])])
+    error_message = "role administration and PassRole only on campaign role patterns"
   }
   assert {
     condition = alltrue([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s.Effect == "Deny" ||
     alltrue([for a in s.Action : !startswith(a, "iam:Create") && !startswith(a, "iam:Put") && !startswith(a, "iam:Attach")])])
     error_message = "the boundary must never allow identity administration"
+  }
+  assert {
+    condition     = length(one([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s if s.Sid == "DenyPassingOtherRoles"]).NotResource) == 5
+    error_message = "a bounded campaign role passes only campaign roles"
+  }
+  assert {
+    condition     = contains(one([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s if s.Sid == "DenyGuardrails"]).Resource, "arn:aws:s3:::pdr-tfstate-*/*")
+    error_message = "workloads never write Terraform state or the registry"
+  }
+  # R3: whatever identity policy the deploy role writes, a bounded role reaches only campaign data,
+  # secrets, images and work.
+  assert {
+    condition = alltrue([for r in one([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s if s.Sid == "DenyDataOutsideCampaign"]).NotResource :
+    can(regex("^arn:aws:s3:::pdr-(local|smoke|standard|benchmark|ha)-\\*(/\\*)?$", r))])
+    error_message = "bounded roles read and write campaign buckets only (never state, registry or other buckets)"
+  }
+  assert {
+    condition     = contains(one([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s if s.Sid == "DenyDataOutsideCampaign"]).Action, "s3:GetObject")
+    error_message = "reading Terraform state is denied to bounded roles too"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s if s.Sid == "DenySecretsOutsideCampaign"]).NotResource == ["arn:aws:secretsmanager:us-east-1:111111111111:secret:rds!*", "arn:aws:secretsmanager:us-east-1:111111111111:secret:pdr-*"]
+    error_message = "bounded roles read campaign secrets only"
+  }
+  assert {
+    condition = alltrue([for r in one([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s if s.Sid == "DenyWorkOutsideCampaign"]).NotResource :
+    can(regex(":(task-definition|function|stateMachine):pdr-(local|smoke|standard|benchmark|ha)-\\*$", replace(r, "task-definition/", "task-definition:")))])
+    error_message = "bounded roles start work on campaign definitions only, never the watchdog"
+  }
+  assert {
+    condition     = length(aws_iam_policy.boundary.policy) < 6144
+    error_message = "managed policies are limited to 6,144 characters"
   }
 }
 
@@ -97,10 +349,33 @@ run "watchdog_destroys_only_project_resources" {
     condition     = length([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DestroyByName"]) == 0
     error_message = "no destruction by name pattern (D-62)"
   }
+  assert {
+    condition     = aws_iam_role.watchdog.permissions_boundary == null && !anytrue([for k, r in aws_iam_role.github : strcontains(r.assume_role_policy, "lambda.amazonaws.com")])
+    error_message = "the watchdog role is outside the campaign boundary and no GitHub role shares its trust"
+  }
+  assert {
+    condition     = jsondecode(aws_iam_role.watchdog.assume_role_policy).Statement[0].Principal == { Service = "lambda.amazonaws.com" }
+    error_message = "the watchdog is independent of GitHub: only Lambda assumes its role"
+  }
 }
 
-run "environment_wildcard_refused" {
+# A-58 (D-68): no GitHub role handles a SMART key value.
+run "github_roles_never_handle_key_values" {
   command = plan
-  variables { github_environment = "*" }
-  expect_failures = [var.github_environment]
+
+  assert {
+    condition = alltrue(flatten([for k, p in aws_iam_role_policy.github : [for s in jsondecode(p.policy).Statement : [for a in flatten([s.Action]) :
+    !contains(["secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue", "secretsmanager:UpdateSecretVersionStage"], a)] if s.Effect == "Allow"]]))
+    error_message = "no GitHub role may read or write a secret's value"
+  }
+}
+
+run "workflow_binding_can_be_disabled_explicitly" {
+  command = plan
+  variables { bind_workflow = false }
+
+  assert {
+    condition     = !can(jsondecode(aws_iam_role.github["run"].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"])
+    error_message = "without the binding the trust is environment-only"
+  }
 }

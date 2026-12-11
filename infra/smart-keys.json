@@ -1,0 +1,55 @@
+{
+  "_comment": [
+    "The SMART client keys on AWS (A-58, D-68): one Secrets Manager secret per key, one task family per set of keys.",
+    "Single source for Terraform (modules/smart-keys, iam-campaign, ecs) and for the adapters (key_init.py, smart_keys.py, step.py); tests compare both sides against it.",
+    "Key sets read in upstream v3.9.0's code: fhir/auth/clients.py (writer), fhir/publish.py, fhir/publish_check.py, fhir/api_check.py, fhir/prior_auth_check.py, fhir/provider_api_check.py, fhir/security_check.py, fhir/failure_check.py, fhir/gateway/gateway.py.",
+    "secrets.<name>.file: one PEM at <root>/<file>. secrets.<name>.bundle: a JSON object {client_id: PEM}, one file per client at <root>/<bundle>/<client_id>.pem; the client ids match the pattern (one backend client per provider, a number known only from gold).",
+    "families.<family>.access: read (an init container receives the family's secrets from ECS and writes them read-only, 0400, on task volumes) or write (the writer, fhir-clients: makes new keys and stores them; its role may write the secrets and never read them).",
+    "families.<family>.root: where upstream reads data/fhir_auth in that family's image (the volumes are mounted at <root>/keys and <root>/gateway)."
+  ],
+  "secrets": {
+    "admin-patient-access": {"file": "keys/admin-patient-access.pem"},
+    "admin-provider-access": {"file": "keys/admin-provider-access.pem"},
+    "payer-new-payer": {"file": "keys/payer-new-payer.pem"},
+    "payer-other-payer": {"file": "keys/payer-other-payer.pem"},
+    "failure-check": {"file": "keys/failure-check.pem"},
+    "gateway-patient-access": {"file": "gateway/gateway-patient-access.pem"},
+    "gateway-provider-access": {"file": "gateway/gateway-provider-access.pem"},
+    "providers": {"bundle": "keys", "pattern": "^provider-[A-Za-z0-9][A-Za-z0-9.-]{0,62}$"}
+  },
+  "families": {
+    "smart-clients": {
+      "steps": ["fhir-clients"], "access": "write", "root": "/opt/upstream/data/fhir_auth",
+      "secrets": ["admin-patient-access", "admin-provider-access", "payer-new-payer", "payer-other-payer",
+                  "failure-check", "gateway-patient-access", "gateway-provider-access", "providers"]
+    },
+    "smart-publish": {
+      "steps": ["fhir-publish", "fhir-publish-check"], "access": "read", "root": "/opt/upstream/data/fhir_auth",
+      "secrets": ["admin-patient-access", "admin-provider-access"]
+    },
+    "smart-api-check": {
+      "steps": ["fhir-api-check"], "access": "read", "root": "/opt/upstream/data/fhir_auth",
+      "secrets": ["admin-patient-access"]
+    },
+    "smart-prior-auth": {
+      "steps": ["fhir-prior-auth-check"], "access": "read", "root": "/opt/upstream/data/fhir_auth",
+      "secrets": ["admin-patient-access", "providers"]
+    },
+    "smart-provider-api": {
+      "steps": ["fhir-provider-api-check"], "access": "read", "root": "/opt/upstream/data/fhir_auth",
+      "secrets": ["admin-provider-access", "payer-new-payer", "payer-other-payer", "providers"]
+    },
+    "smart-security": {
+      "steps": ["fhir-security-check"], "access": "read", "root": "/opt/upstream/data/fhir_auth",
+      "secrets": ["admin-provider-access", "gateway-provider-access", "payer-new-payer", "payer-other-payer", "providers"]
+    },
+    "smart-failure": {
+      "steps": ["fhir-failure-check"], "access": "read", "root": "/opt/upstream/data/fhir_auth",
+      "secrets": ["failure-check", "providers"]
+    },
+    "api": {
+      "steps": [], "access": "read", "root": "/run/pdr/fhir_auth",
+      "secrets": ["gateway-patient-access", "gateway-provider-access"]
+    }
+  }
+}

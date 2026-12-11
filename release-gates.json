@@ -172,16 +172,16 @@
     },
     {
       "version": "v0.7.0",
-      "title": "Upstream v3.8.0 integration and final execution plan",
-      "status": "blocked",
-      "blocked_until": "upstream v3.8.0 officially released, impact assessment approved",
+      "title": "Upstream v3.9.0 integration and final execution plan",
+      "status": "released",
       "required_upstream": {
-        "version": "v3.8.0",
-        "commit": null
+        "version": "v3.9.0",
+        "commit": "7920c4dc87def9495260f6d7a12c0d84548b59f4"
       },
       "required_previous_release": "v0.6.0",
       "required_tests": [
         "local-regression",
+        "local-1x-equivalence",
         "security-architecture-review"
       ],
       "required_evidence": [
@@ -191,17 +191,25 @@
         "experimental execution plan submitted for approval"
       ],
       "max_authorized_aws_spend_usd": 0,
+      "recorded_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
-      "human_approval_required": true
+      "human_approval_required": true,
+      "released_on": "2026-12-10",
+      "comparison_reference": {
+        "release": "v0.6.0",
+        "upstream": "v3.7.0",
+        "commit": "d2769990b8111a81a1b0d5be6f34f877a3569c25"
+      },
+      "scope_note": "D-68: local implementation only (code, documentation, local tests, mocks), AWS spend USD 0.00; any real AWS operation, the S3 scale test included, needs a separate authorization"
     },
     {
       "version": "v0.8.0",
       "title": "First cloud campaign",
       "status": "blocked",
-      "blocked_until": "v0.7.0 complete, upstream v3.8.0 integrated, local regression green, cost estimate approved, explicit human authorization",
+      "blocked_until": "v0.7.0 complete, upstream v3.9.0 integrated, local regression green, cost estimate approved, explicit human authorization",
       "required_upstream": {
-        "version": "v3.8.0",
-        "commit": null
+        "version": "v3.9.0",
+        "commit": "7920c4dc87def9495260f6d7a12c0d84548b59f4"
       },
       "required_previous_release": "v0.7.0",
       "required_tests": [
@@ -226,8 +234,8 @@
       "status": "blocked",
       "blocked_until": "v0.8.0 baseline campaign completed and reconciled",
       "required_upstream": {
-        "version": "v3.8.0",
-        "commit": null
+        "version": "v3.9.0",
+        "commit": "7920c4dc87def9495260f6d7a12c0d84548b59f4"
       },
       "required_previous_release": "v0.8.0",
       "required_tests": [
@@ -250,8 +258,8 @@
       "status": "blocked",
       "blocked_until": "all required evidence collected",
       "required_upstream": {
-        "version": "v3.8.0",
-        "commit": null
+        "version": "v3.9.0",
+        "commit": "7920c4dc87def9495260f6d7a12c0d84548b59f4"
       },
       "required_previous_release": "v0.9.0",
       "required_tests": [

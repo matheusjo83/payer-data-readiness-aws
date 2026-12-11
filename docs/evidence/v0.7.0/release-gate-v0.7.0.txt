@@ -1,0 +1,14 @@
+# tools/release/gate.py v0.7.0 --commit ee48cc484e3b8ead7ec891eeb498be2cc453399a
+PASS  release not blocked: status released
+PASS  human approval recorded: approval row D-71
+PASS  previous release released: v0.6.0: released, tag present
+PASS  upstream pin: upstream.lock v3.9.0 7920c4d, required v3.9.0 7920c4d
+PASS  AWS spend: recorded 0, maximum 0, must be 0 with cloud deployment not permitted before v0.8.0
+PASS  test local-regression: regression run 48676530821 (5faaa85): 1 job(s) succeeded
+PASS  test local-1x-equivalence: equivalence run 48669477693 (5faaa85): 1 job(s) succeeded
+PASS  test security-architecture-review: ci run 48676537066 (5faaa85): 1 job(s) succeeded; ci run 48676537066 (5faaa85): 1 job(s) succeeded
+PASS  evidence frozen upstream commit: upstream.lock present at ee48cc4; docs/15-upstream-v3.9.0-impact.md present at ee48cc4
+PASS  evidence final deployment profiles: infra/terraform/profiles/benchmark.tfvars.json present at ee48cc4; infra/terraform/profiles/smoke.tfvars.json present at ee48cc4
+PASS  evidence updated pricing snapshot and estimate: docs/02-cost-estimate.md present at ee48cc4; cost/estimate.json present at ee48cc4
+PASS  evidence experimental execution plan submitted for approval: docs/16-execution-plan.md present at ee48cc4
+v0.7.0 at ee48cc4: may be released

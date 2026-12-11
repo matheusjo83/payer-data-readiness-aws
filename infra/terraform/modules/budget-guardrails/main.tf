@@ -133,9 +133,8 @@ resource "aws_budgets_budget" "monthly" {
 }
 
 # --- Watchdog (ADR 0008, D-42) -------------------------------------------------------------------
-# Code: lifecycle/pdr_lifecycle (v0.4.0), dry-run unless PDR_WATCHDOG_MODE=act, which nothing sets.
-# The schedule stays disabled until the registry's storage and the role's read access to it are
-# decided (open before v0.8.0); without a registry the handler refuses to run.
+# Code: lifecycle/pdr_lifecycle (v0.4.0). The registry object follows D-62.
+# The schedule defaults to disabled while the live campaign controller is prepared.
 
 data "archive_file" "watchdog" {
   type        = "zip"
@@ -164,6 +163,12 @@ resource "aws_lambda_function" "watchdog" {
   filename                       = data.archive_file.watchdog.output_path
   source_code_hash               = data.archive_file.watchdog.output_base64sha256
 
+  environment {
+    variables = {
+      PDR_REGISTRY_URI = "s3://${aws_s3_bucket.state.id}/registry/deployments.json"
+    }
+  }
+
   logging_config {
     log_format = "Text"
     log_group  = aws_cloudwatch_log_group.watchdog.name
@@ -171,7 +176,7 @@ resource "aws_lambda_function" "watchdog" {
 
   # checkov:skip=CKV_AWS_117: the watchdog calls AWS APIs only; no VPC needed
   # checkov:skip=CKV_AWS_116: hourly scheduled run; a failed run is retried by the next one, no DLQ needed
-  # checkov:skip=CKV_AWS_173: no environment variables, nothing to encrypt
+  # checkov:skip=CKV_AWS_173: registry URI is configuration; use AWS-managed encryption per D-14
   # checkov:skip=CKV_AWS_272: code signing not used for a single in-repository function
   # checkov:skip=CKV_AWS_50: X-Ray off (cost)
 }

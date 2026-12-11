@@ -13,6 +13,11 @@ PATH. Writes results/<step>.json and returns the contract's exit codes: 0 succes
   PDR_LOG_FORMAT     plain (default) or json: every output line as a JSON object on stdout
   PDR_DBT_LOCK       on (default) or off: the advisory lock of steps that run dbt build (lock.py)
   PDR_INPUTS         staged inputs (directory or s3:// prefix) placed before the step (inputs.py)
+  PDR_SMART_KEYS     files (default: upstream's own key files) or volume (AWS, A-58: the client
+                     keys are on the task volume the init container wrote, read-only; fhir-publish
+                     then does not remake fhir-clients, whose keys live in Secrets Manager)
+  PDR_SMART_SECRETS  JSON secret name -> ARN (the writer family): after fhir-clients, its keys are
+                     stored in their secrets (smart_keys.py)
   <PREFIX>HOST ...   DSN parts when LEGACY_PG_DSN / LAKEHOUSE_CATALOG are not given (environment.py)
 """
 
@@ -30,7 +35,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import environment, inputs, memory, sampling
+from . import environment, inputs, memory, sampling, smart_keys
 from .common import CONFIG_ERROR, FAILURE, OK, PRECONDITION, TIMEOUT, ConfigError
 from .lock import DbtBuildLock, LockBusy
 
@@ -55,7 +60,17 @@ STEPS = {
     # fhir-perf (9.3, k6 in a container of its own: the C3 load task, run later, A-50) and scale-api
     # (9.0, HAPI at 10x and 30x: not run on this platform, H2 at 1x only, A-49).
     "fhir-failure-check",
+    # v3.8.0 and v3.9.0 (A-62, D-68): the traceability matrix (10.5) and the incremental publish's
+    # check (11.2), both in upstream's CI. Not steps: fhir-reset and fhir-auth-rotate (service
+    # operations: the rotation runs inside fhir-security-check, a one-off task on AWS, A-57),
+    # fhir-revocation-bench (recreates a gateway; a benchmark) and the Inferno, Keycloak and DuckLake
+    # spikes (A-61).
+    "traceability", "fhir-publish-check",
 }
+
+# A-58 (D-68): with PDR_SMART_KEYS=volume, these prerequisites are not remade: the keys they would
+# write come from Secrets Manager through the task's init container (infra/smart-keys.json).
+SMART_PREREQUISITES = {"fhir-publish": ["fhir-clients"]}
 # Tasks of upstream's Airflow DAGs (airflow/dags/payer_lakehouse.py, v3.5.0) that are not make
 # targets, with the DAG's own commands; run by the Step Functions definitions (ADR 0003).
 TASKS = {
@@ -72,7 +87,7 @@ STEPS = STEPS | set(TASKS)
 LOCKED = {"dbt-build", "dbt", "cdc-check", "review", "dq-snapshot", "dq-history", "scale",
           "fhir-prior-auth-check"}
 # Make variables a step accepts as arguments.
-STEP_VARIABLES = {"scale": {"SCALE"}, "dq-snapshot": {"DQ_SCENARIO"}}
+STEP_VARIABLES = {"scale": {"SCALE"}, "dq-snapshot": {"DQ_SCENARIO"}, "traceability": {"RUN_ID"}}
 # Steps that need a platform adapter not built yet on a given platform.
 UNAVAILABLE: dict[tuple[str, str], str] = {}
 ADAPTERS = BIN.parent
@@ -251,7 +266,16 @@ def run(step: str, args: list[str]) -> int:
     python = os.environ.get("PDR_PYTHON", sys.executable)
     dbt = Path(python).parent / "dbt"
     env["PDR_PY"], env["PDR_DBT"] = python, str(dbt) if dbt.exists() else "dbt"
-    cmd = ["make", "--no-print-directory", "-C", str(upstream), step, f"PY={python}", *make_vars]
+    smart = os.environ.get("PDR_SMART_KEYS", "files")
+    if smart not in ("files", "volume"):
+        return finish(CONFIG_ERROR, error=f"PDR_SMART_KEYS={smart!r}: files or volume")
+    old_targets = [a for t in SMART_PREREQUISITES.get(step, []) if smart == "volume" for a in ("-o", t)]
+    cmd = ["make", "--no-print-directory", "-C", str(upstream), *old_targets, step, f"PY={python}", *make_vars]
+    if step == "fhir-clients" and smart == "volume" and not os.environ.get("PDR_SMART_SECRETS"):
+        return finish(CONFIG_ERROR, error="PDR_SMART_KEYS=volume needs PDR_SMART_SECRETS for fhir-clients "
+                                          "(the keys would be lost with the task)")
+    if step == "fhir-clients" and os.environ.get("PDR_SMART_SECRETS"):
+        finish = store_keys_after(finish, upstream / "data" / "fhir_auth")
     if step in TASKS:
         cmd = ["sh", "-c", TASKS[step]]
     if uses_slot_drill_adapter(step, plat):
@@ -273,6 +297,22 @@ def run(step: str, args: list[str]) -> int:
     finally:
         if lock:
             lock.__exit__(None, None, None)
+
+
+def store_keys_after(finish, root: Path):
+    """The writer's post-step (A-58): after a successful fhir-clients, its keys into their secrets."""
+    def wrapped(code: int, **extra) -> int:
+        if code != OK:
+            return finish(code, **extra)
+        try:
+            arns = json.loads(os.environ["PDR_SMART_SECRETS"])
+            extra["smart_keys"] = smart_keys.store(root, arns)
+        except (ValueError, smart_keys.key_init.KeyError_) as exc:
+            return finish(FAILURE, error=f"keys not stored: {exc}", **extra)
+        except Exception as exc:  # noqa: BLE001 - the service's message is not echoed (it may name resources)
+            return finish(FAILURE, error=f"keys not stored: {type(exc).__name__}", **extra)
+        return finish(code, **extra)
+    return wrapped
 
 
 def execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, finish) -> int:

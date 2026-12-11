@@ -31,7 +31,13 @@ RUN pip install --no-cache-dir -r /tmp/upstream-requirements.txt -r /tmp/adapter
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin pdr
 COPY --from=upstream --chown=10001:10001 . /opt/upstream
 COPY --chown=0:0 adapters /opt/adapters
+# The SMART client keys' families and secrets (A-58, D-68), read by pdr_adapters.smart_keys.
+COPY --chown=0:0 infra/smart-keys.json /opt/adapters/smart-keys.json
 USER 10001
+# Where the key families' init container writes the keys (task volumes mounted there; owned by
+# the pipeline user so the volumes start with that owner).
+RUN mkdir -p /opt/upstream/data/fhir_auth/keys /opt/upstream/data/fhir_auth/gateway \
+    && chmod 0700 /opt/upstream/data/fhir_auth/keys /opt/upstream/data/fhir_auth/gateway
 # DuckDB extensions in the user's extension directory, so a step needs no extension download.
 RUN python -c "import duckdb; c = duckdb.connect(); [c.execute(f'INSTALL {e}') for e in ('ducklake', 'postgres', 'httpfs', 'aws')]"
 

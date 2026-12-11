@@ -1,6 +1,16 @@
 output "deploy_role_arn" {
-  description = "Role assumed by the protected GitHub environment through OIDC."
-  value       = aws_iam_role.deploy.arn
+  description = "Deploy and destroy role, assumed from the deploy and cleanup environments through OIDC."
+  value       = aws_iam_role.github["deploy"].arn
+}
+
+output "github_role_arns" {
+  description = "Every GitHub OIDC role by responsibility (deploy, run, audit, publish)."
+  value       = { for k, r in aws_iam_role.github : k => r.arn }
+}
+
+output "oidc_provider_arn" {
+  description = "GitHub OIDC provider (imported, not recreated, when it already exists: docs/17-oidc-iam-roles.md)."
+  value       = aws_iam_openid_connect_provider.github.arn
 }
 
 output "watchdog_role_arn" {

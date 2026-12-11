@@ -30,12 +30,23 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # Upstream .github/workflows/ci.yml, in its order (v3.7.0 adds fhir-failure-check, item 9.4, after
 # the other API checks: it stops and starts the legacy database and takes the Provider Access FHIR
-# server off the network and back; D-64).
+# server off the network and back; D-64). v3.8.0 adds traceability after fhir-validate-all (item
+# 10.5) and v3.9.0 rebuilds gold after cdc-check and checks the incremental publish and HAPI's
+# persistence across a restart (dbt, fhir-publish-check; item 11.2; A-62, D-68). A step run twice
+# is compared per run ("dbt", then "dbt#2").
 SEQUENCE = [
     "up", "fhir-up", "seed", "pbm", "synthea", "ingest", "slot-drill", "dbt", "conformance",
     "fhir-publish", "fhir-api-check", "fhir-provider-api-check", "fhir-security-check",
-    "fhir-prior-auth-check", "fhir-failure-check", "fhir-validate-all", "cdc-check", "dq-snapshot", "dq-history",
-    "dashboard-up", "dq-check",
+    "fhir-prior-auth-check", "fhir-failure-check", "fhir-validate-all", "traceability", "cdc-check",
+    "dbt", "fhir-publish-check", "dq-snapshot", "dq-history", "dashboard-up", "dq-check",
+]
+# Match the CDC inputs before the unseeded PAS scenarios write into the legacy
+# source. Validate profiles derived from Gold here. The ordinary CI suite
+# runs the API checks that create the Payer-to-Payer and PAS message samples.
+MATCHED_SEQUENCE = [
+    *SEQUENCE[:SEQUENCE.index("fhir-api-check")],
+    "cdc-check", "dbt", "fhir-publish-check",
+    "fhir-validate-carin", "fhir-validate-pdex", "fhir-validate-provider",
 ]
 # Upstream v3.5.0 .github/workflows/scale.yml (one factor): the benchmark creates its databases.
 SCALE_SEQUENCE = ["synthea", "scale", "dq-history", "dashboard-up", "scale-check"]
@@ -50,6 +61,9 @@ SERVICE_TARGETS = {
 }
 
 
+FHIR_UP_DIRS = ("data/fhir_auth/endpoints", "data/fhir_auth/gateway")
+
+
 def command(mode: str, step: str, upstream: Path) -> list[str]:
     extra = [f"SCALE={os.environ.get('SCALE', '1')}"] if step == "scale" else []
     if mode == "reference":
@@ -60,7 +74,10 @@ def command(mode: str, step: str, upstream: Path) -> list[str]:
             return [str(ROOT / "adapters" / "bin" / "docker"), "compose", *args]
         files = ["-f", "docker-compose.yml", "-f", str(ROOT / "tools" / "equivalence" / "compose.adapted.yml")]
         if step == "fhir-up":
-            (upstream / "data" / "fhir_auth" / "endpoints").mkdir(parents=True, exist_ok=True)
+            # As upstream's fhir-up (v3.9.0: mkdir -p data/fhir_auth/endpoints data/fhir_auth/gateway):
+            # a bind-mount source Docker creates itself is root's, and fhir-clients could not write it.
+            for d in FHIR_UP_DIRS:
+                (upstream / d).mkdir(parents=True, exist_ok=True)
             if os.environ.get("PDR_FHIR_OUTAGE_CONTROL", "").startswith("proxy:"):
                 # Test profile (A-52, D-66): the Provider Access gateway reaches HAPI through the proxy.
                 files += ["-f", str(ROOT / "tools" / "equivalence" / "compose.outage-proxy.yml")]
@@ -74,16 +91,19 @@ def main(argv=None) -> int:
     ap.add_argument("mode", choices=["reference", "adapted"])
     ap.add_argument("--upstream", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--suite", choices=["ci", "scale"], default="ci",
-                    help="ci: upstream CI's sequence; scale: its scale benchmark at SCALE (default 1)")
+    ap.add_argument("--suite", choices=["ci", "ci-matched", "scale"], default="ci",
+                    help="ci: upstream CI; ci-matched: CDC and FHIR publication; scale: upstream scale benchmark")
     ap.add_argument("--steps", nargs="*")
     ap.add_argument("--around", action="append", default=[], metavar="STEP=COMMAND",
                     help="run COMMAND before (argument 'before') and after ('after') STEP, from the upstream "
                          "copy's directory; not a step: recorded in OUT/hooks.json, a failure fails the run")
     args = ap.parse_args(argv)
-    steps = args.steps or (SCALE_SEQUENCE if args.suite == "scale" else SEQUENCE)
+    steps = args.steps or {"ci": SEQUENCE, "ci-matched": MATCHED_SEQUENCE, "scale": SCALE_SEQUENCE}[args.suite]
     upstream, out = args.upstream.resolve(), args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
+    cdc_evidence = out / "matched-cdc.json"
+    if args.suite == "ci-matched":
+        cdc_evidence.unlink(missing_ok=True)
     results, hooks = [], []
     around = {}
     for spec in args.around:
@@ -100,10 +120,18 @@ def main(argv=None) -> int:
 
     for step in steps:
         cmd = command(args.mode, step, upstream)
+        env = None
+        if args.suite == "ci-matched" and step == "cdc-check":
+            wrapper = Path(__file__).with_name("cdc_replay.py").resolve()
+            env = {**os.environ, "EQ_CDC_PYTHON": sys.executable, "EQ_CDC_EVIDENCE": str(cdc_evidence)}
+            if args.mode == "reference":
+                cmd.append(f"PY={wrapper}")
+            else:
+                env["PDR_PYTHON"] = str(wrapper)
         hook(step, "before")
         print(f"::group::{step}", flush=True)
         started = time.monotonic()
-        code = subprocess.run(cmd, cwd=upstream).returncode
+        code = subprocess.run(cmd, cwd=upstream, env=env).returncode
         results.append({"step": step, "exit": code, "seconds": round(time.monotonic() - started, 1)})
         print(f"::endgroup::\n{step}: exit {code}", flush=True)
         hook(step, "after")
@@ -123,7 +151,7 @@ def main(argv=None) -> int:
     print("failed steps:", failed or "none")
     if around:
         print("failed hooks:", failed_hooks or "none")
-    return 1 if failed or failed_hooks else 0
+    return 1 if failed or failed_hooks or (args.suite == "ci-matched" and not cdc_evidence.is_file()) else 0
 
 
 if __name__ == "__main__":

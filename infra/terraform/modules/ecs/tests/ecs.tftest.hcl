@@ -109,3 +109,101 @@ run "rejects_unpriced_size" {
   }
   expect_failures = [var.families]
 }
+
+# A-58 (D-68): the SMART client keys reach a task through its init container only.
+run "key_families_init_container" {
+  command = plan
+  variables {
+    test_profile = true
+    task_role_arns = {
+      "task-api"            = "arn:aws:iam::111111111111:role/pdr/api"
+      "task-smart-security" = "arn:aws:iam::111111111111:role/pdr/security"
+      "task-smart-clients"  = "arn:aws:iam::111111111111:role/pdr/clients"
+      "task-pipeline"       = "arn:aws:iam::111111111111:role/pdr/pipeline"
+    }
+    execution_role_arns = {
+      api              = "arn:aws:iam::111111111111:role/pdr/exec-api"
+      "smart-security" = "arn:aws:iam::111111111111:role/pdr/exec-smart-security"
+    }
+    smart_secret_arns = {
+      for k in keys(jsondecode(file("../../../smart-keys.json")).secrets) :
+      k => "arn:aws:secretsmanager:us-east-1:111111111111:secret:pdr-smoke-c1/smart/${k}-AbCdEf"
+    }
+    log_group_names = { pipeline = "/p", api = "/a", "smart-security" = "/s", "smart-clients" = "/c" }
+    families = {
+      pipeline         = { image = "registry.example/pipeline@sha256:0000000000000000000000000000000000000000000000000000000000000000", cpu = 4096, memory = 16384 }
+      api              = { image = "registry.example/api@sha256:1111111111111111111111111111111111111111111111111111111111111111", cpu = 1024, memory = 4096 }
+      "smart-security" = { image = "registry.example/pipeline@sha256:0000000000000000000000000000000000000000000000000000000000000000", cpu = 1024, memory = 4096 }
+      "smart-clients"  = { image = "registry.example/pipeline@sha256:0000000000000000000000000000000000000000000000000000000000000000", cpu = 1024, memory = 4096 }
+    }
+  }
+
+  # Only the init container receives secrets, and exactly its family's.
+  assert {
+    condition = alltrue([for f, t in aws_ecs_task_definition.this : alltrue([for c in jsondecode(t.container_definitions) :
+    length(try(c.secrets, [])) == 0 || c.name == "pdr-keys"])])
+    error_message = "a container other than the init container receives secrets"
+  }
+  assert {
+    condition = toset([for x in one([for c in jsondecode(aws_ecs_task_definition.this["smart-security"].container_definitions) : c if c.name == "pdr-keys"]).secrets : x.valueFrom]) == toset([
+    for k in jsondecode(file("../../../smart-keys.json")).families["smart-security"].secrets : var.smart_secret_arns[k]])
+    error_message = "the init container must receive exactly its family's secrets"
+  }
+  assert {
+    condition     = toset([for x in one([for c in jsondecode(aws_ecs_task_definition.this["api"].container_definitions) : c if c.name == "pdr-keys"]).secrets : x.name]) == toset(["PDR_KEY_GATEWAY_PATIENT_ACCESS", "PDR_KEY_GATEWAY_PROVIDER_ACCESS"])
+    error_message = "the API task receives the two gateway keys only"
+  }
+  # The main container starts after the init container succeeds and mounts the keys read-only.
+  assert {
+    condition = alltrue([for f in ["api", "smart-security"] : jsondecode(aws_ecs_task_definition.this[f].container_definitions)[0].dependsOn == [
+    { containerName = "pdr-keys", condition = "SUCCESS" }]])
+    error_message = "the main container must wait for the init container's success"
+  }
+  assert {
+    condition = alltrue([for f in ["api", "smart-security"] : alltrue([for m in jsondecode(aws_ecs_task_definition.this[f].container_definitions)[0].mountPoints :
+    m.readOnly if startswith(m.sourceVolume, "smart-")])])
+    error_message = "the main container mounts the keys read-only"
+  }
+  assert {
+    condition = alltrue([for m in one([for c in jsondecode(aws_ecs_task_definition.this["smart-security"].container_definitions) : c if c.name == "pdr-keys"]).mountPoints :
+    contains(["/opt/upstream/data/fhir_auth/keys", "/opt/upstream/data/fhir_auth/gateway"], m.containerPath)])
+    error_message = "the keys are written where upstream reads them"
+  }
+  assert {
+    condition = alltrue([for c in jsondecode(aws_ecs_task_definition.this["api"].container_definitions) :
+    !anytrue([for m in c.mountPoints : startswith(m.sourceVolume, "smart-")]) if c.name != "api" && c.name != "pdr-keys"])
+    error_message = "only the containers that need the keys mount them (not the outage proxy)"
+  }
+  assert {
+    condition = alltrue([for f in ["api", "smart-security"] : one([for c in jsondecode(aws_ecs_task_definition.this[f].container_definitions) : c if c.name == "pdr-keys"]).essential == false
+    && one([for c in jsondecode(aws_ecs_task_definition.this[f].container_definitions) : c if c.name == "pdr-keys"]).user == "10001"])
+    error_message = "the init container is not essential (it exits) and runs as the reading user"
+  }
+  # Each key family has its own execution role; the general families keep the shared one.
+  assert {
+    condition     = aws_ecs_task_definition.this["smart-security"].execution_role_arn == "arn:aws:iam::111111111111:role/pdr/exec-smart-security" && aws_ecs_task_definition.this["pipeline"].execution_role_arn == var.execution_role_arn
+    error_message = "execution roles per key family"
+  }
+  # The writer has no init container and no secret; it stores the keys with its task role.
+  assert {
+    condition     = length(jsondecode(aws_ecs_task_definition.this["smart-clients"].container_definitions)) == 1 && contains([for e in jsondecode(aws_ecs_task_definition.this["smart-clients"].container_definitions)[0].environment : e.name], "PDR_SMART_SECRETS")
+    error_message = "the writer runs alone, with the secrets' ARNs (not their values)"
+  }
+  assert {
+    condition     = length([for c in jsondecode(aws_ecs_task_definition.this["pipeline"].container_definitions) : c if c.name == "pdr-keys"]) == 0 && [for v in aws_ecs_task_definition.this["pipeline"].volume : v.name] == ["scratch"]
+    error_message = "the pipeline family gets no key"
+  }
+}
+
+run "key_family_needs_its_execution_role" {
+  command = plan
+  variables {
+    task_role_arns    = { "task-smart-security" = "arn:aws:iam::111111111111:role/pdr/security" }
+    smart_secret_arns = { for k in keys(jsondecode(file("../../../smart-keys.json")).secrets) : k => "arn:aws:secretsmanager:us-east-1:111111111111:secret:x-${k}" }
+    log_group_names   = { "smart-security" = "/s" }
+    families = {
+      "smart-security" = { image = "registry.example/pipeline@sha256:0000000000000000000000000000000000000000000000000000000000000000", cpu = 1024, memory = 4096 }
+    }
+  }
+  expect_failures = [aws_ecs_task_definition.this]
+}

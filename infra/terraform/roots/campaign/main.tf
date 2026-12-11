@@ -48,6 +48,23 @@ module "ecr" {
   name_prefix = module.context.name_prefix
 }
 
+# The SMART client keys (A-58, D-68): one secret per key, no value from Terraform; the families
+# that act as SMART clients run the pipeline image at the pipeline's size (the steps moved out of
+# the pipeline family, not added: the same task-seconds).
+locals {
+  smart               = jsondecode(file("${path.module}/../../../smart-keys.json"))
+  smart_step_families = sort([for f, d in local.smart.families : f if f != "api"])
+  smart_families = contains(keys(var.task_sizes), "pipeline") && contains(keys(var.task_images), "pipeline") ? {
+    for f in local.smart_step_families : f => merge(var.task_sizes["pipeline"], { image = var.task_images["pipeline"] })
+  } : {}
+}
+
+module "smart_keys" {
+  source = "../../modules/smart-keys"
+
+  name_prefix = module.context.name_prefix
+}
+
 module "iam" {
   source = "../../modules/iam-campaign"
 
@@ -57,6 +74,7 @@ module "iam" {
   bucket_arns              = module.s3.bucket_arns
   repository_arns          = module.ecr.repository_arns
   db_secret_arns           = module.rds.secret_arns
+  smart_secret_arns        = module.smart_keys.secret_arns
   permissions_boundary_arn = "arn:aws:iam::${var.account_id}:policy/pdr/pdr-boundary" # created by the guardrails root
 }
 
@@ -79,18 +97,22 @@ module "observability" {
   source = "../../modules/observability"
 
   name_prefix = module.context.name_prefix
+  log_streams = toset(concat(["pipeline", "api", "utility", "load", "states"], local.smart_step_families))
 }
 
 module "ecs" {
   source = "../../modules/ecs"
 
-  name_prefix        = module.context.name_prefix
-  region             = var.region
-  families           = { for k, s in var.task_sizes : k => merge(s, { image = var.task_images[k] }) if contains(keys(var.task_images), k) }
-  execution_role_arn = module.iam.role_arns["execution"]
-  task_role_arns     = module.iam.role_arns
-  log_group_names    = module.observability.log_group_names
-  enable_spot        = var.enable_spot
+  name_prefix = module.context.name_prefix
+  region      = var.region
+  families = merge({ for k, s in var.task_sizes : k => merge(s, { image = var.task_images[k] }) if contains(keys(var.task_images), k) },
+  local.smart_families)
+  execution_role_arn  = module.iam.role_arns["execution"]
+  execution_role_arns = { for f, a in module.iam.execution_role_arns : f => a if a != module.iam.role_arns["execution"] }
+  smart_secret_arns   = module.smart_keys.secret_arns
+  task_role_arns      = module.iam.role_arns
+  log_group_names     = module.observability.log_group_names
+  enable_spot         = var.enable_spot
 }
 
 module "step_functions" {

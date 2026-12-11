@@ -1,5 +1,4 @@
 diff --git a/dbt/profiles.yml b/dbt/profiles.yml
-index 2dcd348..956de0d 100644
 --- a/dbt/profiles.yml
 +++ b/dbt/profiles.yml
 @@ -1,5 +1,7 @@
@@ -11,9 +10,9 @@ index 2dcd348..956de0d 100644
    outputs:
      local:
        type: duckdb
-@@ -18,3 +20,48 @@ payer_data_readiness:
-       database: lakehouse
-       schema: main
+@@ -22,3 +24,56 @@
+       settings:
+         ducklake_max_retry_count: 100
        threads: 4
 +    s3:
 +      type: duckdb
@@ -34,6 +33,10 @@ index 2dcd348..956de0d 100644
 +            override_data_path: true
 +      database: lakehouse
 +      schema: main
++      # The same settings as the local target (upstream v3.9.0 item 11.4; A-56, D-68): a test
++      # (tests/test_patches.py) fails if they ever differ from local's.
++      settings:
++        ducklake_max_retry_count: 100
 +      threads: 4
 +    s3_emulator:
 +      type: duckdb
@@ -59,4 +62,8 @@ index 2dcd348..956de0d 100644
 +            override_data_path: true
 +      database: lakehouse
 +      schema: main
++      # The same settings as the local target (upstream v3.9.0 item 11.4; A-56, D-68): a test
++      # (tests/test_patches.py) fails if they ever differ from local's.
++      settings:
++        ducklake_max_retry_count: 100
 +      threads: 4

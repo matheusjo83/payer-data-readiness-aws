@@ -21,6 +21,10 @@ PDR_PLATFORM selects the backend:
                        PDR_FHIR_OUTAGE_CONTROL=proxy:<socket> the test profile's outage proxy
                        (outage_proxy.py: disconnect cuts, connect opens; HAPI untouched)
                      stop/start/restart, exec in other containers -> the services backend
+                     ps --format {{.Names}} --filter name=payer-, logs <payer-...> (upstream
+                       v3.8.0's log check)                   -> the services backend
+                     with PDR_API_CONTROL=ecs:<cluster>/<service> (A-57, D-68): ps, logs, restart
+                       of API containers and the auth server's key rotation (exec) -> api_task.py
 
 PDR_SERVICES_BACKEND selects how other containers are controlled on the aws platform:
 `docker` (a local Docker engine, for the local adapted run) or unset (refused with exit code 2:
@@ -37,7 +41,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import failures, outage_proxy, reset
+from . import api_task, failures, outage_proxy, reset
 from .common import CONFIG_ERROR, ConfigError, dsn_dbname, log_call
 
 # Upstream container and Compose service names (docker-compose.yml, scripts/scale_benchmark.py).
@@ -202,6 +206,22 @@ def aws(args: list[str]) -> int:
     if not args:
         raise ConfigError("no docker subcommand")
     cmd, rest = args[0], args[1:]
+    # Upstream v3.8.0/v3.9.0 API checks (A-57, D-68): only their exact calls. ps and logs serve the
+    # log check; restart and the auth server's exec go to ECS when PDR_API_CONTROL names the API
+    # service, else on to the services backend below.
+    if cmd == "ps" and rest != api_task.PS_ARGS:
+        raise ConfigError("docker ps: only upstream's `ps --format {{.Names}} --filter name=payer-` is supported")
+    if cmd == "logs" and (len(rest) != 1 or not rest[0].startswith("payer-")):
+        raise ConfigError("docker logs: only `docker logs <payer-... container>` is supported")
+    api = api_task.control()
+    if api and cmd in ("ps", "logs", "restart", "exec") and not (cmd == "exec" and rest[:1] != [api_task.AUTH_CONTAINER]):
+        code = api_task.handle(cmd, rest, *api)
+        if code is not None:
+            return code
+        if cmd != "restart":
+            raise ConfigError(f"docker {cmd} {' '.join(rest[:1])}: not mapped to the API task")
+    if cmd in ("ps", "logs"):
+        return services(args, f"docker {cmd}")
     if cmd == "exec":
         if not rest or rest[0].startswith("-"):
             raise ConfigError("docker exec options are not supported by the shim")

@@ -107,6 +107,23 @@ class SimulationTest(unittest.TestCase):
 
 
 class PreflightUnitTest(unittest.TestCase):
+    def test_aws_preflight_reports_blocked_release_with_no_spend_ceiling(self):
+        from types import SimpleNamespace
+
+        from tools.lifecycle import preflight
+
+        gates = json.loads((ROOT / "release-gates.json").read_text())
+        estimate = {"campaigns": [{"id": "C1-smoke", "total_with_contingency_usd": 2.16, "allocation_usd": 3}]}
+        for version in ("v0.8.0", "v999.0.0"):
+            with self.subTest(version=version):
+                report = preflight.run(version, "aws", REAL_LOOKING_ACCOUNT, "us-east-1", "C1-smoke",
+                                       ROOT / ".inputs", {}, SimpleNamespace(active=list),
+                                       gates=gates, estimate=estimate)
+                self.assertFalse(report["ok"])
+                failed = {c["condition"]: c["message"] for c in report["conditions"] if not c["ok"]}
+                self.assertEqual(set(failed), {"release gate", "estimate within authorization"})
+                self.assertIn("no recorded AWS spend authorization", failed["estimate within authorization"])
+
     def test_estimate_over_allocation_and_unknown_campaign(self):
         from tools.lifecycle import preflight
         gates = json.loads((ROOT / "release-gates.json").read_text())

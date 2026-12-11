@@ -1,4 +1,4 @@
-# Offline only (ADR 0009). The archive provider runs locally (it zips the stub).
+# Offline only (ADR 0009). The archive provider packages the watchdog locally.
 mock_provider "aws" {}
 
 variables {
@@ -43,17 +43,23 @@ run "state_bucket_kept_and_protected" {
 run "watchdog_inert_and_dry_run" {
   command = plan
 
+  override_resource {
+    target          = aws_s3_bucket.state
+    override_during = plan
+    values          = { id = "pdr-tfstate-test" }
+  }
+
   assert {
     condition     = aws_scheduler_schedule.watchdog.state == "DISABLED"
-    error_message = "the watchdog schedule stays disabled until its registry and the role's access to it are decided"
+    error_message = "the watchdog schedule stays disabled by default"
   }
   assert {
     condition     = aws_lambda_function.watchdog.handler == "pdr_lifecycle.watchdog.handler"
     error_message = "the watchdog runs the lifecycle package's code (D-42)"
   }
   assert {
-    condition     = length(aws_lambda_function.watchdog.environment) == 0
-    error_message = "no environment: PDR_WATCHDOG_MODE is never set, so the watchdog is a dry run"
+    condition     = aws_lambda_function.watchdog.environment[0].variables == tomap({ PDR_REGISTRY_URI = "s3://pdr-tfstate-test/registry/deployments.json" })
+    error_message = "the watchdog reads the D-62 registry in the state bucket and defaults to dry-run"
   }
   assert {
     condition     = aws_lambda_function.watchdog.reserved_concurrent_executions == 1

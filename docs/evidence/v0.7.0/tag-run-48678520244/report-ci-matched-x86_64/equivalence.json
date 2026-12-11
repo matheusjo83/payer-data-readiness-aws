@@ -1,0 +1,1679 @@
+{
+  "label": "ci-matched 1x x86_64",
+  "fingerprint": {
+    "equal": true,
+    "reference": "f65db42e841fa89683b627f9f54c82c011295b3311fe9cabe51d654f21b0cb4a",
+    "adapted": "f65db42e841fa89683b627f9f54c82c011295b3311fe9cabe51d654f21b0cb4a",
+    "differing": []
+  },
+  "steps": {
+    "equal": false,
+    "differences": [
+      {
+        "step": "fhir-validate-pdex",
+        "reference": 1,
+        "adapted": 0
+      },
+      {
+        "step": "fhir-validate-provider",
+        "reference": 0,
+        "adapted": 1
+      }
+    ],
+    "failed": [
+      "fhir-validate-pdex (reference)",
+      "fhir-validate-provider (adapted)"
+    ],
+    "failed_on_both_sides_known": {},
+    "failed_on_both_sides_unexplained": []
+  },
+  "dbt": {
+    "equal": true,
+    "nodes": 402,
+    "differences": [],
+    "difference_count": 0
+  },
+  "gold": {
+    "equal": false,
+    "relations": 46,
+    "tables": {
+      "cdc_latency": {
+        "equal": false,
+        "rows": {
+          "reference": 5,
+          "adapted": 5
+        },
+        "only_in_reference": 5,
+        "only_in_adapted": 5,
+        "differing_columns": [
+          "p50_latency_seconds",
+          "p95_latency_seconds",
+          "max_latency_seconds",
+          "last_commit_at",
+          "last_loaded_at"
+        ]
+      },
+      "cdc_slot_lag": {
+        "equal": false,
+        "rows": {
+          "reference": 1,
+          "adapted": 1
+        },
+        "only_in_reference": 1,
+        "only_in_adapted": 1,
+        "differing_columns": [
+          "first_observed_at",
+          "last_observed_at",
+          "max_seconds_between_syncs",
+          "p95_pending_mb",
+          "max_pending_mb",
+          "max_retained_mb",
+          "last_retained_mb"
+        ]
+      },
+      "dim_member": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "dim_plan": {
+        "equal": true,
+        "rows": {
+          "reference": 5,
+          "adapted": 5
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "dim_provider": {
+        "equal": true,
+        "rows": {
+          "reference": 300,
+          "adapted": 300
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "dq_issue_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 7,
+          "adapted": 7
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fct_claims": {
+        "equal": true,
+        "rows": {
+          "reference": 25048,
+          "adapted": 25048
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fct_member_months": {
+        "equal": true,
+        "rows": {
+          "reference": 178823,
+          "adapted": 178823
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fct_pbm_claims": {
+        "equal": true,
+        "rows": {
+          "reference": 5275,
+          "adapted": 5275
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fct_prior_auth_timeliness": {
+        "equal": true,
+        "rows": {
+          "reference": 3028,
+          "adapted": 3028
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_coverage": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_explanation_of_benefit": {
+        "equal": true,
+        "rows": {
+          "reference": 29242,
+          "adapted": 29242
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_explanation_of_benefit_basis": {
+        "equal": true,
+        "rows": {
+          "reference": 29242,
+          "adapted": 29242
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_organization": {
+        "equal": true,
+        "rows": {
+          "reference": 326,
+          "adapted": 326
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_p2p_consent_revocation": {
+        "equal": true,
+        "rows": {
+          "reference": 0,
+          "adapted": 0
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_patient": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_prior_authorization": {
+        "equal": true,
+        "rows": {
+          "reference": 3028,
+          "adapted": 3028
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_provider_consent": {
+        "equal": true,
+        "rows": {
+          "reference": 136,
+          "adapted": 136
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_provider_group": {
+        "equal": true,
+        "rows": {
+          "reference": 300,
+          "adapted": 300
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_view_parity": {
+        "equal": true,
+        "rows": {
+          "reference": 8,
+          "adapted": 8
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_dedupe_quality": {
+        "equal": true,
+        "rows": {
+          "reference": 2,
+          "adapted": 2
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_eval_metrics": {
+        "equal": true,
+        "rows": {
+          "reference": 84,
+          "adapted": 84
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_match_quality": {
+        "equal": true,
+        "rows": {
+          "reference": 48,
+          "adapted": 48
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_matches_deterministic": {
+        "equal": true,
+        "rows": {
+          "reference": 2809,
+          "adapted": 2809
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_matches_splink": {
+        "equal": true,
+        "rows": {
+          "reference": 3206,
+          "adapted": 3206
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_pbm_duplicates_splink": {
+        "equal": true,
+        "rows": {
+          "reference": 130,
+          "adapted": 130
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_people": {
+        "equal": true,
+        "rows": {
+          "reference": 8269,
+          "adapted": 8269
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_pr_curve": {
+        "equal": true,
+        "rows": {
+          "reference": 34,
+          "adapted": 34
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_review_audit": {
+        "equal": true,
+        "rows": {
+          "reference": 183,
+          "adapted": 183
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_review_queue": {
+        "equal": true,
+        "rows": {
+          "reference": 20,
+          "adapted": 20
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "load_reliability": {
+        "equal": false,
+        "rows": {
+          "reference": 46,
+          "adapted": 46
+        },
+        "only_in_reference": 46,
+        "only_in_adapted": 46,
+        "differing_columns": [
+          "avg_seconds",
+          "last_load_at"
+        ]
+      },
+      "member_xref": {
+        "equal": true,
+        "rows": {
+          "reference": 3269,
+          "adapted": 3269
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "pbm_duplicate_pairs": {
+        "equal": true,
+        "rows": {
+          "reference": 120,
+          "adapted": 120
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "pbm_persons": {
+        "equal": true,
+        "rows": {
+          "reference": 3269,
+          "adapted": 3269
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "provider_attribution": {
+        "equal": true,
+        "rows": {
+          "reference": 16616,
+          "adapted": 16616
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "quality_history": {
+        "equal": true,
+        "rows": {
+          "reference": 0,
+          "adapted": 0
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0,
+        "excluded_rows": {
+          "reference": 0,
+          "adapted": 0
+        }
+      },
+      "quality_runs": {
+        "equal": true,
+        "rows": {
+          "reference": 0,
+          "adapted": 0
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "terminology_code_check": {
+        "equal": true,
+        "rows": {
+          "reference": 64,
+          "adapted": 64
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__coverage_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__eob_items": {
+        "equal": true,
+        "rows": {
+          "reference": 66024,
+          "adapted": 66024
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__eob_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 29242,
+          "adapted": 29242
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__patient_demographics": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__prior_auth_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 3028,
+          "adapted": 3028
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_synthea__eob_items": {
+        "equal": true,
+        "rows": {
+          "reference": 175049,
+          "adapted": 175049
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_synthea__eob_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 53738,
+          "adapted": 53738
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_synthea__patient_demographics": {
+        "equal": true,
+        "rows": {
+          "reference": 556,
+          "adapted": 556
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      }
+    }
+  },
+  "counts": {
+    "equal": true,
+    "relations": 123,
+    "differences": {},
+    "explained_by_excluded_rows": {},
+    "ignored": []
+  },
+  "reports": {
+    "equal": false,
+    "reports": {
+      "cdc_reconcile.json": {
+        "equal": true,
+        "values": 40,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_publish.json": {
+        "equal": true,
+        "values": 57,
+        "excluded_values": 7,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_publish_check.json": {
+        "equal": true,
+        "values": 90,
+        "excluded_values": 5,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_publish_provider.json": {
+        "equal": true,
+        "values": 81,
+        "excluded_values": 10,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_validation_carin-bb/summary.json": {
+        "equal": true,
+        "values": 93,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "fhir_validation_pdex/summary.json": {
+        "equal": false,
+        "values": 77,
+        "excluded_values": 0,
+        "differences": [
+          {
+            "path": "by_resource.PriorAuthorization.approved.errors",
+            "reference": 19,
+            "adapted": 0
+          },
+          {
+            "path": "by_resource.PriorAuthorization.approved.resources_with_errors",
+            "reference": 19,
+            "adapted": 0
+          },
+          {
+            "path": "by_resource.PriorAuthorization.approved.warnings",
+            "reference": 19,
+            "adapted": 0
+          },
+          {
+            "path": "by_resource.PriorAuthorization.denied.errors",
+            "reference": 13,
+            "adapted": 0
+          },
+          {
+            "path": "by_resource.PriorAuthorization.denied.resources_with_errors",
+            "reference": 13,
+            "adapted": 0
+          },
+          {
+            "path": "by_resource.PriorAuthorization.denied.warnings",
+            "reference": 13,
+            "adapted": 0
+          },
+          {
+            "path": "by_resource.PriorAuthorization.pending.errors",
+            "reference": 10,
+            "adapted": 0
+          },
+          {
+            "path": "by_resource.PriorAuthorization.pending.resources_with_errors",
+            "reference": 10,
+            "adapted": 0
+          },
+          {
+            "path": "by_resource.PriorAuthorization.pending.warnings",
+            "reference": 10,
+            "adapted": 0
+          },
+          {
+            "path": "top_messages[0].count",
+            "reference": 19,
+            "adapted": null
+          },
+          {
+            "path": "top_messages[0].message",
+            "reference": "Bundle.entry[n].resource.item[n].productOrService: java.net.ConnectException: Failed to connect to tx.fhir.org/34.45.176.79:443",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[0].resource",
+            "reference": "PriorAuthorization.approved",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[0].severity",
+            "reference": "error",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[1].count",
+            "reference": 19,
+            "adapted": null
+          },
+          {
+            "path": "top_messages[1].message",
+            "reference": "Bundle.entry[n].resource.item[n].productOrService: Could not confirm that the codings provided are in the value set http://hl7.org/fhir/us/davinci-pdex/ValueSet/PDexPAInstitutionalProcedureCodesVS and a coding from this value set is required (class = SERVER_ER",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[1].resource",
+            "reference": "PriorAuthorization.approved",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[1].severity",
+            "reference": "warning",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[2].count",
+            "reference": 13,
+            "adapted": null
+          },
+          {
+            "path": "top_messages[2].message",
+            "reference": "Bundle.entry[n].resource.item[n].productOrService: java.net.ConnectException: Failed to connect to tx.fhir.org/34.45.176.79:443",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[2].resource",
+            "reference": "PriorAuthorization.denied",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[2].severity",
+            "reference": "error",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[3].count",
+            "reference": 13,
+            "adapted": null
+          },
+          {
+            "path": "top_messages[3].message",
+            "reference": "Bundle.entry[n].resource.item[n].productOrService: Could not confirm that the codings provided are in the value set http://hl7.org/fhir/us/davinci-pdex/ValueSet/PDexPAInstitutionalProcedureCodesVS and a coding from this value set is required (class = SERVER_ER",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[3].resource",
+            "reference": "PriorAuthorization.denied",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[3].severity",
+            "reference": "warning",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[4].count",
+            "reference": 10,
+            "adapted": null
+          },
+          {
+            "path": "top_messages[4].message",
+            "reference": "Bundle.entry[n].resource.item[n].productOrService: java.net.ConnectException: Failed to connect to tx.fhir.org/34.45.176.79:443",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[4].resource",
+            "reference": "PriorAuthorization.pending",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[4].severity",
+            "reference": "error",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[5].count",
+            "reference": 10,
+            "adapted": null
+          },
+          {
+            "path": "top_messages[5].message",
+            "reference": "Bundle.entry[n].resource.item[n].productOrService: Could not confirm that the codings provided are in the value set http://hl7.org/fhir/us/davinci-pdex/ValueSet/PDexPAInstitutionalProcedureCodesVS and a coding from this value set is required (class = SERVER_ER",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[5].resource",
+            "reference": "PriorAuthorization.pending",
+            "adapted": null
+          },
+          {
+            "path": "top_messages[5].severity",
+            "reference": "warning",
+            "adapted": null
+          }
+        ],
+        "difference_count": 33,
+        "difference_paths": [
+          "by_resource.PriorAuthorization.approved.errors",
+          "by_resource.PriorAuthorization.approved.resources_with_errors",
+          "by_resource.PriorAuthorization.approved.warnings",
+          "by_resource.PriorAuthorization.denied.errors",
+          "by_resource.PriorAuthorization.denied.resources_with_errors",
+          "by_resource.PriorAuthorization.denied.warnings",
+          "by_resource.PriorAuthorization.pending.errors",
+          "by_resource.PriorAuthorization.pending.resources_with_errors",
+          "by_resource.PriorAuthorization.pending.warnings",
+          "top_messages[0].count",
+          "top_messages[0].message",
+          "top_messages[0].resource",
+          "top_messages[0].severity",
+          "top_messages[1].count",
+          "top_messages[1].message",
+          "top_messages[1].resource",
+          "top_messages[1].severity",
+          "top_messages[2].count",
+          "top_messages[2].message",
+          "top_messages[2].resource",
+          "top_messages[2].severity",
+          "top_messages[3].count",
+          "top_messages[3].message",
+          "top_messages[3].resource",
+          "top_messages[3].severity",
+          "top_messages[4].count",
+          "top_messages[4].message",
+          "top_messages[4].resource",
+          "top_messages[4].severity",
+          "top_messages[5].count",
+          "top_messages[5].message",
+          "top_messages[5].resource",
+          "top_messages[5].severity"
+        ],
+        "declared_differences": {}
+      },
+      "fhir_validation_provider-access/summary.json": {
+        "equal": false,
+        "values": 102,
+        "excluded_values": 0,
+        "differences": [
+          {
+            "path": "by_resource.Basis.pharmacy.errors",
+            "reference": 0,
+            "adapted": 4
+          },
+          {
+            "path": "by_resource.Basis.pharmacy.resources_with_errors",
+            "reference": 0,
+            "adapted": 2
+          },
+          {
+            "path": "by_resource.Basis.pharmacy.terminology_unverified",
+            "reference": 20,
+            "adapted": 18
+          },
+          {
+            "path": "top_messages[0].count",
+            "reference": null,
+            "adapted": 2
+          },
+          {
+            "path": "top_messages[0].message",
+            "reference": null,
+            "adapted": "Bundle.entry[n].resource.supportingInfo[n].code.coding[n]: java.net.ConnectException: Failed to connect to tx.fhir.org/34.45.176.79:443"
+          },
+          {
+            "path": "top_messages[0].resource",
+            "reference": null,
+            "adapted": "Basis.pharmacy"
+          },
+          {
+            "path": "top_messages[0].severity",
+            "reference": null,
+            "adapted": "error"
+          },
+          {
+            "path": "top_messages[1].count",
+            "reference": null,
+            "adapted": 2
+          },
+          {
+            "path": "top_messages[1].message",
+            "reference": null,
+            "adapted": "Bundle.entry[n].resource.supportingInfo[n].code: None of the codings provided are in the value set 'NCPDP Dispense As Written (DAW)/Product Selection Code Value Set' (http://hl7.org/fhir/us/carin-bb/ValueSet/NCPDPDispensedAsWrittenOrProductSelectionCode|2.1.0)"
+          },
+          {
+            "path": "top_messages[1].resource",
+            "reference": null,
+            "adapted": "Basis.pharmacy"
+          },
+          {
+            "path": "top_messages[1].severity",
+            "reference": null,
+            "adapted": "error"
+          }
+        ],
+        "difference_count": 11,
+        "difference_paths": [
+          "by_resource.Basis.pharmacy.errors",
+          "by_resource.Basis.pharmacy.resources_with_errors",
+          "by_resource.Basis.pharmacy.terminology_unverified",
+          "top_messages[0].count",
+          "top_messages[0].message",
+          "top_messages[0].resource",
+          "top_messages[0].severity",
+          "top_messages[1].count",
+          "top_messages[1].message",
+          "top_messages[1].resource",
+          "top_messages[1].severity"
+        ],
+        "declared_differences": {}
+      },
+      "pdr_state_checks.json": {
+        "equal": true,
+        "values": 11,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "slot_drill.json": {
+        "equal": true,
+        "values": 13,
+        "excluded_values": 5,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {
+          "checkpoint_method": "The adapted run uses the slot drill adapter (D-28): WAL by pg_logical_emit_message and server checkpoints instead of pg_switch_wal() and CHECKPOINT. It records its method, and the slot is lost after a different number of rounds (measured 72 upstream, 67 adapter, design \u00a75c); alert, loss and recovery are compared through the drill's checks.",
+          "lost_after_switches": "The adapted run uses the slot drill adapter (D-28): WAL by pg_logical_emit_message and server checkpoints instead of pg_switch_wal() and CHECKPOINT. It records its method, and the slot is lost after a different number of rounds (measured 72 upstream, 67 adapter, design \u00a75c); alert, loss and recovery are compared through the drill's checks.",
+          "variant": "The adapted run uses the slot drill adapter (D-28): WAL by pg_logical_emit_message and server checkpoints instead of pg_switch_wal() and CHECKPOINT. It records its method, and the slot is lost after a different number of rounds (measured 72 upstream, 67 adapter, design \u00a75c); alert, loss and recovery are compared through the drill's checks.",
+          "wal_method": "The adapted run uses the slot drill adapter (D-28): WAL by pg_logical_emit_message and server checkpoints instead of pg_switch_wal() and CHECKPOINT. It records its method, and the slot is lost after a different number of rounds (measured 72 upstream, 67 adapter, design \u00a75c); alert, loss and recovery are compared through the drill's checks."
+        }
+      },
+      "sof_conformance.json": {
+        "equal": true,
+        "values": 81,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      }
+    }
+  },
+  "suite": "ci-matched",
+  "upstream": "v3.9.0",
+  "control": {
+    "fingerprint": {
+      "equal": true,
+      "reference": "f65db42e841fa89683b627f9f54c82c011295b3311fe9cabe51d654f21b0cb4a",
+      "adapted": "f65db42e841fa89683b627f9f54c82c011295b3311fe9cabe51d654f21b0cb4a",
+      "differing": []
+    },
+    "steps": {
+      "equal": false,
+      "differences": [
+        {
+          "step": "fhir-validate-pdex",
+          "reference": 1,
+          "adapted": 0
+        }
+      ],
+      "failed": [
+        "fhir-validate-pdex (reference)"
+      ],
+      "failed_on_both_sides_known": {},
+      "failed_on_both_sides_unexplained": []
+    },
+    "dbt": {
+      "equal": true,
+      "nodes": 402,
+      "differences": [],
+      "difference_count": 0
+    },
+    "gold": {
+      "equal": false,
+      "relations": 46,
+      "tables": {
+        "cdc_latency": {
+          "equal": false,
+          "rows": {
+            "reference": 5,
+            "adapted": 5
+          },
+          "only_in_reference": 5,
+          "only_in_adapted": 5,
+          "differing_columns": [
+            "p50_latency_seconds",
+            "p95_latency_seconds",
+            "max_latency_seconds",
+            "last_commit_at",
+            "last_loaded_at"
+          ]
+        },
+        "cdc_slot_lag": {
+          "equal": false,
+          "rows": {
+            "reference": 1,
+            "adapted": 1
+          },
+          "only_in_reference": 1,
+          "only_in_adapted": 1,
+          "differing_columns": [
+            "first_observed_at",
+            "last_observed_at",
+            "max_seconds_between_syncs",
+            "max_pending_mb",
+            "max_retained_mb",
+            "last_retained_mb"
+          ]
+        },
+        "dim_member": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "dim_plan": {
+          "equal": true,
+          "rows": {
+            "reference": 5,
+            "adapted": 5
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "dim_provider": {
+          "equal": true,
+          "rows": {
+            "reference": 300,
+            "adapted": 300
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "dq_issue_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 7,
+            "adapted": 7
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fct_claims": {
+          "equal": true,
+          "rows": {
+            "reference": 25048,
+            "adapted": 25048
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fct_member_months": {
+          "equal": true,
+          "rows": {
+            "reference": 178823,
+            "adapted": 178823
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fct_pbm_claims": {
+          "equal": true,
+          "rows": {
+            "reference": 5275,
+            "adapted": 5275
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fct_prior_auth_timeliness": {
+          "equal": true,
+          "rows": {
+            "reference": 3028,
+            "adapted": 3028
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_coverage": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_explanation_of_benefit": {
+          "equal": true,
+          "rows": {
+            "reference": 29242,
+            "adapted": 29242
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_explanation_of_benefit_basis": {
+          "equal": true,
+          "rows": {
+            "reference": 29242,
+            "adapted": 29242
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_organization": {
+          "equal": true,
+          "rows": {
+            "reference": 326,
+            "adapted": 326
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_p2p_consent_revocation": {
+          "equal": true,
+          "rows": {
+            "reference": 0,
+            "adapted": 0
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_patient": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_prior_authorization": {
+          "equal": true,
+          "rows": {
+            "reference": 3028,
+            "adapted": 3028
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_provider_consent": {
+          "equal": true,
+          "rows": {
+            "reference": 136,
+            "adapted": 136
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_provider_group": {
+          "equal": true,
+          "rows": {
+            "reference": 300,
+            "adapted": 300
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_view_parity": {
+          "equal": true,
+          "rows": {
+            "reference": 8,
+            "adapted": 8
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_dedupe_quality": {
+          "equal": true,
+          "rows": {
+            "reference": 2,
+            "adapted": 2
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_eval_metrics": {
+          "equal": true,
+          "rows": {
+            "reference": 84,
+            "adapted": 84
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_match_quality": {
+          "equal": true,
+          "rows": {
+            "reference": 48,
+            "adapted": 48
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_matches_deterministic": {
+          "equal": true,
+          "rows": {
+            "reference": 2809,
+            "adapted": 2809
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_matches_splink": {
+          "equal": true,
+          "rows": {
+            "reference": 3206,
+            "adapted": 3206
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_pbm_duplicates_splink": {
+          "equal": true,
+          "rows": {
+            "reference": 130,
+            "adapted": 130
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_people": {
+          "equal": true,
+          "rows": {
+            "reference": 8269,
+            "adapted": 8269
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_pr_curve": {
+          "equal": true,
+          "rows": {
+            "reference": 34,
+            "adapted": 34
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_review_audit": {
+          "equal": true,
+          "rows": {
+            "reference": 183,
+            "adapted": 183
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_review_queue": {
+          "equal": true,
+          "rows": {
+            "reference": 20,
+            "adapted": 20
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "load_reliability": {
+          "equal": false,
+          "rows": {
+            "reference": 46,
+            "adapted": 46
+          },
+          "only_in_reference": 46,
+          "only_in_adapted": 46,
+          "differing_columns": [
+            "avg_seconds",
+            "last_load_at"
+          ]
+        },
+        "member_xref": {
+          "equal": true,
+          "rows": {
+            "reference": 3269,
+            "adapted": 3269
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "pbm_duplicate_pairs": {
+          "equal": true,
+          "rows": {
+            "reference": 120,
+            "adapted": 120
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "pbm_persons": {
+          "equal": true,
+          "rows": {
+            "reference": 3269,
+            "adapted": 3269
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "provider_attribution": {
+          "equal": true,
+          "rows": {
+            "reference": 16616,
+            "adapted": 16616
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "quality_history": {
+          "equal": true,
+          "rows": {
+            "reference": 0,
+            "adapted": 0
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0,
+          "excluded_rows": {
+            "reference": 0,
+            "adapted": 0
+          }
+        },
+        "quality_runs": {
+          "equal": true,
+          "rows": {
+            "reference": 0,
+            "adapted": 0
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "terminology_code_check": {
+          "equal": true,
+          "rows": {
+            "reference": 64,
+            "adapted": 64
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__coverage_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__eob_items": {
+          "equal": true,
+          "rows": {
+            "reference": 66024,
+            "adapted": 66024
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__eob_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 29242,
+            "adapted": 29242
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__patient_demographics": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__prior_auth_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 3028,
+            "adapted": 3028
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_synthea__eob_items": {
+          "equal": true,
+          "rows": {
+            "reference": 175049,
+            "adapted": 175049
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_synthea__eob_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 53738,
+            "adapted": 53738
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_synthea__patient_demographics": {
+          "equal": true,
+          "rows": {
+            "reference": 556,
+            "adapted": 556
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        }
+      }
+    },
+    "counts": {
+      "equal": true,
+      "relations": 123,
+      "differences": {},
+      "explained_by_excluded_rows": {},
+      "ignored": []
+    },
+    "reports": {
+      "equal": false,
+      "reports": {
+        "cdc_reconcile.json": {
+          "equal": true,
+          "values": 40,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_publish.json": {
+          "equal": true,
+          "values": 57,
+          "excluded_values": 7,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_publish_check.json": {
+          "equal": true,
+          "values": 90,
+          "excluded_values": 5,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_publish_provider.json": {
+          "equal": true,
+          "values": 81,
+          "excluded_values": 10,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_validation_carin-bb/summary.json": {
+          "equal": true,
+          "values": 93,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "fhir_validation_pdex/summary.json": {
+          "equal": false,
+          "values": 77,
+          "excluded_values": 0,
+          "differences": [
+            {
+              "path": "by_resource.PriorAuthorization.approved.errors",
+              "reference": 19,
+              "adapted": 0
+            },
+            {
+              "path": "by_resource.PriorAuthorization.approved.resources_with_errors",
+              "reference": 19,
+              "adapted": 0
+            },
+            {
+              "path": "by_resource.PriorAuthorization.approved.warnings",
+              "reference": 19,
+              "adapted": 0
+            },
+            {
+              "path": "by_resource.PriorAuthorization.denied.errors",
+              "reference": 13,
+              "adapted": 0
+            },
+            {
+              "path": "by_resource.PriorAuthorization.denied.resources_with_errors",
+              "reference": 13,
+              "adapted": 0
+            },
+            {
+              "path": "by_resource.PriorAuthorization.denied.warnings",
+              "reference": 13,
+              "adapted": 0
+            },
+            {
+              "path": "by_resource.PriorAuthorization.pending.errors",
+              "reference": 10,
+              "adapted": 0
+            },
+            {
+              "path": "by_resource.PriorAuthorization.pending.resources_with_errors",
+              "reference": 10,
+              "adapted": 0
+            },
+            {
+              "path": "by_resource.PriorAuthorization.pending.warnings",
+              "reference": 10,
+              "adapted": 0
+            },
+            {
+              "path": "top_messages[0].count",
+              "reference": 19,
+              "adapted": null
+            },
+            {
+              "path": "top_messages[0].message",
+              "reference": "Bundle.entry[n].resource.item[n].productOrService: java.net.ConnectException: Failed to connect to tx.fhir.org/34.45.176.79:443",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[0].resource",
+              "reference": "PriorAuthorization.approved",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[0].severity",
+              "reference": "error",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[1].count",
+              "reference": 19,
+              "adapted": null
+            },
+            {
+              "path": "top_messages[1].message",
+              "reference": "Bundle.entry[n].resource.item[n].productOrService: Could not confirm that the codings provided are in the value set http://hl7.org/fhir/us/davinci-pdex/ValueSet/PDexPAInstitutionalProcedureCodesVS and a coding from this value set is required (class = SERVER_ER",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[1].resource",
+              "reference": "PriorAuthorization.approved",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[1].severity",
+              "reference": "warning",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[2].count",
+              "reference": 13,
+              "adapted": null
+            },
+            {
+              "path": "top_messages[2].message",
+              "reference": "Bundle.entry[n].resource.item[n].productOrService: java.net.ConnectException: Failed to connect to tx.fhir.org/34.45.176.79:443",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[2].resource",
+              "reference": "PriorAuthorization.denied",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[2].severity",
+              "reference": "error",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[3].count",
+              "reference": 13,
+              "adapted": null
+            },
+            {
+              "path": "top_messages[3].message",
+              "reference": "Bundle.entry[n].resource.item[n].productOrService: Could not confirm that the codings provided are in the value set http://hl7.org/fhir/us/davinci-pdex/ValueSet/PDexPAInstitutionalProcedureCodesVS and a coding from this value set is required (class = SERVER_ER",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[3].resource",
+              "reference": "PriorAuthorization.denied",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[3].severity",
+              "reference": "warning",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[4].count",
+              "reference": 10,
+              "adapted": null
+            },
+            {
+              "path": "top_messages[4].message",
+              "reference": "Bundle.entry[n].resource.item[n].productOrService: java.net.ConnectException: Failed to connect to tx.fhir.org/34.45.176.79:443",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[4].resource",
+              "reference": "PriorAuthorization.pending",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[4].severity",
+              "reference": "error",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[5].count",
+              "reference": 10,
+              "adapted": null
+            },
+            {
+              "path": "top_messages[5].message",
+              "reference": "Bundle.entry[n].resource.item[n].productOrService: Could not confirm that the codings provided are in the value set http://hl7.org/fhir/us/davinci-pdex/ValueSet/PDexPAInstitutionalProcedureCodesVS and a coding from this value set is required (class = SERVER_ER",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[5].resource",
+              "reference": "PriorAuthorization.pending",
+              "adapted": null
+            },
+            {
+              "path": "top_messages[5].severity",
+              "reference": "warning",
+              "adapted": null
+            }
+          ],
+          "difference_count": 33,
+          "difference_paths": [
+            "by_resource.PriorAuthorization.approved.errors",
+            "by_resource.PriorAuthorization.approved.resources_with_errors",
+            "by_resource.PriorAuthorization.approved.warnings",
+            "by_resource.PriorAuthorization.denied.errors",
+            "by_resource.PriorAuthorization.denied.resources_with_errors",
+            "by_resource.PriorAuthorization.denied.warnings",
+            "by_resource.PriorAuthorization.pending.errors",
+            "by_resource.PriorAuthorization.pending.resources_with_errors",
+            "by_resource.PriorAuthorization.pending.warnings",
+            "top_messages[0].count",
+            "top_messages[0].message",
+            "top_messages[0].resource",
+            "top_messages[0].severity",
+            "top_messages[1].count",
+            "top_messages[1].message",
+            "top_messages[1].resource",
+            "top_messages[1].severity",
+            "top_messages[2].count",
+            "top_messages[2].message",
+            "top_messages[2].resource",
+            "top_messages[2].severity",
+            "top_messages[3].count",
+            "top_messages[3].message",
+            "top_messages[3].resource",
+            "top_messages[3].severity",
+            "top_messages[4].count",
+            "top_messages[4].message",
+            "top_messages[4].resource",
+            "top_messages[4].severity",
+            "top_messages[5].count",
+            "top_messages[5].message",
+            "top_messages[5].resource",
+            "top_messages[5].severity"
+          ],
+          "declared_differences": {}
+        },
+        "fhir_validation_provider-access/summary.json": {
+          "equal": true,
+          "values": 94,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "pdr_state_checks.json": {
+          "equal": true,
+          "values": 11,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "slot_drill.json": {
+          "equal": true,
+          "values": 7,
+          "excluded_values": 2,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "sof_conformance.json": {
+          "equal": true,
+          "values": 81,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        }
+      }
+    }
+  },
+  "pooled_controls": 0,
+  "verdict": {
+    "steps": false,
+    "dbt": true,
+    "exact_data": {
+      "adapted": [],
+      "controls": []
+    },
+    "fingerprint": {
+      "differ": 0,
+      "also_between_upstream_runs": 0,
+      "accepted_from_earlier_runs": {},
+      "unexplained": []
+    },
+    "gold": {
+      "differ": 3,
+      "also_between_upstream_runs": 3,
+      "accepted_from_earlier_runs": {},
+      "unexplained": []
+    },
+    "counts": {
+      "differ": 0,
+      "also_between_upstream_runs": 0,
+      "accepted_from_earlier_runs": {},
+      "unexplained": []
+    },
+    "reports": {
+      "differ": 44,
+      "also_between_upstream_runs": 33,
+      "accepted_from_earlier_runs": {},
+      "unexplained": [
+        "fhir_validation_provider-access/summary.json by_resource.Basis.pharmacy.errors",
+        "fhir_validation_provider-access/summary.json by_resource.Basis.pharmacy.resources_with_errors",
+        "fhir_validation_provider-access/summary.json by_resource.Basis.pharmacy.terminology_unverified",
+        "fhir_validation_provider-access/summary.json top_messages[0].count",
+        "fhir_validation_provider-access/summary.json top_messages[0].message",
+        "fhir_validation_provider-access/summary.json top_messages[0].resource",
+        "fhir_validation_provider-access/summary.json top_messages[0].severity",
+        "fhir_validation_provider-access/summary.json top_messages[1].count",
+        "fhir_validation_provider-access/summary.json top_messages[1].message",
+        "fhir_validation_provider-access/summary.json top_messages[1].resource",
+        "fhir_validation_provider-access/summary.json top_messages[1].severity"
+      ]
+    },
+    "equivalent": false,
+    "matched_control_steps": false
+  },
+  "equivalent": false
+}

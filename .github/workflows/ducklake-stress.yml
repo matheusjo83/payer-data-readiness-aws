@@ -1,0 +1,86 @@
+# DuckLake commit conflicts on the object-storage path (A-61, D-68): a measurement, not a gate.
+#
+# Upstream v3.9.0 (item 11.4) measured its DuckLake commit conflict on a local data path: 3 runs
+# of 100 failed with DuckLake's default of 10 retries, none of 40 with 100. Here the same spike,
+# upstream's spikes/ducklake/stress.py unchanged, runs once on the adapted path: catalog in
+# PostgreSQL (the catalog stand-in), Parquet on the S3 emulator (moto), dbt's s3_emulator target of
+# patch 0002. Whether S3 latency changes the rate is the question; moto is not S3, so a real-S3
+# measurement stays pending a separate authorization. Manual dispatch, and once on a push that
+# changes this file (a workflow dispatches only from the default branch); no cloud credentials, no
+# AWS call, no spend.
+name: ducklake-stress
+
+on:
+  push:
+    paths:
+      - .github/workflows/ducklake-stress.yml
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: dbt runs per series (upstream's default 20)
+        default: "20"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ducklake-stress-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
+jobs:
+  stress:
+    name: stress (adapted, S3 emulator)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      PDR_INPUTS: ${{ github.workspace }}/.inputs
+      RUNS: ${{ inputs.runs || '20' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Upstream (pinned, patched) and staged inputs
+        run: |
+          tools/upstream/fetch.sh && tools/upstream/prepare.sh
+          python tools/inputs/stage.py
+      - name: Python dependencies
+        run: |
+          python -m pip install -r .build/upstream/requirements.txt -r tools/requirements-dev.txt
+          command -v psql || { sudo apt-get update -q && sudo apt-get install -y -q postgresql-client; }
+      - name: Adapted infrastructure (databases as RDS, S3 emulator)
+        run: tools/equivalence/bootstrap.sh
+      - name: The pipeline, as upstream's stress workflow builds it (up seed pbm synthea ingest dbt)
+        run: |
+          python tools/equivalence/run.py adapted --upstream "$PWD/.build/upstream" --out .build/stress \
+            --steps up seed pbm synthea ingest dbt
+      - name: Effective dbt target and retry count (must be s3_emulator, 100)
+        run: |
+          test "$DBT_TARGET" = s3_emulator
+          python -m unittest tests.test_patches -v
+      - name: Stress (upstream's spike, unchanged)
+        working-directory: .build/upstream
+        run: python spikes/ducklake/stress.py --runs "$RUNS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: ducklake-stress-s3-emulator
+          path: |
+            .build/upstream/data/ducklake_stress.json
+            .build/stress/steps.json
+          if-no-files-found: warn
+      - name: Stop containers
+        if: always()
+        run: docker rm -f pdr-eq-legacy pdr-eq-catalog > /dev/null 2>&1 || true

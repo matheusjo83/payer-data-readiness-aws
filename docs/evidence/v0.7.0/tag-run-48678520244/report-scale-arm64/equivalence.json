@@ -1,0 +1,1102 @@
+{
+  "label": "scale 1x arm64",
+  "fingerprint": {
+    "equal": false,
+    "reference": "c9f2bfb16882aeaacb5add6fed32a6163aeeaa2dc53814edaa4689c29f7acb56",
+    "adapted": "a8fd2c89bca5f4cddd35545b1b1d6d98718b1ed6fdab6b5102a835840a9ee616",
+    "differing": [
+      "file data/synthea/fhir/AllergyIntolerance.ndjson"
+    ]
+  },
+  "steps": {
+    "equal": true,
+    "differences": [],
+    "failed": [],
+    "failed_on_both_sides_known": {},
+    "failed_on_both_sides_unexplained": []
+  },
+  "dbt": {
+    "equal": true,
+    "nodes": 0,
+    "differences": [],
+    "difference_count": 0,
+    "note": "no dbt results file on either side (the scale suite keeps its own)"
+  },
+  "gold": {
+    "equal": false,
+    "relations": 46,
+    "tables": {
+      "cdc_latency": {
+        "equal": false,
+        "rows": {
+          "reference": 5,
+          "adapted": 5
+        },
+        "only_in_reference": 5,
+        "only_in_adapted": 5,
+        "differing_columns": [
+          "p50_latency_seconds",
+          "p95_latency_seconds",
+          "max_latency_seconds",
+          "last_commit_at",
+          "last_loaded_at"
+        ]
+      },
+      "cdc_slot_lag": {
+        "equal": false,
+        "rows": {
+          "reference": 1,
+          "adapted": 1
+        },
+        "only_in_reference": 1,
+        "only_in_adapted": 1,
+        "differing_columns": [
+          "first_observed_at",
+          "last_observed_at",
+          "max_seconds_between_syncs",
+          "p95_pending_mb",
+          "max_pending_mb",
+          "max_retained_mb",
+          "last_retained_mb"
+        ]
+      },
+      "dim_member": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "dim_plan": {
+        "equal": true,
+        "rows": {
+          "reference": 5,
+          "adapted": 5
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "dim_provider": {
+        "equal": true,
+        "rows": {
+          "reference": 300,
+          "adapted": 300
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "dq_issue_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 7,
+          "adapted": 7
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fct_claims": {
+        "equal": true,
+        "rows": {
+          "reference": 25064,
+          "adapted": 25064
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fct_member_months": {
+        "equal": true,
+        "rows": {
+          "reference": 178823,
+          "adapted": 178823
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fct_pbm_claims": {
+        "equal": true,
+        "rows": {
+          "reference": 5275,
+          "adapted": 5275
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fct_prior_auth_timeliness": {
+        "equal": true,
+        "rows": {
+          "reference": 3046,
+          "adapted": 3046
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_coverage": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_explanation_of_benefit": {
+        "equal": true,
+        "rows": {
+          "reference": 29220,
+          "adapted": 29220
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_explanation_of_benefit_basis": {
+        "equal": true,
+        "rows": {
+          "reference": 29220,
+          "adapted": 29220
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_organization": {
+        "equal": true,
+        "rows": {
+          "reference": 326,
+          "adapted": 326
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_p2p_consent_revocation": {
+        "equal": true,
+        "rows": {
+          "reference": 0,
+          "adapted": 0
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_patient": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_prior_authorization": {
+        "equal": true,
+        "rows": {
+          "reference": 3046,
+          "adapted": 3046
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_provider_consent": {
+        "equal": true,
+        "rows": {
+          "reference": 139,
+          "adapted": 139
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_provider_group": {
+        "equal": true,
+        "rows": {
+          "reference": 300,
+          "adapted": 300
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "fhir_view_parity": {
+        "equal": true,
+        "rows": {
+          "reference": 8,
+          "adapted": 8
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_dedupe_quality": {
+        "equal": true,
+        "rows": {
+          "reference": 2,
+          "adapted": 2
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_eval_metrics": {
+        "equal": true,
+        "rows": {
+          "reference": 86,
+          "adapted": 86
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_match_quality": {
+        "equal": true,
+        "rows": {
+          "reference": 48,
+          "adapted": 48
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_matches_deterministic": {
+        "equal": true,
+        "rows": {
+          "reference": 2808,
+          "adapted": 2808
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_matches_splink": {
+        "equal": true,
+        "rows": {
+          "reference": 3206,
+          "adapted": 3206
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_pbm_duplicates_splink": {
+        "equal": true,
+        "rows": {
+          "reference": 130,
+          "adapted": 130
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_people": {
+        "equal": true,
+        "rows": {
+          "reference": 8269,
+          "adapted": 8269
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_pr_curve": {
+        "equal": true,
+        "rows": {
+          "reference": 34,
+          "adapted": 34
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_review_audit": {
+        "equal": true,
+        "rows": {
+          "reference": 0,
+          "adapted": 0
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "identity_review_queue": {
+        "equal": true,
+        "rows": {
+          "reference": 122,
+          "adapted": 122
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "load_reliability": {
+        "equal": false,
+        "rows": {
+          "reference": 46,
+          "adapted": 46
+        },
+        "only_in_reference": 46,
+        "only_in_adapted": 46,
+        "differing_columns": [
+          "avg_seconds",
+          "last_load_at"
+        ]
+      },
+      "member_xref": {
+        "equal": true,
+        "rows": {
+          "reference": 3269,
+          "adapted": 3269
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "pbm_duplicate_pairs": {
+        "equal": true,
+        "rows": {
+          "reference": 120,
+          "adapted": 120
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "pbm_persons": {
+        "equal": true,
+        "rows": {
+          "reference": 3269,
+          "adapted": 3269
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "provider_attribution": {
+        "equal": true,
+        "rows": {
+          "reference": 16658,
+          "adapted": 16658
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "quality_history": {
+        "equal": false,
+        "rows": {
+          "reference": 395,
+          "adapted": 369
+        },
+        "only_in_reference": 369,
+        "only_in_adapted": 369,
+        "excluded_rows": {
+          "reference": 26,
+          "adapted": 0
+        },
+        "differing_columns": [
+          "run_at",
+          "value"
+        ]
+      },
+      "quality_runs": {
+        "equal": false,
+        "rows": {
+          "reference": 1,
+          "adapted": 1
+        },
+        "only_in_reference": 1,
+        "only_in_adapted": 1,
+        "differing_columns": [
+          "run_at",
+          "metrics"
+        ]
+      },
+      "terminology_code_check": {
+        "equal": true,
+        "rows": {
+          "reference": 64,
+          "adapted": 64
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__coverage_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__eob_items": {
+        "equal": true,
+        "rows": {
+          "reference": 66023,
+          "adapted": 66023
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__eob_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 29220,
+          "adapted": 29220
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__patient_demographics": {
+        "equal": true,
+        "rows": {
+          "reference": 5000,
+          "adapted": 5000
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_legacy__prior_auth_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 3046,
+          "adapted": 3046
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_synthea__eob_items": {
+        "equal": true,
+        "rows": {
+          "reference": 175049,
+          "adapted": 175049
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_synthea__eob_summary": {
+        "equal": true,
+        "rows": {
+          "reference": 53738,
+          "adapted": 53738
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      },
+      "vd_synthea__patient_demographics": {
+        "equal": true,
+        "rows": {
+          "reference": 556,
+          "adapted": 556
+        },
+        "only_in_reference": 0,
+        "only_in_adapted": 0
+      }
+    }
+  },
+  "counts": {
+    "equal": true,
+    "relations": 123,
+    "differences": {},
+    "explained_by_excluded_rows": {
+      "bronze._quality_metrics": {
+        "reference": 395,
+        "adapted": 369,
+        "excluded_rows": 26
+      },
+      "gold.quality_history": {
+        "reference": 395,
+        "adapted": 369,
+        "excluded_rows": 26
+      }
+    },
+    "ignored": []
+  },
+  "reports": {
+    "equal": true,
+    "reports": {
+      "pdr_state_checks.json": {
+        "equal": true,
+        "values": 1,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {}
+      },
+      "scale/check.json": {
+        "equal": true,
+        "values": 437,
+        "excluded_values": 0,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {
+          "checks[40].actual.ci-48678520244-1x": "Upstream's history check counts every metric of the run in gold.quality_history; it differs by the container metric rows excluded above (rows.quality_history), whose count is checked exactly.",
+          "checks[40].expected.ci-48678520244-1x": "Upstream's history check counts every metric of the run in gold.quality_history; it differs by the container metric rows excluded above (rows.quality_history), whose count is checked exactly.",
+          "checks[45].actual.1x[2]": "Upstream counts the lakehouse's Parquet files on the local data path; with the data path on S3 it finds none (0). The adapted run measures the S3 prefix separately as a platform fact (design \u00a75b'). Measured 2026-12-08: 134 / 0 files, scale check passes on both sides.",
+          "checks[45].expected.1x[2]": "Upstream counts the lakehouse's Parquet files on the local data path; with the data path on S3 it finds none (0). The adapted run measures the S3 prefix separately as a platform fact (design \u00a75b'). Measured 2026-12-08: 134 / 0 files, scale check passes on both sides."
+        }
+      },
+      "scale/summary.json": {
+        "equal": true,
+        "values": 40,
+        "excluded_values": 31,
+        "differences": [],
+        "difference_count": 0,
+        "difference_paths": [],
+        "declared_differences": {
+          "[0].sizes.lakehouse_parquet_files": "Upstream counts the lakehouse's Parquet files on the local data path; with the data path on S3 it finds none (0). The adapted run measures the S3 prefix separately as a platform fact (design \u00a75b'). Measured 2026-12-08: 134 / 0 files, scale check passes on both sides."
+        }
+      }
+    }
+  },
+  "suite": "scale",
+  "upstream": "v3.9.0",
+  "control": {
+    "fingerprint": {
+      "equal": false,
+      "reference": "c9f2bfb16882aeaacb5add6fed32a6163aeeaa2dc53814edaa4689c29f7acb56",
+      "adapted": "a8fd2c89bca5f4cddd35545b1b1d6d98718b1ed6fdab6b5102a835840a9ee616",
+      "differing": [
+        "file data/synthea/fhir/AllergyIntolerance.ndjson"
+      ]
+    },
+    "steps": {
+      "equal": true,
+      "differences": [],
+      "failed": [],
+      "failed_on_both_sides_known": {},
+      "failed_on_both_sides_unexplained": []
+    },
+    "dbt": {
+      "equal": true,
+      "nodes": 0,
+      "differences": [],
+      "difference_count": 0,
+      "note": "no dbt results file on either side (the scale suite keeps its own)"
+    },
+    "gold": {
+      "equal": false,
+      "relations": 46,
+      "tables": {
+        "cdc_latency": {
+          "equal": false,
+          "rows": {
+            "reference": 5,
+            "adapted": 5
+          },
+          "only_in_reference": 5,
+          "only_in_adapted": 5,
+          "differing_columns": [
+            "p50_latency_seconds",
+            "p95_latency_seconds",
+            "max_latency_seconds",
+            "last_commit_at",
+            "last_loaded_at"
+          ]
+        },
+        "cdc_slot_lag": {
+          "equal": false,
+          "rows": {
+            "reference": 1,
+            "adapted": 1
+          },
+          "only_in_reference": 1,
+          "only_in_adapted": 1,
+          "differing_columns": [
+            "first_observed_at",
+            "last_observed_at",
+            "max_seconds_between_syncs",
+            "p95_pending_mb",
+            "max_pending_mb",
+            "max_retained_mb",
+            "last_retained_mb"
+          ]
+        },
+        "dim_member": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "dim_plan": {
+          "equal": true,
+          "rows": {
+            "reference": 5,
+            "adapted": 5
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "dim_provider": {
+          "equal": true,
+          "rows": {
+            "reference": 300,
+            "adapted": 300
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "dq_issue_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 7,
+            "adapted": 7
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fct_claims": {
+          "equal": true,
+          "rows": {
+            "reference": 25064,
+            "adapted": 25064
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fct_member_months": {
+          "equal": true,
+          "rows": {
+            "reference": 178823,
+            "adapted": 178823
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fct_pbm_claims": {
+          "equal": true,
+          "rows": {
+            "reference": 5275,
+            "adapted": 5275
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fct_prior_auth_timeliness": {
+          "equal": true,
+          "rows": {
+            "reference": 3046,
+            "adapted": 3046
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_coverage": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_explanation_of_benefit": {
+          "equal": true,
+          "rows": {
+            "reference": 29220,
+            "adapted": 29220
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_explanation_of_benefit_basis": {
+          "equal": true,
+          "rows": {
+            "reference": 29220,
+            "adapted": 29220
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_organization": {
+          "equal": true,
+          "rows": {
+            "reference": 326,
+            "adapted": 326
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_p2p_consent_revocation": {
+          "equal": true,
+          "rows": {
+            "reference": 0,
+            "adapted": 0
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_patient": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_prior_authorization": {
+          "equal": true,
+          "rows": {
+            "reference": 3046,
+            "adapted": 3046
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_provider_consent": {
+          "equal": true,
+          "rows": {
+            "reference": 139,
+            "adapted": 139
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_provider_group": {
+          "equal": true,
+          "rows": {
+            "reference": 300,
+            "adapted": 300
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "fhir_view_parity": {
+          "equal": true,
+          "rows": {
+            "reference": 8,
+            "adapted": 8
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_dedupe_quality": {
+          "equal": true,
+          "rows": {
+            "reference": 2,
+            "adapted": 2
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_eval_metrics": {
+          "equal": true,
+          "rows": {
+            "reference": 86,
+            "adapted": 86
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_match_quality": {
+          "equal": true,
+          "rows": {
+            "reference": 48,
+            "adapted": 48
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_matches_deterministic": {
+          "equal": true,
+          "rows": {
+            "reference": 2808,
+            "adapted": 2808
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_matches_splink": {
+          "equal": true,
+          "rows": {
+            "reference": 3206,
+            "adapted": 3206
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_pbm_duplicates_splink": {
+          "equal": true,
+          "rows": {
+            "reference": 130,
+            "adapted": 130
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_people": {
+          "equal": true,
+          "rows": {
+            "reference": 8269,
+            "adapted": 8269
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_pr_curve": {
+          "equal": true,
+          "rows": {
+            "reference": 34,
+            "adapted": 34
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_review_audit": {
+          "equal": true,
+          "rows": {
+            "reference": 0,
+            "adapted": 0
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "identity_review_queue": {
+          "equal": true,
+          "rows": {
+            "reference": 122,
+            "adapted": 122
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "load_reliability": {
+          "equal": false,
+          "rows": {
+            "reference": 46,
+            "adapted": 46
+          },
+          "only_in_reference": 46,
+          "only_in_adapted": 46,
+          "differing_columns": [
+            "avg_seconds",
+            "last_load_at"
+          ]
+        },
+        "member_xref": {
+          "equal": true,
+          "rows": {
+            "reference": 3269,
+            "adapted": 3269
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "pbm_duplicate_pairs": {
+          "equal": true,
+          "rows": {
+            "reference": 120,
+            "adapted": 120
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "pbm_persons": {
+          "equal": true,
+          "rows": {
+            "reference": 3269,
+            "adapted": 3269
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "provider_attribution": {
+          "equal": true,
+          "rows": {
+            "reference": 16658,
+            "adapted": 16658
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "quality_history": {
+          "equal": false,
+          "rows": {
+            "reference": 395,
+            "adapted": 391
+          },
+          "only_in_reference": 369,
+          "only_in_adapted": 369,
+          "excluded_rows": {
+            "reference": 26,
+            "adapted": 22
+          },
+          "differing_columns": [
+            "run_at",
+            "value"
+          ]
+        },
+        "quality_runs": {
+          "equal": false,
+          "rows": {
+            "reference": 1,
+            "adapted": 1
+          },
+          "only_in_reference": 1,
+          "only_in_adapted": 1,
+          "differing_columns": [
+            "run_at",
+            "metrics"
+          ]
+        },
+        "terminology_code_check": {
+          "equal": true,
+          "rows": {
+            "reference": 64,
+            "adapted": 64
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__coverage_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__eob_items": {
+          "equal": true,
+          "rows": {
+            "reference": 66023,
+            "adapted": 66023
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__eob_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 29220,
+            "adapted": 29220
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__patient_demographics": {
+          "equal": true,
+          "rows": {
+            "reference": 5000,
+            "adapted": 5000
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_legacy__prior_auth_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 3046,
+            "adapted": 3046
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_synthea__eob_items": {
+          "equal": true,
+          "rows": {
+            "reference": 175049,
+            "adapted": 175049
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_synthea__eob_summary": {
+          "equal": true,
+          "rows": {
+            "reference": 53738,
+            "adapted": 53738
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        },
+        "vd_synthea__patient_demographics": {
+          "equal": true,
+          "rows": {
+            "reference": 556,
+            "adapted": 556
+          },
+          "only_in_reference": 0,
+          "only_in_adapted": 0
+        }
+      }
+    },
+    "counts": {
+      "equal": true,
+      "relations": 123,
+      "differences": {},
+      "explained_by_excluded_rows": {
+        "bronze._quality_metrics": {
+          "reference": 395,
+          "adapted": 391,
+          "excluded_rows": 4
+        },
+        "gold.quality_history": {
+          "reference": 395,
+          "adapted": 391,
+          "excluded_rows": 4
+        }
+      },
+      "ignored": []
+    },
+    "reports": {
+      "equal": true,
+      "reports": {
+        "pdr_state_checks.json": {
+          "equal": true,
+          "values": 1,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        },
+        "scale/check.json": {
+          "equal": true,
+          "values": 437,
+          "excluded_values": 0,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {
+            "checks[40].actual.ci-48678520244-1x": "Upstream's history check counts every metric of the run in gold.quality_history; it differs by the container metric rows excluded above (rows.quality_history), whose count is checked exactly.",
+            "checks[40].expected.ci-48678520244-1x": "Upstream's history check counts every metric of the run in gold.quality_history; it differs by the container metric rows excluded above (rows.quality_history), whose count is checked exactly.",
+            "checks[45].actual.1x[2]": "Upstream counts the lakehouse's Parquet files on the local data path; with the data path on S3 it finds none (0). The adapted run measures the S3 prefix separately as a platform fact (design \u00a75b'). Measured 2026-12-08: 134 / 0 files, scale check passes on both sides.",
+            "checks[45].expected.1x[2]": "Upstream counts the lakehouse's Parquet files on the local data path; with the data path on S3 it finds none (0). The adapted run measures the S3 prefix separately as a platform fact (design \u00a75b'). Measured 2026-12-08: 134 / 0 files, scale check passes on both sides."
+          }
+        },
+        "scale/summary.json": {
+          "equal": true,
+          "values": 40,
+          "excluded_values": 31,
+          "differences": [],
+          "difference_count": 0,
+          "difference_paths": [],
+          "declared_differences": {}
+        }
+      }
+    }
+  },
+  "pooled_controls": 3,
+  "verdict": {
+    "steps": true,
+    "dbt": true,
+    "exact_data": {
+      "adapted": [],
+      "controls": []
+    },
+    "fingerprint": {
+      "differ": 1,
+      "also_between_upstream_runs": 1,
+      "accepted_from_earlier_runs": {},
+      "unexplained": []
+    },
+    "gold": {
+      "differ": 5,
+      "also_between_upstream_runs": 5,
+      "accepted_from_earlier_runs": {},
+      "unexplained": []
+    },
+    "counts": {
+      "differ": 0,
+      "also_between_upstream_runs": 0,
+      "accepted_from_earlier_runs": {},
+      "unexplained": []
+    },
+    "reports": {
+      "differ": 0,
+      "also_between_upstream_runs": 0,
+      "accepted_from_earlier_runs": {},
+      "unexplained": []
+    },
+    "equivalent": true
+  },
+  "equivalent": true
+}

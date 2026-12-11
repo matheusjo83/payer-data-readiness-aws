@@ -35,18 +35,18 @@ authorization (AWS v0.8.0 onward).
 
 | Campaign | Release | Infra hours | Subtotal | +30% contingency | Total | Allocation | Within allocation |
 |---|---|---:|---:|---:|---:|---:|---|
-| C1-smoke: Minimal smoke test and cleanup validation | v0.8.0 | 6 | 1.63 | 0.49 | **2.12** | 3.00 | yes |
-| C2-benchmark: Consolidated benchmark: 1x, 10x, 30x, three runs each (x86, On-Demand) | v0.8.0 | 11 | 7.52 | 2.25 | **9.77** | 12.00 | yes |
-| C2-benchmark-v350-timings: Sensitivity: the same benchmark if the integrated upstream keeps v3.5.0 performance | v0.8.0 | 15 | 10.93 | 3.28 | **14.21** | 12.00 | **NO** |
-| C3-reliability: Pipeline, FHIR APIs, authorization, reliability and load at 1x | v0.8.0/v0.9.0 | 10 | 6.65 | 1.99 | **8.64** | 10.00 | yes |
-| C4-optimization: ARM64 and Spot experiments | v0.9.0 | 10 | 6.76 | 2.03 | **8.79** | 10.00 | yes |
-| Planned campaigns (sensitivity lines excluded) | | | | | **29.32** | 35.00 + 15.00 reserve | |
+| C1-smoke: Minimal smoke test and cleanup validation | v0.8.0 | 6 | 1.66 | 0.50 | **2.16** | 3.00 | yes |
+| C2-benchmark: Consolidated benchmark: 1x, 10x, 30x, three runs each (x86, On-Demand) | v0.8.0 | 11 | 7.56 | 2.27 | **9.83** | 12.00 | yes |
+| C2-benchmark-v350-timings: Sensitivity: the same benchmark if the integrated upstream keeps v3.5.0 performance | v0.8.0 | 15 | 10.99 | 3.30 | **14.29** | 12.00 | **NO** |
+| C3-reliability: Pipeline, FHIR APIs, authorization, reliability and load at 1x | v0.8.0/v0.9.0 | 10 | 6.69 | 2.01 | **8.70** | 10.00 | yes |
+| C4-optimization: ARM64 and Spot experiments | v0.9.0 | 10 | 6.81 | 2.04 | **8.85** | 10.00 | yes |
+| Planned campaigns (sensitivity lines excluded) | | | | | **29.54** | 35.00 + 15.00 reserve | |
 
 Findings:
 
 - **Every planned campaign fits its allocation**, with its own 30% contingency, and the USD 15
   reserve is untouched. Every campaign is also under the USD 10 target for an initial complete
-  campaign. The benchmark (USD 9.77) is below it since the re-pricing from upstream v3.6.0 below.
+  campaign. The benchmark (USD 9.83) is below it since the re-pricing from upstream v3.6.0 below.
 - **The benchmark's run times now come from a released upstream (2026-12-08, estimate).** Upstream
   v3.6.0 released the speedup this plan depended on (item 8.2) with its consolidated benchmark
   (item 8.8): whole benchmark medians 83.8 s, 238.7 s and 482.5 s at 1x, 10x and 30x in the
@@ -61,6 +61,11 @@ Findings:
   5,704 s) the plan would cost USD 14.21: kept as a sensitivity line, no longer a planning risk.
   AWS v0.7.0 still re-prices the campaigns from the released upstream evidence of the release it
   freezes (risk R-05).
+- **The SMART client keys add eight secrets (A-58, D-68; 2026-12-09, estimate).** Each campaign
+  now holds the RDS-managed secrets plus one Secrets Manager secret per SMART client key
+  (`infra/smart-keys.json`), prorated over the infrastructure window: about USD 0.03 (C1) to
+  0.05 (C2) more per campaign with contingency; requests stay within the priced allowance (one
+  `GetSecretValue` per key per task start).
 - **RDS is the largest line in every campaign** (34–53% of each before contingency). The design
   levers are the infrastructure window (hours the databases exist) and the instance class. The
   benchmark uses non-burstable db.m7g.large so CPU credits add neither cost nor variance; the
@@ -77,9 +82,9 @@ The benchmark on each architecture alternative (same run plan):
 | Alternative | Subtotal | Total +30% |
 |---|---:|---:|
 | A. One EC2 host running the upstream Compose stack | 2.80 | **3.65** |
-| B. Serverless hybrid (recommended) | 7.52 | **9.77** |
-| C. Extended AWS-managed services | 12.07 | **15.68** |
-| D. High-availability profile | 16.90 | **21.96** |
+| B. Serverless hybrid (recommended) | 7.56 | **9.83** |
+| C. Extended AWS-managed services | 12.11 | **15.75** |
+| D. High-availability profile | 16.94 | **22.03** |
 
 Persistent guardrail stack between campaigns (state bucket, watchdog Lambda and schedule):
 about USD 0.05 per month.

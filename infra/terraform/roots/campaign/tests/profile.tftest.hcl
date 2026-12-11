@@ -56,8 +56,9 @@ run "profile_plans" {
   command = plan
 
   assert {
-    condition     = length(module.ecs.task_definition_arns) == length(var.task_sizes)
-    error_message = "every sized family gets a task definition when its image is supplied"
+    condition = length(module.ecs.task_definition_arns) == length(var.task_sizes) + (contains(keys(var.task_sizes), "pipeline") ?
+    length([for f in keys(jsondecode(file("../../../smart-keys.json")).families) : f if f != "api"]) : 0)
+    error_message = "every sized family gets a task definition when its image is supplied, and the key families run at the pipeline's size"
   }
   assert {
     condition = alltrue([for name, d in module.step_functions.definitions : jsondecode(d).StartAt != "" &&
@@ -71,5 +72,9 @@ run "profile_plans" {
   assert {
     condition     = var.environment == "ha" || (!var.enable_nat && !var.enable_alb && !var.db_multi_az && var.db_ephemeral)
     error_message = "experiment profiles run without NAT, ALB or Multi-AZ, with ephemeral databases (D-13)"
+  }
+  assert {
+    condition     = length(module.smart_keys.secret_arns) == length(jsondecode(file("../../../smart-keys.json")).secrets)
+    error_message = "one secret per SMART client key (A-58)"
   }
 }

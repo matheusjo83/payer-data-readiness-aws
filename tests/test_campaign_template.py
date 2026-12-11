@@ -1,7 +1,7 @@
 """OIDC deploy workflow template (0.4-02, 0.4-07; D-38): never runnable where it is, and when
-it is moved into place at v0.8.0 its OIDC jobs run only in the protected environment the deploy
-role trusts, after preflight and the release gate check; export, destroy and audit run whatever
-happened. Structure checks need PyYAML (the `adapters` CI job); the rest is standard library."""
+it is moved into place at v0.8.0 each OIDC job runs in the environment its role trusts (D-73
+proposed: deploy, run, cleanup and audit), after preflight and the release gate check, with the
+role ARN from a secret; export, destroy and audit run whatever happened. Structure checks need PyYAML (the `adapters` CI job); the rest is standard library."""
 
 from __future__ import annotations
 
@@ -21,10 +21,23 @@ except ImportError:  # pragma: no cover
     yaml = None
 
 
-def trusted_environment() -> str:
+def trusted_environments() -> dict[str, str]:
+    """The environment of each responsibility, from the module's default (variables.tf)."""
     text = (ROOT / "infra/terraform/modules/iam-guardrails/variables.tf").read_text()
-    block = text[text.index('variable "github_environment"'):]
-    return re.search(r'default\s*=\s*"([^"]+)"', block).group(1)
+    block = text[text.index('variable "github_environments"'):]
+    block = block[block.index("default = {"):block.index("}", block.index("default = {"))]
+    return dict(re.findall(r'(\w+)\s*=\s*"([^"]+)"', block))
+
+
+# Job -> (responsibility in github_environments, secret holding the role ARN).
+JOB_ROLES = {
+    "deploy": ("deploy", "PDR_DEPLOY_ROLE_ARN"),
+    "smoke": ("run", "PDR_RUN_ROLE_ARN"),
+    "benchmark": ("run", "PDR_RUN_ROLE_ARN"),
+    "export": ("run", "PDR_RUN_ROLE_ARN"),
+    "destroy": ("cleanup", "PDR_CLEANUP_ROLE_ARN"),
+    "audit": ("audit", "PDR_AUDIT_ROLE_ARN"),
+}
 
 
 class TemplateGuardTest(unittest.TestCase):
@@ -41,8 +54,10 @@ class TemplateGuardTest(unittest.TestCase):
         text = TEMPLATE.read_text()
         self.assertNotRegex(text, r"arn:aws")
         self.assertEqual(check_repo.sensitive_findings("t", text), [])
+        self.assertNotIn("vars.", text, "a variable prints its value in the log; ARNs and the account ID are secrets")
         for m in re.finditer(r"role-to-assume:\s*(.+)", text):
-            self.assertEqual(m.group(1).strip(), "${{ vars.PDR_DEPLOY_ROLE_ARN }}")
+            self.assertRegex(m.group(1).strip(), r"^\$\{\{ secrets\.PDR_(DEPLOY|CLEANUP|RUN|AUDIT)_ROLE_ARN \}\}$")
+        self.assertEqual(text.count("mask-aws-account-id: true"), text.count("role-to-assume:"))
 
     def test_actions_pinned_by_commit(self):
         for ref in re.findall(r"uses:\s*(\S+)", TEMPLATE.read_text()):
@@ -61,16 +76,43 @@ class TemplateStructureTest(unittest.TestCase):
         return direct.union(*(self.needs(d) for d in direct)) if direct else set()
 
     def test_oidc_jobs_run_in_the_trusted_environment_after_preflight(self):
-        env = trusted_environment()
+        envs = trusted_environments()
         oidc = [j for j, d in self.jobs.items() if (d.get("permissions") or {}).get("id-token") == "write"]
-        self.assertEqual(set(oidc), {"deploy", "smoke", "benchmark", "export", "destroy", "audit"})
+        self.assertEqual(set(oidc), set(JOB_ROLES))
         for j in oidc:
-            self.assertEqual(self.jobs[j].get("environment"), env, j)
+            responsibility, secret = JOB_ROLES[j]
+            self.assertEqual(self.jobs[j].get("environment"), envs[responsibility], j)
             self.assertIn("preflight", self.needs(j), j)
+            creds = [s for s in self.jobs[j]["steps"] if "configure-aws-credentials" in s.get("uses", "")]
+            self.assertEqual(len(creds), 1, j)
+            self.assertEqual(creds[0]["with"]["role-to-assume"], f"${{{{ secrets.{secret} }}}}", j)
+        # The deploy environment (with the owner as required reviewer) is used by the deploy job alone.
+        self.assertEqual([j for j in oidc if self.jobs[j]["environment"] == envs["deploy"]], ["deploy"])
         self.assertEqual(self.wf["permissions"], {"contents": "read"})
         self.assertNotIn("id-token", self.jobs["preflight"].get("permissions") or {})
+        # The preflight reads the account ID from its own environment, which no role trusts.
+        self.assertEqual(self.jobs["preflight"].get("environment"), "aws-preflight")
+        self.assertNotIn("aws-preflight", trusted_environments().values())
         steps = " ".join(s.get("run", "") for s in self.jobs["preflight"]["steps"])
         self.assertIn("tools/release/gate.py", steps)
+
+    def test_each_job_fits_in_one_role_session(self):
+        # Role sessions last at most 3600 s (max_session_duration, modules/iam-guardrails). Each OIDC
+        # job assumes its own credentials, so export, destroy and audit never depend on an earlier
+        # job's session. Benchmark is the documented exception: its refresh is required before C2 (R4).
+        for j, d in self.jobs.items():
+            if (d.get("permissions") or {}).get("id-token") != "write":
+                continue
+            creds = next(s for s in d["steps"] if "configure-aws-credentials" in s.get("uses", ""))
+            self.assertEqual(int(creds["with"]["role-duration-seconds"]), 3600, j)
+            if j == "benchmark":
+                continue
+            self.assertLessEqual(d["timeout-minutes"], 55, j)
+
+    def test_cleanup_never_waits_for_the_deploy_reviewer(self):
+        envs = trusted_environments()
+        for j in ("destroy", "audit", "export"):
+            self.assertNotEqual(self.jobs[j]["environment"], envs["deploy"], j)
 
     def test_export_destroy_audit_always_run_in_order(self):
         for j in ("export", "destroy", "audit"):
