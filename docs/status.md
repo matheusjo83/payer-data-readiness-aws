@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; temporary OIDC role retired; environments and role secrets validated; cleanup.yml design approved with refinements (D-76); G1/G2 IAM change implemented offline (D-77); guardrails plan reviewed and the cleanup refresh reads restored (D-78, PR #10 merged); cleanup and lease implemented offline (PR #11 merged; review fixes in PR #12); watchdog lease integration proposed (document 21); AWS spend USD 0.00).
+Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; temporary OIDC role retired; environments and role secrets validated; cleanup.yml design approved with refinements (D-76); G1/G2 IAM change implemented offline (D-77); guardrails plan reviewed and the cleanup refresh reads restored (D-78, PR #10 merged); cleanup and lease implemented offline (PR #11 merged; review fixes in PR #12); watchdog lease integration proposed (document 21) and approved with conditions (D-79); offline work of D-80: campaign controller merged, watchdog and break-glass in review, image and preflight proposals; AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -115,6 +115,18 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     - the critical path to C1 is listed. The largest open item is `campaign.py` with the
       campaign side of the lease, now a mandatory C1 gate (document 19, section 8, gate 7);
     - the environment `aws-preflight` used by `campaign.yml` does not exist yet.
+  - Offline work of D-80 (2026-12-11), all without AWS calls:
+    - merged: the review (#13), the Docker-absent shim test (#14), the campaign controller
+      `campaign.py` with the campaign side of the lease (#15, [document 22](22-campaign-controller.md));
+    - open: the watchdog lease integration with W1 and W2 in Terraform source (#16); the
+      break-glass wrapper (#17). Both change the watchdog package, so they make the
+      `6334336` plan stale;
+    - proposals: image delivery A-81 ([proposal](evidence/v0.8.0/image-registry-proposal.md)),
+      `aws-preflight` setup ([instructions](evidence/v0.8.0/aws-preflight-setup.md)), C1 cost
+      reassessment ([estimate](evidence/v0.8.0/c1-cost-reassessment.md): two lifecycles fit
+      USD 3; a retry does not), updated critical path
+      ([section 5](evidence/v0.8.0/next-steps-review.md));
+    - open decisions A-77 to A-81 ([05-approvals.md](05-approvals.md)).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;

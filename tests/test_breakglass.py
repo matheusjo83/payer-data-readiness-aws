@@ -187,7 +187,19 @@ class LeaseTest(BreakGlassCase):
 
 
 class InterruptionTest(BreakGlassCase):
-    SLOW = "import time; time.sleep(30)"
+    # The slow command writes the marker when it starts, so a test acts during the command, never on
+    # a fixed timer that a loaded machine can fire before the command runs.
+    SLOW = "import pathlib,sys,time; pathlib.Path(sys.argv[1]).write_text('x'); time.sleep(30)"
+
+    def when_started(self, action, timeout_s=30.0):
+        def wait():
+            deadline = time.monotonic() + timeout_s
+            while time.monotonic() < deadline:
+                if self.marker.exists():
+                    action()
+                    return
+                time.sleep(0.02)
+        threading.Thread(target=wait, daemon=True).start()
 
     def test_timeout(self):
         t0 = time.monotonic()
@@ -199,20 +211,19 @@ class InterruptionTest(BreakGlassCase):
 
     def test_lease_loss_interrupts_the_command(self):
         def steal():
-            time.sleep(0.6)
             key = L.key_for(DEP)
             body, _ = self.store.objects[key]
             rec = json.loads(body)
             rec["holder"] = {"kind": "cleanup", "owner_id": "x", "run_id": "run-c", "max_runtime_s": 3600}
             self.store.objects[key] = (json.dumps(rec).encode(), '"stolen"')
-        threading.Thread(target=steal).start()
+        self.when_started(steal)
         audit = self.run_bg(self.args(code=self.SLOW))
         self.assertEqual((audit["result"], audit["reason"]), ("interrupted", "lease lost"))
         self.assertTrue(any(e.startswith("lost:") for e in audit["lease"]))
         self.assertEqual(json.loads(self.store.objects[L.key_for(DEP)][0])["holder"]["kind"], "cleanup")  # untouched
 
     def test_cancellation(self):
-        threading.Timer(0.5, self.cancel.set).start()
+        self.when_started(self.cancel.set)
         audit = self.run_bg(self.args(code=self.SLOW))
         self.assertEqual(audit["result"], "cancelled")
         self.assertEqual(B.EXIT[audit["result"]], 130)
