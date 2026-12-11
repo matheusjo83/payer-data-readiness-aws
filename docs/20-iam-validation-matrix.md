@@ -152,4 +152,10 @@ evidence passes `tools/security/sanitize.py` before it is kept.
 - **Needed before any apply:** a new plan from `main`, under its own authorization. Expected, as a
   hypothesis: the same 6 to add, and 7 to change (the watchdog function added), 0 to destroy. Any
   other difference blocks the apply.
+- **Done (D-80, 2026-12-11 15:40Z):** the plan from `6334336` gave exactly 6 to add, 7 to change
+  and 0 to destroy. The twelve IAM changes are identical to the D-78 plan. The Lambda change is
+  its code hash only, and the watchdog stays in dry-run with its schedule disabled. M-pre: 74
+  scenarios, 70 as expected, 4 differing with no weaker protection; findings for the watchdog's
+  own policy ([evidence](evidence/v0.8.0/guardrails-plan-main-6334336.md)). This plan becomes
+  stale when the watchdog integration is merged.
 

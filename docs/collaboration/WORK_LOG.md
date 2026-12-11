@@ -785,3 +785,14 @@ Problems and corrections are listed above, in order.
   (A-72 to A-76 with conditions) and D-80 (parallel offline work, one guardrails plan, M-pre).
   - Work fronts are logged separately from here on: documentation, guardrails plan, M-pre,
     `campaign.py`, watchdog, break-glass, tests, images, `aws-preflight`.
+- **Front: guardrails plan (D-80).**
+  - The approved working directory was synchronized with `git archive 6334336`; the originals are
+    kept.
+  - Plan run 15:40:40Z–15:40:54Z (14 s): 6 to add, 7 to change, 0 to destroy, as the hypothesis.
+  - The plan, JSON and hashes are kept outside the repository.
+- **Front: IAM simulation M-pre.**
+  - 15:43:14Z–15:45:00Z, 74 scenarios: 70 as expected, 4 differing, with no weaker protection.
+  - Six extra probes explained D11.
+  - Findings: the watchdog's policy has no deployment-id condition, no permanent-resource deny
+    and no default-VPC deny. They go into the W1 implementation.
+  - Spend: USD 0.00 (estimate; IAM and the plan's API calls have no charge).

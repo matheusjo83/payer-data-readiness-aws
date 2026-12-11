@@ -108,8 +108,9 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     D-80: offline work in parallel (`campaign.py`, the watchdog integration with W1 and W2, a
     break-glass wrapper), one new guardrails plan and IAM simulation M-pre. Nothing applied.
   - Review of 2026-12-11 after PR #12 ([record](evidence/v0.8.0/next-steps-review.md)):
-    - the D-78 guardrails plan is stale for the watchdog package; a new plan from `main` is needed
-      before any apply ([document 20, section 5](20-iam-validation-matrix.md));
+    - the D-78 guardrails plan was stale for the watchdog package. The new plan from `6334336`
+      (D-80) gives 6 to add, 7 to change, 0 to destroy, and M-pre ran 74 scenarios
+      ([evidence](evidence/v0.8.0/guardrails-plan-main-6334336.md)). No apply;
     - level M, A and C protocols are prepared, none run;
     - the critical path to C1 is listed. The largest open item is `campaign.py` with the
       campaign side of the lease, now a mandatory C1 gate (document 19, section 8, gate 7);
