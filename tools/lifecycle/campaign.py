@@ -1,0 +1,765 @@
+#!/usr/bin/env python3
+"""The campaign controller (0.8-14, D-80, document 22): the `aws` backend of the lifecycle stages
+that `tools/lifecycle/simulate.py` runs against the fake cloud.
+
+    campaign.py preflight --release R --campaign C --account A [--out DIR]
+    campaign.py deploy    --release R --campaign C --images FILE --out DIR
+    campaign.py smoke     --campaign C --deployment-id D --out DIR
+    campaign.py benchmark --campaign C --deployment-id D --out DIR
+    campaign.py export    --campaign C --deployment-id D --out DIR
+    campaign.py destroy   --campaign C --deployment-id D --export-result R [--evidence-sums FILE] --out DIR
+    campaign.py audit     --campaign C --deployment-id D --out DIR
+    campaign.py report    --campaign C --deployment-id D --dir DIR
+
+**Offline only.** Nothing here has run against AWS. The template that calls it
+(`infra/github/templates/campaign.yml`) cannot run (D-38). C1 needs its own authorization.
+
+Each stage runs in its own job, with its own role (document 17). What one job leaves for the next:
+
+- in the state bucket (deploy and cleanup roles):
+  - `campaigns/<id>.campaign.json`: the campaign record, with the lease ownership;
+  - `campaigns/<id>.tfvars.json`: the variables, needed by any later destroy (A-65);
+  - the Terraform state;
+- in the campaign's evidence bucket (run role): the stage records `stages/<stage>.json`;
+- the deployment ID, as a job output (not a secret).
+
+The lease (A-71, A-72, A-77): the deploy job acquires the campaign lease with a TTL covering the
+run jobs. The run role can neither read nor write leases, so the smoke, benchmark and export jobs
+do not renew it. The destroy job adopts the lease, renews it while it works and releases it.
+Holding the lease is checked before every mutating step: an intent write before `terraform
+apply`, and before every deletion (through the cleanup's executor). A lost lease interrupts
+Terraform (`tools/lifecycle/supervise.py`), records the operations that may have started, keeps
+the state and evidence, never reports the deployment clean, and hands it to the emergency cleanup
+(`cleanup.yml`, document 19).
+
+Not relying on `if: always()` alone: if export, destroy or audit never run (a runner lost, the
+workflow cancelled twice), the registry entry written before any resource, its expiry, the
+lease's expiry with the run's terminal state, the watchdog (cost) and the emergency cleanup
+(removal) remain. A stage that finds the deployment in an unexpected state refuses and says so;
+it never guesses.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "lifecycle"))
+
+from pdr_lifecycle import cleanup as C
+from pdr_lifecycle import inventory, teardown
+from pdr_lifecycle import lease as L
+from pdr_lifecycle.tags import PROJECT
+
+from tools.lifecycle import evidence, preflight
+from tools.lifecycle import supervise as S
+
+REGION = C.REGION
+ROLES = {"deploy": "pdr-github-deploy", "smoke": "pdr-github-run", "benchmark": "pdr-github-run",
+         "export": "pdr-github-run", "destroy": "pdr-github-cleanup", "audit": "pdr-github-audit"}
+# Job timeouts of campaign.yml (the platform bounds); no new operation starts after the internal
+# deadline, which leaves time to interrupt Terraform and to record what happened.
+JOB_TIMEOUT_S = {"deploy": 55 * 60, "smoke": 30 * 60, "benchmark": 600 * 60, "export": 55 * 60,
+                 "destroy": 55 * 60, "audit": 30 * 60}
+DEADLINE_MARGIN_S = 10 * 60
+# The campaign lease (A-77): it must outlive the run jobs, which cannot renew it. Its expiry plus
+# the run's terminal state is what lets the emergency cleanup take over if the run dies.
+RUN_JOBS_WITHOUT_LEASE = ("smoke", "export")  # benchmark adds 600 min: refused without A-80
+QUEUE_MARGIN_S = 35 * 60
+LEASE_TTL_S = sum(JOB_TIMEOUT_S[j] for j in RUN_JOBS_WITHOUT_LEASE) + QUEUE_MARGIN_S  # 2 h
+LEASE_SAFETY_S, HEARTBEAT_S, MIN_VALIDITY_S = 600, 300, 300
+MAX_RUNTIME_MARGIN_S = 900  # holder max_runtime = seconds to the registry expiry plus this
+AUTH_ERRORS = {"ExpiredToken", "ExpiredTokenException", "InvalidClientTokenId", "UnrecognizedClientException",
+               "RequestExpired", "InvalidToken"}
+FORBIDDEN_TYPES = {"aws_iam_user", "aws_iam_access_key", "aws_iam_openid_connect_provider", "aws_budgets_budget",
+                   "aws_cloudtrail", "aws_iam_user_policy", "aws_organizations_account", "aws_default_vpc"}
+EXIT = {"success": 0, "failure": 1, "refused": 2, "recovery": 3, "cancelled": 130}
+
+
+@dataclass(frozen=True)
+class Spec:
+    """What the controller needs to know about a campaign beyond the cost model."""
+    campaign: str
+    profile: str  # infra/terraform/profiles/<profile>.tfvars.json
+    workload: tuple  # (state machine definition name, input) run in order by the smoke stage
+    benchmark: bool  # whether the benchmark job has work (C2 and later)
+
+
+# The C1 workload is a hypothesis until A-79 is decided (document 22): one full lakehouse refresh.
+SPECS = {"C1-smoke": Spec("C1-smoke", "smoke", (("lakehouse-full-refresh", {}),), False)}
+
+
+class Refused(RuntimeError):
+    pass
+
+
+class Recovery(RuntimeError):
+    """The deployment must go to controlled recovery (the emergency cleanup)."""
+
+
+def now() -> dt.datetime:
+    return dt.datetime.now(dt.UTC).replace(microsecond=0)
+
+
+def iso(t: dt.datetime) -> str:
+    return t.astimezone(dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def error_code(exc: Exception) -> str:
+    return getattr(exc, "response", {}).get("Error", {}).get("Code", "") if hasattr(exc, "response") else ""
+
+
+def is_auth_error(exc: Exception) -> bool:
+    return error_code(exc) in AUTH_ERRORS
+
+
+# --- cost model ------------------------------------------------------------------------------------
+
+def campaign_costs(campaign: str, model: dict | None = None, estimate: dict | None = None) -> dict:
+    """Allocation, window and estimated hourly rate of a campaign, from the cost model (estimates at
+    list prices, never billed amounts)."""
+    model = model or json.loads((ROOT / "cost/cost-model.json").read_text())
+    c = next((x for x in model["campaigns"] if x["id"] == campaign), None)
+    if c is None:
+        raise Refused(f"campaign {campaign} is not in the cost model")
+    alloc = model["budget"]["allocations_usd"][c["allocation"]]
+    hours = float(c["params"]["infra_hours"])
+    est = estimate or preflight.estimate_now()
+    total = next(x for x in est["campaigns"] if x["id"] == campaign)["total_with_contingency_usd"]
+    return {"allocation_usd": float(alloc), "window_hours": min(hours, model["budget"]["max_lifetime_hours"]),
+            "estimate_usd": float(total), "hourly_usd": float(total) / hours}
+
+
+def cost_guard(costs: dict, deployed_at: dt.datetime, at: dt.datetime) -> dict:
+    """Projected spend from elapsed time and the estimated hourly rate. An estimate: the billed
+    amount arrives later (Cost Explorer, 0.8-05), and an AWS budget alert is not a hard cap."""
+    hours = max(0.0, (at - deployed_at).total_seconds() / 3600)
+    projected = hours * costs["hourly_usd"]
+    state = "stop" if projected >= 0.9 * costs["allocation_usd"] else "ok"
+    return {"elapsed_hours": round(hours, 3), "projected_usd": round(projected, 4),
+            "allocation_usd": costs["allocation_usd"], "state": state, "basis": "estimate"}
+
+
+# --- deployment identity, variables and plan checks -------------------------------------------------
+
+EXPERIMENT_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,15}$")  # modules/context
+CONTEXT_DEPLOYMENT_ID = re.compile(r"^[a-z0-9][a-z0-9-]{3,39}$")  # modules/context
+
+
+def new_deployment_id(profile: str, at: dt.datetime, token: str | None = None) -> tuple[str, str]:
+    """A unique ID per deployment: profile, UTC minute and a random suffix. The lease's
+    If-None-Match create and the registry check make a collision refuse, never share."""
+    token = token or secrets.token_hex(2)
+    experiment = f"{at.strftime('%m%d%H%M')}-{token}"
+    dep = f"{profile}-{experiment}"
+    if not (EXPERIMENT_ID.match(experiment) and CONTEXT_DEPLOYMENT_ID.match(dep) and C.DEPLOYMENT_ID.match(dep)):
+        raise Refused("generated deployment ID is not valid")
+    return dep, experiment
+
+
+def name_prefix(profile: str, experiment_id: str) -> str:
+    return f"pdr-{profile}-{experiment_id}"
+
+
+IMAGE = re.compile(r"^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$")
+
+
+def check_images(images: dict) -> list[str]:
+    problems = [f"image {k}: not pinned by digest" for k, v in sorted(images.items()) if not IMAGE.match(str(v))]
+    if "pipeline" not in images:
+        problems.append("image pipeline: missing")
+    return problems
+
+
+def build_tfvars(spec: Spec, dep: str, experiment_id: str, account: str, release: str, expires: dt.datetime,
+                 images: dict, owner: str) -> dict:
+    profile = json.loads((ROOT / f"infra/terraform/profiles/{spec.profile}.tfvars.json").read_text())
+    pin = json.loads((ROOT / "upstream.lock").read_text())["pinned"]["version"]
+    return {**profile, "account_id": account, "region": REGION, "environment": spec.profile,
+            "experiment_id": experiment_id, "deployment_id": dep, "release": release, "upstream": pin,
+            "owner": owner, "expires_at": iso(expires), "task_images": images}
+
+
+def check_plan(plan: dict, dep: str, prefix: str) -> list[str]:
+    """A deploy plan creates only: no update, replacement or deletion of anything that exists, no
+    forbidden type, and every tagged resource carries this deployment's tags."""
+    problems, creates = [], 0
+    for rc in plan.get("resource_changes", []):
+        actions, addr = rc["change"]["actions"], rc["address"]
+        if rc.get("mode") == "data" or actions in (["no-op"], ["read"]):
+            continue
+        if actions != ["create"]:
+            problems.append(f"{addr}: {'/'.join(actions)} (a deploy plan only creates)")
+            continue
+        creates += 1
+        if rc["type"] in FORBIDDEN_TYPES:
+            problems.append(f"{addr}: type {rc['type']} is never created by a campaign")
+        after = rc["change"].get("after") or {}
+        tags = after.get("tags_all")
+        if isinstance(tags, dict) and (tags.get("pdr:deployment-id") != dep or tags.get("pdr:project") != PROJECT):
+            problems.append(f"{addr}: tags do not name this deployment")
+        for key in ("name", "bucket", "identifier", "family"):
+            v = after.get(key)
+            if isinstance(v, str) and v.startswith("pdr-") and not v.startswith(prefix):
+                problems.append(f"{addr}: {key} is outside the campaign prefix")
+    if not creates:
+        problems.append("the plan creates nothing")
+    return problems
+
+
+# --- context -----------------------------------------------------------------------------------------
+
+class Context:
+    def __init__(self, args, session, clock=now, monotonic=time.monotonic, terraform="terraform",
+                 cancel: threading.Event = S.CANCEL, sleep=time.sleep):
+        self.args, self.session, self.clock, self.monotonic = args, session, clock, monotonic
+        self.terraform, self.cancel, self.sleep = terraform, cancel, sleep
+        self.started = monotonic()
+        self.deadline = self.started + JOB_TIMEOUT_S[args.stage] - DEADLINE_MARGIN_S \
+            if args.stage in JOB_TIMEOUT_S else self.started + 600
+        self.out = Path(args.out)
+        self.record: dict = {"stage": args.stage, "campaign": args.campaign, "started_at": iso(clock()),
+                             "guards": [], "actions": [], "outcome": None}
+
+    def guard(self, name: str, ok: bool, detail: str = "") -> None:
+        self.record["guards"].append({"guard": name, "ok": ok, "detail": "" if ok else detail})
+        if not ok:
+            raise Refused(f"{name}: {detail}")
+
+    def check_cancel(self, before: str) -> None:
+        if self.cancel.is_set():
+            raise Recovery(f"cancelled before {before}")
+        if self.monotonic() >= self.deadline:
+            raise Recovery(f"internal deadline reached before {before}")
+
+    def identity(self) -> str:
+        """The assumed role of this stage, in the account named by the role ARN secret."""
+        account = account_from_arn(os.environ.get("PDR_ROLE_ARN", ""))
+        ident = self.session.client("sts").get_caller_identity()
+        errors = C.check_identity(ident, account, ROLES[self.args.stage])
+        self.guard("identity", not errors, "; ".join(errors))
+        return account
+
+    def write(self, name: str, doc: dict) -> Path:
+        self.out.mkdir(parents=True, exist_ok=True)
+        p = self.out / name
+        p.write_text(json.dumps(doc, indent=2, default=str) + "\n")
+        return p
+
+
+def account_from_arn(arn: str) -> str:
+    m = re.fullmatch(r"arn:aws:iam::" r"(\d{12}):role/[\w+=,.@/-]+", arn or "")
+    return m.group(1) if m else ""
+
+
+def s3_json(s3, bucket: str, key: str) -> tuple[dict | None, str | None]:
+    try:
+        got = s3.get_object(Bucket=bucket, Key=key)
+    except Exception as exc:
+        if isinstance(L.S3Store._classify(exc), L.NotFound):
+            return None, None
+        raise
+    return json.loads(got["Body"].read()), got["ETag"]
+
+
+def put_json(s3, bucket: str, key: str, doc: dict, *, if_match: str | None = None, create: bool = False) -> str:
+    kw = {"IfMatch": if_match} if if_match else {"IfNoneMatch": "*"} if create else {}
+    return s3.put_object(Bucket=bucket, Key=key, Body=(json.dumps(doc, indent=2, default=str) + "\n").encode(),
+                         ContentType="application/json", **kw)["ETag"]
+
+
+def register(s3, bucket: str, dep: str, prefix: str, expires: dt.datetime, attempts: int = 3) -> str:
+    """Add this deployment to the registry before any resource exists (ADR 0008), with a
+    conditional write; refuse if another deployment is active."""
+    for _ in range(attempts):
+        doc, etag = s3_json(s3, bucket, C.REGISTRY_KEY)
+        doc = doc or {"deployments": []}
+        active = [d.get("deployment_id") for d in doc.get("deployments", []) if d.get("status", "active") == "active"]
+        if active:
+            raise Refused(f"another deployment is active in the registry ({len(active)})")
+        if any(d.get("deployment_id") == dep for d in doc["deployments"]):
+            raise Refused("the deployment ID is already in the registry")
+        doc["deployments"].append({"project": PROJECT, "deployment_id": dep, "region": REGION, "name_prefix": prefix,
+                                   "expires_at": iso(expires), "status": "active"})
+        try:
+            put_json(s3, bucket, C.REGISTRY_KEY, doc, if_match=etag, create=etag is None)
+            return "registered"
+        except Exception as exc:
+            if isinstance(L.S3Store._classify(exc), L.PreconditionFailed):
+                continue
+            raise
+    raise Refused("the registry changed on every attempt")
+
+
+def holder_for(run_id: str, expires: dt.datetime, at: dt.datetime, owner_id: str = "") -> L.Holder:
+    """The campaign holder's platform bound is its whole window: no takeover by runtime alone
+    before the registry expiry; before it only the run's terminal state proves it gone (A-72)."""
+    bound = int((expires - at).total_seconds()) + MAX_RUNTIME_MARGIN_S
+    return L.Holder("campaign", run_id, max(bound, LEASE_TTL_S), owner_id=owner_id)
+
+
+def run_id() -> str:
+    return os.environ.get("GITHUB_RUN_ID", "local")
+
+
+# --- Terraform ---------------------------------------------------------------------------------------
+
+def tf(ctx: Context, *args: str, log: str) -> subprocess.CompletedProcess:
+    root = str(ROOT / "infra/terraform/roots/campaign")
+    r = subprocess.run([ctx.terraform, f"-chdir={root}", *args], capture_output=True, text=True)
+    (ctx.out / log).write_text(r.stdout[-20000:] + r.stderr[-20000:])
+    return r
+
+
+def supervised(ctx: Context, lease: L.Lease, args: list[str], log: str) -> dict:
+    """terraform apply or destroy under the heartbeat; interrupted on lease loss, deadline or
+    cancellation (supervise.py)."""
+    lost = threading.Event()
+
+    def on_lost(reason: str):
+        ctx.record.setdefault("lease_events", []).append(reason)
+        lost.set()
+    root = str(ROOT / "infra/terraform/roots/campaign")
+    with L.Heartbeat(lease, HEARTBEAT_S, on_lost):
+        result = S.supervise([ctx.terraform, f"-chdir={root}", *args], log=ctx.out / log, deadline=ctx.deadline,
+                             lost=lost, cancel=ctx.cancel, monotonic=ctx.monotonic)
+    ctx.record["actions"].append({"action": f"terraform {args[0]}", **{k: result[k] for k in (
+        "exit", "interrupted", "signals", "potentially_started")}})
+    return result
+
+
+# --- stages -------------------------------------------------------------------------------------------
+
+def stage_preflight(ctx: Context) -> str:
+    """No AWS credentials (environment aws-preflight holds only the account ID): the release gate,
+    the account and region, the estimate, the lease coverage of the run jobs and the spec. The
+    registry is read again by deploy, under its own role."""
+    a = ctx.args
+    spec = SPECS.get(a.campaign)
+    ctx.guard("campaign known to the controller", spec is not None, f"{a.campaign} has no controller spec")
+    ctx.guard("lease covers the run jobs", not spec.benchmark,
+              "the benchmark job outlives the campaign lease: run-role lease renewal (A-80) is required")
+    costs = campaign_costs(a.campaign)
+    ctx.guard("estimate within allocation", costs["estimate_usd"] <= costs["allocation_usd"],
+              f"USD {costs['estimate_usd']:.2f} over USD {costs['allocation_usd']:.2f}")
+    gates = json.loads((ROOT / "release-gates.json").read_text())
+    for name, (ok, msg) in (("release gate", preflight.gate_condition(gates, a.release, "aws")),
+                            ("account and region", preflight.account_condition(a.account, REGION, "aws", REGION))):
+        ctx.guard(name, ok, msg)
+    ctx.record["costs"] = costs
+    return "success"
+
+
+def stage_deploy(ctx: Context) -> str:
+    a = ctx.args
+    spec = SPECS.get(a.campaign)
+    ctx.guard("campaign known to the controller", spec is not None, f"{a.campaign} has no controller spec")
+    images = json.loads(Path(a.images).read_text()) if a.images else {}
+    problems = check_images(images)
+    ctx.guard("images pinned by digest", not problems, "; ".join(problems))
+    costs = campaign_costs(a.campaign)
+    ctx.guard("estimate within allocation", costs["estimate_usd"] <= costs["allocation_usd"],
+              f"USD {costs['estimate_usd']:.2f} over USD {costs['allocation_usd']:.2f}")
+    account = ctx.identity()
+    s3 = ctx.session.client("s3")
+    bucket = C.find_state_bucket(s3)
+    at = ctx.clock()
+    dep, experiment = new_deployment_id(spec.profile, at, a.token)
+    prefix = name_prefix(spec.profile, experiment)
+    expires = at + dt.timedelta(hours=costs["window_hours"])
+    ctx.record.update(deployment_id=dep, name_prefix=prefix, expires_at=iso(expires), costs=costs)
+    ctx.write("deployment.json", {"deployment_id": dep})  # the job output, before anything else
+    # 1. the lease, created with If-None-Match: a second campaign for the same ID cannot start
+    lease = L.Lease(L.S3Store(s3, bucket), dep, holder_for(run_id(), expires, at), LEASE_TTL_S, LEASE_SAFETY_S,
+                    monotonic=ctx.monotonic)
+    try:
+        lease.acquire()
+    except L.LeaseError as exc:
+        ctx.guard("lease", False, str(exc))
+    # 2. the registry entry, before any resource (the watchdog and the cleanup can find it)
+    ctx.record["registry"] = register(s3, bucket, dep, prefix, expires)
+    # 3. the campaign record and the variables (any later destroy needs them, A-65)
+    tfvars = build_tfvars(spec, dep, experiment, account, a.release, expires, images,
+                          os.environ.get("GITHUB_REPOSITORY_OWNER", "owner"))
+    put_json(s3, bucket, f"campaigns/{dep}.tfvars.json", tfvars, create=True)
+    put_json(s3, bucket, f"campaigns/{dep}.campaign.json", {
+        "deployment_id": dep, "campaign": a.campaign, "release": a.release, "run_id": run_id(),
+        "name_prefix": prefix, "deployed_at": iso(at), "expires_at": iso(expires), "lease": lease.ownership()},
+        create=True)
+    # 4. plan, checked, then apply of that saved plan
+    ctx.check_cancel("terraform init")
+    init = tf(ctx, "init", "-input=false", "-no-color", "-reconfigure", *C.backend_args(bucket, dep), log="init.log")
+    if init.returncode != 0:
+        raise Recovery("terraform init failed")
+    with tempfile.TemporaryDirectory() as tmp:
+        vf, plan_file = Path(tmp) / "campaign.tfvars.json", Path(tmp) / "campaign.tfplan"
+        vf.write_text(json.dumps(tfvars))
+        ctx.check_cancel("terraform plan")
+        lease.ensure(MIN_VALIDITY_S)
+        plan = tf(ctx, "plan", "-input=false", "-no-color", "-lock-timeout=5m", f"-var-file={vf}",
+                  f"-out={plan_file}", log="plan.log")
+        if plan.returncode != 0:
+            raise Recovery("terraform plan failed")
+        shown = tf(ctx, "show", "-json", str(plan_file), log="plan-show.log")
+        problems = check_plan(json.loads(shown.stdout), dep, prefix) if shown.returncode == 0 else ["show failed"]
+        ctx.record["plan_problems"] = problems
+        if problems:
+            raise Recovery("the plan failed its checks; nothing was applied")
+        ctx.check_cancel("terraform apply")
+        lease.intent("terraform apply", MIN_VALIDITY_S)
+        result = supervised(ctx, lease, ["apply", "-input=false", "-no-color", "-lock-timeout=5m", str(plan_file)],
+                            "apply.log")
+    if result["interrupted"] or result["exit"] != 0:
+        raise Recovery(f"terraform apply {'interrupted: ' + result['interrupted'] if result['interrupted'] else 'failed'}")
+    lease.renew()  # the TTL now covers the run jobs (A-77)
+    return "success"
+
+
+def check_registry_entry(ctx: Context, s3, bucket: str, dep: str) -> C.Entry:
+    doc, _ = s3_json(s3, bucket, C.REGISTRY_KEY)
+    ctx.guard("registry", doc is not None, "registry not found")
+    try:
+        entry = C.registry_entry(doc, dep)
+    except C.Refused as exc:
+        ctx.guard("registry entry", False, str(exc))
+    ctx.guard("deployment active", entry.status == "active", f"status {entry.status}")
+    ctx.guard("deployment not expired", ctx.clock() < entry.expires_at, "the registry expiry has passed")
+    return entry
+
+
+def evidence_bucket(ctx: Context, prefix: str) -> str:
+    """The campaign's evidence bucket, found by the run role's tag query (tags of this deployment
+    and `pdr:bucket = evidence`, as modules/s3 sets them); exactly one, under the prefix."""
+    tagging = ctx.session.client("resourcegroupstaggingapi", region_name=REGION)
+    filters = [{"Key": "pdr:deployment-id", "Values": [ctx.args.deployment_id]},
+               {"Key": "pdr:project", "Values": [PROJECT]}, {"Key": "pdr:bucket", "Values": ["evidence"]}]
+    arns = [m["ResourceARN"] for page in tagging.get_paginator("get_resources").paginate(
+        ResourceTypeFilters=["s3"], TagFilters=filters) for m in page["ResourceTagMappingList"]]
+    names = [a.rsplit(":", 1)[-1] for a in arns]
+    ctx.guard("evidence bucket", len(names) == 1 and names[0].startswith(prefix + "-"),
+              f"{len(names)} evidence bucket(s) found under the prefix")
+    return names[0]
+
+
+def stage_smoke(ctx: Context) -> str:
+    """Run role: the deployment's state machines exist, then the campaign's workload runs and
+    succeeds. A timeout stops the executions it started (their tasks follow)."""
+    a = ctx.args
+    spec = SPECS[a.campaign]
+    ctx.identity()
+    s3, sfn = ctx.session.client("s3"), ctx.session.client("stepfunctions", region_name=REGION)
+    ctx.guard("state bucket named", a.state_bucket.startswith(C.STATE_BUCKET_PREFIX),
+              "--state-bucket is required (the run role cannot list buckets)")
+    entry = check_registry_entry(ctx, s3, a.state_bucket, a.deployment_id)
+    costs = campaign_costs(a.campaign)
+    machines = {m["name"]: m["stateMachineArn"] for page in sfn.get_paginator("list_state_machines").paginate()
+                for m in page["stateMachines"] if m["name"].startswith(entry.name_prefix + "-")}
+    started: list[str] = []
+    try:
+        for name, payload in spec.workload:
+            arn = machines.get(f"{entry.name_prefix}-{name}")
+            ctx.guard(f"state machine {name}", arn is not None, "not deployed")
+            ctx.check_cancel(f"starting {name}")
+            guard = cost_guard(costs, entry.expires_at - dt.timedelta(hours=costs["window_hours"]), ctx.clock())
+            ctx.record.setdefault("cost", []).append(guard)
+            ctx.guard("projected spend under 90 % of the allocation", guard["state"] == "ok",
+                      f"USD {guard['projected_usd']:.2f} of USD {guard['allocation_usd']:.2f}")
+            ex = sfn.start_execution(stateMachineArn=arn, name=f"{a.stage}-{name}-{run_id()}"[:80],
+                                     input=json.dumps(payload))["executionArn"]
+            started.append(ex)
+            status = wait_execution(ctx, sfn, ex)
+            ctx.record["actions"].append({"action": "StartExecution", "state_machine": name, "status": status})
+            if status != "SUCCEEDED":
+                return "failure"
+        return "success"
+    except (Recovery, Refused):
+        stop_executions(ctx, sfn, started)
+        raise
+
+
+def wait_execution(ctx: Context, sfn, arn: str, poll_s: float = 15) -> str:
+    while True:
+        status = sfn.describe_execution(executionArn=arn)["status"]
+        if status != "RUNNING":
+            return status
+        ctx.check_cancel("the execution finished")
+        ctx.sleep(poll_s)
+
+
+def stop_executions(ctx: Context, sfn, arns: list[str]) -> None:
+    for arn in arns:
+        try:
+            if sfn.describe_execution(executionArn=arn)["status"] == "RUNNING":
+                sfn.stop_execution(executionArn=arn, cause="pdr campaign stopped")
+                ctx.record["actions"].append({"action": "StopExecution", "execution": arn.rsplit(":", 1)[-1]})
+        except Exception as exc:  # noqa: BLE001  (recorded; destroy stops whatever is left)
+            ctx.record.setdefault("stop_errors", []).append(error_code(exc) or type(exc).__name__)
+
+
+def stage_benchmark(ctx: Context) -> str:
+    spec = SPECS[ctx.args.campaign]
+    if not spec.benchmark:
+        ctx.record["note"] = f"{spec.campaign} has no benchmark work"
+        return "success"
+    raise Refused("benchmark campaigns need A-80 (run-role lease renewal) and R4 (credentials)")
+
+
+def stage_export(ctx: Context) -> str:
+    """Run role: package the earlier stage records (downloaded job artifacts in --dir), sanitize,
+    upload to the evidence bucket, download again and verify outside AWS (A-67). The SHA256SUMS
+    file it leaves is what the destroy job checks before it may delete the evidence bucket."""
+    a = ctx.args
+    ctx.identity()
+    s3 = ctx.session.client("s3")
+    ctx.guard("state bucket named", a.state_bucket.startswith(C.STATE_BUCKET_PREFIX),
+              "--state-bucket is required (the run role cannot list buckets)")
+    doc, _ = s3_json(s3, a.state_bucket, C.REGISTRY_KEY)
+    entry = C.registry_entry(doc or {}, a.deployment_id)
+    ev = evidence_bucket(ctx, entry.name_prefix)
+    pkg = ctx.out / "evidence"
+    records = {}
+    for stage in ("preflight", "deploy", "smoke", "benchmark"):
+        p = Path(a.dir) / stage / f"{stage}.json"
+        records[f"{stage}.json"] = p.read_text() if p.exists() else json.dumps(
+            {"stage": stage, "outcome": "not recorded"}) + "\n"
+    pin = json.loads((ROOT / "upstream.lock").read_text())["pinned"]
+    facts = {"aws.region": evidence.fact(REGION, "recorded"),
+             "aws.deployment_id": evidence.fact(a.deployment_id, "recorded"),
+             "upstream.pinned": evidence.fact({"version": pin["version"], "commit": pin["commit"][:7]},
+                                              "derived_from_commit", "upstream.lock")}
+    _, problems = evidence.package(pkg, facts, records, {}, nested={}, reproduce="tools/lifecycle/campaign.py",
+                                   limitations=[
+        "Figures from the cost guard are estimates at list prices, not billed amounts.",
+        "The run role reads ECS, Step Functions and tags only; the full inventory is in the destroy and audit records."])
+    ctx.guard("package", not problems, "; ".join(problems))
+    for p in sorted(pkg.rglob("*")):
+        if p.is_file():
+            ctx.check_cancel("uploading evidence")
+            s3.upload_file(str(p), ev, f"evidence/{p.relative_to(pkg)}")
+    copy = ctx.out / "evidence-downloaded"
+    for o in s3.list_objects_v2(Bucket=ev, Prefix="evidence/").get("Contents", []):
+        dest = copy / o["Key"].removeprefix("evidence/")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        s3.download_file(ev, o["Key"], str(dest))
+    problems = evidence.verify(copy)
+    ctx.record["verification"] = problems or "verified"
+    return "success" if not problems else "failure"
+
+
+def stage_destroy(ctx: Context) -> str:
+    """Cleanup role: adopt the campaign lease, stop work, terraform destroy, the tag-scoped sweep
+    (the emergency cleanup's executor, with its protections), the residual check, the registry
+    status, then the logical release of the lease. The evidence bucket is kept unless the export
+    succeeded and every object matches the exported sums (A-67)."""
+    a = ctx.args
+    from tools.lifecycle import cleanup as cli
+    account = ctx.identity()
+    s3 = ctx.session.client("s3")
+    bucket = C.find_state_bucket(s3)
+    record, _ = s3_json(s3, bucket, f"campaigns/{a.deployment_id}.campaign.json")
+    doc, _ = s3_json(s3, bucket, C.REGISTRY_KEY)
+    listed = [d for d in (doc or {}).get("deployments", []) if d.get("deployment_id") == a.deployment_id]
+    if record is None and not listed:
+        ctx.record["note"] = "nothing was registered under this ID: the deploy stopped before its registry entry"
+        return "success"
+    ctx.guard("campaign record", record is not None and record.get("deployment_id") == a.deployment_id,
+              "the registry lists the deployment but its campaign record is missing")
+    entry = C.registry_entry(doc or {}, a.deployment_id)
+    expires = entry.expires_at
+    own = record["lease"]
+    holder = holder_for(run_id(), expires, ctx.clock(), owner_id=own["owner_id"])
+    try:
+        lease = L.Lease.adopt(L.S3Store(s3, bucket), own, holder, LEASE_TTL_S, LEASE_SAFETY_S,
+                              monotonic=ctx.monotonic)
+        lease.renew()
+    except L.LeaseError as exc:
+        # someone else holds it (the emergency cleanup or the watchdog), or S3 is unreachable
+        raise Recovery(f"the campaign lease is not this campaign's any more: {exc}") from exc
+    ctx.record["lease"] = {"adopted": True, "generation": lease.generation}
+    state_text = cli.read_text(s3, bucket, f"campaigns/{a.deployment_id}.tfstate")
+    state = C.parse_state(state_text) if state_text else None
+    inv = inventory.collect(ctx.session, REGION, entry.deployment_id, entry.name_prefix)
+    asm = C.assess(entry, inv, state, account, cli.default_vpcs(ctx.session), bucket, cli.probe_factory(ctx.session),
+                   cli.task_definition_describer(ctx.session))
+    if asm.inconsistencies:
+        ctx.record["inconsistencies"] = asm.inconsistencies
+        raise Recovery("the deployment is not in a consistent state; nothing was removed")
+    evid = [r for r in asm.eligible if C.is_evidence_bucket(r, entry.name_prefix)]
+    keep = True
+    if a.export_result == "success" and evid and a.evidence_sums and Path(a.evidence_sums).exists():
+        problems = [p for r in evid for p in C.verify_evidence(s3, r.id, Path(a.evidence_sums).read_text())]
+        keep = bool(problems)
+        ctx.record["evidence_verification"] = problems or "verified"
+    targets = [r for r in asm.eligible if not (keep and C.is_evidence_bucket(r, entry.name_prefix))]
+    ex = C.Executor(ctx.session, lease, ctx.deadline, MIN_VALIDITY_S, monotonic=ctx.monotonic)
+    stopped = None
+    try:
+        lock = C.read_lock(s3, bucket, a.deployment_id)
+        if lock is not None:  # never force-unlock here: the emergency cleanup decides (5.5)
+            raise Recovery("a Terraform lock is present on the campaign state")
+        ex.stop_work(targets)
+        tfvars = cli.read_text(s3, bucket, f"campaigns/{a.deployment_id}.tfvars.json")
+        if state is not None and tfvars is not None:
+            init = tf(ctx, "init", "-input=false", "-no-color", "-reconfigure",
+                      *C.backend_args(bucket, a.deployment_id), log="init.log")
+            if init.returncode == 0:
+                with tempfile.TemporaryDirectory() as tmp:
+                    vf = Path(tmp) / "campaign.tfvars.json"
+                    vf.write_text(tfvars)
+                    ctx.check_cancel("terraform destroy")
+                    lease.intent("terraform destroy", MIN_VALIDITY_S)
+                    result = supervised(ctx, lease, ["destroy", "-auto-approve", "-input=false", "-no-color",
+                                                     "-lock-timeout=5m", f"-var-file={vf}"], "destroy.log")
+                if result["interrupted"]:
+                    raise Recovery(f"terraform destroy interrupted: {result['interrupted']}")
+            else:
+                ctx.record["destroy"] = "skipped: terraform init failed; the sweep continues"
+        allowed = set(asm.keys())
+
+        def refresh():
+            return [r for r in inventory.collect(ctx.session, REGION, entry.deployment_id, entry.name_prefix).resources
+                    if not (keep and C.is_evidence_bucket(r, entry.name_prefix))]
+        ex.sweep(targets, allowed, refresh)
+        for arn in asm.task_definitions:
+            if cli.task_definition_describer(ctx.session)(arn):
+                ex.delete_task_definition(arn)
+    except (L.LeaseLost, L.LeaseUnavailable) as exc:
+        stopped = f"lease: {exc}"
+    except C.DeadlineReached as exc:
+        stopped = str(exc)
+    ctx.record.update(journal=ex.journal.as_dict(), stopped=stopped)
+    if stopped:
+        raise Recovery(stopped)
+    audit = wait_gone(ctx, entry, bucket, keep)
+    ctx.record["audit"] = audit
+    clean = not audit["residual"] and not audit.get("listing_errors") and not ex.journal.failures
+    status = "audited-clean" if clean and not (keep and evid) else "destroyed"
+    ctx.record["registry"] = {"status": status, "result": C.update_registry(s3, bucket, a.deployment_id, status)}
+    lease.release("clean" if status == "audited-clean" else "residual")
+    ctx.record["lease"]["released"] = True
+    return "success" if status == "audited-clean" else "failure"
+
+
+def wait_gone(ctx: Context, entry: C.Entry, bucket: str, keep_evidence: bool, budget_s: int = 900) -> dict:
+    """Asynchronous deletions (RDS, NAT, endpoints, clusters) must be gone, not just deleting."""
+    from tools.lifecycle import cleanup as cli
+    waited = 0
+    while True:
+        audit = teardown.audit(ctx.session, REGION, entry.deployment_id, entry.name_prefix)
+        inv = inventory.collect(ctx.session, REGION, entry.deployment_id, entry.name_prefix)
+        kept = {r.id for r in inv.resources if C.protected_reason(r, bucket, cli.default_vpcs(ctx.session)) or
+                (keep_evidence and C.is_evidence_bucket(r, entry.name_prefix))}
+        pending = sorted(r.key() for r in inv.resources if r.state in teardown.GONE and r.state not in cli.FINAL)
+        if not pending or waited >= budget_s or ctx.monotonic() >= ctx.deadline:
+            break
+        ctx.sleep(30)
+        waited += 30
+    residual = [r for r in audit["residual"] if r["id"] not in kept]
+    residual += [{"id": k, "state": "deletion still in progress"} for k in pending]
+    return {**audit, "residual": residual, "retained": sorted(kept), "waited_s": waited}
+
+
+def stage_audit(ctx: Context) -> str:
+    """Audit role (read only): an independent residual check by tag, the registry status and the
+    lease released. It writes nothing in AWS; it never makes a deployment clean by itself."""
+    a = ctx.args
+    ctx.identity()
+    s3 = ctx.session.client("s3")
+    bucket = C.find_state_bucket(s3)
+    doc, _ = s3_json(s3, bucket, C.REGISTRY_KEY)
+    entry = C.registry_entry(doc or {}, a.deployment_id)
+    audit = teardown.audit(ctx.session, REGION, entry.deployment_id, entry.name_prefix)
+    rec = L.read(L.S3Store(s3, bucket), a.deployment_id)
+    ctx.record.update(audit=audit, registry_status=entry.status,
+                      lease={k: (rec or {}).get(k) for k in ("status", "generation")})
+    consistent = entry.status == "audited-clean" and (rec or {}).get("status") == "released"
+    clean = not audit["residual"] and not audit.get("listing_errors")
+    ctx.record["agreement"] = "consistent" if clean == consistent else "disagrees with the destroy job"
+    return "success" if clean and consistent else "failure"
+
+
+def stage_report(ctx: Context) -> str:
+    """No AWS call: the final record from the stage records in DIR. Clean only when destroy and
+    audit both say so; any recovery or lease loss keeps it unclean."""
+    d = Path(ctx.args.dir)
+    stages = {}
+    for name in ("preflight", "deploy", "smoke", "benchmark", "export", "destroy", "audit"):
+        p = d / name / f"{name}.json"
+        stages[name] = json.loads(p.read_text()) if p.exists() else {"outcome": "not run"}
+    clean = stages["destroy"].get("outcome") == "success" and stages["audit"].get("outcome") == "success"
+    recovery = [n for n, s in stages.items() if s.get("outcome") in ("recovery", "cancelled")]
+    ctx.record.update(stages={n: s.get("outcome") for n, s in stages.items()}, clean=clean,
+                      recovery_needed=bool(recovery) and not clean, recovery_stages=recovery,
+                      cost="reconciliation pending: billed cost from Cost Explorer (0.8-05) after the campaign")
+    return "success" if clean else "failure"
+
+
+STAGES = {"preflight": stage_preflight, "deploy": stage_deploy, "smoke": stage_smoke, "benchmark": stage_benchmark,
+          "export": stage_export, "destroy": stage_destroy, "audit": stage_audit, "report": stage_report}
+
+
+def run_stage(ctx: Context) -> int:
+    stage = ctx.args.stage
+    try:
+        outcome = STAGES[stage](ctx)
+    except (Refused, C.Refused) as exc:
+        outcome, ctx.record["reason"] = "refused", str(exc)
+    except (Recovery, L.LeaseError) as exc:
+        outcome = "cancelled" if ctx.cancel.is_set() else "recovery"
+        ctx.record["reason"] = (f"lease: {exc}" if isinstance(exc, L.LeaseError) else str(exc))
+        ctx.record["next"] = "controlled recovery: cleanup.yml for this deployment (document 19); the state, " \
+                             "the lease history and the evidence are kept"
+    except Exception as exc:  # noqa: BLE001
+        outcome = "recovery"
+        ctx.record["reason"] = ("authentication lost: " if is_auth_error(exc) else "unexpected error: ") + \
+            (error_code(exc) or type(exc).__name__)
+        ctx.record["next"] = "controlled recovery: cleanup.yml for this deployment (document 19)"
+    ctx.record.update(outcome=outcome, finished_at=iso(ctx.clock()))
+    ctx.write(f"{stage}.json", ctx.record)
+    print(f"{stage}: {outcome}" + (f" ({ctx.record['reason']})" if ctx.record.get("reason") else ""))
+    return EXIT[outcome]
+
+
+def main(argv=None, session=None, clock=now, monotonic=time.monotonic, terraform="terraform", sleep=time.sleep) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("stage", choices=tuple(STAGES))
+    ap.add_argument("--campaign", required=True)
+    ap.add_argument("--release", default="")
+    ap.add_argument("--account", default="")
+    ap.add_argument("--deployment-id", default="")
+    ap.add_argument("--images", default="", help="deploy: JSON of digest-pinned images by family")
+    ap.add_argument("--export-result", default="", help="destroy: the export job's result")
+    ap.add_argument("--evidence-sums", default="", help="destroy: SHA256SUMS of the verified export")
+    ap.add_argument("--state-bucket", default="", help="run jobs: the state bucket (they cannot list buckets)")
+    ap.add_argument("--token", default=None, help=argparse.SUPPRESS)  # tests: a fixed deployment ID suffix
+    ap.add_argument("--out", default="campaign-out")
+    ap.add_argument("--dir", default="campaign-out")
+    args = ap.parse_args(argv)
+    args.out = str(Path(args.out) / args.stage) if args.stage != "report" else str(Path(args.dir) / "report")
+    if args.stage not in ("preflight", "deploy", "report") and not C.DEPLOYMENT_ID.match(args.deployment_id):
+        print(f"{args.stage}: refused (--deployment-id is required and must be valid)")
+        return EXIT["refused"]
+    if session is None and args.stage not in ("preflight", "report"):
+        import boto3
+        session = boto3.Session(region_name=REGION)
+    if args.stage in ("deploy", "destroy"):
+        S.install_signal_handlers()
+    return run_stage(Context(args, session, clock=clock, monotonic=monotonic, terraform=terraform, cancel=S.CANCEL,
+                             sleep=sleep))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

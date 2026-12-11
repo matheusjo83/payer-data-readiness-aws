@@ -27,6 +27,8 @@ ROOT = Path(__file__).resolve().parents[2]
 LEASE = "lifecycle/pdr_lifecycle/lease.py"
 CLEANUP = "lifecycle/pdr_lifecycle/cleanup.py"
 CLI = "tools/lifecycle/cleanup.py"
+CAMPAIGN = "tools/lifecycle/campaign.py"
+SUPERVISE = "tools/lifecycle/supervise.py"
 
 
 @dataclass(frozen=True)
@@ -42,8 +44,40 @@ class Mutation:
 
 LEASE_TESTS = ("tests.test_lease",)
 GUARD_TESTS = ("tests.test_cleanup.GuardTest",)
+CAMPAIGN_PURE = ("tests.test_campaign.PureTest", "tests.test_campaign.SuperviseTest")
+CAMPAIGN_STAGES = ("tests.test_campaign.StageTest",)
 
 MUTATIONS = [
+    # --- campaign controller (D-80, document 22) --------------------------------------------------
+    Mutation("campaign-plan-allows-deletes", CAMPAIGN, 'if actions != ["create"]:', "if False:", CAMPAIGN_PURE),
+    Mutation("campaign-plan-ignores-tags", CAMPAIGN, "if isinstance(tags, dict) and (", "if False and (", CAMPAIGN_PURE),
+    Mutation("campaign-image-tags-accepted", CAMPAIGN, "if not IMAGE.match(str(v))]", "if False]", CAMPAIGN_PURE),
+    Mutation("campaign-cost-guard-never-stops", CAMPAIGN,
+             'state = "stop" if projected >= 0.9 * costs["allocation_usd"] else "ok"', 'state = "ok"', CAMPAIGN_PURE),
+    Mutation("campaign-lease-shorter-than-run-jobs", CAMPAIGN,
+             "LEASE_TTL_S = sum(JOB_TIMEOUT_S[j] for j in RUN_JOBS_WITHOUT_LEASE) + QUEUE_MARGIN_S", "LEASE_TTL_S = 900",
+             CAMPAIGN_PURE),
+    Mutation("supervisor-ignores-lease-loss", SUPERVISE, "if lost.is_set():", "if False:", CAMPAIGN_PURE),
+    Mutation("supervisor-ignores-cancellation", SUPERVISE, "elif cancel.is_set():", "elif False:", CAMPAIGN_PURE),
+    Mutation("supervisor-forgets-started-operations", SUPERVISE,
+             "return [{\"address\": a, \"operation\": v} for a, v in sorted(self.started.items()) if a not in self.completed]",
+             "return []", CAMPAIGN_PURE),
+    Mutation("campaign-report-clean-without-audit", CAMPAIGN,
+             'clean = stages["destroy"].get("outcome") == "success" and stages["audit"].get("outcome") == "success"',
+             'clean = stages["destroy"].get("outcome") == "success"', CAMPAIGN_STAGES, moto=True),
+    Mutation("campaign-concurrent-deployments", CAMPAIGN, "        if active:\n", "        if False:\n", CAMPAIGN_STAGES,
+             moto=True),
+    Mutation("campaign-apply-without-intent", CAMPAIGN, 'lease.intent("terraform apply", MIN_VALIDITY_S)', "pass",
+             CAMPAIGN_STAGES, moto=True),
+    Mutation("campaign-destroy-ignores-terraform-lock", CAMPAIGN, "if lock is not None:", "if False:", CAMPAIGN_STAGES,
+             moto=True),
+    Mutation("campaign-evidence-deleted-unverified", CAMPAIGN, "    keep = True\n", "    keep = False\n", CAMPAIGN_STAGES,
+             moto=True),
+    Mutation("campaign-clean-despite-kept-evidence", CAMPAIGN,
+             'status = "audited-clean" if clean and not (keep and evid) else "destroyed"', 'status = "audited-clean"',
+             CAMPAIGN_STAGES, moto=True),
+    Mutation("campaign-smoke-leaves-executions-running", CAMPAIGN, "        stop_executions(ctx, sfn, started)\n",
+             "        pass\n", CAMPAIGN_STAGES, moto=True),
     # --- lease: acquisition and takeover --------------------------------------------------------
     Mutation("expiry-alone-authorizes-takeover", LEASE,
              "if external is not True and not proven_inactive_by_runtime(rec, now):", "if False:", LEASE_TESTS),
