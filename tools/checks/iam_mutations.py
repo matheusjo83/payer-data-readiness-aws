@@ -70,6 +70,9 @@ MUTATIONS = [
              '    {\n      Sid    = "StopRunningWork"', IAM),
     Mutation("a71-leases-deletable", f"{IAM}/main.tf", "Resource = [local.registry, local.leases]\n    },\n    {\n      Sid       = \"DenyOtherRegions\"",
              "Resource = [local.registry]\n    },\n    {\n      Sid       = \"DenyOtherRegions\"", IAM),
+    Mutation("cleanup-missing-refresh-read", f"{IAM}/main.tf",
+             '"s3:GetAccelerateConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket", "s3:ListBucketVersions"]',
+             '"s3:GetAccelerateConfiguration", "s3:ListBucket", "s3:ListBucketVersions"]', IAM),
     Mutation("shared-denies-not-on-cleanup", f"{IAM}/github.tf",
              "resource \"aws_iam_role_policy_attachment\" \"github_guardrails\" {\n  for_each   = local.github_roles",
              "resource \"aws_iam_role_policy_attachment\" \"github_guardrails\" {\n"

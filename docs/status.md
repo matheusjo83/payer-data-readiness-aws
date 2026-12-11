@@ -90,6 +90,13 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
 
     Not applied. Finding F1: `ecs:DeregisterTaskDefinition` has no resource type, so the former
     scope could never authorize a destroy.
+  - Guardrails plan (D-78, 2026-12-11, [evidence](evidence/v0.8.0/guardrails-plan-g1g2.md)):
+    - `6 to add, 6 to change, 0 to destroy`; no replacement; the OIDC provider and the
+      permanent resources unchanged; the eight shared denies moved unchanged.
+    - The review found that the cleanup role lost three reads a destroy refresh needs. Fixed
+      with a guard and mutation 17; the apply must include the fix.
+    - Apply not authorized.
+    - Validation levels for each permission: [document 20](20-iam-validation-matrix.md).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;
