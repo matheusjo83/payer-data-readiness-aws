@@ -1,0 +1,21 @@
+{
+  "group": "security-integrity",
+  "decision": "Owner's authorization of 2026-12-11, section 1 (integrity of the security suites)",
+  "registered_at": "this change",
+  "required": {
+    "unittest": [
+      "tests.test_security_integrity.IntegrityTest.test_a_control_removed_from_the_code_fails",
+      "tests.test_security_integrity.IntegrityTest.test_a_merge_that_drops_a_block_of_mutations_fails",
+      "tests.test_security_integrity.IntegrityTest.test_a_removed_terraform_run_fails",
+      "tests.test_security_integrity.IntegrityTest.test_a_removed_test_fails",
+      "tests.test_security_integrity.IntegrityTest.test_the_count_alone_would_not_have_caught_it",
+      "tests.test_security_integrity.IntegrityTest.test_the_repository_is_intact",
+      "tests.test_security_integrity.RegisterFileTest.test_an_unreadable_register_fails",
+      "tests.test_security_integrity.RegisterFileTest.test_no_registers_fails",
+      "tests.test_security_integrity.RegisterFileTest.test_registering_twice_fails",
+      "tests.test_security_integrity.RegisterFileTest.test_retiring_with_a_reason_and_a_decision_passes",
+      "tests.test_security_integrity.RegisterFileTest.test_retiring_without_a_decision_fails"
+    ]
+  },
+  "retired": []
+}
