@@ -23,6 +23,7 @@ PLANTED = (
     "Authorization: Bearer " + "abc.def-ghi_jkl" * 3 + "\n"
     "jwt " + "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJlLXZhbHVl" + "\n"
     "gh " + "ghs_" + "a" * 36 + "\n"
+    "session " + "AROA" + "QWERTYUIOPASDFGHJ" + ":pdr-cleanup-1 user " + "AIDA" + "ZXCVBNMQWERTYUIOP" + "\n"
 )
 
 
@@ -124,6 +125,8 @@ class SanitizeTest(unittest.TestCase):
         self.assertEqual(counts["account"], 2)
         self.assertEqual((counts["arn"], counts["endpoint"], counts["access-key"], counts["secret"]), (1, 1, 1, 1))
         self.assertEqual(counts["token"], 3)
+        self.assertEqual(counts["unique-id"], 2)
+        self.assertIn(":pdr-cleanup-1 user", out)  # the session name stays; the role's ID goes (A-69)
 
     def test_every_detected_kind_has_a_replacement(self):
         covered = {label for _, label in patterns.REPLACE.values() if label}

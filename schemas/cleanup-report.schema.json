@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/matheusjo83/payer-data-readiness-aws/schemas/cleanup-report.schema.json",
+  "title": "Emergency cleanup report (backlog 0.8-04, document 19 section 5.10)",
+  "description": "One report per cleanup stage (plan, execute, verify). Every file passes tools/security/sanitize.py before it leaves the run. The verdict maps to the exit code: clean 0, residual or incomplete 1, refused 2, inconsistent 3, locked 4.",
+  "type": "object",
+  "required": ["stage", "deployment_id", "guards", "inconsistencies", "actions", "failures", "in_flight", "retained",
+               "waits", "lease", "registry", "verdict", "finished_at"],
+  "properties": {
+    "stage": {"enum": ["plan", "execute", "verify"]},
+    "deployment_id": {"type": "string", "minLength": 1},
+    "guards": {"type": "array", "items": {"type": "object", "required": ["guard", "ok", "detail"],
+      "properties": {"guard": {"type": "string"}, "ok": {"type": "boolean"}, "detail": {"type": "string"}}}},
+    "inconsistencies": {"type": "array", "items": {"type": "string"}},
+    "actions": {"type": "array", "items": {"type": "object"}},
+    "failures": {"type": "object"},
+    "in_flight": {"type": "array", "items": {"type": "string"}},
+    "retained": {"type": "array", "items": {"type": "object", "required": ["resource", "reason"]}},
+    "waits": {"type": "array", "items": {"type": "object", "required": ["resource", "reason"]}},
+    "lease": {"type": ["object", "null"]},
+    "registry": {"type": ["object", "null"]},
+    "verdict": {"enum": ["clean", "residual", "incomplete", "refused", "inconsistent", "locked"]},
+    "finished_at": {"type": "string", "format": "date-time"}
+  }
+}

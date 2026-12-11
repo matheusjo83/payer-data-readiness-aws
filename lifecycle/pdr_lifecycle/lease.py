@@ -1,0 +1,427 @@
+"""Deployment lease in the state bucket (A-71, D-77, D-78): mutual exclusion of campaign, cleanup and
+watchdog over one deployment.
+
+One object per deployment, `leases/<deployment id>.json`, written only with S3 conditional writes:
+`If-None-Match: *` to create it, `If-Match: <ETag>` for every later write. No role may delete it
+(the guardrails deny `s3:DeleteObject` on `leases/*`), so release is a conditional overwrite with
+`status = released`.
+
+Guarantees and their limits:
+
+- **Atomic acquisition.** Two acquirers that read the same state race on the same conditional
+  write; S3 accepts one (HTTP 200) and refuses the other (412, or 409 for a concurrent request).
+- **Ownership.** Every write after acquisition is conditional on the ETag this holder last wrote.
+  A holder that lost the lease (taken over, or overwritten after an ambiguous write) gets 412 on its
+  next write and stops: a stale process can never overwrite a newer holder's lease.
+- **Expiry is never authorization.** A held lease past its expiry is taken over only with a proof
+  that the holder is no longer running: either an external check (a GitHub run in a terminal
+  state) or the holder's own platform bound (`max_runtime_s`: a job's timeout, a Lambda timeout)
+  elapsed since its last heartbeat. Expiry and either proof together, never expiry alone. And
+  holding the lease is necessary for a destructive step, never sufficient: the cleanup's ownership
+  cross-check still applies.
+- **Fencing.** `generation` grows on every acquisition and takeover; it is the fencing token.
+  AWS service APIs (DeleteVpc, DeleteDBInstance, ...) accept no fencing token, so the token fences
+  only the writes this project controls (the lease, the registry). For service calls the
+  protection is a conditional *intent* write immediately before each destructive call
+  (`intent()`): it succeeds only while this holder still owns the lease and leaves at least
+  `safety_s` of validity, which bounds the window in which a paused process could still issue a
+  call after losing the lease. The window is not zero (a process paused between the intent write
+  and the call); see document 19, section 5.4.
+- **Unavailable S3.** A write whose outcome is unknown (timeout, 5xx, connection loss) is
+  `LeaseUnavailable`: the caller starts no new destructive step until a renewal succeeds, and the
+  lease counts as lost once the local deadline passes. The local deadline is measured on the
+  monotonic clock from the moment the last successful write was *sent*, so it never outlasts the
+  expiry the other actors see (they also allow `SKEW_S` of clock skew).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import threading
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Protocol
+
+KINDS = ("campaign", "cleanup", "watchdog")
+SCHEMA = 1
+SKEW_S = 60  # clock skew allowed between actors when judging another holder's expiry
+HISTORY = 20  # transitions kept in the object
+
+
+def key_for(deployment_id: str) -> str:
+    return f"leases/{deployment_id}.json"
+
+
+class LeaseError(RuntimeError):
+    pass
+
+
+class LeaseBusy(LeaseError):
+    """Held by someone else, not provably inactive."""
+
+
+class LeaseLost(LeaseError):
+    """This holder no longer owns the lease: stop every destructive step."""
+
+
+class LeaseUnavailable(LeaseError):
+    """S3 could not be reached or the outcome of a write is unknown: start nothing new."""
+
+
+class LeaseCorrupt(LeaseError):
+    """The object is unreadable or names another deployment: never overwritten automatically."""
+
+
+class PreconditionFailed(Exception):
+    pass
+
+
+class NotFound(Exception):
+    pass
+
+
+class Unavailable(Exception):
+    pass
+
+
+class Store(Protocol):
+    def get(self, key: str) -> tuple[bytes, str] | None: ...
+    def put(self, key: str, body: bytes, *, if_none_match: bool = False, if_match: str | None = None) -> str: ...
+
+
+class S3Store:
+    """The state bucket through a boto3 S3 client; maps the conditional-write outcomes."""
+
+    def __init__(self, client, bucket: str):
+        self.client, self.bucket = client, bucket
+
+    @staticmethod
+    def _classify(exc: Exception) -> Exception:
+        resp = getattr(exc, "response", None) or {}
+        code = str((resp.get("Error") or {}).get("Code", ""))
+        status = (resp.get("ResponseMetadata") or {}).get("HTTPStatusCode")
+        if code in ("PreconditionFailed", "ConditionalRequestConflict") or status in (409, 412):
+            return PreconditionFailed(code or status)
+        if code in ("NoSuchKey", "404", "NotFound") or status == 404:
+            return NotFound(code)
+        return Unavailable(f"{type(exc).__name__}: {code or exc}"[:300])
+
+    def get(self, key: str):
+        try:
+            r = self.client.get_object(Bucket=self.bucket, Key=key)
+            return r["Body"].read(), r["ETag"]
+        except Exception as exc:
+            mapped = self._classify(exc)
+            if isinstance(mapped, NotFound):
+                return None
+            raise mapped from exc
+
+    def put(self, key: str, body: bytes, *, if_none_match: bool = False, if_match: str | None = None) -> str:
+        kw = {"IfNoneMatch": "*"} if if_none_match else {"IfMatch": if_match} if if_match else {}
+        if not kw:
+            raise ValueError("lease writes are always conditional")
+        try:
+            return self.client.put_object(Bucket=self.bucket, Key=key, Body=body, ContentType="application/json",
+                                          **kw)["ETag"]
+        except Exception as exc:
+            raise self._classify(exc) from exc
+
+
+@dataclass(frozen=True)
+class Holder:
+    kind: str  # campaign | cleanup | watchdog
+    run_id: str  # GitHub run ID, Lambda request ID
+    max_runtime_s: int  # platform-enforced bound on the holder process (job timeout, Lambda timeout)
+    owner_id: str = ""  # unique per acquisition attempt; generated when empty
+
+    def __post_init__(self):
+        if self.kind not in KINDS:
+            raise ValueError(f"unknown holder kind {self.kind!r}")
+        if self.max_runtime_s <= 0:
+            raise ValueError("max_runtime_s must be positive")
+        if not self.owner_id:
+            object.__setattr__(self, "owner_id", uuid.uuid4().hex)
+
+    def as_dict(self) -> dict:
+        return {"kind": self.kind, "owner_id": self.owner_id, "run_id": self.run_id, "max_runtime_s": self.max_runtime_s}
+
+
+def _iso(t: dt.datetime) -> str:
+    return t.astimezone(dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _parse(t: str | None) -> dt.datetime | None:
+    if not t:
+        return None
+    v = dt.datetime.fromisoformat(t)
+    return v if v.tzinfo else None
+
+
+def utcnow() -> dt.datetime:
+    return dt.datetime.now(dt.UTC)
+
+
+def proven_inactive_by_runtime(record: dict, now: dt.datetime) -> bool:
+    """The holder's own platform bound has passed since its last heartbeat (plus skew)."""
+    h = record.get("holder") or {}
+    last = _parse(record.get("renewed_at")) or _parse(record.get("acquired_at"))
+    bound = h.get("max_runtime_s")
+    if last is None or not isinstance(bound, int) or bound <= 0:
+        return False
+    return now >= last + dt.timedelta(seconds=bound + SKEW_S)
+
+
+def expired(record: dict, now: dt.datetime) -> bool:
+    exp = _parse(record.get("expires_at"))
+    return exp is None or now >= exp + dt.timedelta(seconds=SKEW_S)
+
+
+class Lease:
+    """One holder's handle on one deployment's lease. Thread-safe (a heartbeat thread and the
+    main thread share it)."""
+
+    def __init__(self, store: Store, deployment_id: str, holder: Holder, ttl_s: int, safety_s: int,
+                 clock: Callable[[], dt.datetime] = utcnow, monotonic: Callable[[], float] = time.monotonic):
+        if not 0 < safety_s < ttl_s:
+            raise ValueError("0 < safety_s < ttl_s")
+        self.store, self.deployment_id, self.holder = store, deployment_id, holder
+        self.key, self.ttl_s, self.safety_s = key_for(deployment_id), ttl_s, safety_s
+        self.clock, self.monotonic = clock, monotonic
+        self._lock = threading.RLock()
+        self._etag: str | None = None
+        self._record: dict | None = None
+        self._deadline = 0.0  # monotonic
+        self._lost = False
+        self._seq = 0
+
+    # --- state --------------------------------------------------------------------------------
+    @property
+    def generation(self) -> int | None:
+        return (self._record or {}).get("generation")
+
+    @property
+    def held(self) -> bool:
+        with self._lock:
+            return self._etag is not None and not self._lost and self.monotonic() < self._deadline
+
+    def remaining(self) -> float:
+        with self._lock:
+            return 0.0 if self._etag is None or self._lost else max(0.0, self._deadline - self.monotonic())
+
+    def ownership(self) -> dict:
+        """What a later job of the same holder needs to release it (no secret)."""
+        return {"deployment_id": self.deployment_id, "owner_id": self.holder.owner_id, "generation": self.generation}
+
+    # --- helpers ------------------------------------------------------------------------------
+    def _read(self) -> tuple[dict, str] | None:
+        try:
+            got = self.store.get(self.key)
+        except Unavailable as exc:
+            raise LeaseUnavailable(f"lease read failed: {exc}") from exc
+        if got is None:
+            return None
+        body, etag = got
+        try:
+            rec = json.loads(body)
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise LeaseCorrupt("lease object is not JSON") from exc
+        if not isinstance(rec, dict) or rec.get("schema") != SCHEMA or rec.get("deployment_id") != self.deployment_id:
+            raise LeaseCorrupt("lease object has another schema or names another deployment")
+        return rec, etag
+
+    def _record_for(self, base: dict | None, generation: int, event: str, now: dt.datetime, **extra) -> dict:
+        history = list((base or {}).get("history", []))[-(HISTORY - 1):]
+        history.append({"at": _iso(now), "event": event, "kind": self.holder.kind, "run_id": self.holder.run_id,
+                        "generation": generation})
+        return {"schema": SCHEMA, "deployment_id": self.deployment_id, "status": "held", "generation": generation,
+                "holder": self.holder.as_dict(), "acquired_at": _iso(now), "renewed_at": _iso(now),
+                "expires_at": _iso(now + dt.timedelta(seconds=self.ttl_s)), "intent": None, "history": history,
+                **extra}
+
+    def _write(self, rec: dict, *, create: bool = False, if_match: str | None = None) -> str:
+        body = json.dumps(rec, sort_keys=True).encode()
+        sent = self.monotonic()
+        try:
+            etag = self.store.put(self.key, body, if_none_match=create, if_match=if_match)
+        except Unavailable as exc:
+            raise LeaseUnavailable(f"lease write outcome unknown: {exc}") from exc
+        self._etag, self._record = etag, rec
+        self._deadline = sent + self.ttl_s - self.safety_s
+        self._lost = False
+        return etag
+
+    # --- protocol -----------------------------------------------------------------------------
+    def acquire(self, holder_inactive: Callable[[dict], bool | None] | None = None, attempts: int = 5) -> dict:
+        """Take the lease or raise. `holder_inactive(record)` may prove an expired holder gone
+        (True), say it is still active (False) or not know (None)."""
+        with self._lock:
+            for _ in range(attempts):
+                now = self.clock()
+                cur = self._read()
+                try:
+                    if cur is None:
+                        self._write(self._record_for(None, 1, "acquired", now), create=True)
+                        return dict(self._record)
+                    rec, etag = cur
+                    h = rec.get("holder") or {}
+                    if rec.get("status") == "held" and h.get("owner_id") == self.holder.owner_id:
+                        # our own write whose response was lost: adopt it
+                        self._etag, self._record = etag, rec
+                        self._deadline = self.monotonic() + max(
+                            0.0, ((_parse(rec.get("expires_at")) or now) - now).total_seconds() - self.safety_s)
+                        return dict(rec)
+                    gen = int(rec.get("generation", 0)) + 1
+                    if rec.get("status") == "released":
+                        self._write(self._record_for(rec, gen, "acquired after release", now), if_match=etag)
+                        return dict(self._record)
+                    if not expired(rec, now):
+                        raise LeaseBusy(f"held by {h.get('kind')} run {h.get('run_id')} until {rec.get('expires_at')}")
+                    external = holder_inactive(rec) if holder_inactive else None
+                    if external is False:
+                        raise LeaseBusy(f"expired, but {h.get('kind')} run {h.get('run_id')} is still active")
+                    if external is not True and not proven_inactive_by_runtime(rec, now):
+                        raise LeaseBusy(f"expired, but {h.get('kind')} run {h.get('run_id')} is not proven inactive "
+                                        "(expiry alone never authorizes a takeover)")
+                    reason = "external check" if external is True else "runtime bound elapsed"
+                    self._write(self._record_for(rec, gen, f"takeover from {h.get('kind')} ({reason})", now),
+                                if_match=etag)
+                    return dict(self._record)
+                except (PreconditionFailed, NotFound):
+                    continue  # another writer won the race: read again and decide again
+            raise LeaseBusy("lost every acquisition race")
+
+    def _update(self, event: str, *, intent: str | None = None, release: bool = False, outcome: str | None = None,
+                extend: bool = True) -> dict:
+        with self._lock:
+            if self._etag is None or self._lost:
+                raise LeaseLost("not held")
+            now = self.clock()
+            rec = dict(self._record)
+            rec["history"] = (list(rec.get("history", [])) + [
+                {"at": _iso(now), "event": event, "kind": self.holder.kind, "run_id": self.holder.run_id,
+                 "generation": rec["generation"]}])[-HISTORY:]
+            if extend:
+                rec["renewed_at"] = _iso(now)
+                rec["expires_at"] = _iso(now + dt.timedelta(seconds=self.ttl_s))
+            if intent is not None:
+                self._seq += 1
+                rec["intent"] = {"seq": self._seq, "operation": intent[:200], "at": _iso(now)}
+            if release:
+                rec.update(status="released", released_at=_iso(now), outcome=outcome, intent=None)
+            try:
+                try:
+                    self._write(rec, if_match=self._etag)
+                except PreconditionFailed:
+                    # Our previous write may have landed with its response lost (an ambiguous
+                    # outcome): adopt it once if the object still names this owner and generation.
+                    cur = self._read()
+                    mine = cur is not None and cur[0].get("status") == "held" and \
+                        (cur[0].get("holder") or {}).get("owner_id") == self.holder.owner_id and \
+                        cur[0].get("generation") == rec["generation"]
+                    if not mine:
+                        raise
+                    self._write(rec, if_match=cur[1])
+            except (PreconditionFailed, NotFound) as exc:
+                self._lost = True
+                raise LeaseLost(f"lease changed under this holder ({type(exc).__name__}): stop") from exc
+            except LeaseUnavailable:
+                if self.monotonic() >= self._deadline:
+                    self._lost = True
+                    raise LeaseLost("S3 unreachable past the local deadline: the lease is treated as lost") from None
+                raise
+            if release:
+                self._etag = None
+            return dict(rec)
+
+    def renew(self) -> dict:
+        return self._update("heartbeat")
+
+    def intent(self, operation: str, min_remaining_s: float = 0.0) -> int:
+        """Fencing write before one destructive call; returns the generation (fencing token).
+        Refuses when less than `min_remaining_s` of validity would remain after the write."""
+        self._update("intent", intent=operation)
+        if self.remaining() < min_remaining_s:
+            raise LeaseLost(f"less than {min_remaining_s:.0f} s of lease validity left")
+        return self.generation
+
+    def ensure(self, min_remaining_s: float = 0.0) -> None:
+        with self._lock:
+            if self._lost or self._etag is None:
+                raise LeaseLost("not held")
+            if self.remaining() < min_remaining_s:
+                raise LeaseLost(f"less than {min_remaining_s:.0f} s of lease validity left")
+
+    def release(self, outcome: str) -> dict:
+        """Logical release by this holder (a conditional overwrite, never a delete)."""
+        return self._update("released", release=True, outcome=outcome, extend=False)
+
+    @classmethod
+    def adopt(cls, store: Store, ownership: dict, holder: Holder, ttl_s: int, safety_s: int,
+              clock: Callable[[], dt.datetime] = utcnow, monotonic: Callable[[], float] = time.monotonic) -> Lease:
+        """A later job of the same holder (the cleanup's verify job) takes over the handle, only if
+        the object still names the same owner and generation."""
+        lease = cls(store, ownership["deployment_id"], holder, ttl_s, safety_s, clock, monotonic)
+        cur = lease._read()
+        if cur is None:
+            raise LeaseLost("no lease object")
+        rec, etag = cur
+        h = rec.get("holder") or {}
+        if rec.get("status") != "held" or h.get("owner_id") != ownership["owner_id"] or \
+                rec.get("generation") != ownership["generation"]:
+            raise LeaseLost("the lease no longer belongs to this holder")
+        if holder.owner_id != ownership["owner_id"]:
+            raise LeaseLost("adopting holder must carry the same owner_id")
+        lease._etag, lease._record = etag, rec
+        now = clock()
+        lease._deadline = monotonic() + max(0.0, ((_parse(rec.get("expires_at")) or now) - now).total_seconds()
+                                            - safety_s)
+        return lease
+
+
+def read(store: Store, deployment_id: str) -> dict | None:
+    """The lease as other actors see it (no ownership)."""
+    got = store.get(key_for(deployment_id))
+    return json.loads(got[0]) if got else None
+
+
+class Heartbeat:
+    """Renews the lease every `interval_s` from a thread while a long step (terraform destroy)
+    runs; calls `on_lost(reason)` once when the lease is lost or cannot be renewed before the
+    local deadline, so the caller can interrupt the step."""
+
+    def __init__(self, lease: Lease, interval_s: float, on_lost: Callable[[str], None],
+                 sleep: Callable[[float], bool] | None = None):
+        self.lease, self.interval_s, self.on_lost = lease, interval_s, on_lost
+        self._stop = threading.Event()
+        self._sleep = sleep or self._stop.wait
+        self._thread = threading.Thread(target=self._run, name="lease-heartbeat", daemon=True)
+        self.renewals = 0
+        self.failures: list[str] = []
+        self.lost_reason: str | None = None
+
+    def _run(self):
+        while not self._stop.is_set():
+            if self._sleep(self.interval_s) and self._stop.is_set():
+                return
+            try:
+                self.lease.renew()
+                self.renewals += 1
+            except LeaseUnavailable as exc:
+                self.failures.append(str(exc))
+                continue  # retried next interval; _update turns it into LeaseLost past the deadline
+            except LeaseLost as exc:
+                self.lost_reason = str(exc)
+                self.on_lost(self.lost_reason)
+                return
+
+    def __enter__(self):
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._stop.set()
+        self._thread.join(timeout=30)
+        return False

@@ -18,6 +18,10 @@ DETECT = {
     "ARN with an account ID": re.compile(
         r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:(?!(?:1{12}|2{12})?:|\$\{)[^:\s\"']+:"),
     "AWS access key ID": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    # IAM unique IDs (A-69): a role's (AROA) appears in an assumed-role session's UserId, a user's
+    # (AIDA) in GetCallerIdentity; groups, policies and instance profiles for completeness. Not a
+    # credential, but stable and tied to one principal of one account.
+    "AWS unique ID": re.compile(r"\b(?:AROA|AIDA|AGPA|ANPA|ANVA|AIPA)[0-9A-Z]{16,17}\b"),
     "secret access key assignment": re.compile(r"aws_secret_access_key\s*[=:]", re.IGNORECASE),
     "resource endpoint": re.compile(
         r"[a-z0-9-]+\.(?:[a-z0-9-]+\.)?(?:rds|execute-api|elb|cloudfront|lambda-url)\.[a-z0-9.-]*amazonaws\.com"
@@ -42,6 +46,7 @@ REPLACE = {
     "secret": (re.compile(r"(?i)aws_secret_access_key\s*[=:]\s*[\"']?[A-Za-z0-9/+=]{16,}[\"']?"),
                "secret access key assignment"),
     "access-key": (DETECT["AWS access key ID"], "AWS access key ID"),
+    "unique-id": (DETECT["AWS unique ID"], "AWS unique ID"),
     "token": (re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
                          r"|\b(?:ghp|gho|ghs|ghu|github_pat)_[A-Za-z0-9_]{20,}"
                          r"|(?i:(?<=bearer )|(?<=x-amz-security-token: ))[A-Za-z0-9._~+/=-]{20,}"), None),
