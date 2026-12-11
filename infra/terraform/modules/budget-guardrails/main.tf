@@ -159,7 +159,7 @@ resource "aws_lambda_function" "watchdog" {
   architectures                  = ["arm64"]
   memory_size                    = 256
   timeout                        = 120
-  reserved_concurrent_executions = 1
+  reserved_concurrent_executions = var.watchdog_reserved_concurrency
   filename                       = data.archive_file.watchdog.output_path
   source_code_hash               = data.archive_file.watchdog.output_base64sha256
 
@@ -179,6 +179,7 @@ resource "aws_lambda_function" "watchdog" {
   # checkov:skip=CKV_AWS_173: registry URI is configuration; use AWS-managed encryption per D-14
   # checkov:skip=CKV_AWS_272: code signing not used for a single in-repository function
   # checkov:skip=CKV_AWS_50: X-Ray off (cost)
+  # checkov:skip=CKV_AWS_115: reservation is optional (var.watchdog_reserved_concurrency); an account quota of 10 cannot reserve any (D-75)
 }
 
 resource "aws_iam_role" "watchdog_scheduler" {

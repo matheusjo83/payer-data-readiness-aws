@@ -62,9 +62,24 @@ run "watchdog_inert_and_dry_run" {
     error_message = "the watchdog reads the D-62 registry in the state bucket and defaults to dry-run"
   }
   assert {
-    condition     = aws_lambda_function.watchdog.reserved_concurrent_executions == 1
-    error_message = "one watchdog at a time"
+    condition     = aws_lambda_function.watchdog.reserved_concurrent_executions == null || aws_lambda_function.watchdog.reserved_concurrent_executions == -1
+    error_message = "no reservation by default: a quota of 10 cannot reserve any (D-75)"
   }
+}
+
+run "watchdog_reservation_when_quota_allows" {
+  command = plan
+  variables { watchdog_reserved_concurrency = 1 }
+  assert {
+    condition     = aws_lambda_function.watchdog.reserved_concurrent_executions == 1
+    error_message = "one watchdog at a time once the account quota allows a reservation"
+  }
+}
+
+run "watchdog_reservation_above_one_refused" {
+  command = plan
+  variables { watchdog_reserved_concurrency = 2 }
+  expect_failures = [var.watchdog_reserved_concurrency]
 }
 
 run "rejects_budget_above_cap" {

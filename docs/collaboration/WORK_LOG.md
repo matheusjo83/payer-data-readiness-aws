@@ -435,3 +435,25 @@
   - document 18, the compatibility matrix, status and this handoff.
 - AWS: only the STS calls of the check. No provisioning, IAM change, Terraform or ECR. AWS spend
   USD 0.00.
+
+## 2026-12-11 — Claude Code, guardrails plan (0.8-02) and D-75
+
+- Authorized by the owner: a read-only OIDC provider check and a plan, with no apply.
+- Session: the local named profile (an assumed role), us-east-1. No identifier was printed.
+- Provider:
+  - URL is GitHub's, client IDs exactly `sts.amazonaws.com`;
+  - one thumbprint, no tags;
+  - it is the only OIDC provider in the account.
+- Plan, run in a scratch copy with a local backend override (no repository change, no state
+  written):
+  - 1 import, 29 to add, 1 to change (the provider's default tags only), 0 to destroy;
+  - no name conflicts with existing resources.
+  - Two harness errors before the final plan are kept here: the scratch copy lacked `lifecycle/`.
+- Findings:
+  - the account Lambda quota is 10, so the reservation of 1 would fail (fixed by D-75);
+  - the alert topic has no subscription (the owner adds one after the apply);
+  - the owner's manual USD 50 budget exists alongside the planned one;
+  - the deploy role's inline policy is 9,865 of 10,240 characters.
+- D-75 (owner): the watchdog reservation becomes optional, and the first apply uses local state
+  migrated to the created bucket. Tests: `budget-guardrails` 6 of 6, including the reservation
+  cases.

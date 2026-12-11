@@ -29,3 +29,17 @@ variable "watchdog_enabled" {
   type        = bool
   default     = false
 }
+
+# D-75: a new account's Lambda quota of 10 concurrent executions cannot reserve any, because AWS
+# keeps at least 10 unreserved. Without a reservation, one watchdog at a time still holds in
+# practice: one hourly schedule, a 120-second timeout, and an invoke denied to every GitHub role
+# and bounded campaign role. Set 1 once the account quota is raised.
+variable "watchdog_reserved_concurrency" {
+  description = "Reserved concurrent executions for the watchdog; null (no reservation) or 1."
+  type        = number
+  default     = null
+  validation {
+    condition     = var.watchdog_reserved_concurrency == null ? true : var.watchdog_reserved_concurrency == 1
+    error_message = "watchdog_reserved_concurrency must be null or 1 (one watchdog at a time)."
+  }
+}
