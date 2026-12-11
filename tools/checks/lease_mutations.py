@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Mutation runs for the deployment lease (A-71) and the emergency cleanup's guards (0.8-04),
+offline only.
+
+Each mutation weakens one safeguard in a scratch copy of the repository and runs the unit tests
+that should catch it. A mutation is *detected* when those tests fail; the run fails if any
+mutation survives. Mutations marked `moto` need the fake cloud (the `adapters` CI job); without
+moto they are reported as not run and the run fails unless `--stdlib-only` is given.
+
+    python tools/checks/lease_mutations.py [--only NAME] [--stdlib-only]
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+LEASE = "lifecycle/pdr_lifecycle/lease.py"
+CLEANUP = "lifecycle/pdr_lifecycle/cleanup.py"
+CLI = "tools/lifecycle/cleanup.py"
+
+
+@dataclass(frozen=True)
+class Mutation:
+    name: str
+    path: str
+    old: str  # must occur exactly once
+    new: str
+    tests: tuple[str, ...]
+    moto: bool = False
+    also: tuple[tuple[str, str], ...] = ()  # further (old, new) edits in the same file, applied in order
+
+
+LEASE_TESTS = ("tests.test_lease",)
+GUARD_TESTS = ("tests.test_cleanup.GuardTest",)
+
+MUTATIONS = [
+    # --- lease: acquisition and takeover --------------------------------------------------------
+    Mutation("expiry-alone-authorizes-takeover", LEASE,
+             "if external is not True and not proven_inactive_by_runtime(rec, now):", "if False:", LEASE_TESTS),
+    Mutation("unexpired-lease-taken-over", LEASE, "if not expired(rec, now):", "if False:", LEASE_TESTS),
+    Mutation("active-holder-ignored", LEASE, "if external is False:", "if False:", LEASE_TESTS),
+    Mutation("no-clock-skew-allowance", LEASE, "seconds=bound + SKEW_S", "seconds=bound", LEASE_TESTS),
+    Mutation("create-not-conditional", LEASE,
+             'self._write(self._record_for(None, 1, "acquired", now), create=True)',
+             'self._write(self._record_for(None, 1, "acquired", now), if_match="*")', LEASE_TESTS),
+    # --- lease: ownership -----------------------------------------------------------------------
+    Mutation("ambiguous-write-adopts-another-owner", LEASE,
+             '(cur[0].get("holder") or {}).get("owner_id") == self.holder.owner_id and \\\n'
+             '                        cur[0].get("generation") == rec["generation"]', "True", LEASE_TESTS),
+    Mutation("adopt-without-owner-check", LEASE,
+             'h.get("owner_id") != ownership["owner_id"] or \\', "False or \\", LEASE_TESTS),
+    Mutation("adopt-without-generation-check", LEASE,
+             'rec.get("generation") != ownership["generation"]:', "False:", LEASE_TESTS),
+    Mutation("lost-lease-still-writable", LEASE,
+             'if self._etag is None or self._lost:\n                raise LeaseLost("not held")\n            now',
+             "now", LEASE_TESTS),
+    # --- lease: deadline, outage, heartbeat -----------------------------------------------------
+    Mutation("deadline-from-response-not-send", LEASE,
+             "self._deadline = sent + self.ttl_s - self.safety_s", "self._deadline = self.monotonic() + self.ttl_s",
+             LEASE_TESTS),
+    Mutation("outage-never-becomes-loss", LEASE, "if self.monotonic() >= self._deadline:\n                    self._lost",
+             "if False:\n                    self._lost", LEASE_TESTS),
+    Mutation("held-ignores-deadline", LEASE,
+             "return self._etag is not None and not self._lost and self.monotonic() < self._deadline",
+             "return self._etag is not None and not self._lost", LEASE_TESTS),
+    Mutation("intent-ignores-remaining-validity", LEASE,
+             'self._update("intent", intent=operation)\n        if self.remaining() < min_remaining_s:',
+             'self._update("intent", intent=operation)\n        if False:', LEASE_TESTS),
+    Mutation("heartbeat-never-reports-loss", LEASE, "self.on_lost(self.lost_reason)", "pass", LEASE_TESTS),
+    Mutation("release-as-delete-marker-free", LEASE,
+             'rec.update(status="released", released_at=_iso(now), outcome=outcome, intent=None)',
+             'rec.update(released_at=_iso(now), outcome=outcome, intent=None)', LEASE_TESTS),
+    # --- cleanup: pure guards -------------------------------------------------------------------
+    Mutation("force-unlock-of-a-young-lock", CLEANUP, "now: dt.datetime, min_age_s: int = 3600)",
+             "now: dt.datetime, min_age_s: int = 0)", GUARD_TESTS),
+    Mutation("force-unlock-with-runs-in-progress", CLEANUP, "    if other_runs:\n", "    if False:\n", GUARD_TESTS),
+    Mutation("f1-family-prefix-not-checked", CLEANUP,
+             'if not (m["family"] == entry.name_prefix or m["family"].startswith(entry.name_prefix + "-")):',
+             "if False:", GUARD_TESTS),
+    Mutation("f1-tags-not-checked", CLEANUP,
+             "if tags.get(PROJECT_KEY) != PROJECT or tags.get(DEPLOYMENT_KEY) != entry.deployment_id:\n"
+             '        return "task definition is not tagged', 'if False:\n        return "task definition is not tagged',
+             GUARD_TESTS),
+    Mutation("f1-account-not-checked", CLEANUP, 'if m["region"] != REGION or m["account"] != account:',
+             'if m["region"] != REGION:', GUARD_TESTS),
+    # --- cleanup: against the fake cloud --------------------------------------------------------
+    # Both protections of the state bucket (its own check and the protected-name pattern) at once:
+    # either alone is covered by the other (defense in depth), so removing one is an equivalent mutant.
+    Mutation("state-bucket-not-protected", CLEANUP,
+             'if r.kind == "bucket" and (name == state_bucket or name.startswith(STATE_BUCKET_PREFIX)):',
+             "if False:", ("tests.test_cleanup.CleanupTest.test_11_protected_set_even_with_campaign_tags",), True,
+             (("(pdr-tfstate-|pdr-watchdog", "(pdr-watchdog"),)),
+    Mutation("default-vpc-not-protected", CLEANUP, 'return "inside a default VPC (D1)"', "return None",
+             ("tests.test_cleanup.CleanupTest.test_10_foreign_permanent_and_default_vpc_resources_are_never_touched",),
+             True),
+    Mutation("tags-alone-authorize-a-bucket", CLEANUP,
+             'a.inconsistencies.append(f"{r.key()}: name does not start with the registry\'s prefix")\n'
+             "            continue", "pass",
+             ("tests.test_cleanup.CleanupTest.test_s3_tags_alone_never_authorize_a_delete",
+              "tests.test_cleanup.CleanupTest.test_s3_tags_alone_never_authorize_a_delete_without_state"), True),
+    Mutation("execute-acts-beyond-the-plan", CLEANUP,
+             'return [f"not in the plan: {k}" for k in sorted(set(keys) - set(plan["eligible"]))]', "return []",
+             ("tests.test_cleanup.CleanupTest.test_18_eligible_set_larger_than_plan",), True),
+    Mutation("no-intent-before-a-delete", CLEANUP,
+             'self._guard(f"delete {r.key()}")', "pass",
+             ("tests.test_cleanup.CleanupTest.test_lease_lost_mid_sweep_stops_every_later_delete",
+              "tests.test_cleanup.CleanupTest.test_s3_outage_stops_new_deletes"), True),
+    Mutation("lease-loss-swallowed-in-sweep", CLEANUP,
+             "except (leases.LeaseLost, leases.LeaseUnavailable, DeadlineReached):\n                    raise",
+             "except DeadlineReached:\n                    raise",
+             ("tests.test_cleanup.CleanupTest.test_lease_lost_mid_sweep_stops_every_later_delete",), True),
+    Mutation("registry-status-moves-backwards", CLEANUP,
+             "if cur == status or (cur in order and order.index(cur) > order.index(status)):",
+             "if cur == status:", ("tests.test_cleanup.GuardTest.test_registry_status_never_moves_backwards",)),
+    Mutation("work-stopped-before-the-lock-check", CLI,
+             "        ex.stop_work(targets)\n        if init is not None:", "        if init is not None:",
+             ("tests.test_cleanup.CleanupTest.test_15_terraform_lock_is_never_released_young",), True,
+             (("        # Terraform state lock first", "        ex.stop_work(targets)\n        # Terraform state lock first"),)),
+]
+
+
+def tracked_and_new() -> list[str]:
+    """The repository's own files: tracked, plus untracked ones that are not ignored."""
+    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                         capture_output=True, check=True).stdout.decode()
+    return [p for p in out.split("\0") if p and (ROOT / p).is_file()]
+
+
+def has_moto() -> bool:
+    return importlib.util.find_spec("moto") is not None
+
+
+def run(m: Mutation, work: Path) -> tuple[bool, float]:
+    target = work / m.path
+    original = mutated = target.read_text()
+    for old, new in ((m.old, m.new), *m.also):
+        if mutated.count(old) != 1:
+            raise SystemExit(f"{m.name}: the text to mutate occurs {mutated.count(old)} times in {m.path}")
+        mutated = mutated.replace(old, new)
+    target.write_text(mutated)
+    t0 = time.monotonic()
+    try:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
+        r = subprocess.run([sys.executable, "-m", "unittest", *m.tests], cwd=work, env=env,
+                           capture_output=True, text=True, timeout=900)
+    finally:
+        target.write_text(original)
+    return r.returncode != 0, time.monotonic() - t0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--only")
+    ap.add_argument("--stdlib-only", action="store_true", help="skip the mutations that need moto")
+    a = ap.parse_args(argv)
+    if any(k in os.environ for k in ("AWS_ACCESS_KEY_ID", "AWS_PROFILE", "AWS_SESSION_TOKEN")):
+        print("refusing to run with AWS credentials in the environment", file=sys.stderr)
+        return 2
+    chosen = [m for m in MUTATIONS if not a.only or m.name == a.only]
+    moto = has_moto()
+    survived, not_run = [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "repo"
+        for rel in tracked_and_new():  # never provider binaries, caches or toolchains
+            (work / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / rel, work / rel)
+        for m in chosen:
+            if m.moto and not moto:
+                not_run.append(m.name)
+                print(f"not run   {m.name} (needs moto)")
+                continue
+            detected, secs = run(m, work)
+            print(f"{'detected' if detected else 'SURVIVED'}  {m.name} ({secs:.1f} s)")
+            if not detected:
+                survived.append(m.name)
+    print(f"{len(chosen) - len(survived) - len(not_run)}/{len(chosen)} detected, {len(survived)} survived, "
+          f"{len(not_run)} not run")
+    if survived:
+        return 1
+    return 1 if not_run and not a.stdlib_only else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

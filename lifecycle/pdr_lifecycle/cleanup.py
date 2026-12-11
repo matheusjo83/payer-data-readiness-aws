@@ -508,7 +508,7 @@ class Executor:
             teardown._delete(self.session, self.region, r)
         except Exception as exc:
             code = str(getattr(exc, "response", {}).get("Error", {}).get("Code", ""))
-            if "NotFound" in code or code.startswith("NoSuch") or code.endswith(".NotFound"):
+            if "NotFound" in code or "DoesNotExist" in code or code.startswith("NoSuch"):
                 self.journal.actions.append({"action": "delete", "id": r.key(), "result": "already gone"})
                 return
             raise
