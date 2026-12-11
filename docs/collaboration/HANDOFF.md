@@ -196,7 +196,16 @@
   the apply on a fresh plan: 1 imported, 29 added, 1 changed, 0 destroyed. The state was migrated
   to the created bucket; a later plan showed no changes. The owner subscribed an email address to
   the alert topic. Evidence: [guardrails-apply.md](../evidence/v0.8.0/guardrails-apply.md).
+- **0.8-03 in progress (2026-12-11).** The owner merged PR #5 (`e3fda1d`) and removed
+  `PDR_OIDC_CHECK_ROLE_ARN`; both verified through the GitHub API (`aws-campaign` holds no
+  secret, no repository secret or variable). On branch `retire-temporary-oidc-role`, committed
+  and pushed with the owner's authorization, pull request to `main` open (merge not authorized): `aws-oidc-check.yml` and its `check_repo.py` exception removed;
+  `tests/test_oidc_check.py` now refuses the exception's return; `aws-campaign` reserved for
+  `campaign.yml` only. The V-1 evidence is unchanged.
 - **Resume.** Each under separate authorization:
-  - retire the temporary role (0.8-03), before `PDR_DEPLOY_ROLE_ARN` is added;
+  - the owner's merge of the 0.8-03 pull request;
+  - after the merge: the owner confirms the role has no policy and deletes it (never the
+    provider); then a read-only CloudTrail check for `AssumeRoleWithWebIdentity` on the role after
+    run 48700735970;
   - the owner adds the environment secrets with the new role ARNs (document 17, section 11.3);
   - `cleanup.yml` (0.8-04), then the remaining C1 prerequisites of D-72.

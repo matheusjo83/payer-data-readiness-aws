@@ -50,7 +50,8 @@ as a repository variable. Several facts came up when reconciling that setup with
   images and work, and denies passing non-campaign roles and invoking the watchdog.
 - **Isolated authentication check.** `.github/workflows/aws-oidc-check.yml` is the only exception
   to D-25. It is validated line by line by `check_repo.py`. It uses the hand-made role, which
-  has no permissions, until the Terraform roles replace it.
+  has no permissions, until the Terraform roles replace it. Retired after V-1 (0.8-03,
+  2026-12-11): D-25 has no exception again.
 - **The hand-made OIDC provider** is imported into the guardrails root (opt-in `import` block),
   never recreated.
 - **Cost Explorer** is used only from the audit role, capped per campaign, cached, queried only

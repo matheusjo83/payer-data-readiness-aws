@@ -8,7 +8,7 @@ it is verified; "AWS" means it can only be verified in an authorized campaign.
 | ID | Requirement | Release | Verification |
 |---|---|---|---|
 | S-01 | Synthetic data only; the generators and Synthea are the only data sources | all | Review; input manifest |
-| S-02 | No long-lived AWS credentials anywhere; GitHub Actions through OIDC restricted to this repository and a protected environment (D-73 proposed: per-responsibility roles, environment `sub` plus `job_workflow_ref`, [17](17-oidc-iam-roles.md)) | v0.2.0, v0.4.0, v0.8.0 | Policy tests (`iam-guardrails.tftest.hcl`, `tests/test_oidc_check.py`, `tests/test_campaign_template.py`); AWS (`aws-oidc-check`, C1) |
+| S-02 | No long-lived AWS credentials anywhere; GitHub Actions through OIDC restricted to this repository and a protected environment (D-73 proposed: per-responsibility roles, environment `sub` plus `job_workflow_ref`, [17](17-oidc-iam-roles.md)) | v0.2.0, v0.4.0, v0.8.0 | Policy tests (`iam-guardrails.tftest.hcl`, `tests/test_oidc_check.py`, `tests/test_campaign_template.py`); AWS (`aws-oidc-check` run 48700735970, since retired; C1) |
 | S-03 | Least privilege: one role per task family, Step Functions, each Lambda, the watchdog; destructive actions conditioned on the project tag | v0.2.0 | Policy tests; IAM policy simulator (AWS) |
 | S-04 | Encryption at rest: S3 SSE-S3, RDS storage encrypted, ECR encrypted, logs encrypted | v0.2.0 | Plan assertions; AWS |
 | S-05 | Encryption in transit: TLS to RDS (`rds.force_ssl=1`), TLS-only bucket policies, HTTPS to AWS APIs | v0.2.0 | Policy tests; AWS |
