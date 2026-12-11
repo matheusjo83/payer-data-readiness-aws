@@ -171,5 +171,23 @@ jobs:
         run: python tools/regression/lineage.py --check
       - name: Lifecycle controls and the RDS outage adapter against the fake cloud (need moto, skipped in the unit job)
         run: python -m unittest tests.test_lifecycle tests.test_lifecycle_simulation tests.test_campaign_template tests.test_campaign tests.test_cleanup tests.test_cleanup_template tests.test_lease tests.test_failures tests.test_api_task tests.test_smart_keys -v
+
+  mutations:
+    name: mutations
+    # Lease, cleanup, campaign, watchdog and break-glass mutation runs: every weakened safeguard
+    # must fail a test. Its own job, in parallel with adapters: the runs need only the pinned
+    # Python dependencies (moto in process), not PostgreSQL, the upstream copy or the emulator.
+    # Measured on 2026-12-11: about 11 minutes, which had brought adapters to its 20-minute limit.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check -r tools/requirements-dev.txt
       - name: Lease and cleanup mutation runs (every weakened safeguard must fail a test)
         run: python tools/checks/lease_mutations.py
