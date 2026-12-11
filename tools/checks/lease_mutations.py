@@ -232,6 +232,30 @@ MUTATIONS += [
     Mutation("watchdog-acts-without-a-store", WATCHDOG, "    if store is None:", "    if False:", WD_TESTS),
 ]
 
+# A-81: the persistent image registry is protected by name (as well as by its permanent tag and IAM),
+# and deploy accepts only a valid digest record of it.
+IMAGE_DIGESTS = "tools/lifecycle/image_digests.py"
+DIGEST_TESTS = ("tests.test_image_digests",)
+MUTATIONS += [
+    Mutation("cleanup-image-registry-unprotected", CLEANUP, "|pdr-boundary|pdr-images/)", "|pdr-boundary)", GUARD_TESTS),
+    Mutation("digests-tag-accepted", IMAGE_DIGESTS, 'DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")',
+             'DIGEST = re.compile(r"^.+$")', DIGEST_TESTS),
+    Mutation("digests-critical-accepted", IMAGE_DIGESTS, 'or scan.get("critical") != 0:', ":", DIGEST_TESTS),
+    Mutation("digests-provenance-optional", IMAGE_DIGESTS, 'if img.get("provenance") != "attested":', "if False:",
+             DIGEST_TESTS),
+    Mutation("digests-campaign-repository-accepted", IMAGE_DIGESTS,
+             'if img.get("repository") != f"pdr-images/{name}":', "if False:", DIGEST_TESTS),
+    Mutation("digests-unused-image-accepted", IMAGE_DIGESTS, "for name in sorted(set(images) - set(needed)):",
+             "for name in ():", DIGEST_TESTS),
+    Mutation("digests-account-from-record", IMAGE_DIGESTS, "if not ACCOUNT.match(account) or region != REGION:",
+             "if False:", DIGEST_TESTS),
+    Mutation("campaign-digest-release-mismatch-accepted", CAMPAIGN,
+             'if persistent and record.get("release") != a.release:', "if False:", CAMPAIGN_STAGES, moto=True),
+    Mutation("campaign-persistent-registry-not-required", CAMPAIGN,
+             '"require_persistent_images": True}', '"require_persistent_images": False}', CAMPAIGN_STAGES, moto=True),
+]
+
+
 def tracked_and_new() -> list[str]:
     """The repository's own files: tracked, plus untracked ones that are not ignored."""
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
