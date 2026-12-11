@@ -71,6 +71,16 @@ sys.exit(0)
 '''
 
 
+def anchored_clock() -> tuple[dt.datetime, object]:
+    """A controller clock that starts at the beginning of the current UTC minute and then advances in
+    real time. The deployment ID carries the UTC minute (new_deployment_id), and a test that read the
+    real clock before the controller once crossed a minute boundary in CI: the plan's tags named the
+    previous minute and the controller refused it, correctly. Anchoring removes the race."""
+    start = dt.datetime.now(dt.UTC).replace(second=0, microsecond=0)
+    t0 = time.monotonic()
+    return start, lambda: start + dt.timedelta(seconds=time.monotonic() - t0)
+
+
 def plan_doc(dep: str, prefix: str, actions=("create",), rtype="aws_vpc", tags=None, name=None) -> dict:
     after = {"tags_all": tags if tags is not None else {"pdr:project": "payer-data-readiness", "pdr:deployment-id": dep}}
     if name:
@@ -218,6 +228,7 @@ class StageTest(unittest.TestCase):
         self.images.write_text(json.dumps({"pipeline": DIGEST}))
         os.environ.update(FAKE_TF_LOG=str(self.dir / "tf-calls"), FAKE_APPLY="ok", FAKE_DESTROY="ok")
         self.cancel = threading.Event()
+        self.start, self.clock = anchored_clock()
         self.costs = mock.patch.object(K, "campaign_costs", return_value={
             "allocation_usd": 3.0, "window_hours": 6.0, "estimate_usd": 2.16, "hourly_usd": 0.36})
         self.costs.start()
@@ -266,13 +277,29 @@ class StageTest(unittest.TestCase):
     def lease(self, dep):
         return L.read(L.S3Store(self.s3, STATE_BUCKET), dep)
 
+    def dep(self, token="ab12"):
+        return f"smoke-{self.start.strftime('%m%d%H%M')}-{token}"
+
+    def when_applying(self, action, timeout_s=30.0):
+        """Run `action` once the fake terraform apply has started (its call is logged before it
+        hangs), never on a fixed timer: the event then happens during the apply on any machine."""
+        def wait():
+            deadline = time.monotonic() + timeout_s
+            while time.monotonic() < deadline:
+                if "apply" in self.tf_calls():
+                    action()
+                    return
+                time.sleep(0.05)
+        threading.Thread(target=wait, daemon=True).start()
+
     def deploy(self, plan=None, token="ab12"):
-        dep = f"smoke-{dt.datetime.now(dt.UTC).strftime('%m%d%H%M')}-{token}"
+        dep = self.dep(token)
         prefix = f"pdr-{dep}"
         p = self.dir / "plan.json"
         p.write_text(json.dumps(plan or plan_doc(dep, prefix)))
         os.environ["FAKE_PLAN"] = str(p)
-        code, rec, _ = self.stage("deploy", "--release", "v0.8.0", "--images", str(self.images), "--token", token)
+        code, rec, _ = self.stage("deploy", "--release", "v0.8.0", "--images", str(self.images), "--token", token,
+                                  clock=self.clock)
         return code, rec
 
     # deploy
@@ -343,7 +370,7 @@ class StageTest(unittest.TestCase):
         self.assertIn("identity", rec["reason"])
 
     def test_a_plan_that_deletes_is_never_applied(self):
-        dep = f"smoke-{dt.datetime.now(dt.UTC).strftime('%m%d%H%M')}-ab12"
+        dep = self.dep()
         code, rec = self.deploy(plan=plan_doc(dep, f"pdr-{dep}", ("delete", "create")))
         self.assertEqual((code, rec["outcome"]), (K.EXIT["recovery"], "recovery"))
         self.assertNotIn("apply", self.tf_calls())
@@ -354,13 +381,12 @@ class StageTest(unittest.TestCase):
         os.environ["FAKE_APPLY"] = "hang"
 
         def steal():
-            time.sleep(1.0)
             for key in [o["Key"] for o in self.s3.list_objects_v2(Bucket=STATE_BUCKET, Prefix="leases/")["Contents"]]:
                 rec = json.loads(self.s3.get_object(Bucket=STATE_BUCKET, Key=key)["Body"].read())
                 rec["holder"] = {**rec["holder"], "kind": "cleanup", "owner_id": "x" * 32}
                 rec["generation"] += 1
                 self.s3.put_object(Bucket=STATE_BUCKET, Key=key, Body=json.dumps(rec).encode())
-        threading.Thread(target=steal, daemon=True).start()
+        self.when_applying(steal)
         with mock.patch.object(K, "HEARTBEAT_S", 0.3):
             _code, rec = self.deploy()
         self.assertEqual(rec["outcome"], "recovery")
@@ -386,9 +412,11 @@ class StageTest(unittest.TestCase):
 
     def test_cancellation_during_apply(self):
         os.environ["FAKE_APPLY"] = "hang"
-        threading.Timer(1.0, self.cancel.set).start()
+        self.when_applying(self.cancel.set)
         code, rec = self.deploy()
-        self.assertEqual((code, rec["outcome"]), (K.EXIT["cancelled"], "cancelled"))
+        self.assertEqual((code, rec["outcome"]), (K.EXIT["cancelled"], "cancelled"), rec.get("reason"))
+        apply = next(a for a in rec["actions"] if a["action"] == "terraform apply")
+        self.assertEqual(apply["interrupted"], "cancelled")  # during the apply, not before it
         self.assertEqual(self.lease(rec["deployment_id"])["status"], "held")
 
     def test_a_failed_apply_goes_to_recovery_with_the_lease_held(self):
