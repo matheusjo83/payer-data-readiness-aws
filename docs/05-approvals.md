@@ -128,6 +128,15 @@ decision record [ADR 0010](adr/0010-github-oidc-trust-and-role-separation.md).
 |---|---|---|
 | D-73 | GitHub roles per responsibility (deploy, remove-only cleanup, run, audit, publish) with distinct trust: the immutable environment `sub` (no environment shared between managed roles) plus `job_workflow_ref` on `main` (fail closed, V-1 open), and each `aws-*` environment confined to its workflows by `check_repo.py`. The campaign boundary is confined to campaign data, secrets, images and work. The run role never passes key-reading execution roles. Every job but benchmark fits in one session; benchmark refresh is mandatory before C2. Role ARNs and the account ID as environment secrets. Shared explicit Deny statements: IAM outside campaign roles, escalation, watchdog, budget, alerts, Cost Explorer settings, CloudTrail, state bucket and registry deletion, other regions. The hand-made role kept as a permission-less authentication role and removed later. The hand-made OIDC provider imported, not recreated. The `aws-oidc-check.yml` exception to D-25 under the rules of `check_repo.oidc_check_findings`. Cost Explorer only from the audit role, at most 10 requests (USD 0.10) per campaign, cached, not before 24 h, final after 72 h, never a shutdown mechanism | Direction approved 2026-12-10; final acceptance after V-1 |
 
+## Open: D-74 upstream v3.10.0 (Phase 12) adoption timing
+
+Proposed 2026-12-11. The assessment is [18-upstream-v3.10.0-impact.md](18-upstream-v3.10.0-impact.md).
+It was read-only: the pin stays at v3.9.0, and no patch, harness, image or AWS change was made.
+
+| ID | Proposal | Status |
+|---|---|---|
+| D-74 | Keep C1 on upstream v3.9.0. Adopt v3.10.0 after C1 and before C2: rebuild patch `0001`, update the docker shim and equivalence harness for the new audit steps, rerun the D-70 matrix and the cross-version regression, and revise the C2 estimate. Item 0.8-09 stays independent; v3.10.0 does not address it | Proposed |
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |

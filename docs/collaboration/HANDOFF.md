@@ -164,5 +164,23 @@
 - **Before merging, note:** `main` has no branch protection or ruleset (R8). Merging PR #1 would
   trigger the push workflows `ci`, `images`, `k6` and `ducklake-stress`; none uses AWS. On `main`,
   `k6` is expected to repeat the known Grype failure of the upstream jobs (retained Critical).
-- **Resume.** Wait for the owner. Two separate authorizations are needed: the merge of PR #1,
-  then one `aws-oidc-check` run (0.8-01, V-1). D-73 stays conditional on that run.
+- **Merge (2026-12-11).** The owner set up ruleset `protect-main`, which was validated read-only:
+  - active on `main` only, with no bypass actors;
+  - deletion and non-fast-forward pushes blocked;
+  - a pull request required, with 0 approvals and review threads resolved;
+  - strict required checks `checks`, `lint`, `security`, `terraform`, `adapters` (GitHub
+    Actions).
+
+  PR #1 was merged with a merge commit, `dbfc777` (parents `b010cb1`, `1c4cfe0`). The branch was
+  kept and no tag or release changed. Runs on `main`:
+  - `ci`, `images` and `ducklake-stress` succeeded;
+  - `k6` failed only the Grype step of the two upstream jobs (the known retained Critical), and
+    the derived jobs passed.
+
+  `aws-oidc-check.yml` is registered on `main`, identical to the reviewed file, and has 0 runs.
+- **Upstream v3.10.0 assessed (2026-12-11).** [Document 18](../18-upstream-v3.10.0-impact.md), D-74
+  proposed, backlog 0.8-10. The pin is unchanged.
+- **Resume.** Wait for the owner. Separate authorizations are needed:
+  - one `aws-oidc-check` run (V-1). D-73 stays conditional on it, and `job_workflow_ref` is never
+    relaxed automatically;
+  - the D-74 decision.

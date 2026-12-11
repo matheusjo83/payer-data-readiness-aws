@@ -159,6 +159,7 @@ touches AWS. The expected AWS cost is USD 0.00, except where an item says otherw
 | 0.8-07 | `publish.yml` with `pdr-github-publish` in `aws-publish` | design approval | registry publication, C3 digest |
 | 0.8-08 | IAM Access Analyzer external-access check in the residual audit (R3a, R3b) | design approval | C1 audit (best effort), C2 (mandatory) |
 | 0.8-09 | A-62 follow-up: FHIR validation instability. On tag `v0.7.0`, ci-matched x86_64 was NOT SHOWN EQUIVALENT: the reference failed `fhir-validate-pdex`, the adapted run failed `fhir-validate-provider`, and the upstream control failed too ([record](evidence/v0.7.0/tag-run-48678520244/README.md)). Triage on the archived artifacts, then repeat the case. No change to gates, thresholds or exclusions | owner authorization for any workflow run | any claim of full x86_64 equivalence; C2 |
+| 0.8-10 | Upstream v3.10.0 (Phase 12) assessed in [document 18](18-upstream-v3.10.0-impact.md). Adoption timing is D-74 (proposed: after C1, before C2). Patch `0001` must be rebuilt | owner decision D-74 | C2 |
 
 ## Blocked releases (summary)
 
