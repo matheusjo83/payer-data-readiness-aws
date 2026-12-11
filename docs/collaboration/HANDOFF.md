@@ -247,6 +247,15 @@
 
   Tests: IAM 20/20, mutations 16/16, `check.sh` clean. Evidence:
   [iam-g1-g2-offline.md](../evidence/v0.8.0/iam-g1-g2-offline.md).
+- **D-78 (2026-12-11).** The owner merged PR #9 (`7587d51`) and authorized the guardrails plan
+  (done), the cleanup and lease offline, the IAM validation matrix and the watchdog proposal.
+- **Plan.** `6 add, 6 change, 0 destroy`. The review found that the cleanup role lost three
+  refresh reads; the fix is on branch `fix-cleanup-refresh-reads`.
+  - The raw and sanitized plans are kept outside the repository, in the approved working
+    directory. Its seven changed files now carry `7587d51` plus the fix, and the originals sit
+    beside them.
+  - The remote state's lineage differs from the local pre-migration copy; the content is
+    identical.
 - **Resume.** Authorized offline (D-77):
   - the cleanup implementation with the lease protocol, on a separate branch after the IAM
     pull request;

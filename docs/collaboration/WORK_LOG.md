@@ -630,3 +630,43 @@
 - Pending: the owner's review and merge; the guardrails plan and apply (separate authorization);
   then the cleanup implementation.
 
+## 2026-12-11 — Claude Code, guardrails plan (D-78) and cleanup read fix
+
+- Preservation check:
+  - PR #9 merged by the owner (`7587d51`); local `main` fast-forwarded;
+  - no open pull request, no stash, one worktree;
+  - other branches untouched.
+- Before the plan:
+  - the caller's account equals the applied state's account guard (compared locally, not
+    printed);
+  - backend unchanged and `.terraform` not reinitialized;
+  - lock file identical;
+  - remote state: one version, no lock, same 25 resources and attributes as the local
+    pre-migration copy.
+
+  The lineage and serial differ (recorded as a finding).
+- Working directory: the seven files changed since `46197cc` were replaced from `7587d51`, with
+  the originals kept in `pre-7587d51/`.
+- Plan from `7587d51`: `6 to add, 6 to change, 0 to destroy`. The 13 drift entries are all
+  computed values read for the first time.
+- Review from the plan JSON:
+  - the eight moved denies are unchanged (registry deny strengthened with leases);
+  - one default VPC is denied;
+  - the widenings are only leases, F1 and statement merges.
+- Regression found: cleanup lost `s3:GetAccelerateConfiguration`,
+  `s3:GetReplicationConfiguration` and `secretsmanager:GetResourcePolicy`, which a destroy
+  refresh calls.
+
+  Fixed on `fix-cleanup-refresh-reads`:
+  - a deploy-reads-are-cleanup-reads assertion;
+  - mutation 17.
+
+  Results:
+  - IAM tests 20/20;
+  - mutations 17/17;
+  - second plan, from the fix: the same counts, with only the cleanup policy differing.
+- One process slip: a policy summary cut a line before the account mask was applied, so part of
+  an account ID appeared in a local terminal only. Nothing was written to the repository or any
+  log. Later scripts mask before cutting.
+- No apply, import, `state rm`, `force-unlock` or destroy. No IAM change. Spend USD 0.00.
+

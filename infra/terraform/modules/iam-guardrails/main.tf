@@ -395,6 +395,13 @@ locals {
       Condition = local.campaign_tagged
     },
     {
+      # The destroy refreshes aws_secretsmanager_secret, which reads the resource policy.
+      Sid      = "SecretReads"
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetResourcePolicy"]
+      Resource = ["arn:${local.p}:secretsmanager:${local.reg}:${local.acct}:secret:pdr-*/smart/*", "arn:${local.p}:secretsmanager:${local.reg}:${local.acct}:secret:rds!*"]
+    },
+    {
       Sid      = "CampaignRoleReads"
       Effect   = "Allow"
       Action   = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole"]
@@ -409,9 +416,12 @@ locals {
       Resource = ["arn:${local.p}:scheduler:${local.reg}:${local.acct}:schedule/*/pdr-*", "arn:${local.p}:secretsmanager:${local.reg}:${local.acct}:secret:rds!*"]
     },
     {
-      Sid      = "Buckets"
-      Effect   = "Allow"
-      Action   = ["s3:DeleteBucket", "s3:DeleteBucketPolicy", "s3:DeleteObject", "s3:DeleteObjectVersion", "s3:GetBucket*", "s3:GetObject", "s3:GetLifecycleConfiguration", "s3:GetEncryptionConfiguration", "s3:ListBucket", "s3:ListBucketVersions"]
+      Sid    = "Buckets"
+      Effect = "Allow"
+      # Reads: what the AWS provider calls when the destroy refreshes aws_s3_bucket (found by the
+      # guardrails plan review, 2026-12-11: accelerate and replication were missing).
+      Action = ["s3:DeleteBucket", "s3:DeleteBucketPolicy", "s3:DeleteObject", "s3:DeleteObjectVersion", "s3:GetBucket*", "s3:GetObject",
+      "s3:GetLifecycleConfiguration", "s3:GetEncryptionConfiguration", "s3:GetAccelerateConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket", "s3:ListBucketVersions"]
       Resource = local.campaign_buckets
     },
     { Sid = "TaskDefinitionRevisions", Effect = "Allow", Action = ["ecs:DeregisterTaskDefinition"], Resource = "*", Condition = local.in_region },

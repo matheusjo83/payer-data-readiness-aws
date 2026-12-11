@@ -259,6 +259,15 @@ run "g1_cleanup_removals_need_project_tags" {
     )) == 0
     error_message = "a cleanup action is not a deploy action"
   }
+  # The cleanup destroys what deploy created, and a destroy first refreshes every resource: every
+  # read the deploy role holds, the cleanup role holds too (the guardrails plan review found three missing).
+  assert {
+    condition = length(setsubtract(
+      toset([for a in flatten([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : flatten([s.Action]) if s.Effect == "Allow"]) : a if can(regex(":(Get|List|Describe|BatchGet|View)", a))]),
+      toset(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : flatten([s.Action]) if s.Effect == "Allow"]))
+    )) == 0
+    error_message = "a deploy read is missing from the cleanup role (a destroy refresh would be refused)"
+  }
 }
 
 run "g2_control_tags_cannot_be_removed_forged_or_rewritten" {
