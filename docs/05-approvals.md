@@ -176,6 +176,18 @@ only; nothing applied or activated. The watchdog stays disabled and in dry-run.
 | A-75 (D-79) | Dry-run strategy and act-mode criteria (section 9) | approve |
 | A-76 (D-79) | Emergency disable procedure (section 12) | approve |
 
+## Open: campaign controller and C1 delivery (documents 22 and 24, image proposal)
+
+Proposed on 2026-12-11 with the offline work of D-80. None is implied approved.
+
+| ID | Decision | Recommendation |
+|---|---|---|
+| A-77 | Lease across campaign jobs: one campaign lease whose TTL (2 h) covers the run jobs; run role without lease access ([document 22, section 3](22-campaign-controller.md)) | approve for C1 |
+| A-78 | `audited-clean` written by the destroy job after its own residual check; the audit job is the independent second check ([document 22, section 5](22-campaign-controller.md)) | approve |
+| A-79 | C1 workload: one `lakehouse-full-refresh` execution (hypothesis; [document 22, section 5](22-campaign-controller.md)) | confirm against document 16's C1 scope |
+| A-80 | Run-role lease renewal before C2 (benchmark refused until then) | approve for C2, with a later IAM apply |
+| A-81 | Image delivery for C1 and C2: a persistent `pdr-images` repository published per release by `publish.yml`; per-campaign repositories removed from the campaign root ([proposal](evidence/v0.8.0/image-registry-proposal.md)) | approve option B |
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |
