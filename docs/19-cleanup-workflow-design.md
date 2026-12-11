@@ -424,6 +424,9 @@ no-op check, and exits 0.
 4. The emergency recovery procedure documented (this document, sections 5 and 10).
 5. The cost limits verified: USD 3 for C1, USD 50 for the project.
 6. Explicit authorization of C1.
+7. **The campaign side of the lease implemented in `campaign.py` and tested** (owner,
+   2026-12-11): the deploy job acquires it, every campaign job renews it, the destroy job
+   releases it, and a cleanup or watchdog takeover is possible only by the protocol of 12.1.
 
 ## 9. Decisions
 
@@ -550,7 +553,7 @@ but cannot recall one already accepted; verify lists what is still deleting.
 | **Tested offline (standard library)** | lease protocol against an in-memory store with S3's conditional-write semantics and fault injection (28 tests: simultaneous acquisition, ownership loss, stale process, expiry alone, abrupt interruption, outage, ambiguous writes, heartbeat thread); the cleanup's pure guards; the template's structure; the sanitizer |
 | **Validated with mocks (moto, in process)** | the full stages against moto's EC2, RDS, ECS, S3, Step Functions, Logs and Secrets Manager (STS replaced by a stub that returns the role's identity): positive path, idempotency, partial failure and rerun, lease takeover, lease lost mid-sweep, S3 outage, internal deadline, lock, hidden resources, foreign and protected resources untouched; the S3 conditional writes of the lease adapter; the lifecycle simulation's `interrupted` scenario |
 | **Mutation runs** | 28 mutations of the lease and cleanup safeguards, all detected (15 lease, 6 pure guards, 7 against moto) |
-| **IAM, verified statically only** | the cleanup role's actions and conditions (`terraform test`, 20 runs; IAM mutations 17/17, PR #10); the plan and verify session policies contain only read actions (plus the registry and lease writes for verify), and every call the two stages make is matched by them. **This proves the text, not IAM's decision.** |
+| **IAM, verified statically only** | the cleanup role's actions and conditions (`terraform test`, 20 runs; IAM mutations 17/17, PR #10); the plan session policy contains only read actions; the verify session policy contains read actions plus `s3:PutObject` on the registry object and `leases/*` (12.6); every call the two stages make is matched by its job's policy. **This proves the text, not IAM's decision.** |
 | **Not validated on AWS** | every IAM decision; S3 conditional writes on the real bucket; ECS task definition deletion; RDS deletion with its managed secret and automated backups; Terraform destroy under the cleanup role; the workflow itself (never run) |
 
 **Mock limits (stated):** moto does not evaluate IAM or session policies; it deletes immediately
@@ -565,8 +568,8 @@ documented status codes but not AWS's concurrency timing.
 2. **Fencing window** of 12.1.
 3. **S3 bucket protection by name only** (G-c); schedules (G-a) and the RDS-managed secret (G-b)
    likewise.
-4. **Plan and verify jobs can read every object** their read-only session policy allows
-   (`s3:GetObject` on `*`, bounded by the role's own policy), including Terraform state.
+4. **Plan and verify jobs can read every object** their session policies allow (`s3:GetObject`
+   on `*`, bounded by the role's own policy), including Terraform state.
 5. **The campaign side of the lease is not built** (`campaign.py` does not exist): until it is,
    only the cleanup and the simulation take the lease.
 6. **The watchdog takes no lease yet** ([document 21](21-watchdog-lease-integration.md)); it must
@@ -578,4 +581,101 @@ documented status codes but not AWS's concurrency timing.
 - **Needs separate authorization:** moving `cleanup.yml` into `.github/workflows/`; the
   guardrails apply (G1, G2, A-70, A-71, D-78 fix); IAM validation levels M, A and C; the watchdog
   proposals A-72 to A-76 and their implementation; C1.
+
+### 12.6 Session policies by job (corrected wording, 2026-12-11)
+
+Earlier text described plan and verify together as "read only". They differ:
+
+| Job | Credentials | May change state |
+|---|---|---|
+| `plan` | the cleanup role, narrowed by an `inline-session-policy` of read actions only (`Describe*`, `List*`, `Get*`, `tag:GetResources`, `s3:ListAllMyBuckets`, `s3:ListBucket*`, `s3:GetBucket*` reads, `s3:GetObject`) | **no** |
+| `execute` | the cleanup role's own policy (no session policy): the removal verbs under the tag, region and name conditions of section 3, the guardrail denies, state and registry access | **yes**: authorized removals only, each after a lease intent write and the code's cross-check |
+| `verify` | the cleanup role, narrowed by the same read actions plus one statement: `s3:PutObject` on `pdr-tfstate-*/registry/deployments.json` and `pdr-tfstate-*/leases/*` | **only** the registry status (conditional, monotonic) and the lease release |
+
+**Verify cannot provision or delete campaign resources (verified statically).** A session
+policy can only narrow the role: an action it does not list is denied. The verify policy lists no
+`Create*`, `Run*`, `Start*`, `Put*` (other than the two object paths), `Delete*`, `Stop*`,
+`Terminate*`, `Deregister*` or `Release*` action. `tests/test_cleanup_template.py`
+(`test_plan_and_verify_read_only_execute_full_role`) fails if a write other than that
+`s3:PutObject` appears. Limits:
+
+- the check is of the policy text; IAM's decision on it is a level M row of document 20;
+- `s3:PutObject` on `leases/*` would let verify write a lease object of another deployment; the
+  code writes only its own, conditionally, and the guardrails deny deleting leases and the
+  registry;
+- the reads include `s3:GetObject` on every object the role may read, Terraform state included
+  (residual risk 4 above).
+
+### 12.7 The window between the intent write and the AWS call (review, 2026-12-11)
+
+The risk is **reduced, not eliminated.** This section states how far.
+
+**Mechanism.** Before each destructive call the executor writes an intent (`If-Match`). The write
+fails unless this holder still owns the lease and at least 60 s of validity would remain
+(`min_validity_s`). Then the call is made. AWS service APIs accept no fencing token. Nothing
+stops a call that a process has already decided to make.
+
+**Measured parameters (code at `6334336`).**
+
+| Holder | TTL | Safety | Local deadline after a write | `max_runtime_s` recorded | Platform bound |
+|---|---|---|---|---|---|
+| cleanup (`cleanup.yml` execute) | 600 s | 180 s | 420 s | 2700 s | job `timeout-minutes: 45` (2700 s) |
+| cleanup (break-glass, local) | 600 s | 180 s | 420 s | 2700 s | **none** |
+| watchdog (proposal, document 21) | 300 s | 60 s | 240 s | 120 s | Lambda timeout 120 s |
+| campaign | **not built** | | | | |
+
+**Why a paused process usually cannot overlap.** Another actor takes over a held lease only
+after its expiry plus 60 s skew **and** a proof that the holder is gone:
+
+- a terminal GitHub run: the runner's processes are ended with the run (hypothesis about GitHub's
+  behaviour, not tested here);
+- or `renewed_at + max_runtime_s + 60 s` passed: true only after the platform bound killed the
+  process, as long as `max_runtime_s` is at least that bound.
+
+Under those two assumptions a live holder is never taken over, so a delayed call cannot overlap
+another holder's work.
+
+**Maximum window when an assumption fails:**
+
+1. **Break-glass sessions:** no platform bound. A laptop suspended after an intent write can
+   wake after 2700 + 60 s and issue its call while a watchdog or a new cleanup holds the lease.
+   The window is unbounded in principle.
+   - Mitigation to approve: break-glass runs the stage under a hard `timeout 2700` wrapper.
+   - The break-glass holder records a `max_runtime_s` larger than any expected suspension.
+   - The owner never runs two removal paths at once (document 19, section 10).
+2. **`max_runtime_s` below the real bound** (a configuration error): window up to the
+   difference. Mitigation to approve: the stage asserts that `max_runtime_s` ≥ the job timeout,
+   with a test.
+3. **Clock skew above 60 s** between actors: window up to the excess skew. Runners and Lambda use
+   NTP-synchronized clocks (hypothesis).
+4. **Terraform destroy.** One intent covers the whole destroy. The heartbeat (every 120 s)
+   detects a loss and sends SIGINT. Terraform stops starting operations but finishes those in
+   flight; SIGTERM follows after 60 s. If the lease were taken over while Terraform runs, calls
+   could continue for up to about 120 + 60 s, plus the duration of calls already in flight.
+
+**Expiry of the holder's own lease.** If S3 is unreachable, the holder starts no new call
+(`LeaseUnavailable`) and gives up at its local deadline (420 s). Others cannot take over before
+expiry plus the proof, so the outage alone creates no overlap.
+
+**Asynchronous operations already accepted** (RDS instance, NAT gateway, endpoint, cluster
+deletion; task stop) continue on AWS's side after any lease change. The next holder sees them
+`deleting` and must not call again (`SKIP_STATES`, `teardown.GONE`).
+
+**Cleanup and watchdog overlap.** If both somehow acted on the same deployment, both only remove.
+A second delete of the same resource returns not-found or an invalid-state error, and the code
+treats it as done or as a recorded failure. That is harmless for removal. The dangerous overlap
+is **creation versus removal**: a campaign deploy writing resources while a cleanup or the
+watchdog removes them. That is why the campaign side of the lease (`campaign.py`) is a
+**mandatory gate before C1** (section 8, gate 7).
+
+**Further reductions (proposals; none applied):**
+
+- verify the lease right after each call, and report a call made after a loss;
+- keep TTLs short;
+- the break-glass `timeout` wrapper;
+- a code assertion that `max_runtime_s` covers the platform bound;
+- W4 (conditional-write condition keys in IAM), if confirmed in the reference.
+
+The tag, region and name conditions of IAM still bound **what** any delayed call can delete,
+whoever holds the lease.
 

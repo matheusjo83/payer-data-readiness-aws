@@ -1,7 +1,7 @@
 # 21. Watchdog: lease integration and act-mode activation (proposal)
 
-Status: **proposal for the owner's approval (A-72 to A-76). Nothing in this document is
-implemented, applied or activated.** The watchdog stays deployed with its schedule
+Status: **A-72 to A-76 approved with conditions (D-79, 2026-12-11; section 16). Offline
+implementation authorized (D-80); nothing applied or activated.** The watchdog stays deployed with its schedule
 `DISABLED` and its handler in dry-run (no `PDR_WATCHDOG_MODE` is set). Its act mode is a C1 gate
 (document 19, section 8, gate 3). AWS spend for this proposal: USD 0.00.
 
@@ -41,7 +41,7 @@ emergency cleanup. This proposal closes that gap before any activation.
 |---|---|---|---|---|
 | watchdog | 120 (the Lambda timeout, platform-enforced) | 300 s | 60 s | none: one invocation is shorter than the TTL; an intent write precedes every action and renews the lease |
 | campaign (to be built with `campaign.py`) | seconds from acquisition to the deployment's `expires_at`, plus 900 s | 1800 s | 300 s | every 600 s from each job that holds it |
-| cleanup (built) | 3600 (execute 2700 s timeout plus margin) | 600 s | 180 s | every 120 s during `terraform destroy` |
+| cleanup (built) | 2700 (the execute job's 45-minute timeout, `EXECUTE_TIMEOUT_S`; corrected from 3600, 2026-12-11) | 600 s | 180 s | every 120 s during `terraform destroy` |
 
 The campaign's `max_runtime_s` ties the protocol to the cost cap: once the deployment is past
 its `expires_at` (plus 15 minutes) and its lease has not been renewed, the runtime proof holds
@@ -277,7 +277,7 @@ Any one of these stops the watchdog; the first is immediate and needs no deploym
 Afterwards: read the lease of each registered deployment; a lease left `held` by the watchdog
 expires within 300 s and is provably inactive 180 s later. Record the event in the work log.
 
-## 13. Decisions requested
+## 13. Decisions requested (decided: D-79, section 16)
 
 | ID | Decision | Recommendation |
 |---|---|---|
@@ -286,3 +286,237 @@ expires within 300 s and is provably inactive 180 s later. Record the event in t
 | A-74 | IAM changes W1 (narrowing) and W2 (Step Functions reads); W3 deferred; W4 to evaluate | approve W1 and W2 for offline implementation; apply under a separate authorization |
 | A-75 | Dry-run strategy and act-mode criteria of section 9 | approve |
 | A-76 | Emergency disable procedure of section 12 recorded in document 19, section 10 | approve |
+
+## 14. W1 and W2 in detail (approved for offline implementation, D-79; not applied)
+
+### 14.1 W1: narrow `DestroyTaggedOnly` to the six actions the handler calls
+
+Conditions unchanged for every action: `aws:ResourceTag/pdr:project = payer-data-readiness`
+and the region condition (`local.tagged` merged with `local.in_region`). `Resource = "*"` stays,
+because the tag condition, not the ARN, is the scope. Whether each action's resource type
+supports `aws:ResourceTag` must be re-read in the Service Authorization Reference before
+implementation. Where it does not, the call is refused (fails closed) and the gap is recorded.
+
+| Action | Why the watchdog needs it (hourly charge, ADR 0008) | Resource it acts on |
+|---|---|---|
+| `ecs:StopTask` | Fargate bills vCPU and memory per second while a task runs | a running task of a tagged campaign cluster |
+| `rds:DeleteDBInstance` | the instance bills per hour; called with `SkipFinalSnapshot` and `DeleteAutomatedBackups` | a tagged campaign instance |
+| `ec2:DeleteNatGateway` | a NAT gateway bills per hour plus data (the smoke profile has none; other profiles may) | a tagged campaign NAT gateway |
+| `ec2:DeleteVpcEndpoints` | interface endpoints bill per hour per Availability Zone | a tagged campaign endpoint |
+| `elasticloadbalancing:DeleteLoadBalancer` | a load balancer bills per hour | a tagged campaign load balancer |
+| `ec2:ReleaseAddress` | a public IPv4 address bills per hour | a tagged campaign Elastic IP |
+
+**Removed (12, never called by `watchdog.py`, no hourly charge of their own):**
+
+- `ec2:DeleteSubnet`, `ec2:DeleteRouteTable`, `ec2:DisassociateRouteTable`;
+- `ec2:DetachInternetGateway`, `ec2:DeleteInternetGateway`;
+- `ec2:DeleteSecurityGroup`, `ec2:RevokeSecurityGroupIngress`, `ec2:RevokeSecurityGroupEgress`;
+- `ec2:DeleteVpc`;
+- `rds:DeleteDBSubnetGroup`, `rds:DeleteDBParameterGroup`;
+- `ecs:DeleteCluster`.
+
+**Recovery of interrupted campaigns.**
+
+- **Unchanged:** the watchdog caps cost; the free leftovers (VPC, subnets, groups, cluster) are
+  removed by `cleanup.yml` or break-glass, as today. The cleanup role is not touched by W1.
+- **Order:** an Elastic IP attached to a NAT gateway cannot be released until the gateway is
+  gone. The handler's release then fails for that address and succeeds in a later invocation,
+  so it can take two or more invocations.
+- **Outage of both GitHub and the owner:** the free leftovers remain until one of them is back.
+  No charge accrues meanwhile.
+
+**Tests (offline, to be written after approval):**
+
+- negative (`terraform test`): the watchdog's removal statement holds exactly the six actions and
+  the tag and region conditions; none of the twelve appears in any watchdog statement;
+- cross-check (unit test): the actions in `watchdog.ACTIONS` equal the policy's removal actions,
+  so the code and the policy cannot drift;
+- mutation runs (added to `tools/checks/iam_mutations.py`):
+  - add `ec2:DeleteVpc` back;
+  - drop the tag condition;
+  - drop the region condition;
+  - widen `rds:DeleteDBInstance` to another action set.
+
+  Each must be detected.
+
+### 14.2 W2: Step Functions reads for the activity signal
+
+| Action | Use | Narrowest resource (to confirm in the reference) |
+|---|---|---|
+| `states:ListStateMachines` | find the deployment's state machines | `*` (a list action, no resource type expected) |
+| `states:ListTagsForResource` | keep only state machines tagged for the deployment | state machines named `pdr-*` in us-east-1 (resource type `stateMachine`) |
+| `states:ListExecutions` (`statusFilter = RUNNING`) | a running execution is activity | state machines named `pdr-*` in us-east-1 (resource type `stateMachine`) |
+
+All three are reads, in us-east-1 only (region condition), with no `Describe*` or `Get*`
+wildcard. `StopExecution` is **not** part of W2 (W3, deferred).
+
+**Why a running execution is a signal.** The campaign's state machines start the ECS tasks
+(ADR 0008). A running execution means work in progress, and possibly tasks the watchdog would
+stop only for the state machine to start again.
+
+**When the signal is unavailable, incomplete or stale:**
+
+| Case | Behaviour |
+|---|---|
+| W2 not applied (permission absent) | the handler does not call Step Functions at all (a configuration flag set with the policy). Signals 1–3 and ECS `startedAt` decide. The watchdog still acts after the runtime proof |
+| `AccessDenied`, throttling, any error, or a page not fully read | activity is **unknown**: no action for that deployment this invocation, alert `activity-unknown`, retried next hour |
+| Stale: a just-started execution not yet listed | covered by the 15-minute ECS `startedAt` signal and the lease renewal of the campaign holder |
+| An execution stuck `RUNNING` (waiting forever) | never an automatic action; alert `expired-but-active` every invocation; the owner decides (stop it, or break-glass) |
+
+**Tests:** running, succeeded, aborted and absent executions; an untagged or foreign state
+machine with a running execution ignored; each error case leading to no action; mutation:
+removing the activity check is detected.
+
+## 15. Decision records A-72 to A-76 (as proposed; approved with the conditions of section 16)
+
+### A-72: lease integration in the watchdog
+
+- **Problem:** the handler takes no lease. In act mode it could act during a campaign deploy or
+  a cleanup.
+- **Alternatives:**
+  - (a) the lease protocol of section 3;
+  - (b) skip any deployment with a lease object at all (simpler; a dead holder blocks the cost
+    cap forever);
+  - (c) no lease, only resource expiry (D-77 forbids it).
+- **Recommended:** (a).
+- **Why:** it is the same audited library as the cleanup, with takeover only on a proof, and it
+  never blocks forever.
+- **Security:** exclusion with the campaign and the cleanup; the watchdog's IAM already allows
+  only conditional writes on `leases/*`; the fencing window of document 19, 12.7 applies
+  (bounded by the 120 s Lambda timeout).
+- **Cost:** about USD 0.03 a month in S3 requests with one deployment registered (estimate).
+- **Operations:** a busy or stale lease produces an alert, not an action.
+- **Residual risk:** fencing window; S3 outage delays the cap by one hour per failed invocation.
+- **Dependencies:** campaign side of the lease (gate 7 of document 19); A-73.
+- **Acceptance:** tests 1–9 and 13–18 of section 10 pass; mutation run detects the removal of the
+  lease read and of the runtime proof.
+
+### A-73: abandonment rule and activity signals
+
+- **Problem:** "expired" must not mean "abandoned" while work is still running.
+- **Alternatives:**
+  - (a) expiry, lease and runtime proof, no other signal;
+  - (b) (a) plus ECS `startedAt`;
+  - (c) (b) plus Step Functions running executions (W2);
+  - (d) also ask GitHub (needs a token in the Lambda).
+- **Recommended:** (c), with (b) as the fallback if W2 is not approved.
+- **Why:** these are the signals readable without a new secret. (d) adds a credential and an
+  outbound dependency for a gain the runtime proof already gives.
+- **Security:** fewer false positives; no new credential.
+- **Cost:** a few extra list calls an invocation, free.
+- **Operations:** a stuck execution alerts hourly until the owner acts.
+- **Residual risk:** a campaign with no visible activity but still needed (for example a manual
+  pause) is treated as abandoned after its expiry plus the runtime bound. The expiry is the
+  campaign's declared cost window, so this is by design.
+- **Dependencies:** W2 (for (c)).
+- **Acceptance:** tests 5, 6, 10 and 11; each activity signal suppresses action in its own test.
+
+### A-74: IAM changes W1 and W2 (W3 deferred, W4 to evaluate)
+
+- **Problem:** the watchdog's removal statement is wider than its code (12 unused actions). The
+  activity signal needs reads it lacks.
+- **Alternatives:**
+  - (a) W1 and W2;
+  - (b) W1 only;
+  - (c) neither (keep the wider policy);
+  - (d) W3 too (`StopExecution`) now.
+- **Recommended:** (a), implemented offline after approval, applied in the same guardrails apply
+  as G1 and G2 or a later one, each under its own authorization.
+- **Why:** least privilege (W1); the signal (W2). (d) waits until tag-condition support on
+  executions is confirmed.
+- **Security:** W1 removes twelve destructive actions from an unattended identity; W2 adds three
+  reads.
+- **Cost:** none.
+- **Operations:** free leftovers go to the cleanup paths, as today.
+- **Residual risk:** condition-key support per action not yet re-read (fails closed if absent).
+- **Dependencies:** a new guardrails plan from `main` (document 20, section 5).
+- **Acceptance:** section 14 tests and mutations; a plan showing only the watchdog policy
+  changing for W1 and W2.
+
+### A-75: dry-run strategy and act-mode criteria
+
+- **Problem:** act mode must be enabled on evidence, not on schedule.
+- **Alternatives:**
+  - (a) the six criteria of section 9;
+  - (b) act directly after the offline tests;
+  - (c) act only after C1.
+- **Recommended:** (a).
+- **Why:** each criterion checks a different failure (code, IAM, live lease behaviour), and the
+  C1 rehearsal is in dry-run, so the watchdog is a validated cap **during** C1 (gate 3).
+- **Security:** no destructive call before the evidence exists.
+- **Cost:** dry-run invocations, about USD 0.00.
+- **Operations:** two manual dry-run invocations and one apply to enable.
+- **Residual risk:** dry run cannot show a real deletion's IAM decision (level C).
+- **Dependencies:** A-72 to A-74, the apply of W1 and W2, level M rows for the watchdog.
+- **Acceptance:** each criterion's evidence recorded; the owner's explicit authorization for the
+  switch.
+
+### A-76: emergency disable procedure
+
+- **Problem:** the watchdog must be stoppable at once, independently of GitHub and Terraform.
+- **Alternatives:**
+  - (a) the three steps of section 12;
+  - (b) Terraform only (slower; needs a plan and an apply).
+- **Recommended:** (a).
+- **Why:** disabling the schedule needs only the owner's console session and stops the next
+  invocation.
+- **Security:** only the owner's break-glass session can do it; the guardrails deny every GitHub
+  role any change to the watchdog.
+- **Cost:** none.
+- **Operations:** recorded in the work log; Terraform brought back in line afterwards.
+- **Residual risk:** an invocation already running finishes (up to 120 s); its lease expires by
+  itself.
+- **Dependencies:** none.
+- **Acceptance:** the procedure in document 19, section 10, and here; rehearsed once in dry-run
+  under its own authorization.
+
+## 16. Conditions of the approval (D-79, owner, 2026-12-11)
+
+These conditions take precedence over sections 3 to 15 where they differ.
+
+1. **A-72.**
+   - A takeover needs all of:
+     - expiry;
+     - the skew period;
+     - **verifiable evidence** that the previous holder ended;
+     - a conditional atomic write;
+     - an ownership check before each new destructive call.
+   - A configured timeout alone is not proof where the runtime does not guarantee the process is
+     stopped. For a break-glass holder it is therefore never proof on its own (document 19,
+     12.7).
+2. **A-73.**
+   - Any positive signal blocks.
+   - Fail closed with an alert on:
+     - a read failure or a missing permission;
+     - incomplete paging;
+     - inconsistent data;
+     - an unavailable required signal.
+   - The ECS window (15 min) is a setting, justified and tested.
+   - A stuck running execution alerts only.
+3. **A-74.**
+   - W1: confirm condition-key support for each of the six actions. Keep the project,
+     deployment, region and permanent-resource protections. No broad replacement without
+     authorization.
+   - W2: scoped reads, `"*"` only where documented as required, every page read, fail closed.
+   - W3 deferred, W4 pending; nothing applied.
+4. **A-75.**
+   - Stages:
+     1. offline implementation;
+     2. offline validation;
+     3. deployment disabled or in dry-run;
+     4. an authorized operational rehearsal;
+     5. evidence review;
+     6. explicit act-mode authorization.
+   - No circular dependency with C1: the dry-run rehearsal must not need C1. It is a
+     preliminary controlled rehearsal, or an initial C1 stage without unprotected resources.
+5. **A-76.**
+   - The procedure covers:
+     - blocking new invocations;
+     - finding running ones;
+     - blocking new destructive calls where possible;
+     - asynchronous operations already accepted;
+     - the audit;
+     - resuming;
+     - who authorizes.
+   - Disabling the schedule does not stop a running invocation.
+

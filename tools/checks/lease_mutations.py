@@ -27,7 +27,8 @@ ROOT = Path(__file__).resolve().parents[2]
 LEASE = "lifecycle/pdr_lifecycle/lease.py"
 CLEANUP = "lifecycle/pdr_lifecycle/cleanup.py"
 CLI = "tools/lifecycle/cleanup.py"
-WATCHDOG = "lifecycle/pdr_lifecycle/watchdog.py"
+CAMPAIGN = "tools/lifecycle/campaign.py"
+SUPERVISE = "tools/lifecycle/supervise.py"
 
 
 @dataclass(frozen=True)
@@ -43,49 +44,42 @@ class Mutation:
 
 LEASE_TESTS = ("tests.test_lease",)
 GUARD_TESTS = ("tests.test_cleanup.GuardTest",)
+CAMPAIGN_PURE = ("tests.test_campaign.PureTest", "tests.test_campaign.SuperviseTest")
+CAMPAIGN_STAGES = ("tests.test_campaign.StageTest",)
 
 WD_TESTS = ("tests.test_watchdog_lease",)
 
 MUTATIONS = [
-    # --- watchdog (D-79; document 21, section 10, test 19) ------------------------------------------
-    Mutation("watchdog-acts-without-the-lease", WATCHDOG, "rec = lease.acquire()",
-             "rec = {'generation': 0, 'history': [{'event': 'skipped'}]}", WD_TESTS),
-    Mutation("watchdog-ignores-running-executions", WATCHDOG, "    if execs or tasks:", "    if False:", WD_TESTS),
-    Mutation("watchdog-ignores-recent-tasks", WATCHDOG,
-             "if r.state in STARTING or r.started_at is None or (now - r.started_at).total_seconds() < window_s:",
-             "if False:", WD_TESTS),
-    Mutation("watchdog-undated-task-is-old", WATCHDOG,
-             "if r.state in STARTING or r.started_at is None or (now - r.started_at).total_seconds() < window_s:",
-             "if r.state in STARTING or (r.started_at is not None and (now - r.started_at).total_seconds() < window_s):",
-             WD_TESTS),
-    Mutation("watchdog-unreadable-signal-is-no-activity", WATCHDOG,
-             'return Assessment(chosen, f"read-failed: step functions: {type(exc).__name__}: {exc}", found)',
-             "execs = []", WD_TESTS, also=(("    tasks = recent_tasks(", "    execs = locals().get('execs', [])\n    tasks = recent_tasks("),)),
-    Mutation("watchdog-acts-despite-listing-errors", WATCHDOG, "    if inv.errors:", "    if False:", WD_TESTS),
-    Mutation("watchdog-unknown-default-vpcs-ignored", WATCHDOG,
-             'return Assessment(blocked=f"read-failed: default VPCs: {type(exc).__name__}: {exc}", findings=found)',
-             "vpcs = set()", WD_TESTS),
-    Mutation("watchdog-no-protected-set", WATCHDOG, "        if why:", "        if False:", WD_TESTS),
-    Mutation("watchdog-no-action-limit", WATCHDOG, "if plan.calls >= ACTION_LIMIT:", "if False:", WD_TESTS),
-    Mutation("watchdog-no-intent-before-call", WATCHDOG,
-             "lease.intent(op, min_remaining_s=MIN_REMAINING_S)", "pass", WD_TESTS),
-    Mutation("watchdog-continues-after-lease-loss", WATCHDOG,
-             "                plan.leases[d] += f\"; lost before {r.key()}\"\n                break",
-             "                plan.leases[d] += f\"; lost before {r.key()}\"\n                continue", WD_TESTS),
-    Mutation("watchdog-dry-run-acts", WATCHDOG, "            if plan.mode != \"act\":\n                plan.would_act",
-             "            if False:\n                plan.would_act", WD_TESTS),
-    Mutation("watchdog-no-reassessment-under-the-lease", WATCHDOG,
-             "        a = assess(session, dep, now, plan.mode, state_bucket=state_bucket, window_s=window_s)",
-             "        a = pre", WD_TESTS),
-    Mutation("watchdog-no-time-reserve", WATCHDOG, "deadline - monotonic() < TIME_RESERVE_S", "False", WD_TESTS),
-    Mutation("watchdog-ecs-window-unbounded", WATCHDOG, "    if not lo <= v <= hi:", "    if False:", WD_TESTS),
-    Mutation("watchdog-policy-wider-than-the-code", "infra/terraform/modules/iam-guardrails/main.tf",
-             '"elasticloadbalancing:DeleteLoadBalancer", "ec2:ReleaseAddress"]',
-             '"elasticloadbalancing:DeleteLoadBalancer", "ec2:ReleaseAddress", "ec2:DeleteVpc"]',
-             ("tests.test_watchdog_lease.PolicyCrossCheckTest",)),
-    Mutation("watchdog-holder-bound-not-the-lambda-timeout", WATCHDOG, "MAX_RUNTIME_S = 120", "MAX_RUNTIME_S = 60",
-             ("tests.test_watchdog_lease.PolicyCrossCheckTest",)),
-    Mutation("watchdog-acts-without-a-store", WATCHDOG, "    if store is None:", "    if False:", WD_TESTS),
+    # --- campaign controller (D-80, document 22) --------------------------------------------------
+    Mutation("campaign-plan-allows-deletes", CAMPAIGN, 'if actions != ["create"]:', "if False:", CAMPAIGN_PURE),
+    Mutation("campaign-plan-ignores-tags", CAMPAIGN, "if isinstance(tags, dict) and (", "if False and (", CAMPAIGN_PURE),
+    Mutation("campaign-image-tags-accepted", CAMPAIGN, "if not IMAGE.match(str(v))]", "if False]", CAMPAIGN_PURE),
+    Mutation("campaign-cost-guard-never-stops", CAMPAIGN,
+             'state = "stop" if projected >= 0.9 * costs["allocation_usd"] else "ok"', 'state = "ok"', CAMPAIGN_PURE),
+    Mutation("campaign-lease-shorter-than-run-jobs", CAMPAIGN,
+             "LEASE_TTL_S = sum(JOB_TIMEOUT_S[j] for j in RUN_JOBS_WITHOUT_LEASE) + QUEUE_MARGIN_S", "LEASE_TTL_S = 900",
+             CAMPAIGN_PURE),
+    Mutation("supervisor-ignores-lease-loss", SUPERVISE, "if lost.is_set():", "if False:", CAMPAIGN_PURE),
+    Mutation("supervisor-ignores-cancellation", SUPERVISE, "elif cancel.is_set():", "elif False:", CAMPAIGN_PURE),
+    Mutation("supervisor-forgets-started-operations", SUPERVISE,
+             "return [{\"address\": a, \"operation\": v} for a, v in sorted(self.started.items()) if a not in self.completed]",
+             "return []", CAMPAIGN_PURE),
+    Mutation("campaign-report-clean-without-audit", CAMPAIGN,
+             'clean = stages["destroy"].get("outcome") == "success" and stages["audit"].get("outcome") == "success"',
+             'clean = stages["destroy"].get("outcome") == "success"', CAMPAIGN_STAGES, moto=True),
+    Mutation("campaign-concurrent-deployments", CAMPAIGN, "        if active:\n", "        if False:\n", CAMPAIGN_STAGES,
+             moto=True),
+    Mutation("campaign-apply-without-intent", CAMPAIGN, 'lease.intent("terraform apply", MIN_VALIDITY_S)', "pass",
+             CAMPAIGN_STAGES, moto=True),
+    Mutation("campaign-destroy-ignores-terraform-lock", CAMPAIGN, "if lock is not None:", "if False:", CAMPAIGN_STAGES,
+             moto=True),
+    Mutation("campaign-evidence-deleted-unverified", CAMPAIGN, "    keep = True\n", "    keep = False\n", CAMPAIGN_STAGES,
+             moto=True),
+    Mutation("campaign-clean-despite-kept-evidence", CAMPAIGN,
+             'status = "audited-clean" if clean and not (keep and evid) else "destroyed"', 'status = "audited-clean"',
+             CAMPAIGN_STAGES, moto=True),
+    Mutation("campaign-smoke-leaves-executions-running", CAMPAIGN, "        stop_executions(ctx, sfn, started)\n",
+             "        pass\n", CAMPAIGN_STAGES, moto=True),
     # --- lease: acquisition and takeover --------------------------------------------------------
     Mutation("expiry-alone-authorizes-takeover", LEASE,
              "if external is not True and not proven_inactive_by_runtime(rec, now):", "if False:", LEASE_TESTS),
