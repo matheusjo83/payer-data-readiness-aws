@@ -138,6 +138,13 @@
   runtime. It needs triage before equivalence evidence is relied on again. Not presumed expected.
   Formally recorded as NOT SHOWN EQUIVALENT in the
   [tag-run record](../evidence/v0.7.0/tag-run-48678520244/README.md); backlog 0.8-09.
-- **Resume.** Wait for the owner. Next gate: push and a pull request to `main`
-  (authorization needed). Then the owner's manual set-up ([17 §11.5](../17-oidc-iam-roles.md#115-sequence)),
-  then one authorized `aws-oidc-check` run (0.8-01).
+- **Publication (2026-12-10).** With the owner's authorization, branch `v0.8.0-c1-smoke` was
+  pushed without force and
+  [PR #1](https://github.com/matheusjo83/payer-data-readiness-aws/pull/1) was opened to `main`.
+  - `main` is still at v0.6.0 (`b010cb1`). The PR is a fast-forward with no conflict, so it also
+    carries the already published v0.7.0 commits.
+  - Only `ci` ran (`pull_request`); its five jobs passed, with no AWS authentication. No other
+    workflow was triggered.
+- **Resume.** Wait for the owner. Two separate authorizations are needed: the merge of PR #1, and
+  the manual set-up ([17 §11.5](../17-oidc-iam-roles.md#115-sequence)) followed by one
+  `aws-oidc-check` run (0.8-01, V-1). D-73 stays conditional on that run.

@@ -322,3 +322,33 @@
   full x86_64 equivalence is not claimed. Backlog 0.8-09 covers the FHIR validation
   instability.
 - No gate, threshold, volatile entry or earlier evidence changed.
+
+## 2026-12-10 — Claude Code, push and pull request for D-73
+
+- Scope: the owner authorized a push of `v0.8.0-c1-smoke` and a pull request to `main` only.
+  Merge, manual workflow runs, IAM changes, Terraform apply or import, ECR publication,
+  campaigns and release v0.8.0 are not authorized.
+- Remote state:
+  - `origin/main` (`b010cb1`, v0.6.0) is an ancestor of the branch: no divergence, no commit
+    missing locally, no open pull request.
+  - The branch adds three unpublished commits (`9556341`, `6aa3286`, `75100d4`) on top of the
+    published `v0.7.0-upstream-v3.9.0`. The pull request therefore also carries the 24 v0.7.0
+    commits, which `main` never received.
+- Sensitive data:
+  - `check_repo.py`: 364 files, 0 findings.
+  - Added lines and messages of all 27 commits: 0 findings.
+  - Only test placeholder account IDs and the existing author identity appear.
+  - The PR body was scanned the same way.
+- Triggers reviewed:
+  - Only `ci.yml` reacts to a pull request. It reads contents only and uses no secrets, AWS
+    action or environment.
+  - Push-triggered workflows are limited to `main`, tags, or paths unchanged since the published
+    tag.
+  - `aws-oidc-check`, `lifecycle` and `regression` are manual only.
+- Push without force; [PR #1](https://github.com/matheusjo83/payer-data-readiness-aws/pull/1)
+  opened.
+- CI [48693401187](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48693401187):
+  checks, lint, security, terraform and adapters all succeeded. The log has no AWS
+  authentication. The PR is mergeable and clean.
+- This entry and the handoff update are pushed to the same branch as a documentation-only
+  commit.
