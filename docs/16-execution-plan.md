@@ -30,9 +30,9 @@ requires separate authorization for v0.8.0 or later.
 
 | Campaign | Workload and control | Recorded estimate with contingency | Planning allocation |
 |---|---|---:|---:|
-| C1 smoke | [Smoke profile](../infra/terraform/profiles/smoke.tfvars.json), synthetic 1×. Validate workload, live permissions and first cleanup | USD 2.16 | USD 3 |
+| C1 smoke | [Smoke profile](../infra/terraform/profiles/smoke.tfvars.json), synthetic 1×. Pipeline workload and the SMART key writer; live permissions; first cleanup and independent audit (A-79) | USD 2.16 | USD 3 |
 | C2 benchmark | [Benchmark profile](../infra/terraform/profiles/benchmark.tfvars.json), 1×, 10× and 30×, three runs each on x86 On-Demand; three 1× PostgreSQL sidecar controls | USD 9.83 | USD 12 |
-| C3 reliability and load | API workloads at 1×, authorization, failure/recovery and k6; separate authorization and validated fixed k6 digest required | USD 8.70 | USD 10 |
+| C3 reliability and load | API workloads at 1×, authorization, **HAPI restart persistence for Patient Access and Provider Access (mandatory, moved from C1 by A-79)**, failure/recovery and k6; separate authorization and validated fixed k6 digest required | USD 8.70 | USD 10 |
 | C4 optimization | ARM64 and Spot, one factor changed at a time after the baseline is accepted, under its own authorization | USD 8.85 | USD 10 |
 
 The [cost estimate](02-cost-estimate.md) records a gross us-east-1 planning
@@ -46,10 +46,47 @@ preflight to the owner before starting or extending a campaign.
 
 For C1, exercise creation and cleanup first. Capture live OIDC and IAM
 controls, runtime PostgreSQL and wal2json versions, CDC slot behavior, S3
-access from the task role, and SMART key delivery with least privilege. Verify
-Patient Access and Provider Access persistence after HAPI restarts and
-validate the required recovery paths. A passing C1 and a clean residual audit
-are prerequisites to proposing C2 execution.
+access from the task role, and SMART key delivery with least privilege. A
+passing C1 and a clean residual audit are prerequisites to proposing C2
+execution.
+
+**C1 scope (A-79, D-81).** The smoke profile deploys the `pipeline` and `utility`
+services only, with no API service, so HAPI cannot run in C1. C1 runs:
+- the pipeline workload;
+- the SMART key writer step (`fhir-clients`), its post-step storing the keys in
+  Secrets Manager.
+
+**Moved to C3, where they are mandatory:**
+- Patient Access and Provider Access persistence after HAPI restarts;
+- the API recovery paths.
+
+C1 evidence does not claim HAPI validation. **The final scope is not reduced:**
+release v0.8.0 still requires every check in the table below.
+
+| Check | C1 | C2 | C3 |
+|---|---|---|---|
+| Creation, lease, registry, destroy, independent audit, no residual | **required** | required | required |
+| Live OIDC trust and role permissions (level C of the IAM matrix) | **required** for the roles C1 uses | required | required |
+| Pipeline workload (`lakehouse-full-refresh`) on the smoke profile | **required** | at 1×, 10×, 30× | — |
+| PostgreSQL and wal2json versions, CDC slot behaviour, task-role S3 access | **required** | required | — |
+| SMART key writer and least-privilege key delivery | **required** (writer and storage) | — | required (delivery to the API) |
+| HAPI restart persistence, Patient Access and Provider Access | not run (no API service) | — | **required** |
+| API recovery paths, authorization, failure checks | not run | — | **required** |
+| k6 load (fixed derivative digest) | — | — | **required** |
+| Benchmark timings, controls and resource measurements | — | **required** | — |
+
+**Second planned C1 execution** (owner's financial controls, 2026-12-11). It is allowed only
+when every condition holds:
+- execution 1 passed;
+- its independent audit completed with no residual;
+- it used at most 5 infrastructure hours;
+- `E1 + max(1.08, E1) + 0.30 ≤ 3.00`, with E1 the larger of the estimate at
+  the measured hours and the billed amount.
+
+The controller enforces these conditions at preflight ([document 22, section 8](22-campaign-controller.md)).
+Any further run is a retry and needs a new authorization. The USD 3 C1 allocation and the
+USD 50 total do not change. All figures are estimates at list prices until reconciled with
+billing.
 
 For C2, follow the [experimental methodology](09-experimental-methodology.md)
 for seeds, workload comparability, control results, timings and resource
