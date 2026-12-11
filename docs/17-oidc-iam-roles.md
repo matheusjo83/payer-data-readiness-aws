@@ -441,9 +441,10 @@ Done:
 
 Next, each under separate authorization:
 
-1. `cleanup.yml` (0.8-04): design approved with refinements (D-76,
-   [document 19](19-cleanup-workflow-design.md)); A-70 and A-71 open. Offline implementation
-   after the documentation pull request is merged.
-2. G1 and G2 on the guardrails roles (A-66): an offline Terraform change, then a plan and apply
-   under separate authorization.
+1. G1, G2, A-70 and A-71 (IAM part) on the guardrails roles: implemented offline (backlog 0.8-12,
+   [evidence](evidence/v0.8.0/iam-g1-g2-offline.md)). The shared denies become the managed
+   policy `pdr-github-guardrails`, and section 6 is superseded where the evidence differs. Next:
+   a guardrails plan, then an apply, each under separate authorization.
+2. `cleanup.yml` (0.8-04) and the lease protocol (A-71): offline, on a separate branch
+   ([document 19](19-cleanup-workflow-design.md), D-76, D-77).
 3. The watchdog in act mode (proposal), then the remaining C1 gates of D-76.

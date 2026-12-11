@@ -124,28 +124,41 @@ run "no_admin_wildcards" {
 run "guardrail_denies_on_every_github_role" {
   command = plan
 
+  # The shared denies are one managed policy attached to every GitHub role (inline size limit).
   assert {
-    condition = alltrue([for k, p in aws_iam_role_policy.github : length(setsubtract(
-      ["DenyIdentityOutsideCampaignRoles", "DenyIdentityEscalation", "DenyWatchdogChanges", "DenyCostAndAuditControls", "DenyAlertTopicChanges", "DenyStateBucketChanges", "DenyRegistryDeletion", "DenyOtherRegions"],
-    [for s in jsondecode(p.policy).Statement : s.Sid if s.Effect == "Deny"])) == 0])
-    error_message = "every GitHub role carries every guardrail Deny"
+    condition     = toset(keys(aws_iam_role_policy_attachment.github_guardrails)) == toset(keys(aws_iam_role.github))
+    error_message = "every GitHub role has the shared guardrail policy attached"
+  }
+  assert {
+    condition = length(setsubtract(
+      ["DenyIdentityOutsideCampaignRoles", "DenyIdentityEscalation", "DenyWatchdogChanges", "DenyCostAndAuditControls", "DenyAlertTopicChanges",
+      "DenyStateBucketChanges", "DenyRegistryDeletion", "DenyOtherRegions", "DenyTagRemoval", "DenyControlTagRewrite", "DenyPermanentRemoval"],
+    [for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s.Sid if s.Effect == "Deny"])) == 0
+    error_message = "the shared policy carries every guardrail Deny"
+  }
+  assert {
+    condition     = alltrue([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s.Effect == "Deny"]) && length(aws_iam_policy.github_guardrails.policy) < 6144
+    error_message = "the shared policy only denies, within the 6,144-character managed policy limit"
+  }
+  assert {
+    condition     = aws_iam_policy.github_guardrails.path == "/pdr/" && aws_iam_policy.github_guardrails.name == "pdr-github-guardrails"
+    error_message = "the shared policy is pdr-github-guardrails under /pdr/ (not a campaign name)"
   }
   # Own trust policy, policies and other GitHub roles: IAM writes are denied outside campaign roles.
   assert {
-    condition = alltrue([for k, p in aws_iam_role_policy.github : alltrue([
-      for a in ["iam:UpdateAssumeRolePolicy", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:AttachRolePolicy", "iam:PassRole", "iam:CreatePolicyVersion", "iam:Tag*"] :
-      contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyIdentityOutsideCampaignRoles"]).Action, a) || anytrue([for x in one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyIdentityOutsideCampaignRoles"]).Action : endswith(x, "*") && startswith(a, trimsuffix(x, "*"))])
-    ])])
+    condition = alltrue([
+      for a in ["iam:UpdateAssumeRolePolicy", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:AttachRolePolicy", "iam:DetachRolePolicy", "iam:PassRole", "iam:CreatePolicyVersion", "iam:Tag*"] :
+      contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyIdentityOutsideCampaignRoles"]).Action, a) || anytrue([for x in one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyIdentityOutsideCampaignRoles"]).Action : endswith(x, "*") && startswith(a, trimsuffix(x, "*"))])
+    ])
     error_message = "IAM writes outside campaign roles must be denied"
   }
   assert {
-    condition = alltrue([for k, p in aws_iam_role_policy.github :
-      one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyIdentityOutsideCampaignRoles"]).NotResource == [
-        "arn:aws:iam::111111111111:role/pdr/pdr-local-*", "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
-        "arn:aws:iam::111111111111:role/pdr/pdr-standard-*", "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
-        "arn:aws:iam::111111111111:role/pdr/pdr-ha-*",
-    ]])
-    error_message = "the only IAM entities a GitHub role may write are campaign roles"
+    condition = one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyIdentityOutsideCampaignRoles"]).NotResource == [
+      "arn:aws:iam::111111111111:role/pdr/pdr-local-*", "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-standard-*", "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-ha-*",
+    ]
+    error_message = "the only IAM entities a GitHub role may write are campaign roles (so not the shared policy either)"
   }
   # Campaign role patterns never match a guardrail role.
   assert {
@@ -154,22 +167,164 @@ run "guardrail_denies_on_every_github_role" {
     error_message = "a guardrail role name matches a campaign role pattern"
   }
   assert {
-    condition = alltrue([for k, p in aws_iam_role_policy.github :
-      contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyWatchdogChanges"]).Resource, "arn:aws:lambda:*:111111111111:function:pdr-watchdog*") &&
-    contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyWatchdogChanges"]).Action, "lambda:*")])
+    condition     = contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyWatchdogChanges"]).Resource, "arn:aws:lambda:*:111111111111:function:pdr-watchdog*") && contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyWatchdogChanges"]).Action, "lambda:*")
     error_message = "no GitHub role may change, invoke or delete the watchdog"
   }
   assert {
-    condition = alltrue([for k, p in aws_iam_role_policy.github :
-      contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyStateBucketChanges"]).Action, "s3:DeleteBucket*") &&
-    contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyStateBucketChanges"]).Action, "s3:DeleteObjectVersion*")])
+    condition     = contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyStateBucketChanges"]).Action, "s3:DeleteBucket*") && contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyStateBucketChanges"]).Action, "s3:DeleteObjectVersion*")
     error_message = "the state bucket and its versions cannot be deleted"
   }
   assert {
-    condition = alltrue([for k, p in aws_iam_role_policy.github : alltrue([
+    condition = alltrue([
       for a in ["budgets:Modify*", "budgets:Delete*", "ce:Update*", "cloudtrail:Stop*", "cloudtrail:Delete*"] :
-    contains(one([for s in jsondecode(p.policy).Statement : s if s.Sid == "DenyCostAndAuditControls"]).Action, a)])])
+    contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyCostAndAuditControls"]).Action, a)])
     error_message = "budget, Cost Explorer settings and CloudTrail cannot be changed"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyRegistryDeletion"]).Resource == ["arn:aws:s3:::pdr-tfstate-*/registry/deployments.json", "arn:aws:s3:::pdr-tfstate-*/leases/*"]
+    error_message = "A-71: the registry and the leases are never deleted"
+  }
+  # Inline policies hold no Deny that belongs in the shared policy (one place to review).
+  assert {
+    condition = alltrue([for k, p in aws_iam_role_policy.github : alltrue([for s in jsondecode(p.policy).Statement :
+    s.Effect == "Allow" || contains(["DenyStateAndRegistryWrites", "DenyTagWrites", "DenyPassingKeyRoles", "DenyRegistrySettings"], s.Sid)])])
+    error_message = "an inline policy carries a Deny that is not role-specific"
+  }
+}
+
+run "default_vpc_denied_when_present" {
+  command = plan
+  variables { protected_vpc_ids = ["vpc-0123456789abcdef0"] }
+
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyDefaultVpc"]).Resource == ["arn:aws:ec2:us-east-1:111111111111:vpc/vpc-0123456789abcdef0"]
+    error_message = "D1: the default VPC is denied by ARN"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyDefaultVpcContents"]).Condition.ArnEquals["ec2:Vpc"] == ["arn:aws:ec2:us-east-1:111111111111:vpc/vpc-0123456789abcdef0"] && one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyDefaultVpcContents"]).Action == ["ec2:*"]
+    error_message = "D1: every EC2 action on resources inside the default VPC is denied"
+  }
+}
+
+run "no_default_vpc_no_empty_statement" {
+  command = plan
+
+  assert {
+    condition     = length([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if startswith(s.Sid, "DenyDefaultVpc")]) == 0
+    error_message = "without a default VPC there is no statement (an empty Resource is invalid IAM)"
+  }
+}
+
+run "protected_vpc_ids_must_be_vpc_ids" {
+  command = plan
+  variables { protected_vpc_ids = ["*"] }
+  expect_failures = [var.protected_vpc_ids]
+}
+
+run "g1_cleanup_removals_need_project_tags" {
+  command = plan
+
+  assert {
+    condition = alltrue([for sid in ["NetworkRemove", "RemoveTagged"] :
+      one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == sid]).Condition == {
+        StringEquals = { "aws:ResourceTag/pdr:project" = "payer-data-readiness", "aws:RequestedRegion" = "us-east-1" }
+        Null         = { "aws:ResourceTag/pdr:deployment-id" = "false" }
+    }])
+    error_message = "G1: cleanup removals need the project tag, a deployment ID and the region"
+  }
+  assert {
+    condition = toset(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : [for a in flatten([s.Action]) : a if startswith(a, "ec2:") && !startswith(a, "ec2:Describe")] if s.Effect == "Allow"])) == toset([
+      "ec2:DeleteVpc", "ec2:DeleteSubnet", "ec2:DeleteInternetGateway", "ec2:DetachInternetGateway", "ec2:DeleteRouteTable", "ec2:DeleteRoute",
+      "ec2:DisassociateRouteTable", "ec2:DeleteSecurityGroup", "ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress",
+    "ec2:DeleteVpcEndpoints", "ec2:ReleaseAddress", "ec2:DeleteNatGateway"])
+    error_message = "G1: the cleanup role's EC2 writes are exactly the 13 reviewed removals"
+  }
+  assert {
+    condition     = alltrue([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s.Sid == "NetworkRemove" || !anytrue([for a in flatten([s.Action]) : startswith(a, "ec2:") && !startswith(a, "ec2:Describe")]) if s.Effect == "Allow"])
+    error_message = "G1: no EC2 removal outside the tag-conditioned statement"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "NetworkRemove"]).Condition == one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == "NetworkRemove"]).Condition
+    error_message = "G1: the deploy role's EC2 removals carry the same tag conditions"
+  }
+  assert {
+    condition     = !anytrue([for a in one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "Network"]).Action : can(regex(":(Delete|Detach|Disassociate|Release)", a))])
+    error_message = "G1: the unconditioned network statement removes nothing (revokes only lock the VPC's own default group)"
+  }
+  # Every cleanup action is also a deploy action (or stops work): the two cannot drift apart.
+  assert {
+    condition = length(setsubtract(
+      toset(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : flatten([s.Action]) if s.Effect == "Allow"])),
+      setunion(toset(flatten([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : flatten([s.Action]) if s.Effect == "Allow"])), toset(["ecs:StopTask", "states:StopExecution"]))
+    )) == 0
+    error_message = "a cleanup action is not a deploy action"
+  }
+}
+
+run "g2_control_tags_cannot_be_removed_forged_or_rewritten" {
+  command = plan
+
+  assert {
+    condition = !anytrue(flatten([for k in ["cleanup", "run", "audit", "publish"] : [for s in jsondecode(aws_iam_role_policy.github[k].policy).Statement :
+    [for a in flatten([s.Action]) : can(regex(":(Tag|Untag|AddTags|RemoveTags|CreateTags|DeleteTags|PutBucketTagging|PutObjectTagging)", a))] if s.Effect == "Allow"]]))
+    error_message = "G2: only the deploy role may write tags"
+  }
+  assert {
+    condition     = alltrue([for k in ["cleanup", "run", "audit", "publish"] : contains([for s in jsondecode(aws_iam_role_policy.github[k].policy).Statement : s.Sid if s.Effect == "Deny"], "DenyTagWrites")])
+    error_message = "G2: roles other than deploy deny every tag write explicitly"
+  }
+  assert {
+    condition = !anytrue(flatten([for k, p in aws_iam_role_policy.github : [for s in jsondecode(p.policy).Statement :
+    [for a in flatten([s.Action]) : can(regex(":(Untag|RemoveTags|DeleteTags|DeleteBucketTagging|DeleteObjectTagging)", a))] if s.Effect == "Allow"]]))
+    error_message = "G2: no GitHub role is allowed to remove a tag"
+  }
+  assert {
+    condition = length(setsubtract(
+      ["ec2:DeleteTags", "rds:RemoveTagsFromResource", "ecs:UntagResource", "logs:UntagResource", "states:UntagResource", "lambda:UntagResource", "ecr:UntagResource", "secretsmanager:UntagResource", "iam:UntagRole"],
+      one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyTagRemoval"]).Action
+    )) == 0
+    error_message = "G2: tag removal is denied for every service the roles reach"
+  }
+  assert {
+    condition = alltrue([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement :
+    s.Sid == "TagOnCreate" || !contains(flatten([s.Action]), "ec2:CreateTags") if s.Effect == "Allow"])
+    error_message = "G2: the deploy role tags EC2 resources only through TagOnCreate"
+  }
+  assert {
+    condition = toset(one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "TagOnCreate"]).Condition.StringEquals["ec2:CreateAction"]) == toset([
+      "CreateVpc", "CreateSubnet", "CreateInternetGateway", "CreateRouteTable", "CreateSecurityGroup", "AuthorizeSecurityGroupIngress",
+    "AuthorizeSecurityGroupEgress", "CreateVpcEndpoint", "AllocateAddress", "CreateNatGateway"])
+    error_message = "G2: EC2 tags only inside the campaign's creating calls"
+  }
+  assert {
+    condition = (one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyControlTagRewrite"]).Condition == {
+      "ForAnyValue:StringEquals" = { "aws:TagKeys" = ["pdr:project", "pdr:deployment-id", "pdr:expires-at", "pdr:lifecycle"] }
+      Null                       = { "aws:ResourceTag/pdr:deployment-id" = "false" }
+    }) && contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyControlTagRewrite"]).Action, "ec2:CreateTags")
+    error_message = "G2: a control tag of an attributed resource is never rewritten"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyPermanentRemoval"]).Condition.StringEquals["aws:ResourceTag/pdr:lifecycle"] == "permanent"
+    error_message = "D2: permanent resources are never removed"
+  }
+}
+
+run "a71_leases" {
+  command = plan
+
+  assert {
+    condition = alltrue([for k in ["deploy", "cleanup"] :
+    one([for s in jsondecode(aws_iam_role_policy.github[k].policy).Statement : s if s.Sid == "Leases"]).Resource == ["arn:aws:s3:::pdr-tfstate-*/leases/*"]])
+    error_message = "A-71: deploy and cleanup read and write leases only under leases/"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "Leases"]).Action == ["s3:GetObject", "s3:PutObject"]
+    error_message = "A-71: the watchdog takes leases with conditional writes"
+  }
+  assert {
+    condition = !anytrue(flatten([for doc in concat([for k, p in aws_iam_role_policy.github : p.policy], [aws_iam_role_policy.watchdog.policy]) : [for s in jsondecode(doc).Statement :
+    contains(flatten([s.Action]), "s3:DeleteObject") && anytrue([for r in flatten([lookup(s, "Resource", [])]) : strcontains(r, "leases")]) if s.Effect == "Allow"]]))
+    error_message = "A-71: no role may delete a lease"
   }
 }
 
@@ -207,7 +362,7 @@ run "least_privilege_per_role" {
   # Cleanup removes only: nothing created, changed, tagged, passed, registered or run.
   assert {
     condition = alltrue(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : [for a in flatten([s.Action]) :
-    can(regex(":(Delete|Detach|Disassociate|Revoke|Release|Deregister|Remove|Describe|List|Get|View|Stop)", a)) || (a == "s3:PutObject" && s.Sid == "CampaignStateAndRegistry")] if s.Effect == "Allow"]))
+    can(regex(":(Delete|Detach|Disassociate|Revoke|Release|Deregister|Describe|List|Get|View|Stop)", a)) || (a == "s3:PutObject" && contains(["CampaignStateAndRegistry", "Leases"], s.Sid))] if s.Effect == "Allow"]))
     error_message = "the cleanup role may only read, stop and remove (and write state and the registry)"
   }
   assert {
@@ -262,11 +417,11 @@ run "roles_created_only_with_boundary" {
   }
   assert {
     condition = alltrue([for a in ["iam:CreateUser", "iam:CreateAccessKey", "iam:DeleteRolePermissionsBoundary", "iam:DeleteOpenIDConnectProvider", "sts:AssumeRole"] :
-    contains(one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "DenyIdentityEscalation"]).Action, a)])
+    contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyIdentityEscalation"]).Action, a)])
     error_message = "identity escalation must be denied explicitly"
   }
   assert {
-    condition     = one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "DenyOtherRegions"]).Condition.StringNotEquals["aws:RequestedRegion"] == "us-east-1"
+    condition     = one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyOtherRegions"]).Condition.StringNotEquals["aws:RequestedRegion"] == "us-east-1"
     error_message = "the deploy role must be confined to us-east-1"
   }
   assert {
@@ -332,8 +487,9 @@ run "watchdog_destroys_only_project_resources" {
   }
   assert {
     condition = alltrue([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement :
-    !anytrue([for a in s.Action : startswith(a, "s3:") && a != "s3:GetObject"])])
-    error_message = "the watchdog never deletes or lists S3 (D-62): only the registry is read"
+      !anytrue([for a in s.Action : startswith(a, "s3:") && a != "s3:GetObject"]) ||
+    (s.Sid == "Leases" && s.Action == ["s3:GetObject", "s3:PutObject"] && s.Resource == ["arn:aws:s3:::pdr-tfstate-*/leases/*"])])
+    error_message = "the watchdog never deletes or lists S3 (D-62): it reads the registry and writes only leases (A-71)"
   }
   assert {
     condition = one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "Registry"]).Resource == [

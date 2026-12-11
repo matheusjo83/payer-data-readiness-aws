@@ -232,13 +232,24 @@
 
   Open: A-70 (default security group tagging conflicts with create-time-only EC2 tagging) and
   A-71 (lease object).
-- The records are on branch `github-environments-and-cleanup-design`, in a documentation pull
-  request (merge by the owner).
-- **Resume.** Authorized by D-76, offline only:
-  - after the documentation pull request is merged: `cleanup.yml` and its components, on a
-    separate branch;
-  - the G1 and G2 Terraform change, preferably as a separate pull request (needs A-70 first);
-  - the watchdog activation proposal.
+- **D-77 (2026-12-11).** The owner merged PR #8 (`c5ab382`) and approved A-70 option (a) and A-71,
+  with conditions.
+- **G1, G2, A-70, A-71 IAM, offline (2026-12-11).** On branch `iam-g1-g2-guardrails`:
+  - the shared denies moved to the managed policy `pdr-github-guardrails`, because the deploy
+    inline policy was at 9,865 of 10,240 characters;
+  - tag-conditioned removals;
+  - no tag removal for any role, and EC2 tags only at creation;
+  - D1 (default VPC, read at plan time) and D2 (permanent);
+  - lease paths;
+  - the default security group untagged in the campaign root through the provider alias
+    `aws.untagged`;
+  - finding F1 (`ecs:DeregisterTaskDefinition` has no resource type).
 
-  Not authorized: any merge, AWS call, connected plan or apply, workflow run with AWS access, or
-  C1.
+  Tests: IAM 20/20, mutations 16/16, `check.sh` clean. Evidence:
+  [iam-g1-g2-offline.md](../evidence/v0.8.0/iam-g1-g2-offline.md).
+- **Resume.** Authorized offline (D-77):
+  - the cleanup implementation with the lease protocol, on a separate branch after the IAM
+    pull request;
+  - the watchdog act-mode proposal.
+
+  Not authorized: any merge, AWS call, plan against AWS, apply, or C1.

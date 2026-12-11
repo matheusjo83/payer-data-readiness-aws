@@ -113,3 +113,14 @@ variable "bind_workflow" {
   type        = bool
   default     = true
 }
+
+variable "protected_vpc_ids" {
+  description = "IDs of the account's default VPCs in the region, denied to every GitHub role (D1, D-76). Read at plan time by the guardrails root; never committed."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for id in var.protected_vpc_ids : can(regex("^vpc-[0-9a-f]{8,17}$", id))])
+    error_message = "protected_vpc_ids must be VPC IDs (vpc-...)."
+  }
+}

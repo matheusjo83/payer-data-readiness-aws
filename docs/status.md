@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; temporary OIDC role retired; environments and role secrets validated; cleanup.yml design approved with refinements (D-76); AWS spend USD 0.00).
+Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 accepted after V-1 passed; D-74 and D-75 approved; guardrails root applied; temporary OIDC role retired; environments and role secrets validated; cleanup.yml design approved with refinements (D-76); G1/G2 IAM change implemented offline (D-77); AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -82,6 +82,14 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
 
     Both are to be corrected offline, then applied under separate authorization. The watchdog is
     still disabled and in dry-run.
+  - G1, G2, A-70 and A-71 (D-77): the IAM change is implemented offline on its own branch
+    (backlog 0.8-12, [evidence](evidence/v0.8.0/iam-g1-g2-offline.md)). Results:
+    - 20 IAM tests;
+    - 16 of 16 mutations detected;
+    - `check.sh` clean, with no Checkov waiver.
+
+    Not applied. Finding F1: `ecs:DeregisterTaskDefinition` has no resource type, so the former
+    scope could never authorize a destroy.
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;

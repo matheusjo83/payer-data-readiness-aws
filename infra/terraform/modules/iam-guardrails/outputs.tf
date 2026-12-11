@@ -22,3 +22,8 @@ output "permissions_boundary_arn" {
   description = "Boundary every campaign role must carry."
   value       = local.boundary
 }
+
+output "guardrail_policy_json" {
+  description = "The managed Deny policy shared by every GitHub role (D-73, D-76), for tests and review."
+  value       = aws_iam_policy.github_guardrails.policy
+}

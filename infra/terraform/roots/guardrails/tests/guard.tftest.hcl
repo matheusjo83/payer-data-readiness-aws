@@ -9,6 +9,11 @@ mock_provider "aws" {
     target = data.aws_region.current
     values = { region = "us-east-1" }
   }
+  # Placeholder default VPC (D1): not a real identifier.
+  override_data {
+    target = data.aws_vpcs.default
+    values = { ids = ["vpc-0123456789abcdef0"] }
+  }
 }
 
 variables {
@@ -20,6 +25,11 @@ variables {
 
 run "valid_plan" {
   command = plan
+
+  assert {
+    condition     = contains(one([for st in jsondecode(module.iam.guardrail_policy_json).Statement : st if st.Sid == "DenyDefaultVpc"]).Resource, "arn:aws:ec2:us-east-1:111111111111:vpc/vpc-0123456789abcdef0")
+    error_message = "D1: the default VPC read at plan time is denied to every GitHub role"
+  }
 }
 
 run "wrong_account_fails" {
