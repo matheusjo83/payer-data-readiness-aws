@@ -45,7 +45,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-KINDS = ("campaign", "cleanup", "watchdog")
+KINDS = ("campaign", "cleanup", "watchdog", "breakglass")  # breakglass: tools/lifecycle/breakglass.py
 SCHEMA = 1
 SKEW_S = 60  # clock skew allowed between actors when judging another holder's expiry
 HISTORY = 20  # transitions kept in the object
@@ -132,7 +132,7 @@ class S3Store:
 
 @dataclass(frozen=True)
 class Holder:
-    kind: str  # campaign | cleanup | watchdog
+    kind: str  # campaign | cleanup | watchdog | breakglass
     run_id: str  # GitHub run ID, Lambda request ID
     max_runtime_s: int  # platform-enforced bound on the holder process (job timeout, Lambda timeout)
     owner_id: str = ""  # unique per acquisition attempt; generated when empty

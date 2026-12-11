@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LEASE = "lifecycle/pdr_lifecycle/lease.py"
 CLEANUP = "lifecycle/pdr_lifecycle/cleanup.py"
 CLI = "tools/lifecycle/cleanup.py"
+BREAKGLASS = "tools/lifecycle/breakglass.py"
 CAMPAIGN = "tools/lifecycle/campaign.py"
 SUPERVISE = "tools/lifecycle/supervise.py"
 
@@ -47,9 +48,30 @@ GUARD_TESTS = ("tests.test_cleanup.GuardTest",)
 CAMPAIGN_PURE = ("tests.test_campaign.PureTest", "tests.test_campaign.SuperviseTest")
 CAMPAIGN_STAGES = ("tests.test_campaign.StageTest",)
 
+BG_TESTS = ("tests.test_breakglass",)
 WD_TESTS = ("tests.test_watchdog_lease",)
 
 MUTATIONS = [
+    # --- break-glass wrapper (D-80; document 24) ------------------------------------------------------
+    Mutation("breakglass-expired-authorization-accepted", BREAKGLASS, "    if not nb <= now < exp:", "    if False:", BG_TESTS),
+    Mutation("breakglass-any-command-accepted", BREAKGLASS,
+             "if not command or not any(command[:len(p)] == p for p in prefixes):", "if False:", BG_TESTS),
+    Mutation("breakglass-operator-not-checked", BREAKGLASS, '    if name != auth["operator"]:', "    if False:", BG_TESTS),
+    Mutation("breakglass-campaign-role-accepted", BREAKGLASS, "    if FORBIDDEN_ROLES.match(name):", "    if False:", BG_TESTS),
+    Mutation("breakglass-runs-despite-a-held-lease", BREAKGLASS,
+             '            raise Refused(f"the lease is held: {exc}") from exc',
+             '            rec = {"history": [{"event": "ignored"}], "generation": 0}', BG_TESTS),
+    Mutation("breakglass-no-intent-before-the-command", BREAKGLASS,
+             'lease.intent(f"breakglass {auth[\'id\']}: {\' \'.join(args.command)[:150]}", min_remaining_s=MIN_REMAINING_S)',
+             "pass", BG_TESTS),
+    Mutation("breakglass-lease-loss-ignored", BREAKGLASS, "        lost.set()", "        pass", BG_TESTS),
+    Mutation("breakglass-no-timeout", BREAKGLASS, "deadline = boot() + args.timeout", "deadline = boot() + 3600", BG_TESTS),
+    Mutation("breakglass-no-renewal-after-resume", BREAKGLASS,
+             "                self.lease.renew()\n                event[\"lease\"] = \"renewed after resume\"",
+             "                event[\"lease\"] = \"renewed after resume\"", BG_TESTS),
+    Mutation("breakglass-command-outlives-the-wrapper", BREAKGLASS,
+             "    ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG", "    pass", BG_TESTS),
+    Mutation("breakglass-orphan-started", BREAKGLASS, "if os.getppid() != int(sys.argv[1]):", "if False:", BG_TESTS),
     # --- campaign controller (D-80, document 22) --------------------------------------------------
     Mutation("campaign-plan-allows-deletes", CAMPAIGN, 'if actions != ["create"]:', "if False:", CAMPAIGN_PURE),
     Mutation("campaign-plan-ignores-tags", CAMPAIGN, "if isinstance(tags, dict) and (", "if False and (", CAMPAIGN_PURE),
