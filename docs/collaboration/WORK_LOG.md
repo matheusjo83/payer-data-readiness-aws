@@ -796,3 +796,69 @@ Problems and corrections are listed above, in order.
   - Findings: the watchdog's policy has no deployment-id condition, no permanent-resource deny
     and no default-VPC deny. They go into the W1 implementation.
   - Spend: USD 0.00 (estimate; IAM and the plan's API calls have no charge).
+
+## 2026-12-11 — Claude Code, offline work of D-80 (fronts logged separately)
+
+All times are UTC. Intervals overlap where fronts ran in parallel, so **none is added up**.
+Figures are measured unless marked as estimates.
+
+- **Front: documentation (PR #13).**
+  - Created 15:39:46Z; merged by the owner 15:58:08Z.
+  - CI: the first run was cancelled by a new push (15:39:49Z–15:47:23Z); the second passed
+    (15:47:06Z–15:57:32Z, 10 min 26 s).
+- **Front: tests.**
+  - The 28 PostgreSQL integration tests ran locally in isolated `pdr-itest-*` containers
+    (15:47:47Z–15:49:08Z; 28 OK in 80.7 s, none skipped). The containers were removed; no other
+    project's container was touched.
+  - The Docker-absent shim test now runs on machines with Docker (PR #14): a `python3` wrapper
+    replaces the system path, the shim is unchanged, and a manual mutation was caught.
+  - PR #14: created 15:48:38Z, merged by the owner 16:15:41Z. CI 8 min 51 s and 8 min 36 s
+    (two runs).
+- **Front: `campaign.py` (PR #15, [document 22](../22-campaign-controller.md)).**
+  - Stages preflight to report; Terraform supervision; the lease across jobs.
+  - Tests and mutations: 30 tests; 15 mutations (43 of 43 detected).
+  - Open decisions: A-77 to A-80.
+  - PR #15: created 16:13:50Z, merged by the owner 16:44:23Z. CI 13 min 2 s and 16 min 31 s.
+- **Front: watchdog and W1/W2 (PR #16, document 23 on its branch).**
+  - Lease protocol, activity signals, protected set, limits.
+  - W1 and W2 in Terraform source only, with the IAM condition keys checked against the
+    reference's machine-readable form.
+  - Tests and mutations:
+    - 33 new tests;
+    - 18 code mutations and 6 IAM mutations, all detected;
+    - `terraform test` 21 of 21.
+  - Not applied. Created 16:52:21Z; CI pending at the time of writing.
+- **Front: break-glass (PR #17, document 24 on its branch).**
+  - Authorization record, operator, lease, intent, timeout, suspend detection, and a command that
+    dies with the wrapper.
+  - 22 tests; 11 mutations (54 of 54 detected).
+  - Stacked on #15; retargeted to `main` after #15 merged.
+- **Front: images, `aws-preflight`, cost, critical path (this change).**
+  - The image proposal (A-81) and the `aws-preflight` instructions. The environment and secret
+    names were checked through the API (names only).
+  - The C1 cost reassessment: two lifecycles fit USD 3; a retry does not (estimate).
+  - The critical path, updated (review record, section 5).
+- **Defects found and fixed during the work:**
+  1. The template passed the deployment ID into `run:` through an expression. It now uses an
+     environment variable (template injection hardening; zizmor clean).
+  2. The watchdog acted on the rest of a deployment after a listing error. It now stops.
+  3. Its first concurrency test assumed overlap. Two sequential invocations acted twice in the
+     fake, because the fake never changed state; real AWS would show `deleting`. The test now
+     models the state change.
+  4. A transient intent failure would have been retried: mutation
+     `watchdog-continues-after-lease-loss` survived until the test modelled a single transient
+     failure.
+  5. The watchdog policy's new denies duplicated the text of two IAM mutation targets. The
+     conditions moved to locals, and the IAM mutation check passed again.
+  6. `preexec_fn` is unsafe with threads (Ruff PLW1509). It was replaced by a launcher that execs
+     the command.
+  7. Literal ARN patterns in the new code were reported by `check_repo.py`. They were rewritten in
+     the repository's placeholder form.
+- **Human interventions:**
+  - three merges by the owner;
+  - the owner merged `main` into two branches;
+  - no other intervention.
+- **AWS:** no call except the authorized plan and M-pre (front entries above). Spend USD 0.00
+  (estimate: STS, IAM simulation and plan reads have no list price).
+- **Not done:** the lifecycle-simulation scenario `watchdog` (test 20); a level-M simulation of
+  W1 and W2; `publish.yml`; W4.
