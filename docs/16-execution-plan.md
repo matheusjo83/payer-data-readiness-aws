@@ -1,9 +1,8 @@
 # v0.7.0 experimental execution plan
 
-**Status: draft for owner review.** v0.7.0 covers integration and planning with
-an AWS spend ceiling of USD 0.00. Cloud execution begins only under a separate
-authorization for v0.8.0 or later. This draft records the inputs and decisions
-for that review.
+**Status: approved for v0.7.0 planning under D-71 (2026-12-10).** v0.7.0 covers
+integration and planning with an AWS spend ceiling of USD 0.00. Cloud execution
+requires separate authorization for v0.8.0 or later.
 
 ## Release evidence and preflight
 
@@ -25,7 +24,7 @@ for that review.
 - Reconcile the selected deployment profiles and pricing snapshot with the
   final sizing. The amounts below use the committed cost model and snapshot.
   Bring the refreshed estimate, evidence and release gate output to the
-  owner for review. The presence of this plan file only records the draft.
+  owner for review before any authorized cloud campaign.
 
 ## Proposed sequence after authorization
 

@@ -211,3 +211,12 @@
 - Saved [the online readiness gate](../evidence/v0.7.0/release-readiness-v0.7.0.txt).
   The only pending condition is explicit release approval. No tag, GitHub
   release, image publication, AWS deployment or cloud spend.
+
+## 2026-12-10 — Codex, v0.7.0 publication
+
+- The owner approved the execution plan and GitHub tag and release under
+  D-71. The [release notes](../releases/v0.7.0.md) retain the successful
+  equivalence, regression and CI runs at `5faaa85`.
+- Recorded the [online release gate](../evidence/v0.7.0/release-gate-v0.7.0.txt)
+  for the approved release snapshot. The planning estimate is USD 29.54,
+  actual AWS spend is USD 0.00, and all AWS operations require separate approval.

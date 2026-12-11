@@ -173,7 +173,7 @@
     {
       "version": "v0.7.0",
       "title": "Upstream v3.9.0 integration and final execution plan",
-      "status": "in_progress",
+      "status": "released",
       "required_upstream": {
         "version": "v3.9.0",
         "commit": "7920c4dc87def9495260f6d7a12c0d84548b59f4"
@@ -194,6 +194,7 @@
       "recorded_aws_spend_usd": 0,
       "cloud_deployment_permitted": false,
       "human_approval_required": true,
+      "released_on": "2026-12-10",
       "comparison_reference": {
         "release": "v0.6.0",
         "upstream": "v3.7.0",

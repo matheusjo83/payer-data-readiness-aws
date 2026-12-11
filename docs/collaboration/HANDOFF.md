@@ -81,15 +81,15 @@
   A single retry of pinned Temurin setup covers the runner HTTP 409.
   The corrected [run 48669477693](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48669477693)
   at `5faaa85` passed all 20 jobs, both unseeded functional verdicts and all
-  four matched and scale comparisons. The release still needs its remaining
-  gate evidence and owner approval.
+  four matched and scale comparisons.
 
-- **v0.7.0 owner review package.** Keep `5faaa85` as the runtime evidence
-  anchor. See the [release draft](../releases/v0.7.0.md) and
+- **v0.7.0 release.** Keep `5faaa85` as the runtime evidence
+  anchor. See the [release notes](../releases/v0.7.0.md) and
   [execution plan](../16-execution-plan.md), which reconcile to the committed
   USD 29.54 gross estimate. Actual AWS spend is recorded as USD 0.00.
   Fresh [regression](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676530821)
   and [CI](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676537066)
-  passed on the same SHA. The [release-readiness gate](../evidence/v0.7.0/release-readiness-v0.7.0.txt)
-  has one outstanding condition: the owner's approval for the local-only release.
-  AWS activity remains outside this release.
+  passed on the same SHA. The owner approved the plan and GitHub publication
+  under D-71. See the [release gate](../evidence/v0.7.0/release-gate-v0.7.0.txt).
+  The next campaign in the plan is C1, subject to separate AWS authorization.
+  C3 also requires the validated k6 registry digest.

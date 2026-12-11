@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-10 (v0.7.0 in progress; final Claude Code CI rerun verified; AWS spend USD 0.00).
+Last updated: 2026-12-10 (AWS v0.7.0 released under D-71; AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -32,8 +32,8 @@ Last updated: 2026-12-10 (v0.7.0 in progress; final Claude Code CI rerun verifie
   Findings in [§9 of the assessment](14-upstream-v3.7.0-impact.md#9-implementation-log-v060-d-64).
   Still open: the RDS IAM permissions for the smoke test (protected scope); the k6 C3 gate until a
   validated digest with the fixed zlib.
-- **AWS v0.7.0 (upstream v3.9.0) in progress** on branch `v0.7.0-upstream-v3.9.0`, local and free
-  CI only, AWS spend USD 0.00 (D-68, D-69). Pin v3.9.0 `7920c4d`, v0.6.0 on v3.7.0 the comparison
+- **AWS v0.7.0 (upstream v3.9.0) released 2026-12-10** (D-71), local and free CI
+  only, AWS spend USD 0.00. Pin v3.9.0 `7920c4d`, v0.6.0 on v3.7.0 the comparison
   reference; patch 0002 rebuilt with upstream's 100 retries; HAPI's databases on the catalog
   stand-in over verified TLS (persistence across a restart shown locally); the shim maps the API
   checks' calls; `smart_auth` and `access_audit` checked functionally; the SMART client keys on
@@ -45,10 +45,9 @@ Last updated: 2026-12-10 (v0.7.0 in progress; final Claude Code CI rerun verifie
   [Regression](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676530821)
   and [security CI](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48676537066)
   also passed at `5faaa85`. A-49 and local A-62 validation are complete. The
-  [release gate](evidence/v0.7.0/release-readiness-v0.7.0.txt) awaits owner
-  approval of the local-only release. See the [draft release notes](releases/v0.7.0.md)
-  and [execution plan](16-execution-plan.md). Live AWS validation remains subject
-  to its own authorization.
+  [release gate](evidence/v0.7.0/release-gate-v0.7.0.txt) passed with D-71 approval.
+  See the [release notes](releases/v0.7.0.md) and [execution plan](16-execution-plan.md).
+  The v0.8.0 C1 smoke test requires separate AWS authorization.
 - **Assessment (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
   v3.9.0 (Phase 11, findings, no new scope; upstream work finished) are released. Instead of one
   assessment per release, one impact assessment covers v3.7.0 to v3.9.0 (v3.8.0's changes
