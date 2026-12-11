@@ -202,10 +202,17 @@
   and pushed with the owner's authorization, pull request to `main` open (merge not authorized): `aws-oidc-check.yml` and its `check_repo.py` exception removed;
   `tests/test_oidc_check.py` now refuses the exception's return; `aws-campaign` reserved for
   `campaign.yml` only. The V-1 evidence is unchanged.
+- **0.8-03 done (2026-12-11).** The owner merged PR #6 (`50d3166`) and deleted the temporary role
+  in the console after confirming it had no policy and no boundary; the provider and the
+  guardrails roles were kept (the owner's statement). Read-only checks with the owner's profile:
+  `iam:GetRole` returns `NoSuchEntity`; CloudTrail event history in all 17 enabled regions, final
+  lookup at 12:41:07Z (past the delivery delay), shows one `AssumeRoleWithWebIdentity`, by run
+  48700735970 (02:49:29Z), and none after it; the OIDC provider is present and unchanged since
+  the guardrails apply. Evidence:
+  [temporary-role-retirement.md](../evidence/v0.8.0/temporary-role-retirement.md). Recorded on
+  branch `record-temporary-role-retirement`, pull request to `main` (merge by the owner).
 - **Resume.** Each under separate authorization:
-  - the owner's merge of the 0.8-03 pull request;
-  - after the merge: the owner confirms the role has no policy and deletes it (never the
-    provider); then a read-only CloudTrail check for `AssumeRoleWithWebIdentity` on the role after
-    run 48700735970;
-  - the owner adds the environment secrets with the new role ARNs (document 17, section 11.3);
+  - the owner's merge of the 0.8-03 record;
+  - the owner creates the environments and adds the secrets with the new role ARNs (document 17,
+    section 11.3);
   - `cleanup.yml` (0.8-04), then the remaining C1 prerequisites of D-72.
