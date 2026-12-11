@@ -37,6 +37,7 @@ JOB_ROLES = {
     "export": ("run", "PDR_RUN_ROLE_ARN"),
     "destroy": ("cleanup", "PDR_CLEANUP_ROLE_ARN"),
     "audit": ("audit", "PDR_AUDIT_ROLE_ARN"),
+    "reconcile": ("cleanup", "PDR_CLEANUP_ROLE_ARN"),  # A-78: the audit role is read only
 }
 
 
@@ -120,6 +121,43 @@ class TemplateStructureTest(unittest.TestCase):
         self.assertIn("export", self.needs("destroy"))
         self.assertIn("destroy", self.needs("audit"))
         self.assertIn("benchmark", self.needs("export"))
+
+    def test_a77_run_jobs_get_the_lease_window_from_deploy(self):
+        self.assertIn("lease_valid_until", self.jobs["deploy"]["outputs"])
+        for j in ("smoke", "export"):
+            step = next(s for s in self.jobs[j]["steps"] if "campaign.py" in s.get("run", ""))
+            self.assertEqual(step["env"]["LEASE_VALID_UNTIL"], "${{ needs.deploy.outputs.lease_valid_until }}", j)
+            self.assertIn('--lease-valid-until "$LEASE_VALID_UNTIL"', step["run"], j)
+
+    def test_a78_reconcile_after_an_unconfirmed_audit_then_the_report(self):
+        r = self.jobs["reconcile"]
+        self.assertIn("audit", self.needs("reconcile"))
+        self.assertIn("needs.audit.result != 'success'", r["if"])
+        self.assertIn("always()", r["if"])
+        step = next(s for s in r["steps"] if "campaign.py reconcile" in s.get("run", ""))
+        self.assertEqual(step["env"]["AUDIT_RESULT"], "${{ needs.audit.result }}")
+        rep = self.jobs["report"]
+        self.assertTrue({"audit", "reconcile"} <= self.needs("report"))
+        self.assertIn("always()", rep["if"])
+        self.assertNotIn("id-token", rep.get("permissions") or {})
+        self.assertFalse([s for s in rep["steps"] if "configure-aws-credentials" in s.get("uses", "")])
+        self.assertFalse([s for s in self.jobs["audit"]["steps"] if "campaign.py report" in s.get("run", "")],
+                         "the report waits for the reconcile job")
+
+    def test_second_execution_inputs(self):
+        inputs = self.wf[True]["workflow_dispatch"]["inputs"] if True in self.wf else self.wf["on"]["workflow_dispatch"]["inputs"]
+        self.assertEqual(inputs["execution"]["options"], ["1", "2"])  # a third is a retry: new authorization
+        self.assertEqual(inputs["execution"]["default"], "1")
+        pre = self.jobs["preflight"]
+        self.assertEqual(pre["permissions"], {"contents": "read", "actions": "read"})
+        downloads = [s for s in pre["steps"] if "download-artifact" in s.get("uses", "")]
+        self.assertEqual(len(downloads), 2)
+        for s in downloads:
+            self.assertIn("inputs.execution == '2'", s["if"])
+            self.assertEqual(s["with"]["run-id"], "${{ inputs.previous_run_id }}")
+        run = next(s for s in pre["steps"] if "campaign.py preflight" in s.get("run", ""))
+        self.assertIn('--execution "$EXECUTION"', run["run"])
+        self.assertNotIn("${{", run["run"])  # inputs reach the script through the environment only
 
 
 if __name__ == "__main__":

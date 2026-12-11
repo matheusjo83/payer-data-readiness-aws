@@ -261,6 +261,17 @@ class NegativeTest(WatchdogLeaseCase):
         self.assertNothing(self.run_wd())
         self.assertEqual(self.store.writes, [])
 
+    def test_a78_an_audit_failed_deployment_is_watched_again(self):
+        """A-78: when the independent audit disagrees, the registry says audit-failed and the
+        watchdog acts on what is left, as for a destroyed deployment."""
+        for status in ("audit-failed", "some-future-status"):
+            with self.subTest(status=status):
+                self.setUp()
+                self.reg = Registry([Deployment(DEP, "us-east-1", "pdr-sim-x", PAST, status)])
+                plan = self.run_wd()
+                self.assertEqual(sorted(self.calls), ["arn:task/pdr-sim/t1", "vpce-1", "vpce-2"])
+                self.assertEqual(len(plan.done), 3)
+
 
 class ConcurrencyAndFailureTest(WatchdogLeaseCase):
     def test_13_two_invocations_one_acts(self):

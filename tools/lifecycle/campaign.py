@@ -70,11 +70,12 @@ from tools.lifecycle import supervise as S
 
 REGION = C.REGION
 ROLES = {"deploy": "pdr-github-deploy", "smoke": "pdr-github-run", "benchmark": "pdr-github-run",
-         "export": "pdr-github-run", "destroy": "pdr-github-cleanup", "audit": "pdr-github-audit"}
+         "export": "pdr-github-run", "destroy": "pdr-github-cleanup", "audit": "pdr-github-audit",
+         "reconcile": "pdr-github-cleanup"}
 # Job timeouts of campaign.yml (the platform bounds); no new operation starts after the internal
 # deadline, which leaves time to interrupt Terraform and to record what happened.
 JOB_TIMEOUT_S = {"deploy": 55 * 60, "smoke": 30 * 60, "benchmark": 600 * 60, "export": 55 * 60,
-                 "destroy": 55 * 60, "audit": 30 * 60}
+                 "destroy": 55 * 60, "audit": 30 * 60, "reconcile": 10 * 60}
 DEADLINE_MARGIN_S = 10 * 60
 # The campaign lease (A-77): it must outlive the run jobs, which cannot renew it. Its expiry plus
 # the run's terminal state is what lets the emergency cleanup take over if the run dies.
@@ -285,15 +286,29 @@ def put_json(s3, bucket: str, key: str, doc: dict, *, if_match: str | None = Non
                          ContentType="application/json", **kw)["ETag"]
 
 
+def unresolved_deployments(doc: dict | None) -> str:
+    """Why no new deployment may start, or "". Another deployment active; or (A-78) an earlier
+    one that is not audited clean: a destroyed or audit-failed entry may still hold resources, and
+    the cleanup resolves it before any new execution."""
+    deployments = (doc or {}).get("deployments", [])
+    active = [d for d in deployments if d.get("status", "active") == "active"]
+    if active:
+        return f"another deployment is active in the registry ({len(active)})"
+    open_ = [d for d in deployments if d.get("status") != "audited-clean"]
+    if open_:
+        return f"an earlier deployment is not audited clean ({len(open_)}): resolve it with cleanup.yml first"
+    return ""
+
+
 def register(s3, bucket: str, dep: str, prefix: str, expires: dt.datetime, attempts: int = 3) -> str:
     """Add this deployment to the registry before any resource exists (ADR 0008), with a
     conditional write; refuse if another deployment is active."""
     for _ in range(attempts):
         doc, etag = s3_json(s3, bucket, C.REGISTRY_KEY)
         doc = doc or {"deployments": []}
-        active = [d.get("deployment_id") for d in doc.get("deployments", []) if d.get("status", "active") == "active"]
-        if active:
-            raise Refused(f"another deployment is active in the registry ({len(active)})")
+        refusal = unresolved_deployments(doc)
+        if refusal:
+            raise Refused(refusal)
         if any(d.get("deployment_id") == dep for d in doc["deployments"]):
             raise Refused("the deployment ID is already in the registry")
         doc["deployments"].append({"project": PROJECT, "deployment_id": dep, "region": REGION, "name_prefix": prefix,
@@ -364,7 +379,79 @@ def stage_preflight(ctx: Context) -> str:
                             ("account and region", preflight.account_condition(a.account, REGION, "aws", REGION))):
         ctx.guard(name, ok, msg)
     ctx.record["costs"] = costs
+    ctx.guard("planned execution", a.execution in (1, 2),
+              f"execution {a.execution}: at most two planned executions; a retry needs a new authorization")
+    if a.execution == 2:
+        gate = second_execution_gate(Path(a.previous_dir) if a.previous_dir else None, costs["allocation_usd"],
+                                     billed_usd=a.previous_billed_usd)
+        ctx.record["second_execution"] = gate
+        for name, ok, detail in gate["conditions"]:
+            ctx.guard(f"second execution: {name}", ok, detail)
+    else:
+        ctx.guard("no previous execution given for the first", not a.previous_dir,
+                  "--previous-dir is only for --execution 2")
     return "success"
+
+
+# --- the second planned execution (owner's financial controls, 2026-12-11) -------------------------
+# One execution at the planned activity: USD 1.08 with contingency at 3 infrastructure hours, about
+# USD 0.10 more per extra hour (estimates at list prices; docs/evidence/v0.8.0/c1-cost-reassessment.md
+# section 5, tests/test_campaign.py checks them against cost/estimate.py).
+EXECUTION_USD_AT_3H, EXTRA_HOUR_USD, PLANNED_HOURS = 1.08, 0.10, 3.0
+RESERVE_USD = 0.30  # cleanup, audit and reconciliation; never used to start work
+MAX_FIRST_EXECUTION_HOURS = 5.0
+
+
+def execution_cost_estimate(hours: float) -> float:
+    """Conservative cost of one execution from its measured infrastructure hours: the model's
+    figure, never below the planned execution, rounded up to the cent."""
+    import math
+    cents = (EXECUTION_USD_AT_3H + EXTRA_HOUR_USD * max(0.0, hours - PLANNED_HOURS)) * 100
+    return math.ceil(round(cents, 6)) / 100  # round first: 1.18 must not become 1.19 through float error
+
+
+def infrastructure_hours(stages: dict) -> float | None:
+    """From the deploy stage's start (before the first create) to the destroy stage's end (after
+    the deletions were confirmed): an over-estimate, never an under-estimate."""
+    try:
+        start = dt.datetime.fromisoformat(stages["deploy"]["started_at"])
+        end = dt.datetime.fromisoformat(stages["destroy"]["finished_at"])
+    except (KeyError, AttributeError, ValueError):
+        return None
+    return max(0.0, (end - start).total_seconds() / 3600)
+
+
+def second_execution_gate(prev: Path | None, allocation_usd: float, billed_usd: float | None = None) -> dict:
+    """Every condition the owner set for the second execution, from the first execution's records
+    (its report, destroy, audit and reconcile stage records). Fail-closed: a missing record is a
+    failed condition. E1 is the larger of the model's estimate at the measured hours and the billed
+    amount when one is given (billing arrives late; the estimate never waits for it)."""
+    stages = {}
+    for name in ("report", "deploy", "smoke", "destroy", "audit", "reconcile"):
+        p = (prev / name / f"{name}.json") if prev else None
+        stages[name] = json.loads(p.read_text()) if p and p.exists() else {}
+    report, destroy, audit = stages["report"], stages["destroy"], stages["audit"]
+    hours = infrastructure_hours(stages)
+    e1 = None if hours is None else max(execution_cost_estimate(hours), billed_usd or 0.0)
+    projection = None if e1 is None else round(e1 + max(EXECUTION_USD_AT_3H, e1) + RESERVE_USD, 2)
+    residual = (audit.get("audit") or {}).get("residual")
+    conditions = [
+        ("records of the first execution", bool(report and destroy and audit), "report, destroy or audit record missing"),
+        ("first execution passed", report.get("outcome") == "success" and report.get("clean") is True
+         and stages["smoke"].get("outcome") == "success", "the workload, destroy or audit did not succeed"),
+        ("independent audit completed and agrees", audit.get("outcome") == "success"
+         and audit.get("agreement") == "consistent", f"audit {audit.get('outcome')}, agreement {audit.get('agreement')}"),
+        ("no residual", residual == [] and not (audit.get("audit") or {}).get("listing_errors")
+         and not stages["reconcile"].get("registry"), "a residual, a listing error or an audit-failed registry entry"),
+        ("at most 5 infrastructure hours", hours is not None and hours <= MAX_FIRST_EXECUTION_HOURS,
+         f"{'unknown' if hours is None else f'{hours:.2f}'} h"),
+        ("projection within the allocation", projection is not None and projection <= allocation_usd,
+         f"E1 {e1} + max(1.08, E1) + {RESERVE_USD} = {projection} against USD {allocation_usd:.2f}"),
+    ]
+    return {"infrastructure_hours": None if hours is None else round(hours, 3), "e1_usd": e1,
+            "e1_basis": "billed" if billed_usd and e1 == billed_usd else "estimate (model at the measured hours)",
+            "projection_usd": projection, "allocation_usd": allocation_usd, "reserve_usd": RESERVE_USD,
+            "conditions": conditions, "eligible": all(ok for _, ok, _ in conditions)}
 
 
 def stage_deploy(ctx: Context) -> str:
@@ -391,6 +478,10 @@ def stage_deploy(ctx: Context) -> str:
     expires = at + dt.timedelta(hours=costs["window_hours"])
     ctx.record.update(deployment_id=dep, name_prefix=prefix, expires_at=iso(expires), costs=costs)
     ctx.write("deployment.json", {"deployment_id": dep})  # the job output, before anything else
+    # 0. a read-only look at the registry first: a deploy that the registry will refuse must not
+    #    leave a lease behind (a lease can never be deleted, W4)
+    ctx.guard("registry allows a new deployment", not (why := unresolved_deployments(s3_json(s3, bucket, C.REGISTRY_KEY)[0])),
+              why)
     # 1. the lease, created with If-None-Match: a second campaign for the same ID cannot start
     lease = L.Lease(L.S3Store(s3, bucket), dep, holder_for(run_id(), expires, at), LEASE_TTL_S, LEASE_SAFETY_S,
                     monotonic=ctx.monotonic)
@@ -434,8 +525,38 @@ def stage_deploy(ctx: Context) -> str:
                             "apply.log")
     if result["interrupted"] or result["exit"] != 0:
         raise Recovery(f"terraform apply {'interrupted: ' + result['interrupted'] if result['interrupted'] else 'failed'}")
-    lease.renew()  # the TTL now covers the run jobs (A-77)
+    handoff = lease_handoff(lease.renew())  # the TTL now covers the run jobs (A-77)
+    ctx.record["lease_handoff"] = handoff
+    ctx.write("deployment.json", {"deployment_id": dep, "lease_valid_until": handoff["valid_until"]})
     return "success"
+
+
+def lease_handoff(rec: dict) -> dict:
+    """What the run jobs inherit (A-77): the lease is not handed to them (the run role cannot read or
+    write leases, A-80 deferred); they get the end of the window in which no other holder can take
+    it over, and check it before every mutating step. The lease itself stays with the campaign
+    holder until destroy adopts it with the recorded owner ID and generation."""
+    expires = dt.datetime.fromisoformat(rec["expires_at"])
+    return {"generation": rec["generation"], "expires_at": iso(expires),
+            "valid_until": iso(expires - dt.timedelta(seconds=LEASE_SAFETY_S))}
+
+
+def check_handoff(ctx: Context, before: str) -> None:
+    """A run job (smoke, export) may mutate only inside the campaign lease's window (A-77). Without
+    the window, or past it, it refuses: the destroy job and the recovery path take over from there.
+    Within the window no other holder can take the lease over: a takeover needs the expiry plus a
+    proof that the campaign run has ended (its terminal state, or the registry expiry plus the margin)."""
+    raw = ctx.args.lease_valid_until
+    try:
+        until = dt.datetime.fromisoformat(raw) if raw else None
+    except ValueError:
+        until = None
+    ctx.guard("campaign lease window known", until is not None and until.tzinfo is not None,
+              "--lease-valid-until is missing or invalid (the deploy job's output)")
+    left = (until - ctx.clock()).total_seconds()
+    ctx.record.setdefault("lease_window", []).append({"before": before, "seconds_left": int(left)})
+    ctx.guard("inside the campaign lease window", left >= MIN_VALIDITY_S,
+              f"{int(left)} s left before {before}; at least {MIN_VALIDITY_S} s are required")
 
 
 def check_registry_entry(ctx: Context, s3, bucket: str, dep: str) -> C.Entry:
@@ -483,6 +604,7 @@ def stage_smoke(ctx: Context) -> str:
             arn = machines.get(f"{entry.name_prefix}-{name}")
             ctx.guard(f"state machine {name}", arn is not None, "not deployed")
             ctx.check_cancel(f"starting {name}")
+            check_handoff(ctx, f"starting {name}")
             guard = cost_guard(costs, entry.expires_at - dt.timedelta(hours=costs["window_hours"]), ctx.clock())
             ctx.record.setdefault("cost", []).append(guard)
             ctx.guard("projected spend under 90 % of the allocation", guard["state"] == "ok",
@@ -533,6 +655,7 @@ def stage_export(ctx: Context) -> str:
     file it leaves is what the destroy job checks before it may delete the evidence bucket."""
     a = ctx.args
     ctx.identity()
+    check_handoff(ctx, "the export")  # A-77: before anything, and again before every upload
     s3 = ctx.session.client("s3")
     ctx.guard("state bucket named", a.state_bucket.startswith(C.STATE_BUCKET_PREFIX),
               "--state-bucket is required (the run role cannot list buckets)")
@@ -558,6 +681,7 @@ def stage_export(ctx: Context) -> str:
     for p in sorted(pkg.rglob("*")):
         if p.is_file():
             ctx.check_cancel("uploading evidence")
+            check_handoff(ctx, f"uploading {p.name}")
             s3.upload_file(str(p), ev, f"evidence/{p.relative_to(pkg)}")
     copy = ctx.out / "evidence-downloaded"
     for o in s3.list_objects_v2(Bucket=ev, Prefix="evidence/").get("Contents", []):
@@ -701,15 +825,53 @@ def stage_audit(ctx: Context) -> str:
     return "success" if clean and consistent else "failure"
 
 
+def stage_reconcile(ctx: Context) -> str:
+    """Cleanup role (A-78), after the independent audit: if the audit did not succeed (a residual,
+    a disagreement, an error, or no audit at all) and the registry still says audited-clean, the
+    entry is demoted to audit-failed, with the transition appended to its history. Then the
+    watchdog watches it again and cleanup.yml may act on it. Writes nothing else; removes nothing."""
+    a = ctx.args
+    ctx.identity()
+    s3 = ctx.session.client("s3")
+    bucket = C.find_state_bucket(s3)
+    doc, _ = s3_json(s3, bucket, C.REGISTRY_KEY)
+    listed = [d for d in (doc or {}).get("deployments", []) if d.get("deployment_id") == a.deployment_id]
+    ctx.record.update(audit_result=a.audit_result or "unknown")
+    if not listed:
+        ctx.record["note"] = "nothing was registered under this ID"
+        return "success"
+    entry = C.registry_entry(doc, a.deployment_id)
+    ctx.record["registry_status"] = entry.status
+    if a.audit_result == "success":
+        ctx.record["note"] = "the independent audit confirmed the destroy job's result; nothing to reconcile"
+        return "success"
+    if entry.status != "audited-clean":
+        ctx.record["note"] = f"the registry does not claim audited-clean ({entry.status}); the recovery path applies as it is"
+        return "failure"
+    result = C.update_registry(s3, bucket, a.deployment_id, C.AUDIT_FAILED, by=f"campaign reconcile, run {run_id()}",
+                               reason=f"independent audit result: {a.audit_result or 'unknown'}", at=ctx.clock())
+    ctx.record["registry"] = {"status": C.AUDIT_FAILED, "result": result}
+    ctx.record["next"] = "cleanup.yml for this deployment: the registry no longer says audited-clean"
+    return "failure"
+
+
 def stage_report(ctx: Context) -> str:
     """No AWS call: the final record from the stage records in DIR. Clean only when destroy and
     audit both say so; any recovery or lease loss keeps it unclean."""
     d = Path(ctx.args.dir)
     stages = {}
-    for name in ("preflight", "deploy", "smoke", "benchmark", "export", "destroy", "audit"):
+    for name in ("preflight", "deploy", "smoke", "benchmark", "export", "destroy", "audit", "reconcile"):
         p = d / name / f"{name}.json"
         stages[name] = json.loads(p.read_text()) if p.exists() else {"outcome": "not run"}
-    clean = stages["destroy"].get("outcome") == "success" and stages["audit"].get("outcome") == "success"
+    # A-78: clean only when the destroy job's check and the independent audit agree, and nothing
+    # demoted the registry entry afterwards
+    clean = stages["destroy"].get("outcome") == "success" and stages["audit"].get("outcome") == "success" \
+        and stages["audit"].get("agreement") == "consistent" and not stages["reconcile"].get("registry")
+    hours = infrastructure_hours(stages)
+    ctx.record["execution_cost"] = {
+        "infrastructure_hours": None if hours is None else round(hours, 3),
+        "estimate_usd": None if hours is None else execution_cost_estimate(hours),
+        "basis": "estimate at list prices from the measured hours; the billed amount comes later (0.8-05)"}
     recovery = [n for n, s in stages.items() if s.get("outcome") in ("recovery", "cancelled")]
     ctx.record.update(stages={n: s.get("outcome") for n, s in stages.items()}, clean=clean,
                       recovery_needed=bool(recovery) and not clean, recovery_stages=recovery,
@@ -718,6 +880,7 @@ def stage_report(ctx: Context) -> str:
 
 
 STAGES = {"preflight": stage_preflight, "deploy": stage_deploy, "smoke": stage_smoke, "benchmark": stage_benchmark,
+          "reconcile": stage_reconcile,
           "export": stage_export, "destroy": stage_destroy, "audit": stage_audit, "report": stage_report}
 
 
@@ -750,6 +913,12 @@ def main(argv=None, session=None, clock=now, monotonic=time.monotonic, terraform
     ap.add_argument("--release", default="")
     ap.add_argument("--account", default="")
     ap.add_argument("--deployment-id", default="")
+    ap.add_argument("--lease-valid-until", default="", help="the deploy job's output (A-77): end of the lease window")
+    ap.add_argument("--execution", type=int, default=1, help="planned execution of the campaign: 1 or 2")
+    ap.add_argument("--previous-dir", default="", help="execution 2: the first execution's stage records")
+    ap.add_argument("--previous-billed-usd", type=float, default=None,
+                    help="execution 2: the first execution's billed amount, when known (never lowers E1)")
+    ap.add_argument("--audit-result", default="", help="reconcile: the audit job's result")
     ap.add_argument("--images", default="", help="deploy: JSON of digest-pinned images by family")
     ap.add_argument("--export-result", default="", help="destroy: the export job's result")
     ap.add_argument("--evidence-sums", default="", help="destroy: SHA256SUMS of the verified export")
