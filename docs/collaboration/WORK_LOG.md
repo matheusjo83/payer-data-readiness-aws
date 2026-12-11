@@ -457,3 +457,22 @@
 - D-75 (owner): the watchdog reservation becomes optional, and the first apply uses local state
   migrated to the created bucket. Tests: `budget-guardrails` 6 of 6, including the reservation
   cases.
+
+## 2026-12-11 — Claude Code, guardrails apply (0.8-02)
+
+- Authorized by the owner: after PR #4 (D-75) was merged as `46197cc`, a fresh plan and then the
+  apply on that plan.
+- Source: `git archive` of `46197cc` in a working directory outside the repository; the local
+  named profile, us-east-1; Terraform 1.17.3, AWS provider 6.75.0.
+- Plan: 1 to import, 29 to add, 1 to change (provider tags), 0 to destroy; watchdog reservation
+  none (D-75).
+- Apply: 1 imported, 29 added, 1 changed, 0 destroyed, no error.
+- State: migrated from local state to the created bucket (`guardrails/terraform.tfstate`); local
+  copies outside the repository, owner-only. A later plan showed no changes (output not kept).
+- The owner subscribed an email address to the alert topic.
+- Recorded (this branch, `guardrails-apply-evidence`): evidence
+  `docs/evidence/v0.8.0/guardrails-apply.md`; backlog 0.8-02 done; document 17 section 16;
+  status; handoff.
+- AWS: the guardrail stack only. Session spend USD 0.00 (measured: no priced calls); about
+  USD 0.05 a month from now on (estimate).
+- Pending: 0.8-03 (retire the temporary role), environment secrets, 0.8-04 (`cleanup.yml`).

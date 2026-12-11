@@ -416,11 +416,13 @@ Done:
 - the owner's manual set-up;
 - the `protect-main` ruleset;
 - V-1 (0.8-01, passed 2026-12-11);
-- D-73 accepted.
+- D-73 accepted;
+- the guardrails root (section 10, 0.8-02): provider imported, roles, boundary, watchdog and
+  budget applied, state migrated (2026-12-11,
+  [evidence](evidence/v0.8.0/guardrails-apply.md)).
 
 Next, each under separate authorization:
 
-1. Guardrails root: read-only provider check, then plan with the import, then apply (section 10,
-   0.8-02).
-2. Retire the temporary role (section 11.6, 0.8-03) before `PDR_DEPLOY_ROLE_ARN` is added.
+1. Retire the temporary role (section 11.6, 0.8-03) before `PDR_DEPLOY_ROLE_ARN` is added.
+2. The environment secrets with the new role ARNs (section 11.3).
 3. `cleanup.yml` (0.8-04). Then the remaining C1 prerequisites of D-72.
