@@ -36,3 +36,8 @@ module "budget_guardrails" {
   account_id        = var.account_id
   watchdog_role_arn = module.iam.watchdog_role_arn
 }
+
+# A-81: the persistent image registry (pdr-images/<image>), kept between campaigns.
+module "image_registry" {
+  source = "../../modules/image-registry"
+}

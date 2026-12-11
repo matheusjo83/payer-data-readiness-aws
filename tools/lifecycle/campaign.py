@@ -65,6 +65,7 @@ from pdr_lifecycle import lease as L
 from pdr_lifecycle.tags import PROJECT
 
 from tools.lifecycle import evidence, preflight
+from tools.lifecycle import image_digests as D
 from tools.lifecycle import supervise as S
 
 REGION = C.REGION
@@ -96,6 +97,7 @@ class Spec:
     profile: str  # infra/terraform/profiles/<profile>.tfvars.json
     workload: tuple  # (state machine definition name, input) run in order by the smoke stage
     benchmark: bool  # whether the benchmark job has work (C2 and later)
+    images: tuple = ("pipeline",)  # images pulled from the persistent registry (A-81); never k6 before C3
 
 
 # The C1 workload is a hypothesis until A-79 is decided (document 22): one full lakehouse refresh.
@@ -185,12 +187,14 @@ def check_images(images: dict) -> list[str]:
 
 
 def build_tfvars(spec: Spec, dep: str, experiment_id: str, account: str, release: str, expires: dt.datetime,
-                 images: dict, owner: str) -> dict:
+                 images: dict, owner: str, repository_arns: dict | None = None) -> dict:
     profile = json.loads((ROOT / f"infra/terraform/profiles/{spec.profile}.tfvars.json").read_text())
     pin = json.loads((ROOT / "upstream.lock").read_text())["pinned"]["version"]
     return {**profile, "account_id": account, "region": REGION, "environment": spec.profile,
             "experiment_id": experiment_id, "deployment_id": dep, "release": release, "upstream": pin,
-            "owner": owner, "expires_at": iso(expires), "task_images": images}
+            "owner": owner, "expires_at": iso(expires), "task_images": images,
+            # A-81: with the persistent registry, Terraform refuses any image that is not one of its digests
+            **({"image_repository_arns": repository_arns, "require_persistent_images": True} if repository_arns else {})}
 
 
 def check_plan(plan: dict, dep: str, prefix: str) -> list[str]:
@@ -367,8 +371,13 @@ def stage_deploy(ctx: Context) -> str:
     a = ctx.args
     spec = SPECS.get(a.campaign)
     ctx.guard("campaign known to the controller", spec is not None, f"{a.campaign} has no controller spec")
-    images = json.loads(Path(a.images).read_text()) if a.images else {}
-    problems = check_images(images)
+    record = json.loads(Path(a.images).read_text()) if a.images else {}
+    # A-81: the digest record of publish.yml (images/digests.json, reviewed into the repository); the
+    # earlier map of full references stays for the offline simulation only.
+    persistent = isinstance(record, dict) and "schema" in record
+    problems = D.validate(record, spec.images) if persistent else check_images(record)
+    if persistent and record.get("release") != a.release:
+        problems.append(f"digest record is for {record.get('release')}, not {a.release}")
     ctx.guard("images pinned by digest", not problems, "; ".join(problems))
     costs = campaign_costs(a.campaign)
     ctx.guard("estimate within allocation", costs["estimate_usd"] <= costs["allocation_usd"],
@@ -392,8 +401,9 @@ def stage_deploy(ctx: Context) -> str:
     # 2. the registry entry, before any resource (the watchdog and the cleanup can find it)
     ctx.record["registry"] = register(s3, bucket, dep, prefix, expires)
     # 3. the campaign record and the variables (any later destroy needs them, A-65)
+    images, repository_arns = D.resolve(record, account) if persistent else (record, None)
     tfvars = build_tfvars(spec, dep, experiment, account, a.release, expires, images,
-                          os.environ.get("GITHUB_REPOSITORY_OWNER", "owner"))
+                          os.environ.get("GITHUB_REPOSITORY_OWNER", "owner"), repository_arns)
     put_json(s3, bucket, f"campaigns/{dep}.tfvars.json", tfvars, create=True)
     put_json(s3, bucket, f"campaigns/{dep}.campaign.json", {
         "deployment_id": dep, "campaign": a.campaign, "release": a.release, "run_id": run_id(),

@@ -1041,12 +1041,13 @@
   "guardrails": {
     "id": "G0-guardrails",
     "title": "Persistent guardrail stack (between campaigns)",
-    "description": "What stays deployed between campaigns: the Terraform state bucket, the GitHub OIDC role, the budget, and the independent watchdog (an hourly scheduled Lambda). Per month.",
+    "description": "What stays deployed between campaigns: the Terraform state bucket, the GitHub OIDC role, the budget, and the independent watchdog (an hourly scheduled Lambda) and the persistent image registry pdr-images (A-81). Per month.",
     "params": {
       "state_gb": 0.01,
       "watchdog_invocations": 730,
       "watchdog_gb_seconds": 730,
-      "log_gb": 0.05
+      "log_gb": 0.05,
+      "registry_gb": 2
     },
     "lines": [
       {
@@ -1088,6 +1089,14 @@
         "price": "cloudwatch.logs.ingest.gb",
         "qty": "log_gb",
         "basis": ""
+      },
+      {
+        "category": "storage",
+        "class": "storage",
+        "service": "ECR",
+        "price": "ecr.storage.gb_month",
+        "qty": "registry_gb",
+        "basis": "A-81: pipeline image, 1.0 GB measured uncompressed (images workflow, amd64), two retained releases; upper bound (ECR stores compressed layers); no transfer charge assumed for same-region pulls"
       }
     ],
     "release": "v0.8.0 (deployed with the first authorized campaign)"

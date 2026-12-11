@@ -168,3 +168,23 @@ variable "alb_allowed_cidrs" {
   type        = list(string)
   default     = []
 }
+
+variable "image_repository_arns" {
+  description = "A-81: the persistent registry's repositories by image (guardrails root output image_repository_arns), supplied at deploy time; empty keeps the per-campaign repositories."
+  type        = map(string)
+  default     = {}
+  validation {
+    # Checked field by field: partition, service, region, a 12-digit account, pdr-images/<image>.
+    condition = alltrue([for k, a in var.image_repository_arns : length(split(":", a)) == 6 &&
+      startswith(a, "arn:aws:ecr:us-east-1:") && can(regex("^[0-9]{12}$", split(":", a)[4])) &&
+    split(":", a)[5] == "repository/pdr-images/${k}"])
+    error_message = "image_repository_arns must name pdr-images/<image> repositories in us-east-1, keyed by image."
+  }
+}
+
+variable "require_persistent_images" {
+  description = "A-81: refuse a plan whose task images are not pulled by digest from the persistent registry (the C1 campaign workflow sets it)."
+  type        = bool
+  default     = false
+}
+

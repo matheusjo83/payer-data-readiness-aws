@@ -597,3 +597,43 @@ run "watchdog_never_deletes_in_a_default_vpc" {
     error_message = "W1, D1: the watchdog deletes no NAT gateway in a default VPC"
   }
 }
+
+# --- A-81: the persistent image registry ---------------------------------------------------------
+
+run "a81_image_registry" {
+  command = plan
+
+  assert {
+    condition = alltrue([for a in ["ecr:DeleteRepository", "ecr:BatchDeleteImage", "ecr:PutLifecyclePolicy", "ecr:SetRepositoryPolicy", "ecr:PutImageTagMutability", "ecr:PutImageScanningConfiguration", "ecr:UntagResource", "ecr:TagResource", "ecr:CreateRepository"] :
+    contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyImageRegistryChanges"]).Action, a)]) && one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyImageRegistryChanges"]).Resource == ["arn:aws:ecr:us-east-1:111111111111:repository/pdr-images/*"]
+    error_message = "A-81: no GitHub role creates, deletes, empties or reconfigures pdr-images"
+  }
+  assert {
+    condition = one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyImagePushExceptPublish"]).Condition == {
+      ArnNotEquals = { "aws:PrincipalArn" = "arn:aws:iam::111111111111:role/pdr/pdr-github-publish" }
+    } && toset(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyImagePushExceptPublish"]).Action) == toset(["ecr:PutImage", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload"])
+    error_message = "A-81: only the publish role pushes images (publication and consumption separated)"
+  }
+  assert {
+    condition     = alltrue([for k in keys(aws_iam_role.github) : contains([for a in aws_iam_role_policy_attachment.github_guardrails : a.role if a.role == aws_iam_role.github[k].name], aws_iam_role.github[k].name)])
+    error_message = "the shared denies (with the registry protection) are attached to every GitHub role"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["publish"].policy).Statement : s if s.Sid == "PushImages"]).Resource == ["arn:aws:ecr:us-east-1:111111111111:repository/pdr-images/*"]
+    error_message = "A-81: the publish role pushes to the persistent registry only"
+  }
+  assert {
+    condition = !anytrue(flatten([for k, p in aws_iam_role_policy.github : [for s in jsondecode(p.policy).Statement :
+    s.Effect == "Allow" && anytrue([for a in flatten([s.Action]) : contains(["ecr:PutImage", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload"], a)]) if k != "publish"]]))
+    error_message = "A-81: no role other than publish is granted a push action"
+  }
+  assert {
+    condition     = length(aws_iam_policy.github_guardrails.policy) <= 6144
+    error_message = "the shared managed policy must stay within the 6,144-character IAM limit"
+  }
+  assert {
+    condition     = !anytrue([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : anytrue([for a in flatten([s.Action]) : startswith(a, "ecr:")])])
+    error_message = "the watchdog has no ECR permission at all"
+  }
+}
+

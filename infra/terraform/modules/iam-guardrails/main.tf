@@ -82,6 +82,12 @@ locals {
   # A-71: one lease object per deployment, written with S3 conditional requests and never deleted.
   leases = "arn:${local.p}:s3:::pdr-tfstate-*/leases/*"
 
+  # A-81: the persistent image registry (modules/image-registry), pdr-images/<image>. Published only
+  # by the publish role; never changed, emptied or deleted by any other GitHub role.
+  image_registry     = "arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-images/*"
+  publish_role       = "arn:${local.p}:iam::${local.acct}:role/pdr/pdr-github-publish"
+  image_push_actions = ["ecr:PutImage", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload"]
+
   read_only_actions = [
     "ec2:Describe*", "rds:Describe*", "rds:ListTagsForResource", "ecs:Describe*", "ecs:List*",
     "logs:Describe*", "logs:ListTagsForResource", "states:Describe*", "states:List*", "scheduler:Get*", "scheduler:List*",
@@ -139,6 +145,25 @@ locals {
       Effect   = "Deny"
       Action   = ["s3:BypassGovernanceRetention", "s3:DeleteBucket*", "s3:DeleteObjectVersion*", "s3:PutBucket*", "s3:PutEncryptionConfiguration", "s3:PutLifecycleConfiguration", "s3:PutObjectAcl", "s3:PutObjectLegalHold", "s3:PutObjectRetention", "s3:PutReplicationConfiguration"]
       Resource = [local.state_bucket, local.state_objects]
+    },
+    {
+      # A-81: no GitHub role (publish included) creates, deletes, empties or reconfigures the
+      # persistent image registry; its settings change only through the guardrails root.
+      Sid    = "DenyImageRegistryChanges"
+      Effect = "Deny"
+      Action = ["ecr:CreateRepository", "ecr:DeleteRepository", "ecr:BatchDeleteImage", "ecr:PutLifecyclePolicy",
+        "ecr:DeleteLifecyclePolicy", "ecr:SetRepositoryPolicy", "ecr:DeleteRepositoryPolicy", "ecr:PutImageTagMutability",
+      "ecr:PutImageScanningConfiguration", "ecr:TagResource", "ecr:UntagResource", "ecr:ReplicateImage"]
+      Resource = [local.image_registry]
+    },
+    {
+      # A-81: publication and consumption are separate. Only the publish role pushes an image,
+      # anywhere; deploy, run, cleanup and audit can only read and pull.
+      Sid       = "DenyImagePushExceptPublish"
+      Effect    = "Deny"
+      Action    = local.image_push_actions
+      Resource  = "*"
+      Condition = { ArnNotEquals = { "aws:PrincipalArn" = local.publish_role } }
     },
     {
       # The deployment registry and the leases are never deleted (A-71: a lease is released by an
@@ -529,10 +554,12 @@ locals {
     Statement = concat([
       { Sid = "RegistryLogin", Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
       {
+        # A-81: push to the persistent registry only (pdr-images/*), never to a campaign's
+        # repositories; read its scan findings to gate the publication.
         Sid      = "PushImages"
         Effect   = "Allow"
-        Action   = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:CompleteLayerUpload", "ecr:DescribeImages", "ecr:DescribeRepositories", "ecr:GetDownloadUrlForLayer", "ecr:InitiateLayerUpload", "ecr:PutImage", "ecr:UploadLayerPart"]
-        Resource = ["arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-*"]
+        Action   = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:CompleteLayerUpload", "ecr:DescribeImages", "ecr:DescribeImageScanFindings", "ecr:DescribeRepositories", "ecr:GetDownloadUrlForLayer", "ecr:InitiateLayerUpload", "ecr:ListImages", "ecr:PutImage", "ecr:UploadLayerPart"]
+        Resource = [local.image_registry]
       },
       {
         Sid      = "DenyRegistrySettings"

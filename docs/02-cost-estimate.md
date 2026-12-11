@@ -86,8 +86,10 @@ The benchmark on each architecture alternative (same run plan):
 | C. Extended AWS-managed services | 12.11 | **15.75** |
 | D. High-availability profile | 16.94 | **22.03** |
 
-Persistent guardrail stack between campaigns (state bucket, watchdog Lambda and schedule):
-about USD 0.05 per month.
+Persistent guardrail stack between campaigns (state bucket, watchdog Lambda and schedule, and from
+A-81 the image registry `pdr-images`): about USD 0.31 per month with contingency (0.24 before it).
+The registry is USD 0.20 of that, an upper bound: two retained pipeline releases at the measured
+1.0 GB uncompressed each ([document 26](26-image-registry.md)). Without the registry: USD 0.05.
 
 ## 3. Monthly projections
 

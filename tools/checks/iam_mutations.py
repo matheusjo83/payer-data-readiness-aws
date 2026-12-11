@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TF = ROOT / "infra" / "terraform"
 IAM = "modules/iam-guardrails"
 CAMPAIGN = "roots/campaign"
+REGISTRY = "modules/image-registry"
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,37 @@ MUTATIONS = [
              "resource \"aws_iam_role_policy_attachment\" \"github_guardrails\" {\n  for_each   = local.github_roles",
              "resource \"aws_iam_role_policy_attachment\" \"github_guardrails\" {\n"
              "  for_each   = { for k, v in local.github_roles : k => v if k != \"cleanup\" }", IAM),
+    # --- A-81: the persistent image registry ----------------------------------------------------
+    Mutation("a81-registry-tags-mutable", f"{REGISTRY}/main.tf",
+             'image_tag_mutability = "IMMUTABLE"', 'image_tag_mutability = "MUTABLE"', REGISTRY),
+    Mutation("a81-registry-force-delete", f"{REGISTRY}/main.tf",
+             "force_delete         = false", "force_delete         = true", REGISTRY),
+    Mutation("a81-registry-not-scanned", f"{REGISTRY}/main.tf", "scan_on_push = true", "scan_on_push = false", REGISTRY),
+    Mutation("a81-registry-not-permanent", f"{REGISTRY}/main.tf",
+             '"pdr:lifecycle" = "permanent"', '"pdr:lifecycle" = "retained"', REGISTRY),
+    Mutation("a81-retention-unbounded", f"{REGISTRY}/main.tf",
+             'countType = "imageCountMoreThan", countNumber = var.keep_releases',
+             'countType = "imageCountMoreThan", countNumber = 1000', REGISTRY),
+    Mutation("a81-k6-in-the-registry", f"{REGISTRY}/variables.tf",
+             'contains(["pipeline", "api"], i)', 'contains(["pipeline", "api", "k6"], i)', REGISTRY),
+    Mutation("a81-other-role-may-push", f"{IAM}/main.tf",
+             'publish_role       = "arn:${local.p}:iam::${local.acct}:role/pdr/pdr-github-publish"',
+             'publish_role       = "arn:${local.p}:iam::${local.acct}:role/pdr/pdr-github-*"', IAM),
+    Mutation("a81-registry-changes-not-denied", f"{IAM}/main.tf",
+             "      Resource = [local.image_registry]\n    },\n    {\n      # A-81: publication",
+             "      Resource = [\"arn:aws:ecr:*:*:repository/none\"]\n    },\n    {\n      # A-81: publication", IAM),
+    Mutation("a81-registry-emptied-by-campaign", f"{IAM}/main.tf",
+             '"ecr:CreateRepository", "ecr:DeleteRepository", "ecr:BatchDeleteImage", "ecr:PutLifecyclePolicy",',
+             '"ecr:CreateRepository", "ecr:DeleteRepository", "ecr:PutLifecyclePolicy",', IAM),
+    Mutation("a81-publish-pushes-campaign-repositories", f"{IAM}/main.tf",
+             '"ecr:UploadLayerPart"]\n        Resource = [local.image_registry]',
+             '"ecr:UploadLayerPart"]\n        Resource = ["arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-*"]', IAM),
+    Mutation("a81-tag-reference-accepted", f"{CAMPAIGN}/guard.tf",
+             "/pdr-images/[a-z][a-z0-9-]*@sha256:[0-9a-f]{64}$", "/pdr-images/.*$", CAMPAIGN),
+    Mutation("a81-images-outside-the-registry", f"{CAMPAIGN}/variables.tf",
+             'split(":", a)[5] == "repository/pdr-images/${k}"', 'startswith(split(":", a)[5], "repository/")', CAMPAIGN),
+    Mutation("a81-campaign-repositories-kept", f"{CAMPAIGN}/main.tf",
+             "count  = length(var.image_repository_arns) == 0 ? 1 : 0", "count  = 1", CAMPAIGN),
     Mutation("a70-default-group-tagged", f"{CAMPAIGN}/main.tf",
              "  vpc_id  = module.network.vpc_id\n  ingress = []\n  egress  = []\n}",
              "  vpc_id  = module.network.vpc_id\n  ingress = []\n  egress  = []\n  tags    = { Name = \"locked\" }\n}", CAMPAIGN),
@@ -132,7 +164,7 @@ def run(m: Mutation, env: dict) -> bool:
         if init.returncode != 0:
             print(f"   init failed: {init.stderr[-500:]}")
             return False
-        filters = [] if m.test_dir == IAM else ["-filter=tests/guard.tftest.hcl"]
+        filters = ["-filter=tests/guard.tftest.hcl"] if m.test_dir == CAMPAIGN else []
         test = subprocess.run(["terraform", f"-chdir={d}", "test", "-no-color", *filters], capture_output=True, text=True, env=env)
         return test.returncode != 0
 
