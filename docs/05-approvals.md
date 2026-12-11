@@ -145,6 +145,19 @@ It was read-only: the pin stays at v3.9.0, and no patch, harness, image or AWS c
 |---|---|---|
 | D-74 | Keep C1 on upstream v3.9.0. Adopt v3.10.0 after C1 and before C2: rebuild patch `0001`, update the docker shim and equivalence harness for the new audit steps, rerun the D-70 matrix and the cross-version regression, and revise the C2 estimate. Item 0.8-09 stays independent; v3.10.0 does not address it | Approved 2026-12-11 |
 
+## D-75 guardrails first apply: watchdog reservation and state bootstrap
+
+**Decided by the owner on 2026-12-11.** This follows the authorized guardrails plan (backlog
+0.8-02): 1 import, 29 to add, 1 in-place change (default tags on the imported OIDC provider),
+0 to destroy.
+
+The plan found that the account's Lambda quota is 10 concurrent executions. AWS keeps at least
+10 unreserved, so the watchdog's reservation of 1 would fail the apply.
+
+| ID | Decision | Status |
+|---|---|---|
+| D-75 | (1) **Watchdog reservation.** Make it optional (`watchdog_reserved_concurrency`, default none, otherwise exactly 1) instead of waiting for a quota increase. One watchdog at a time still holds in practice: one hourly schedule, a 120-second timeout, and an invoke denied to every GitHub role and bounded campaign role. Restore 1 after the quota is raised (backlog 0.8-11). (2) **State bootstrap.** The guardrails root creates its own state bucket, so the first apply uses local state outside the repository (`~/.pdr/state/`). That state is migrated with `terraform init -migrate-state` to the bucket it creates, and is never committed or published. The apply itself needs the owner's explicit authorization on the reviewed plan | Decided 2026-12-11 |
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |

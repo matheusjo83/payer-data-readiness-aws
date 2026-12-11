@@ -189,8 +189,12 @@
   - Evidence: [v1-oidc-check.md](../evidence/v0.8.0/v1-oidc-check.md).
   - The owner then accepted D-73 and approved D-74: C1 stays on v3.9.0, and v3.10.0 is adopted
     after C1 and before C2.
-- **Resume.** Wait for the owner. Next, each under separate authorization:
-  - guardrails provider check, then plan with the import, then apply (0.8-02);
-  - retirement of the temporary role (0.8-03);
-  - `cleanup.yml` (0.8-04);
-  - the remaining C1 prerequisites (D-72).
+- **Guardrails plan (2026-12-11).** 1 import, 29 to add, 1 to change (provider tags), 0 to destroy.
+  D-75: the watchdog reservation is optional (the account Lambda quota is 10), and the first apply
+  uses local state in `~/.pdr/state/`, then migrates it.
+- **Resume.** After the D-75 pull request is merged: a fresh plan on `main`, then the apply only
+  with the owner's explicit authorization. Then:
+  - migrate the state to the bucket;
+  - the owner subscribes an email address to the alert topic;
+  - retire the temporary role (0.8-03);
+  - `cleanup.yml` (0.8-04).
