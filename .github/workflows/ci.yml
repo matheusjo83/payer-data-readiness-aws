@@ -30,6 +30,8 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Repository checks (JSON, links, no account IDs, ARNs, keys or endpoints)
         run: python tools/checks/check_repo.py
+      - name: Security suites intact (registered mutations, controls and tests still present)
+        run: python tools/checks/security_integrity.py
       - name: Cost estimate within allocations (non-zero exit otherwise)
         run: python cost/estimate.py
       - name: Committed estimate reproduces from the committed snapshot
@@ -107,6 +109,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}  # rate limit for tflint --init only
         run: tools/terraform/check.sh
+      - name: IAM mutation runs (offline, mocked providers)
+        run: PATH="$PWD/.tools/bin:$PATH" python tools/checks/iam_mutations.py
 
   adapters:
     name: adapters
