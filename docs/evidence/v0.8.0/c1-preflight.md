@@ -39,3 +39,12 @@ window. Keep the release gate for the v0.8.0 artifact separate from the
 campaign preflight so it does not require results from the very run it admits.
 Use the [approved execution plan](../../16-execution-plan.md) and
 [lifecycle policy](../../07-lifecycle-policy.md) as the acceptance criteria.
+
+**Update 2026-12-11 (A-79, D-81).** C1's acceptance criteria are:
+- the pipeline workload and the SMART key writer passed;
+- live permissions held;
+- destroy succeeded;
+- the independent audit found no residual.
+
+C1 does not validate HAPI: the smoke profile has no API service. HAPI restart persistence and the
+API recovery paths are mandatory in C3 (document 16, C1 scope).
