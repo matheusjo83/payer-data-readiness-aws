@@ -233,3 +233,81 @@
   schedule stays disabled and defaults to dry-run.
 - [C1 readiness](../evidence/v0.8.0/c1-preflight.md) records why no cloud
   resources were provisioned.
+
+## 2026-12-10 — Claude Code, D-73 OIDC and IAM separation (offline)
+
+- Scope: owner-approved offline implementation only. No push, merge, workflow run, AWS call,
+  Terraform apply or import, image publication or IAM change. AWS spend USD 0.00.
+- Read-only checks:
+  - GitHub REST: the repository is public, OIDC `use_immutable_subject: true`, zero environments.
+  - Source of `aws-actions/configure-aws-credentials` at `dc15517b`: GitHub OIDC token, then
+    `sts:AssumeRoleWithWebIdentity`, then `sts:GetCallerIdentity`; it logs the role unique ID.
+  - GitHub and AWS documentation on environments, subjects, IAM claim keys and Cost Explorer
+    pricing.
+- Files:
+  - `infra/terraform/modules/iam-guardrails/{main,github,variables,outputs}.tf` and its tests;
+  - `infra/terraform/roots/guardrails/{imports,variables,outputs}.tf` and `tests/guard.tftest.hcl`;
+  - `.github/workflows/aws-oidc-check.yml`;
+  - `tools/checks/check_repo.py`;
+  - `infra/github/templates/campaign.yml`;
+  - `tools/lifecycle/billing.py`;
+  - `tests/test_oidc_check.py`, `tests/test_billing.py`, `tests/test_campaign_template.py`;
+  - `docs/17-oidc-iam-roles.md`, ADR 0010 with its index entry and an ADR 0007 pointer, D-73 in
+    `05-approvals.md`, S-02 in `08-security-requirements.md`, status and this handoff.
+- Tests (local):
+  - `python -m unittest discover -s tests`: 367 tests OK, 102 skipped (the skipped tests depend on
+    optional modules or services).
+  - `tools/terraform/check.sh`: exit 0. `iam-guardrails` 14 of 14, guardrails root 4 of 4, all
+    profiles pass; TFLint clean; Checkov 0 failed.
+  - Mutation runs on the IAM tests: a renamed watchdog Deny, widened state scope, the state bucket
+    in the deploy bucket list, a wildcard environment subject, a write on the audit role, a delete
+    on the run role and an exemption of the GitHub roles were all detected. Two test gaps found
+    this way were fixed.
+  - `test_oidc_check`: 36 scope-widening mutations, all refused.
+  - Ruff, actionlint and zizmor (auditor persona): no findings.
+- Evidence review: the equivalence and k6 runs on tag `v0.7.0` (handoff, open finding).
+- Pending:
+  - owner review of D-73;
+  - commit and publication;
+  - environment and trust set-up (document 17, sections 7 and 11);
+  - one authorized `aws-oidc-check` run;
+  - a Cost Explorer price line at the next snapshot refresh;
+  - triage of the A-62 tag-run failure.
+
+## 2026-12-10 — Claude Code, D-73 pre-commit verification and local commit
+
+- Scope: the owner approved the D-73 direction and a local commit only. No push, merge, workflow
+  run, AWS call, Terraform apply or import, image publication or campaign.
+- OIDC compatibility:
+  - The owner and repository IDs and the immutable subject prefix were confirmed through the
+    GitHub REST API.
+  - AWS names `job_workflow_ref` as a GitHub condition key, but GitHub states that custom claims
+    are unsupported in AWS and documents the claim only for reusable workflows. This stays open
+    as V-1.
+  - The trust was not weakened: the binding fails closed. Environment confinement was added to
+    `check_repo.py` as a fallback.
+- IAM (R3):
+  - Cleanup is split from deploy: the reviewer-free environment previously held the create-capable
+    deploy role.
+  - The run role is denied passing `*-exec-*` roles (a key exfiltration path through
+    `RunTask` overrides).
+  - The boundary gained `NotResource` Deny statements for data, secrets, images and work, plus a
+    6,144-character size test.
+  - The audit role also trusts the deferred `reconcile.yml`.
+  - Four new mutations were planted and all were detected.
+  - The trust residuals R3a and R3b are recorded for Access Analyzer.
+- Credentials: every job except benchmark is 55 minutes or less, with explicit
+  `role-duration-seconds: 3600` (tested). Destroy went from 90 to 55 minutes. Benchmark refresh
+  is mandatory before C2 (0.8-06).
+- Tests:
+  - Unit tests in a scratch venv with `tools/requirements-dev.txt` pins: 374 OK, 29 skipped
+    (28 integration, 1 docker-shim by design). The system Python gave 374 OK, 102 skipped.
+  - Integration tests on local containers (pinned `postgres:16`, upstream legacy image, moto on
+    loopback): 28 of 28 OK. Three earlier attempts failed on the harness: `psql` wrapper
+    resolution, mounts, and a reused container. They are kept here; pass criteria were not
+    changed.
+  - `lineage.py --check` OK.
+  - Containers and moto were stopped afterwards.
+- Finance: C1 estimate USD 2.26 (2.16 plus a USD 0.10 Cost Explorer cap) of USD 3; USD 50 global
+  unchanged; cost-model line pending (0.8-05).
+- Backlog: 0.8-01 to 0.8-08 in `04-release-plan.md`.

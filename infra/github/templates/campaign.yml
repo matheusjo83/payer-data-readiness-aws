@@ -5,10 +5,16 @@
 #
 # The real lifecycle of ADR 0008, mirroring the simulated one (.github/workflows/lifecycle.yml):
 # preflight and the release gate check, then deploy in the protected environment `aws-campaign`
-# (required reviewers; the only subject the deploy role trusts, modules/iam-guardrails), smoke,
-# benchmark, and export, destroy and audit whatever happened before (`if: always()`).
-# Tested by tests/test_campaign_template.py. The role ARN comes from a repository variable,
-# never from this file. tools/lifecycle/campaign.py, the `aws` backend of the stages that
+# (required reviewer: the owner), smoke, benchmark and export in `aws-campaign-run`, destroy in
+# `aws-campaign-cleanup` with the remove-only cleanup role, and audit in `aws-audit`; export,
+# destroy and audit run whatever happened before (`if: always()`), each job assumes its own
+# credentials when it starts, and cleanup never waits for a reviewer (D-73 proposed). Every job
+# fits in one role session (timeout <= 55 minutes, credentials 3600 s), except benchmark: its
+# credential refresh is a C2 requirement (docs/17-oidc-iam-roles.md, R4). Each job assumes
+# the role of its responsibility (modules/iam-guardrails/github.tf), which trusts only its own
+# environments and this workflow file on main. Tested by tests/test_campaign_template.py. Role
+# ARNs and the account ID come from environment and repository secrets, which GitHub masks in
+# logs (a variable would print the ARN in the step's input listing), never from this file. tools/lifecycle/campaign.py, the `aws` backend of the stages that
 # tools/lifecycle/simulate.py runs against the fake cloud, is written with the v0.8.0 change.
 name: campaign
 run-name: campaign ${{ inputs.campaign }} (${{ inputs.release }})
@@ -40,6 +46,7 @@ jobs:
     name: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    environment: aws-preflight  # holds the account ID secret only; no role trusts this environment
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -53,26 +60,28 @@ jobs:
         run: python tools/release/gate.py "$RELEASE"
       - name: Preflight (gate, account and region, estimate, inputs, no active campaign)
         env:
-          ACCOUNT: ${{ vars.PDR_ACCOUNT_ID }}
+          ACCOUNT: ${{ secrets.PDR_ACCOUNT_ID }}
         run: python tools/lifecycle/campaign.py preflight --release "$RELEASE" --campaign "$CAMPAIGN" --account "$ACCOUNT"
 
   deploy:
     name: deploy
     needs: preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 55
     environment: aws-campaign
     permissions:
       contents: read
-      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
-          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
           role-session-name: pdr-deploy-${{ github.run_id }}
       - name: Toolchain (pinned, checksum-verified)
         run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
@@ -84,18 +93,20 @@ jobs:
     needs: deploy
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    environment: aws-campaign
+    environment: aws-campaign-run
     permissions:
       contents: read
-      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
-          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
           aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
       - run: python tools/lifecycle/campaign.py smoke --campaign "$CAMPAIGN"
 
   benchmark:
@@ -103,18 +114,20 @@ jobs:
     needs: smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 600
-    environment: aws-campaign
+    environment: aws-campaign-run
     permissions:
       contents: read
-      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
-          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
           aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
       - run: python tools/lifecycle/campaign.py benchmark --campaign "$CAMPAIGN"
 
   export:
@@ -122,19 +135,21 @@ jobs:
     needs: [deploy, smoke, benchmark]
     if: always() && needs.deploy.result != 'skipped'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    environment: aws-campaign
+    timeout-minutes: 55
+    environment: aws-campaign-run
     permissions:
       contents: read
-      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
-          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
           aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
       - name: Export, sanitize, seal, download and verify outside AWS
         run: python tools/lifecycle/campaign.py export --campaign "$CAMPAIGN" --out evidence
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -148,19 +163,21 @@ jobs:
     needs: [deploy, export]
     if: always() && needs.deploy.result != 'skipped'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    environment: aws-campaign
+    timeout-minutes: 55
+    environment: aws-campaign-cleanup
     permissions:
       contents: read
-      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
-          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
           aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
       - name: Toolchain (pinned, checksum-verified)
         run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
       - name: terraform destroy, then the tag-scoped sweep (evidence bucket kept unless export verified)
@@ -174,18 +191,20 @@ jobs:
     if: always() && needs.deploy.result != 'skipped'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    environment: aws-campaign
+    environment: aws-audit
     permissions:
       contents: read
-      id-token: write  # OIDC token for the deploy role, which trusts only this repository's aws-campaign environment
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
-          role-to-assume: ${{ vars.PDR_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.PDR_AUDIT_ROLE_ARN }}
           aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
       - name: Residual audit (per service, by deployment tag)
         run: python tools/lifecycle/campaign.py audit --campaign "$CAMPAIGN" --out audit
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

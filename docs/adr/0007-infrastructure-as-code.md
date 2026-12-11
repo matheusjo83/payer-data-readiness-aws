@@ -20,6 +20,8 @@ Status: **accepted** (approved 2026-12-07, D-09 in docs/05-approvals.md) · Date
   `smoke`, `standard`, `benchmark`, `ha` (optional).
 - GitHub Actions assumes a role through OIDC, restricted by `sub` to this repository and to a
   protected environment; no access keys anywhere.
+  (Refinement proposed in [ADR 0010](0010-github-oidc-trust-and-role-separation.md), D-73: one role per
+  responsibility, immutable subject and workflow binding.)
 - Validation without AWS: `terraform fmt -check`, `validate`, `terraform test` with
   `mock_provider`, tflint, Checkov or Trivy config scanning, and policy tests (OPA/conftest) on a
   plan produced with mocked providers.

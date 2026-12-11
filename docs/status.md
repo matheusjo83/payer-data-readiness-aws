@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; AWS spend USD 0.00).
+Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; D-73 direction approved, committed locally, V-1 open; AWS spend USD 0.00).
 
 ## Where the project stands
 
@@ -51,6 +51,17 @@ Last updated: 2026-12-10 (AWS v0.7.0 released; C1 authorized under D-72; AWS spe
   [preflight](evidence/v0.8.0/c1-preflight.md) verified AWS authentication and
   the local inputs and estimate. Deployment is blocked on the live lifecycle
   controller and protected OIDC prerequisites.
+- **D-73 direction approved (2026-12-10), committed locally, not pushed.** GitHub OIDC trust
+  per environment and workflow. One IAM role per responsibility (deploy, remove-only cleanup,
+  run, audit, publish) with shared guardrail Deny statements. A campaign boundary confined to
+  campaign resources. An isolated authentication check (`aws-oidc-check.yml`, the only D-25
+  exception). The import plan for the hand-made OIDC provider. Capped Cost Explorer access.
+  Details: [17-oidc-iam-roles.md](17-oidc-iam-roles.md).
+  - Final acceptance waits on V-1: IAM evaluation of `job_workflow_ref`, which fails closed.
+  - Benchmark credential refresh is mandatory before C2 (backlog 0.8-06).
+  - C1 estimate: USD 2.26 of USD 3. The global budget stays USD 50.
+  - Open finding: the equivalence run on tag `v0.7.0` failed matched x86_64 on FHIR validation
+    steps on both sides ([handoff](collaboration/HANDOFF.md)).
 - **Assessment (owner, 2026-12-09, D-67):** upstream v3.8.0 (Phase 10, security and conformance) and
   v3.9.0 (Phase 11, findings, no new scope; upstream work finished) are released. Instead of one
   assessment per release, one impact assessment covers v3.7.0 to v3.9.0 (v3.8.0's changes

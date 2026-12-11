@@ -143,6 +143,22 @@ OIDC federation, resource creation and destruction, billing data, the watchdog a
 
 ---
 
+## AWS v0.8.0 — C1 prerequisites and open items
+
+Open items found while preparing C1 and D-73 (2026-12-10). Each needs its own approval where it
+touches AWS. The expected AWS cost is USD 0.00, except where an item says otherwise.
+
+| Item | What | Gate | Before |
+|---|---|---|---|
+| 0.8-01 | V-1: run `aws-oidc-check` once and record whether IAM evaluates `job_workflow_ref` for a non-reusable workflow ([17 §5](17-oidc-iam-roles.md#5-v-1-does-iam-evaluate-job_workflow_ref)). On failure, the owner chooses among alternatives (a)–(c) | owner authorization of the run | D-73 acceptance |
+| 0.8-02 | Guardrails root: import the OIDC provider, plan and apply the roles, boundary, watchdog and budget ([17 §10](17-oidc-iam-roles.md#10-importing-the-oidc-provider)) | owner authorization of plan, import and apply | C1 |
+| 0.8-03 | Retire the hand-made role ([17 §11.6](17-oidc-iam-roles.md#116-retiring-the-temporary-role-after-the-guardrails-roles-pass-their-checks)) before `PDR_DEPLOY_ROLE_ARN` is added | owner | C1 deploy |
+| 0.8-04 | `cleanup.yml`: manual, reviewer-free emergency cleanup with `pdr-github-cleanup` (destroy, tag sweep, deregistration) | design approval | C1 |
+| 0.8-05 | Cost Explorer in the cost model: price in the snapshot, a cap line in `cost/cost-model.json`, tag activation, `reconcile.yml` | approval of the line and workflow | the first real Cost Explorer query |
+| 0.8-06 | Benchmark credentials over one session (R4): split the job (recommended), refresh in the job, or a longer run-role session | design approval | **C2 (mandatory)** |
+| 0.8-07 | `publish.yml` with `pdr-github-publish` in `aws-publish` | design approval | registry publication, C3 digest |
+| 0.8-08 | IAM Access Analyzer external-access check in the residual audit (R3a, R3b) | design approval | C1 audit (best effort), C2 (mandatory) |
+
 ## Blocked releases (summary)
 
 - **v0.5.0 (upstream v3.6.0).** Review release notes against the compatibility matrix; adopt the

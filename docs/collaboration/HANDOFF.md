@@ -100,3 +100,42 @@
   Implement the C1-only live controller and verify protected OIDC, registry
   initialization, watchdog and cleanup before provisioning. AWS spend so far
   is USD 0.00.
+
+- **D-73 offline implementation (2026-12-10, Claude Code).** The owner set up a GitHub
+  OIDC provider, a permission-less role trusted by branch `main`, and the repository variables
+  `AWS_ROLE_ARN` and `AWS_REGION` by hand. The owner approved the offline implementation, then
+  **the D-73 direction and a local commit only**. Committed locally on `v0.8.0-c1-smoke`, not
+  pushed:
+  - per-responsibility GitHub roles in `modules/iam-guardrails/github.tf` (deploy, remove-only
+    cleanup, run, audit, publish) with shared Deny statements;
+  - a campaign boundary confined to campaign data, secrets, images and work;
+  - the run role denied passing key-reading execution roles;
+  - the opt-in provider import (`roots/guardrails/imports.tf`);
+  - the authentication check workflow and its exception, plus environment confinement in
+    `check_repo.py`;
+  - the campaign template on per-job environments and secrets, with jobs of 55 minutes or less
+    except benchmark;
+  - `tools/lifecycle/billing.py`;
+  - [document 17](../17-oidc-iam-roles.md), [ADR 0010](../adr/0010-github-oidc-trust-and-role-separation.md),
+    D-73, and backlog items 0.8-01 to 0.8-08.
+
+  Open: **V-1**. It is not documented whether IAM evaluates `job_workflow_ref` for a non-reusable
+  workflow, and GitHub states that custom claims are unsupported in AWS. The binding fails
+  closed, and the first `aws-oidc-check` run settles it. Tests are in document 17, section 14:
+  unit 374 (29 skipped with the pinned dev dependencies), integration 28 of 28, Terraform,
+  Ruff, actionlint and zizmor all pass. No AWS call, push, workflow run or IAM change. AWS spend
+  USD 0.00.
+- **Open finding: equivalence on the v0.7.0 tag.** The tag-push runs at `5498330`, which has
+  documentation-only changes since `5faaa85`, were not in the release record. Equivalence
+  [48678520244](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48678520244)
+  failed `compare`: ci-matched x86_64 was **NOT SHOWN EQUIVALENT** because the reference failed
+  `fhir-validate-pdex` and the adapted run failed `fhir-validate-provider`; the matched control
+  also failed its workload checks. ci-matched arm64 and both scale cases were EQUIVALENT. The
+  unseeded ci cases had functional PASS with diagnostic data differences. k6
+  [48678520295](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/48678520295)
+  failed only the Grype step of the two upstream jobs (the retained Critical); the derived jobs
+  passed. The matched FHIR validation is therefore not reproducible run to run on identical
+  runtime. It needs triage before equivalence evidence is relied on again. Not presumed expected.
+- **Resume.** Wait for the owner. Next gate: push and a pull request to `main`
+  (authorization needed). Then the owner's manual set-up ([17 §11.5](../17-oidc-iam-roles.md#115-sequence)),
+  then one authorized `aws-oidc-check` run (0.8-01).

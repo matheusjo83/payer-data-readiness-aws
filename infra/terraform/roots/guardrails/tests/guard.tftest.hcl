@@ -27,3 +27,29 @@ run "wrong_account_fails" {
   variables { account_id = "222222222222" }
   expect_failures = [terraform_data.account_guard]
 }
+
+# D-73 proposed: the hand-made OIDC provider is adopted by import, never recreated. The import
+# block is inert by default and resolves to the module's provider address when enabled (mocked).
+run "oidc_provider_import_is_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = var.import_existing_oidc_provider == false
+    error_message = "importing the existing OIDC provider must be an explicit, reviewed choice"
+  }
+}
+
+run "oidc_provider_import_plans_offline" {
+  command = plan
+  variables { import_existing_oidc_provider = true }
+
+  override_resource {
+    target = module.iam.aws_iam_openid_connect_provider.github
+    values = { arn = "arn:aws:iam::111111111111:oidc-provider/token.actions.githubusercontent.com" }
+  }
+
+  assert {
+    condition     = module.iam.oidc_provider_arn == "arn:aws:iam::111111111111:oidc-provider/token.actions.githubusercontent.com"
+    error_message = "the imported provider keeps the module's address and the account's provider ARN"
+  }
+}

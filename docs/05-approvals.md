@@ -111,6 +111,23 @@ A-47 to A-51 approved (D-64); v0.6.0 on pin v3.7.0. A-52 and A-53 decided (D-65)
 
 A-54 to A-62 approved with acceptance conditions (D-68), A-58 implemented as decided in D-69; v0.7.0 in progress on a branch, pin v3.9.0, local implementation only. v0.7.0's local stage is not closed until both comparisons of A-62 pass and HAPI persistence is shown.
 
+## Open: D-73 GitHub OIDC trust and IAM role separation
+
+Proposed 2026-12-10. **Direction approved by the owner on 2026-12-10**, with a local commit only.
+Final acceptance waits for verification V-1 (does IAM evaluate `job_workflow_ref` for this
+repository's workflows?, [17 §5](17-oidc-iam-roles.md#5-v-1-does-iam-evaluate-job_workflow_ref)) and
+one authorized authentication check. Earlier, the owner approved only the offline implementation:
+option A for the hand-made role and provider, a D-25 exception limited to
+`aws-oidc-check.yml`, roles separated by responsibility, and Cost Explorer under conditions. That
+approval does not authorize push, merge, workflow runs, AWS calls, Terraform apply or import,
+image publication, IAM changes, C1–C4 or release v0.8.0. D-72's limits and the USD 50 overall
+budget are unchanged. Design and acceptance in [17-oidc-iam-roles.md](17-oidc-iam-roles.md),
+decision record [ADR 0010](adr/0010-github-oidc-trust-and-role-separation.md).
+
+| ID | Proposal | Status |
+|---|---|---|
+| D-73 | GitHub roles per responsibility (deploy, remove-only cleanup, run, audit, publish) with distinct trust: the immutable environment `sub` (no environment shared between managed roles) plus `job_workflow_ref` on `main` (fail closed, V-1 open), and each `aws-*` environment confined to its workflows by `check_repo.py`. The campaign boundary is confined to campaign data, secrets, images and work. The run role never passes key-reading execution roles. Every job but benchmark fits in one session; benchmark refresh is mandatory before C2. Role ARNs and the account ID as environment secrets. Shared explicit Deny statements: IAM outside campaign roles, escalation, watchdog, budget, alerts, Cost Explorer settings, CloudTrail, state bucket and registry deletion, other regions. The hand-made role kept as a permission-less authentication role and removed later. The hand-made OIDC provider imported, not recreated. The `aws-oidc-check.yml` exception to D-25 under the rules of `check_repo.oidc_check_findings`. Cost Explorer only from the audit role, at most 10 requests (USD 0.10) per campaign, cached, not before 24 h, final after 72 h, never a shutdown mechanism | Direction approved 2026-12-10; final acceptance after V-1 |
+
 ## Open: later decisions (not needed for v0.1.0)
 
 | ID | Decision | Needed by |
