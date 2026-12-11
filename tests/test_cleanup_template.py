@@ -1,6 +1,7 @@
 """Emergency cleanup workflow template (0.8-04, document 19, D-76 to D-78): never runnable where it
 is; manual only, from main, in the cleanup environment its role trusts; inputs through env; plan
-and verify under a read-only session policy; verify always runs with its own budget; only
+under a read-only session policy, verify under reads plus the registry and lease writes only;
+verify always runs with its own budget; only
 sanitized, identifier-free artifacts leave a job. Structure checks need PyYAML (the `adapters` CI
 job); the rest is standard library."""
 
