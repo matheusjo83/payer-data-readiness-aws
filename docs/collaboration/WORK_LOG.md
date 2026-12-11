@@ -352,3 +352,31 @@
   authentication. The PR is mergeable and clean.
 - This entry and the handoff update are pushed to the same branch as a documentation-only
   commit.
+
+## 2026-12-10 — Claude Code, manual set-up verification (read-only)
+
+- Scope: record the owner's manual set-up, then check the PR and the V-1 prerequisites. No merge,
+  workflow run, AWS call or provisioning. No sensitive value is recorded.
+- Owner-reported, AWS side not read:
+  - the trust of the temporary role matches document 17, section 11.1, with the immutable `sub`
+    and `job_workflow_ref`;
+  - the role has no infrastructure policy;
+  - no permanent credential exists.
+- GitHub REST, read-only:
+  - environment `aws-campaign`: reviewer `matheusjo83`, `prevent_self_review: false`, no wait
+    timer, `can_admins_bypass: false`;
+  - its branch policy allows `main` only, with no tag;
+  - one environment secret, `PDR_OIDC_CHECK_ROLE_ARN`, and no environment variables;
+  - no repository variables or secrets;
+  - OIDC subject still immutable, prefix unchanged; repository public.
+- PR #1:
+  - open, not a draft, mergeable and clean, 28 commits, head `0d79118`;
+  - `ci` succeeded twice;
+  - no review decision is required.
+- Findings:
+  - `aws-oidc-check.yml` is not registered: it is not on `main`, so V-1 needs the merge first.
+  - `main` has no branch protection or ruleset (R8).
+  - A merge would trigger `ci`, `images`, `k6` and `ducklake-stress` on `main`. None of them
+    uses AWS or publishes anything. `k6` should repeat the known upstream Grype failure.
+- These handoff and work-log edits are not committed: no commit or push was authorized in this
+  step.

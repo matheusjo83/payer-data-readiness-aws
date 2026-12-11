@@ -145,6 +145,24 @@
     carries the already published v0.7.0 commits.
   - Only `ci` ran (`pull_request`); its five jobs passed, with no AWS authentication. No other
     workflow was triggered.
-- **Resume.** Wait for the owner. Two separate authorizations are needed: the merge of PR #1, and
-  the manual set-up ([17 §11.5](../17-oidc-iam-roles.md#115-sequence)) followed by one
-  `aws-oidc-check` run (0.8-01, V-1). D-73 stays conditional on that run.
+- **Owner's manual set-up done (2026-12-10, reported by the owner, GitHub side verified read-only).**
+  - Reported by the owner (the AWS side was not read: no AWS call):
+    - the trust of the temporary role was replaced with the JSON of document 17, section 11.1;
+    - the role has no infrastructure permissions;
+    - no permanent credential exists.
+  - Verified through the GitHub REST API:
+    - `aws-campaign` exists, with required reviewer `matheusjo83`, self-review allowed, no wait
+      timer and no administrator bypass;
+    - its custom branch policy allows only branch `main`, with no tag;
+    - its only secret is `PDR_OIDC_CHECK_ROLE_ARN`, and it has no variables;
+    - there are no repository variables or secrets;
+    - the subject is still immutable and the repository is public.
+  - Not verified: the OIDC provider's audience, on the AWS side.
+- **V-1 prerequisite still missing.** `aws-oidc-check.yml` exists only on this branch.
+  `workflow_dispatch` needs the file on the default branch, and the trust names
+  `@refs/heads/main`. The check can run only after PR #1 is merged.
+- **Before merging, note:** `main` has no branch protection or ruleset (R8). Merging PR #1 would
+  trigger the push workflows `ci`, `images`, `k6` and `ducklake-stress`; none uses AWS. On `main`,
+  `k6` is expected to repeat the known Grype failure of the upstream jobs (retained Critical).
+- **Resume.** Wait for the owner. Two separate authorizations are needed: the merge of PR #1,
+  then one `aws-oidc-check` run (0.8-01, V-1). D-73 stays conditional on that run.
