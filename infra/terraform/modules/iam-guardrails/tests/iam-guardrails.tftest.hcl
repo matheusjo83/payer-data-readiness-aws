@@ -481,18 +481,52 @@ run "watchdog_destroys_only_project_resources" {
   command = plan
 
   assert {
-    condition = alltrue([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement :
-      !anytrue([for a in s.Action : can(regex(":(Delete|Release|Stop|Detach|Disassociate|Revoke)", a))]) ||
+    condition = alltrue([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s.Effect == "Deny" ||
+      !anytrue([for a in flatten([s.Action]) : can(regex(":(Delete|Release|Stop|Detach|Disassociate|Revoke)", a))]) ||
       try(s.Condition.StringEquals["aws:ResourceTag/pdr:project"] == "payer-data-readiness", false) ||
     alltrue([for r in flatten([s.Resource]) : strcontains(r, "pdr")])])
     error_message = "every destructive watchdog action needs the project tag condition or a pdr name pattern"
   }
   assert {
-    condition = one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DestroyTaggedOnly"]).Condition.StringEquals == {
-      "aws:ResourceTag/pdr:project" = "payer-data-readiness"
-      "aws:RequestedRegion"         = "us-east-1"
+    condition = one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DestroyTaggedOnly"]).Condition == {
+      StringEquals = {
+        "aws:ResourceTag/pdr:project" = "payer-data-readiness"
+        "aws:RequestedRegion"         = "us-east-1"
+      }
+      Null = { "aws:ResourceTag/pdr:deployment-id" = "false" }
     }
-    error_message = "tag-based destruction needs both the project tag and the region condition"
+    error_message = "W1: tag-based destruction needs the project tag, a deployment ID and the region"
+  }
+  assert {
+    condition = toset(one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DestroyTaggedOnly"]).Action) == toset([
+      "ecs:StopTask", "rds:DeleteDBInstance", "ec2:DeleteNatGateway", "ec2:DeleteVpcEndpoints",
+      "elasticloadbalancing:DeleteLoadBalancer", "ec2:ReleaseAddress",
+    ])
+    error_message = "W1: exactly the six calls of watchdog.ACTIONS"
+  }
+  assert {
+    condition = toset([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s.Sid if s.Effect == "Allow" &&
+      anytrue([for a in flatten([s.Action]) : can(regex(":(Delete|Release|Stop|Detach|Disassociate|Revoke|Terminate|Put|Start|Update|Create|Modify|Tag|Untag|Publish)", a))])
+    ]) == toset(["DestroyTaggedOnly", "Leases", "OwnLogs", "Alerts", "Metrics"])
+    error_message = "W1: the only write statements are the six calls, the lease, its own logs, alerts and metrics"
+  }
+  assert {
+    condition = alltrue([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s.Sid != "DenyPermanentRemoval" || (
+      s.Effect == "Deny" && toset(s.Action) == toset(one([for t in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : t if t.Sid == "DestroyTaggedOnly"]).Action) &&
+    s.Condition.StringEquals["aws:ResourceTag/pdr:lifecycle"] == "permanent")]) && length([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DenyPermanentRemoval"]) == 1
+    error_message = "W1, D2: permanent resources are denied for every watchdog action"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "ActivityList"]).Action == ["states:ListStateMachines"] && one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "ActivityRead"]).Resource == ["arn:aws:states:us-east-1:111111111111:stateMachine:pdr-*"] && toset(one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "ActivityRead"]).Action) == toset(["states:ListTagsForResource", "states:ListExecutions"])
+    error_message = "W2: Step Functions reads only; tags and executions of pdr-* state machines; the list needs Resource *"
+  }
+  assert {
+    condition     = !anytrue(flatten([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : [for a in flatten([s.Action]) : startswith(a, "states:") && !startswith(a, "states:List")]]))
+    error_message = "W3 is deferred: the watchdog never stops or starts executions"
+  }
+  assert {
+    condition     = length([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DenyDefaultVpcContents"]) == 0
+    error_message = "without default VPCs the deny is absent (an empty ARN list is invalid IAM)"
   }
   assert {
     condition = alltrue([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement :
@@ -542,5 +576,24 @@ run "workflow_binding_can_be_disabled_explicitly" {
   assert {
     condition     = !can(jsondecode(aws_iam_role.github["run"].assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:job_workflow_ref"])
     error_message = "without the binding the trust is environment-only"
+  }
+}
+
+run "watchdog_never_deletes_in_a_default_vpc" {
+  command = plan
+
+  variables {
+    protected_vpc_ids = ["vpc-0a1b2c3d4e5f60718"]
+  }
+
+  assert {
+    condition = one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DenyDefaultVpcContents"]) == {
+      Sid       = "DenyDefaultVpcContents"
+      Effect    = "Deny"
+      Action    = ["ec2:DeleteNatGateway"]
+      Resource  = "*"
+      Condition = { ArnEquals = { "ec2:Vpc" = ["arn:aws:ec2:us-east-1:111111111111:vpc/vpc-0a1b2c3d4e5f60718"] } }
+    }
+    error_message = "W1, D1: the watchdog deletes no NAT gateway in a default VPC"
   }
 }

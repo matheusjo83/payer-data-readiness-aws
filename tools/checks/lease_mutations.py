@@ -47,6 +47,8 @@ GUARD_TESTS = ("tests.test_cleanup.GuardTest",)
 CAMPAIGN_PURE = ("tests.test_campaign.PureTest", "tests.test_campaign.SuperviseTest")
 CAMPAIGN_STAGES = ("tests.test_campaign.StageTest",)
 
+WD_TESTS = ("tests.test_watchdog_lease",)
+
 MUTATIONS = [
     # --- campaign controller (D-80, document 22) --------------------------------------------------
     Mutation("campaign-plan-allows-deletes", CAMPAIGN, 'if actions != ["create"]:', "if False:", CAMPAIGN_PURE),
