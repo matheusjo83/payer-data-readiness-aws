@@ -47,7 +47,8 @@ DEPLOYMENT_ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,62}$")
 EXIT = {"clean": 0, "residual": 1, "incomplete": 1, "refused": 2, "inconsistent": 3, "locked": 4}
 
 # Guardrail and shared names: never touched, whatever their tags say.
-PROTECTED_NAME = re.compile(r"(^|[/:])(pdr-tfstate-|pdr-watchdog|pdr-guardrails-|pdr-github-|pdr-boundary)")
+# pdr-images/: the persistent image registry (A-81), also tagged permanent and denied by IAM.
+PROTECTED_NAME = re.compile(r"(^|[/:])(pdr-tfstate-|pdr-watchdog|pdr-guardrails-|pdr-github-|pdr-boundary|pdr-images/)")
 # The cleanup never deletes these: AWS services own and release them (document 19, D-77).
 NEVER_DELETE = {"network-interface"}
 # Kinds created outside Terraform that may be eligible without a state entry (5.3, rule 3).

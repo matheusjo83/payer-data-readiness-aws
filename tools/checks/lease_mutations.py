@@ -232,6 +232,49 @@ MUTATIONS += [
     Mutation("watchdog-acts-without-a-store", WATCHDOG, "    if store is None:", "    if False:", WD_TESTS),
 ]
 
+# A-81: the persistent image registry is protected by name (as well as by its permanent tag and IAM),
+# and deploy accepts only a valid digest record of it.
+IMAGE_DIGESTS = "tools/lifecycle/image_digests.py"
+DIGEST_TESTS = ("tests.test_image_digests",)
+MUTATIONS += [
+    Mutation("cleanup-image-registry-unprotected", CLEANUP, "|pdr-boundary|pdr-images/)", "|pdr-boundary)", GUARD_TESTS),
+    Mutation("digests-tag-accepted", IMAGE_DIGESTS, 'DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")',
+             'DIGEST = re.compile(r"^.+$")', DIGEST_TESTS),
+    Mutation("digests-critical-accepted", IMAGE_DIGESTS, 'or scan.get("critical") != 0:', ":", DIGEST_TESTS),
+    Mutation("digests-provenance-optional", IMAGE_DIGESTS, 'if img.get("provenance") != "attested":', "if False:",
+             DIGEST_TESTS),
+    Mutation("digests-campaign-repository-accepted", IMAGE_DIGESTS,
+             'if img.get("repository") != f"pdr-images/{name}":', "if False:", DIGEST_TESTS),
+    Mutation("digests-unused-image-accepted", IMAGE_DIGESTS, "for name in sorted(set(images) - set(needed)):",
+             "for name in ():", DIGEST_TESTS),
+    Mutation("digests-account-from-record", IMAGE_DIGESTS, "if not ACCOUNT.match(account) or region != REGION:",
+             "if False:", DIGEST_TESTS),
+    Mutation("campaign-digest-release-mismatch-accepted", CAMPAIGN,
+             'if persistent and record.get("release") != a.release:', "if False:", CAMPAIGN_STAGES, moto=True),
+    Mutation("campaign-persistent-registry-not-required", CAMPAIGN,
+             '"require_persistent_images": True}', '"require_persistent_images": False}', CAMPAIGN_STAGES, moto=True),
+]
+
+
+# W4: the state bucket's lease statements, evaluated by tests/test_lease_write_policy.py, and the
+# lease code's refusal to send an unconditional write.
+LEASE_TPL = "infra/terraform/modules/budget-guardrails/lease-protection.json.tftpl"
+W4_TESTS = ("tests.test_lease_write_policy",)
+MUTATIONS += [
+    Mutation("w4-policy-blind-write", LEASE_TPL, '"Condition": {"Null": {"s3:if-match": "true", "s3:if-none-match": "true"}}',
+             '"Condition": {"Null": {"s3:if-match": "true", "s3:if-none-match": "false"}}', W4_TESTS),
+    Mutation("w4-policy-wildcard-if-match", LEASE_TPL, '{"StringEquals": {"s3:if-match": "*"}}',
+             '{"StringEquals": {"s3:if-match": "never"}}', W4_TESTS),
+    Mutation("w4-policy-if-none-match-any-value", LEASE_TPL, '"Null": {"s3:if-none-match": "false"}, ', "", W4_TESTS,
+             also=(('"StringNotEquals": {"s3:if-none-match": "*"}', '"StringEquals": {"s3:if-none-match": "never"}'),)),
+    Mutation("w4-policy-version-removal", LEASE_TPL, '"Action": ["s3:DeleteObject", "s3:DeleteObjectVersion"]',
+             '"Action": ["s3:DeleteObject"]', W4_TESTS),
+    Mutation("w4-policy-denies-the-protocol", LEASE_TPL, '"Condition": {"Null": {"s3:if-match": "true", "s3:if-none-match": "true"}}',
+             '"Condition": {"Null": {"s3:if-match": "true"}}', W4_TESTS),
+    Mutation("lease-code-sends-unconditional-writes", LEASE, "        if not kw:\n            raise ValueError",
+             "        if False:\n            raise ValueError", W4_TESTS),
+]
+
 def tracked_and_new() -> list[str]:
     """The repository's own files: tracked, plus untracked ones that are not ignored."""
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,

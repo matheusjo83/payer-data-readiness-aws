@@ -20,3 +20,14 @@ output "state_bucket" {
   value       = module.budget_guardrails.state_bucket
   sensitive   = true
 }
+
+output "image_repository_arns" {
+  description = "Persistent image repositories (A-81), for the campaign root's pull permission."
+  value       = module.image_registry.repository_arns
+}
+
+output "image_repository_urls" {
+  description = "Persistent image repository URLs (A-81); they name the account, so the value stays in the state."
+  value       = module.image_registry.repository_urls
+  sensitive   = true
+}

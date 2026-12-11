@@ -1,0 +1,40 @@
+{
+  "group": "w4-lease-writes",
+  "decision": "W4, approved by the owner on 2026-12-11 for offline implementation and the next plan",
+  "registered_at": "W4 pull request",
+  "required": {
+    "lease_mutations": [
+      "lease-code-sends-unconditional-writes",
+      "w4-policy-blind-write",
+      "w4-policy-denies-the-protocol",
+      "w4-policy-if-none-match-any-value",
+      "w4-policy-version-removal",
+      "w4-policy-wildcard-if-match"
+    ],
+    "iam_mutations": [
+      "w4-bucket-blind-lease-write",
+      "w4-bucket-if-none-match-any-value",
+      "w4-bucket-lease-versions-removable",
+      "w4-bucket-statements-dropped",
+      "w4-bucket-wildcard-if-match",
+      "w4-condition-ignores-if-none-match",
+      "w4-shared-blind-lease-write",
+      "w4-watchdog-blind-lease-write",
+      "w4-watchdog-may-remove-lease-versions"
+    ],
+    "unittest": [
+      "tests.test_lease_write_policy.BypassDeniedTest.test_a_correct_etag_is_not_proof_of_ownership",
+      "tests.test_lease_write_policy.BypassDeniedTest.test_each_bypass_is_denied",
+      "tests.test_lease_write_policy.BypassDeniedTest.test_every_statement_names_every_principal",
+      "tests.test_lease_write_policy.BypassDeniedTest.test_only_leases_are_in_scope",
+      "tests.test_lease_write_policy.EvaluatorTest.test_operators",
+      "tests.test_lease_write_policy.ProtocolRequestsAllowedTest.test_the_code_refuses_to_send_an_unconditional_write",
+      "tests.test_lease_write_policy.ProtocolRequestsAllowedTest.test_the_whole_protocol"
+    ],
+    "terraform_test": [
+      "infra/terraform/modules/budget-guardrails/tests/budget-guardrails.tftest.hcl::w4_lease_protection_for_every_principal",
+      "infra/terraform/modules/iam-guardrails/tests/iam-guardrails.tftest.hcl::w4_lease_writes"
+    ]
+  },
+  "retired": []
+}

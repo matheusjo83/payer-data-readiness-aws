@@ -318,6 +318,34 @@ class StageTest(unittest.TestCase):
         self.assertEqual((tfvars["deployment_id"], tfvars["environment"]), (dep, "smoke"))
         self.assertEqual(json.loads((self.dir / "out/deploy/deployment.json").read_text())["deployment_id"], dep)
 
+    def test_deploy_with_the_persistent_registry_record(self):
+        """A-81: the digest record resolves to pdr-images digests of the caller's account; Terraform gets
+        the repository ARNs and the digest guard."""
+        from tools.lifecycle import image_digests as D
+        doc = {"schema": D.SCHEMA, "release": "v0.8.0", "commit": "c" * 40, "images": {"pipeline": {
+            "repository": "pdr-images/pipeline", "digest": "sha256:" + "a" * 64, "tag": "v0.8.0",
+            "scan": {"status": "COMPLETE", "critical": 0}, "sbom_sha256": "b" * 64, "provenance": "attested"}}}
+        self.images.write_text(json.dumps(doc))
+        code, rec = self.deploy()
+        self.assertEqual((code, rec["outcome"]), (0, "success"), rec.get("reason"))
+        dep = rec["deployment_id"]
+        tfvars = json.loads(self.s3.get_object(Bucket=STATE_BUCKET, Key=f"campaigns/{dep}.tfvars.json")["Body"].read())
+        self.assertTrue(tfvars["require_persistent_images"])
+        self.assertTrue(tfvars["task_images"]["pipeline"].endswith("/pdr-images/pipeline@sha256:" + "a" * 64))
+        self.assertTrue(tfvars["image_repository_arns"]["pipeline"].endswith(":repository/pdr-images/pipeline"))
+
+    def test_deploy_refuses_a_record_for_another_release_or_with_k6(self):
+        from tools.lifecycle import image_digests as D
+        img = {"repository": "pdr-images/pipeline", "digest": "sha256:" + "a" * 64, "tag": "v0.7.0",
+               "scan": {"status": "COMPLETE", "critical": 0}, "sbom_sha256": "b" * 64, "provenance": "attested"}
+        for doc in ({"schema": D.SCHEMA, "release": "v0.7.0", "commit": "c" * 40, "images": {"pipeline": img}},
+                    {"schema": D.SCHEMA, "release": "v0.8.0", "commit": "c" * 40, "images": {
+                        "pipeline": dict(img, tag="v0.8.0"), "k6": dict(img, repository="pdr-images/k6", tag="v0.8.0")}}):
+            self.images.write_text(json.dumps(doc))
+            _code, rec = self.deploy()
+            self.assertEqual(rec["outcome"], "refused")
+            self.assertEqual(self.tf_calls(), [])
+
     def test_deploy_refuses_while_another_deployment_is_active(self):
         self.s3.put_object(Bucket=STATE_BUCKET, Key="registry/deployments.json", Body=json.dumps({"deployments": [
             {"project": "payer-data-readiness", "deployment_id": "other-01", "region": REGION,

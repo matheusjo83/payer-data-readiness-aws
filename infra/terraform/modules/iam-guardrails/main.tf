@@ -81,6 +81,17 @@ locals {
   registry       = "arn:${local.p}:s3:::pdr-tfstate-*/registry/deployments.json"
   # A-71: one lease object per deployment, written with S3 conditional requests and never deleted.
   leases = "arn:${local.p}:s3:::pdr-tfstate-*/leases/*"
+  # W4: a lease write with neither conditional header (a blind overwrite) is denied. IAM sees only
+  # whether a header is present; S3 checks its value (412 on a wrong ETag) and the lease code checks
+  # the holder. The state bucket policy (modules/budget-guardrails) adds the value checks for every
+  # principal, break-glass included.
+  lease_unconditional_write = { Null = { "s3:if-match" = "true", "s3:if-none-match" = "true" } }
+
+  # A-81: the persistent image registry (modules/image-registry), pdr-images/<image>. Published only
+  # by the publish role; never changed, emptied or deleted by any other GitHub role.
+  image_registry     = "arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-images/*"
+  publish_role       = "arn:${local.p}:iam::${local.acct}:role/pdr/pdr-github-publish"
+  image_push_actions = ["ecr:PutImage", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload"]
 
   read_only_actions = [
     "ec2:Describe*", "rds:Describe*", "rds:ListTagsForResource", "ecs:Describe*", "ecs:List*",
@@ -141,12 +152,39 @@ locals {
       Resource = [local.state_bucket, local.state_objects]
     },
     {
+      # A-81: no GitHub role (publish included) creates, deletes, empties or reconfigures the
+      # persistent image registry; its settings change only through the guardrails root.
+      Sid    = "DenyImageRegistryChanges"
+      Effect = "Deny"
+      Action = ["ecr:CreateRepository", "ecr:DeleteRepository", "ecr:BatchDeleteImage", "ecr:PutLifecyclePolicy",
+        "ecr:DeleteLifecyclePolicy", "ecr:SetRepositoryPolicy", "ecr:DeleteRepositoryPolicy", "ecr:PutImageTagMutability",
+      "ecr:PutImageScanningConfiguration", "ecr:TagResource", "ecr:UntagResource", "ecr:ReplicateImage"]
+      Resource = [local.image_registry]
+    },
+    {
+      # A-81: publication and consumption are separate. Only the publish role pushes an image,
+      # anywhere; deploy, run, cleanup and audit can only read and pull.
+      Sid       = "DenyImagePushExceptPublish"
+      Effect    = "Deny"
+      Action    = local.image_push_actions
+      Resource  = "*"
+      Condition = { ArnNotEquals = { "aws:PrincipalArn" = local.publish_role } }
+    },
+    {
       # The deployment registry and the leases are never deleted (A-71: a lease is released by an
       # overwrite, so a takeover always needs the current version's ETag).
       Sid      = "DenyRegistryDeletion"
       Effect   = "Deny"
       Action   = ["s3:DeleteObject"]
       Resource = [local.registry, local.leases]
+    },
+    {
+      # W4: no blind overwrite of a lease (version removal is denied by DenyStateBucketChanges).
+      Sid       = "DenyUnconditionalLeaseWrites"
+      Effect    = "Deny"
+      Action    = ["s3:PutObject"]
+      Resource  = [local.leases]
+      Condition = local.lease_unconditional_write
     },
     {
       Sid       = "DenyOtherRegions"
@@ -529,10 +567,12 @@ locals {
     Statement = concat([
       { Sid = "RegistryLogin", Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
       {
+        # A-81: push to the persistent registry only (pdr-images/*), never to a campaign's
+        # repositories; read its scan findings to gate the publication.
         Sid      = "PushImages"
         Effect   = "Allow"
-        Action   = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:CompleteLayerUpload", "ecr:DescribeImages", "ecr:DescribeRepositories", "ecr:GetDownloadUrlForLayer", "ecr:InitiateLayerUpload", "ecr:PutImage", "ecr:UploadLayerPart"]
-        Resource = ["arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-*"]
+        Action   = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:CompleteLayerUpload", "ecr:DescribeImages", "ecr:DescribeImageScanFindings", "ecr:DescribeRepositories", "ecr:GetDownloadUrlForLayer", "ecr:InitiateLayerUpload", "ecr:ListImages", "ecr:PutImage", "ecr:UploadLayerPart"]
+        Resource = [local.image_registry]
       },
       {
         Sid      = "DenyRegistrySettings"
@@ -644,6 +684,21 @@ locals {
         Sid      = "Leases"
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = [local.leases]
+      },
+      {
+        # W4: the managed guardrails policy is not attached here, so its lease protections are
+        # restated: no blind overwrite, no deletion and no version removal of a lease.
+        Sid       = "DenyUnconditionalLeaseWrites"
+        Effect    = "Deny"
+        Action    = ["s3:PutObject"]
+        Resource  = [local.leases]
+        Condition = local.lease_unconditional_write
+      },
+      {
+        Sid      = "DenyLeaseDeletion"
+        Effect   = "Deny"
+        Action   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
         Resource = [local.leases]
       },
       {

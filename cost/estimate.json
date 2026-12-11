@@ -2722,21 +2722,34 @@
         "unit_price_usd": 0.5,
         "sku": "S8QGXX5R2BKKMDSJ",
         "cost_usd": 0.025
+      },
+      {
+        "category": "storage",
+        "class": "storage",
+        "service": "ECR",
+        "price": "ecr.storage.gb_month",
+        "qty": "registry_gb",
+        "basis": "A-81: pipeline image, 1.0 GB measured uncompressed (images workflow, amd64), two retained releases; upper bound (ECR stores compressed layers); no transfer charge assumed for same-region pulls",
+        "quantity": 2.0,
+        "unit": "GB-Mo",
+        "unit_price_usd": 0.1,
+        "sku": "KJC988R4J65BDMTQ",
+        "cost_usd": 0.2
       }
     ],
     "by_category": {
       "observability": 0.025,
       "orchestration": 0.0106,
-      "storage": 0.0002
+      "storage": 0.2002
     },
     "by_class": {
       "fixed": 0.0106,
       "observability": 0.025,
-      "storage": 0.0002
+      "storage": 0.2002
     },
-    "subtotal_usd": 0.0358,
-    "contingency_usd": 0.0108,
-    "total_with_contingency_usd": 0.0466
+    "subtotal_usd": 0.2358,
+    "contingency_usd": 0.0708,
+    "total_with_contingency_usd": 0.3066
   },
   "monthly_projections": [
     {

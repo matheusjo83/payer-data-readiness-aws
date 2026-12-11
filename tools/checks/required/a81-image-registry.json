@@ -1,0 +1,72 @@
+{
+  "group": "a81-image-registry",
+  "decision": "A-81 (persistent image registry, offline; pull request #21)",
+  "registered_at": "pull request #21",
+  "required": {
+    "lease_mutations": [
+      "campaign-digest-release-mismatch-accepted",
+      "campaign-persistent-registry-not-required",
+      "cleanup-image-registry-unprotected",
+      "digests-account-from-record",
+      "digests-campaign-repository-accepted",
+      "digests-critical-accepted",
+      "digests-provenance-optional",
+      "digests-tag-accepted",
+      "digests-unused-image-accepted"
+    ],
+    "iam_mutations": [
+      "a81-campaign-repositories-kept",
+      "a81-images-outside-the-registry",
+      "a81-k6-in-the-registry",
+      "a81-other-role-may-push",
+      "a81-publish-pushes-campaign-repositories",
+      "a81-registry-changes-not-denied",
+      "a81-registry-emptied-by-campaign",
+      "a81-registry-force-delete",
+      "a81-registry-not-permanent",
+      "a81-registry-not-scanned",
+      "a81-registry-tags-mutable",
+      "a81-retention-unbounded",
+      "a81-tag-reference-accepted"
+    ],
+    "unittest": [
+      "tests.test_campaign.StageTest.test_deploy_refuses_a_record_for_another_release_or_with_k6",
+      "tests.test_campaign.StageTest.test_deploy_with_the_persistent_registry_record",
+      "tests.test_cleanup.GuardTest.test_persistent_image_registry_is_protected",
+      "tests.test_image_digests.ResolveTest.test_bad_account_or_region",
+      "tests.test_image_digests.ResolveTest.test_record_holds_no_account_or_registry_host",
+      "tests.test_image_digests.ResolveTest.test_references_are_digests_of_the_persistent_registry",
+      "tests.test_image_digests.ValidateTest.test_missing_needed_image",
+      "tests.test_image_digests.ValidateTest.test_refusals",
+      "tests.test_image_digests.ValidateTest.test_valid_record",
+      "tests.test_publish_template.TemplateGuardTest.test_actions_pinned_by_commit",
+      "tests.test_publish_template.TemplateGuardTest.test_inputs_never_inline_in_a_script",
+      "tests.test_publish_template.TemplateGuardTest.test_named_and_placed_as_the_publish_role_trusts",
+      "tests.test_publish_template.TemplateGuardTest.test_no_k6_and_no_latest",
+      "tests.test_publish_template.TemplateGuardTest.test_no_literal_role_account_or_host",
+      "tests.test_publish_template.TemplateGuardTest.test_not_in_a_workflow_directory",
+      "tests.test_publish_template.TemplateGuardTest.test_repository_check_would_refuse_it_in_place",
+      "tests.test_publish_template.TemplateStructureTest.test_build_gates",
+      "tests.test_publish_template.TemplateStructureTest.test_build_has_no_credentials",
+      "tests.test_publish_template.TemplateStructureTest.test_evidence_is_sanitized_and_validated",
+      "tests.test_publish_template.TemplateStructureTest.test_integrity_before_credentials",
+      "tests.test_publish_template.TemplateStructureTest.test_manual_only_pipeline_by_default",
+      "tests.test_publish_template.TemplateStructureTest.test_provenance_without_host",
+      "tests.test_publish_template.TemplateStructureTest.test_publish_in_the_trusted_environment_with_minimal_permissions",
+      "tests.test_publish_template.TemplateStructureTest.test_push_is_idempotent_immutable_and_scanned"
+    ],
+    "terraform_test": [
+      "infra/terraform/modules/iam-guardrails/tests/iam-guardrails.tftest.hcl::a81_image_registry",
+      "infra/terraform/modules/image-registry/tests/image-registry.tftest.hcl::k6_is_never_in_the_registry",
+      "infra/terraform/modules/image-registry/tests/image-registry.tftest.hcl::registry_controls",
+      "infra/terraform/modules/image-registry/tests/image-registry.tftest.hcl::retention_bounded",
+      "infra/terraform/roots/campaign/tests/guard.tftest.hcl::a81_persistent_registry_replaces_campaign_repositories",
+      "infra/terraform/roots/campaign/tests/guard.tftest.hcl::a81_rejects_a_repository_outside_pdr_images",
+      "infra/terraform/roots/campaign/tests/guard.tftest.hcl::a81_rejects_a_tag_reference",
+      "infra/terraform/roots/campaign/tests/guard.tftest.hcl::a81_rejects_an_image_outside_the_registry",
+      "infra/terraform/roots/campaign/tests/guard.tftest.hcl::a81_requires_the_registry_arns",
+      "infra/terraform/roots/guardrails/tests/guard.tftest.hcl::a81_registry_in_the_guardrails_stack"
+    ]
+  },
+  "retired": []
+}

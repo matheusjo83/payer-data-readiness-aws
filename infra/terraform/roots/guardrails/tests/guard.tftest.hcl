@@ -63,3 +63,16 @@ run "oidc_provider_import_plans_offline" {
     error_message = "the imported provider keeps the module's address and the account's provider ARN"
   }
 }
+
+run "a81_registry_in_the_guardrails_stack" {
+  command = plan
+
+  assert {
+    condition     = keys(module.image_registry.repository_arns) == ["pipeline"]
+    error_message = "A-81: the persistent registry holds the pipeline image for C1 and C2"
+  }
+  assert {
+    condition     = length(module.iam.guardrail_policy_json) <= 6144
+    error_message = "the shared denies, with the default-VPC statements and the A-81 registry denies, fit the managed policy limit"
+  }
+}

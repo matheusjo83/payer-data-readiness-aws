@@ -70,14 +70,21 @@ resource "aws_s3_bucket_policy" "state" {
   bucket = aws_s3_bucket.state.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
+    Statement = concat([{
       Sid       = "DenyInsecureTransport"
       Effect    = "Deny"
       Principal = "*"
       Action    = "s3:*"
       Resource  = [aws_s3_bucket.state.arn, "${aws_s3_bucket.state.arn}/*"]
       Condition = { Bool = { "aws:SecureTransport" = "false" } }
-    }]
+      }],
+      # W4: the lease protocol's integrity for every principal, break-glass and administrators
+      # included (role policies bind only the roles they are attached to). Lease writes must be
+      # conditional, If-Match never "*", If-None-Match only "*"; no lease is deleted and no
+      # version removed (a removed current version would bring an older lease back).
+      # Shared with tests/test_lease_write_policy.py, which evaluates these statements.
+      jsondecode(templatefile("${path.module}/lease-protection.json.tftpl", { leases = "${aws_s3_bucket.state.arn}/leases/*" }))
+    )
   })
   depends_on = [aws_s3_bucket_public_access_block.state]
 }

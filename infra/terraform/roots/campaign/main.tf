@@ -57,10 +57,19 @@ module "s3" {
   name_prefix = module.context.name_prefix
 }
 
+# A-81: with the persistent registry (the guardrails root's output image_repository_arns, passed at
+# deploy time), the campaign creates no repository of its own and its task execution role pulls
+# from pdr-images only. Without it (offline tests, earlier profiles) the per-campaign repositories
+# of modules/ecr remain.
 module "ecr" {
   source = "../../modules/ecr"
+  count  = length(var.image_repository_arns) == 0 ? 1 : 0
 
   name_prefix = module.context.name_prefix
+}
+
+locals {
+  repository_arns = length(var.image_repository_arns) > 0 ? var.image_repository_arns : module.ecr[0].repository_arns
 }
 
 # The SMART client keys (A-58, D-68): one secret per key, no value from Terraform; the families
@@ -87,7 +96,7 @@ module "iam" {
   account_id               = var.account_id
   region                   = var.region
   bucket_arns              = module.s3.bucket_arns
-  repository_arns          = module.ecr.repository_arns
+  repository_arns          = local.repository_arns
   db_secret_arns           = module.rds.secret_arns
   smart_secret_arns        = module.smart_keys.secret_arns
   permissions_boundary_arn = "arn:aws:iam::${var.account_id}:policy/pdr/pdr-boundary" # created by the guardrails root

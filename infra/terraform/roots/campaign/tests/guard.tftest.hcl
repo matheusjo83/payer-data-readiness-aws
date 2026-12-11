@@ -91,3 +91,66 @@ run "lifetime_above_24_refused" {
   }
   expect_failures = [var.max_lifetime_hours]
 }
+
+# --- A-81: the persistent registry ---------------------------------------------------------------
+# Placeholder account and digest; not real identifiers.
+
+run "a81_persistent_registry_replaces_campaign_repositories" {
+  command = plan
+  variables {
+    expires_at                = timeadd(timestamp(), "6h")
+    require_persistent_images = true
+    image_repository_arns     = { pipeline = "arn:aws:ecr:us-east-1:111111111111:repository/pdr-images/pipeline" }
+    task_images               = { pipeline = "111111111111.dkr.ecr.us-east-1.amazonaws.com/pdr-images/pipeline@sha256:1111111111111111111111111111111111111111111111111111111111111111" }
+  }
+
+  assert {
+    condition     = length(module.ecr) == 0
+    error_message = "with the persistent registry the campaign creates no repository"
+  }
+  assert {
+    condition     = length(terraform_data.image_guard) == 1
+    error_message = "the digest guard runs when the persistent registry is required"
+  }
+}
+
+run "a81_rejects_a_tag_reference" {
+  command = plan
+  variables {
+    expires_at                = timeadd(timestamp(), "6h")
+    require_persistent_images = true
+    image_repository_arns     = { pipeline = "arn:aws:ecr:us-east-1:111111111111:repository/pdr-images/pipeline" }
+    task_images               = { pipeline = "111111111111.dkr.ecr.us-east-1.amazonaws.com/pdr-images/pipeline:latest" }
+  }
+  expect_failures = [terraform_data.image_guard]
+}
+
+run "a81_rejects_an_image_outside_the_registry" {
+  command = plan
+  variables {
+    expires_at                = timeadd(timestamp(), "6h")
+    require_persistent_images = true
+    image_repository_arns     = { pipeline = "arn:aws:ecr:us-east-1:111111111111:repository/pdr-images/pipeline" }
+    task_images               = { pipeline = "111111111111.dkr.ecr.us-east-1.amazonaws.com/pdr-smoke-c1-smoke/pipeline@sha256:1111111111111111111111111111111111111111111111111111111111111111" }
+  }
+  expect_failures = [terraform_data.image_guard]
+}
+
+run "a81_requires_the_registry_arns" {
+  command = plan
+  variables {
+    expires_at                = timeadd(timestamp(), "6h")
+    require_persistent_images = true
+    task_images               = { pipeline = "111111111111.dkr.ecr.us-east-1.amazonaws.com/pdr-images/pipeline@sha256:1111111111111111111111111111111111111111111111111111111111111111" }
+  }
+  expect_failures = [terraform_data.image_guard]
+}
+
+run "a81_rejects_a_repository_outside_pdr_images" {
+  command = plan
+  variables {
+    expires_at            = timeadd(timestamp(), "6h")
+    image_repository_arns = { pipeline = "arn:aws:ecr:us-east-1:111111111111:repository/pdr-smoke-c1-smoke/pipeline" }
+  }
+  expect_failures = [var.image_repository_arns]
+}

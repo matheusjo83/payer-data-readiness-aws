@@ -9,6 +9,6 @@ output "bucket_names" {
 }
 
 output "repository_urls" {
-  description = "Container repositories by image family."
-  value       = module.ecr.repository_urls
+  description = "Per-campaign container repositories by image family; empty with the persistent registry (A-81)."
+  value       = length(module.ecr) > 0 ? module.ecr[0].repository_urls : {}
 }

@@ -530,7 +530,7 @@ run "watchdog_destroys_only_project_resources" {
   }
   assert {
     condition = alltrue([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement :
-      !anytrue([for a in s.Action : startswith(a, "s3:") && a != "s3:GetObject"]) ||
+      s.Effect == "Deny" || !anytrue([for a in s.Action : startswith(a, "s3:") && a != "s3:GetObject"]) ||
     (s.Sid == "Leases" && s.Action == ["s3:GetObject", "s3:PutObject"] && s.Resource == ["arn:aws:s3:::pdr-tfstate-*/leases/*"])])
     error_message = "the watchdog never deletes or lists S3 (D-62): it reads the registry and writes only leases (A-71)"
   }
@@ -595,5 +595,83 @@ run "watchdog_never_deletes_in_a_default_vpc" {
       Condition = { ArnEquals = { "ec2:Vpc" = ["arn:aws:ec2:us-east-1:111111111111:vpc/vpc-0a1b2c3d4e5f60718"] } }
     }
     error_message = "W1, D1: the watchdog deletes no NAT gateway in a default VPC"
+  }
+}
+
+# --- A-81: the persistent image registry ---------------------------------------------------------
+
+run "a81_image_registry" {
+  command = plan
+
+  assert {
+    condition = alltrue([for a in ["ecr:DeleteRepository", "ecr:BatchDeleteImage", "ecr:PutLifecyclePolicy", "ecr:SetRepositoryPolicy", "ecr:PutImageTagMutability", "ecr:PutImageScanningConfiguration", "ecr:UntagResource", "ecr:TagResource", "ecr:CreateRepository"] :
+    contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyImageRegistryChanges"]).Action, a)]) && one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyImageRegistryChanges"]).Resource == ["arn:aws:ecr:us-east-1:111111111111:repository/pdr-images/*"]
+    error_message = "A-81: no GitHub role creates, deletes, empties or reconfigures pdr-images"
+  }
+  assert {
+    condition = one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyImagePushExceptPublish"]).Condition == {
+      ArnNotEquals = { "aws:PrincipalArn" = "arn:aws:iam::111111111111:role/pdr/pdr-github-publish" }
+    } && toset(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyImagePushExceptPublish"]).Action) == toset(["ecr:PutImage", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload"])
+    error_message = "A-81: only the publish role pushes images (publication and consumption separated)"
+  }
+  assert {
+    condition     = alltrue([for k in keys(aws_iam_role.github) : contains([for a in aws_iam_role_policy_attachment.github_guardrails : a.role if a.role == aws_iam_role.github[k].name], aws_iam_role.github[k].name)])
+    error_message = "the shared denies (with the registry protection) are attached to every GitHub role"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["publish"].policy).Statement : s if s.Sid == "PushImages"]).Resource == ["arn:aws:ecr:us-east-1:111111111111:repository/pdr-images/*"]
+    error_message = "A-81: the publish role pushes to the persistent registry only"
+  }
+  assert {
+    condition = !anytrue(flatten([for k, p in aws_iam_role_policy.github : [for s in jsondecode(p.policy).Statement :
+    s.Effect == "Allow" && anytrue([for a in flatten([s.Action]) : contains(["ecr:PutImage", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload"], a)]) if k != "publish"]]))
+    error_message = "A-81: no role other than publish is granted a push action"
+  }
+  assert {
+    condition     = length(aws_iam_policy.github_guardrails.policy) <= 6144
+    error_message = "the shared managed policy must stay within the 6,144-character IAM limit"
+  }
+  assert {
+    condition     = !anytrue([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : anytrue([for a in flatten([s.Action]) : startswith(a, "ecr:")])])
+    error_message = "the watchdog has no ECR permission at all"
+  }
+}
+
+
+run "w4_lease_writes" {
+  command = plan
+
+  assert {
+    condition = one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyUnconditionalLeaseWrites"]) == {
+      Sid       = "DenyUnconditionalLeaseWrites", Effect = "Deny", Action = ["s3:PutObject"], Resource = ["arn:aws:s3:::pdr-tfstate-*/leases/*"]
+      Condition = { Null = { "s3:if-match" = "true", "s3:if-none-match" = "true" } }
+    }
+    error_message = "W4: every GitHub role is denied a lease write with neither conditional header"
+  }
+  assert {
+    condition = contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyRegistryDeletion"]).Resource, "arn:aws:s3:::pdr-tfstate-*/leases/*") && contains(
+    one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyStateBucketChanges"]).Action, "s3:DeleteObjectVersion*")
+    error_message = "W4: no GitHub role deletes a lease or removes one of its versions"
+  }
+  assert {
+    condition = one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DenyUnconditionalLeaseWrites"]).Condition == {
+      Null = { "s3:if-match" = "true", "s3:if-none-match" = "true" }
+    } && toset(one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DenyLeaseDeletion"]).Action) == toset(["s3:DeleteObject", "s3:DeleteObjectVersion"])
+    error_message = "W4: the watchdog (no managed guardrails policy) carries the lease protections itself"
+  }
+  assert {
+    condition     = length(aws_iam_policy.github_guardrails.policy) <= 6144
+    error_message = "the shared managed policy must stay within the 6,144-character IAM limit"
+  }
+  assert {
+    condition = !anytrue(flatten([for k, p in aws_iam_role_policy.github : [for s in jsondecode(p.policy).Statement :
+      s.Effect == "Allow" && contains(flatten([s.Resource]), "arn:aws:s3:::pdr-tfstate-*/leases/*") &&
+    anytrue([for a in flatten([s.Action]) : contains(["s3:DeleteObject", "s3:DeleteObjectVersion"], a)]) if k == "run" || k == "audit" || k == "publish"]]))
+    error_message = "W4 and A-80 deferred: run, audit and publish are granted no lease write or deletion"
+  }
+  assert {
+    condition = !anytrue([for s in jsondecode(aws_iam_role_policy.github["run"].policy).Statement :
+    s.Effect == "Allow" && anytrue([for r in flatten([s.Resource]) : strcontains(r, "leases")])])
+    error_message = "A-80 is deferred to before C2: the run role has no access to leases/*"
   }
 }

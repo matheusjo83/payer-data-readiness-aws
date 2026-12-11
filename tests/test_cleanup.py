@@ -161,6 +161,18 @@ class GuardTest(unittest.TestCase):
 
 # --- the fake cloud -----------------------------------------------------------------------------------
 
+    def test_persistent_image_registry_is_protected(self):
+        """A-81: pdr-images is protected by name even if its permanent tag were lost, and by the tag."""
+        from pdr_lifecycle import inventory as I
+        campaign = {"pdr:project": "payer-data-readiness", "pdr:deployment-id": DEP}
+        untagged = I.Resource("ecr", "repository", "pdr-images/pipeline", dict(campaign))
+        self.assertIsNotNone(C.protected_reason(untagged, STATE_BUCKET, set()))
+        tagged = I.Resource("ecr", "repository", "other/pipeline", {**campaign, "pdr:lifecycle": "permanent"})
+        self.assertIsNotNone(C.protected_reason(tagged, STATE_BUCKET, set()))
+        own = I.Resource("ecr", "repository", f"{PREFIX}/pipeline", dict(campaign))
+        self.assertIsNone(C.protected_reason(own, STATE_BUCKET, set()))
+
+
 class RecordingSession:
     """boto3 session whose clients record every call; `identity` replaces STS; `hooks` run before a
     named call (fault injection)."""
