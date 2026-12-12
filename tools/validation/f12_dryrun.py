@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """F-12 in AWS: the NAT gateway and VPC endpoint denies, by DryRun (block O-1; protocol in
-docs/evidence/v0.8.0/f12-dryrun-protocol.md). NOT AUTHORIZED TO RUN until the owner grants O-1.
+docs/evidence/v0.8.0/o1-preparation.md, section 4). Runs only under the owner's O-1 authorization.
 
     python tools/validation/f12_dryrun.py --profile P --confirm F12 --out DIR [--token HEX8]
 
@@ -47,6 +47,8 @@ from pathlib import Path
 
 REGION = "us-east-1"
 PROJECT = "payer-data-readiness"
+THROTTLED = ("RequestLimitExceeded", "Throttling", "ThrottlingException")
+THROTTLE_ATTEMPTS, THROTTLE_BACKOFF_S, CREATE_PACE_S = 4, 2.0, 1.0  # first run (O-1) stopped on RequestLimitExceeded
 VPC_CIDR, SUBNET_CIDR = "10.254.0.0/24", "10.254.0.0/28"
 S3_SERVICE = f"com.amazonaws.{REGION}.s3"
 CLEANUP_ROLE = "pdr-github-cleanup"
@@ -134,6 +136,21 @@ class Run:
         from botocore.config import Config
         return (session or self.op).client(svc, region_name=REGION, config=Config(retries={"total_max_attempts": 1}))
 
+    def create_call(self, fn, **kw):
+        """A creation call, retried only when EC2 throttles it (RequestLimitExceeded, Throttling: the
+        request was rejected, not performed), at most THROTTLE_ATTEMPTS times with backoff. Every
+        other error, and every destructive or DryRun call, keeps one attempt. The endpoints and the
+        NAT gateway also carry a ClientToken, so a retry can never create a second resource."""
+        for attempt in range(1, THROTTLE_ATTEMPTS + 1):
+            try:
+                return fn(**kw)
+            except Exception as exc:  # only throttling is retried; everything else is raised
+                if _code(exc) not in THROTTLED or attempt == THROTTLE_ATTEMPTS:
+                    raise
+                self.report["throttle_retries"] = self.report.get("throttle_retries", 0) + 1
+                self.clock.sleep(THROTTLE_BACKOFF_S * 2 ** (attempt - 1))
+        raise AssertionError("unreachable")
+
     def step(self, name, **kw):
         self.report["steps"].append({"step": name, "at": datetime.now(UTC).isoformat(timespec="seconds"), **kw})
 
@@ -164,19 +181,23 @@ class Run:
     # --- creation ------------------------------------------------------------------------------
     def create(self):
         ec2 = self.client("ec2")
-        vpc = ec2.create_vpc(CidrBlock=VPC_CIDR, TagSpecifications=[{"ResourceType": "vpc", "Tags": tag_list(legit_tags(self.i, "vpc"))}])
+        vpc = self.create_call(ec2.create_vpc, CidrBlock=VPC_CIDR,
+                               TagSpecifications=[{"ResourceType": "vpc", "Tags": tag_list(legit_tags(self.i, "vpc"))}])
         self.ledger.vpc = vpc["Vpc"]["VpcId"]
         if self.ledger.vpc in self.guard.default_vpcs:
             raise Refused("the created VPC is a default VPC")
-        sub = ec2.create_subnet(VpcId=self.ledger.vpc, CidrBlock=SUBNET_CIDR,
-                                TagSpecifications=[{"ResourceType": "subnet", "Tags": tag_list(legit_tags(self.i, "subnet"))}])
+        sub = self.create_call(ec2.create_subnet, VpcId=self.ledger.vpc, CidrBlock=SUBNET_CIDR,
+                               TagSpecifications=[{"ResourceType": "subnet", "Tags": tag_list(legit_tags(self.i, "subnet"))}])
         self.ledger.subnet = sub["Subnet"]["SubnetId"]
         for name, (tags, _exp) in cases(self.i, "s3").items():
-            ep = ec2.create_vpc_endpoint(VpcEndpointType="Gateway", VpcId=self.ledger.vpc, ServiceName=S3_SERVICE,
-                                         TagSpecifications=[{"ResourceType": "vpc-endpoint", "Tags": tag_list(tags)}])
+            ep = self.create_call(ec2.create_vpc_endpoint, VpcEndpointType="Gateway", VpcId=self.ledger.vpc,
+                                  ServiceName=S3_SERVICE, ClientToken=f"pdr-f12-{self.token}-ep-{name}"[:64],
+                                  TagSpecifications=[{"ResourceType": "vpc-endpoint", "Tags": tag_list(tags)}])
             self.ledger.endpoints[name] = ep["VpcEndpoint"]["VpcEndpointId"]
-        nat = ec2.create_nat_gateway(SubnetId=self.ledger.subnet, ConnectivityType="private",
-                                     TagSpecifications=[{"ResourceType": "natgateway", "Tags": tag_list(legit_tags(self.i, "nat"))}])
+            self.clock.sleep(CREATE_PACE_S)  # EC2's mutating-call rate: pace the seven creations
+        nat = self.create_call(ec2.create_nat_gateway, SubnetId=self.ledger.subnet, ConnectivityType="private",
+                               ClientToken=f"pdr-f12-{self.token}-nat",
+                               TagSpecifications=[{"ResourceType": "natgateway", "Tags": tag_list(legit_tags(self.i, "nat"))}])
         self.ledger.nat = nat["NatGateway"]["NatGatewayId"]
         self.nat_created_at = self.clock.monotonic()
         self.step("create", vpc=True, subnet=True, endpoints=len(self.ledger.endpoints), nat="private")

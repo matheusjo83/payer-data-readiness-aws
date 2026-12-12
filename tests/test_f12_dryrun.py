@@ -169,6 +169,60 @@ class F12DryRunTest(unittest.TestCase):
                 self.assertFalse(run.report["critical"], run.report["teardown"])
                 self.assert_clean(run)
 
+    def throttling(self, times, code="RequestLimitExceeded"):
+        """A Run whose operator EC2 client rejects the first `times` endpoint creations with `code`."""
+        from botocore.exceptions import ClientError
+        state = {"left": times, "calls": 0}
+
+        class Throttled:
+            def __init__(self, inner):
+                self.inner = inner
+
+            def __getattr__(self, name):
+                attr = getattr(self.inner, name)
+                if name != "create_vpc_endpoint":
+                    return attr
+
+                def call(**kw):
+                    state["calls"] += 1
+                    if state["left"] > 0:
+                        state["left"] -= 1
+                        raise ClientError({"Error": {"Code": code, "Message": "rate"}}, "CreateVpcEndpoint")
+                    assert kw.get("ClientToken"), "an endpoint creation always carries a ClientToken"
+                    return attr(**kw)
+                return call
+
+        class Run(F.Run):
+            def client(self, svc, session=None):
+                c = super().client(svc, session)
+                return Throttled(c) if svc == "ec2" and session is None else c
+        return Run, state
+
+    def test_o1_throttled_creation_is_retried_with_backoff_and_completes(self):
+        # The first O-1 run (2026-12-12) stopped on RequestLimitExceeded during creation.
+        cls, _state = self.throttling(2)
+        code, run = self.run_f12(cls=cls)
+        self.assertEqual(code, 0, run.report)
+        self.assertEqual(run.report["throttle_retries"], 2)
+        self.assertEqual(len(run.report["cases"]), 15)
+        self.assert_clean(run)
+
+    def test_persistent_throttling_stops_after_the_bounded_attempts_and_tears_down(self):
+        cls, state = self.throttling(99)
+        code, run = self.run_f12(cls=cls)
+        self.assertEqual(code, 2)
+        self.assertIn("RequestLimitExceeded", run.report["stopped"])
+        self.assertEqual(state["calls"], F.THROTTLE_ATTEMPTS)
+        self.assert_clean(run)
+
+    def test_other_errors_are_never_retried(self):
+        cls, state = self.throttling(1, code="InvalidParameterValue")
+        code, run = self.run_f12(cls=cls)
+        self.assertEqual(code, 2)
+        self.assertEqual(state["calls"], 1)
+        self.assertNotIn("throttle_retries", run.report)
+        self.assert_clean(run)
+
     def test_nat_lifetime_limit_stops_and_tears_down(self):
         code, run = self.run_f12(max_nat_s=1)
         self.assertEqual(code, 2)
