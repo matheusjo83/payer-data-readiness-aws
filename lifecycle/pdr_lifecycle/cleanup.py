@@ -608,10 +608,29 @@ def terraform_runner(root: str, var_file: str, terraform: str = "terraform", loc
 
 # --- registry and verdict (5.8) ---------------------------------------------------------------------
 
-def update_registry(s3, bucket: str, deployment_id: str, status: str, attempts: int = 3) -> str:
-    """Change only the target entry's status, with If-Match; never remove an entry or change
-    another field. Works on the raw document, so entries this code does not understand survive."""
-    order = ["active", "destroyed", "audited-clean"]
+STATUS_ORDER = ("active", "destroyed", "audited-clean")
+AUDIT_FAILED = "audit-failed"  # A-78: the independent audit did not confirm the destroy job's audited-clean
+
+
+def transition_allowed(cur: str, new: str) -> bool:
+    """Forward only along active -> destroyed -> audited-clean, so a late verify of an older run
+    never turns audited-clean back into destroyed. One demotion exists (A-78): audited-clean ->
+    audit-failed, written when the independent audit finds a residual or cannot conclude. From
+    audit-failed the cleanup's verify moves the entry on (destroyed or audited-clean) again."""
+    if new == AUDIT_FAILED:
+        return cur == "audited-clean"
+    if cur == AUDIT_FAILED:
+        return new in ("destroyed", "audited-clean")
+    return cur in STATUS_ORDER and new in STATUS_ORDER and STATUS_ORDER.index(new) > STATUS_ORDER.index(cur)
+
+
+def update_registry(s3, bucket: str, deployment_id: str, status: str, attempts: int = 3, *, by: str = "",
+                    reason: str = "", at: dt.datetime | None = None) -> str:
+    """Change only the target entry's status, with If-Match, and append the transition to the
+    entry's `history` (earlier states are never erased). Never removes an entry or changes another
+    field. Works on the raw document, so entries this code does not understand survive."""
+    if status not in (*STATUS_ORDER, AUDIT_FAILED):
+        raise Refused(f"unknown registry status {status!r}")
     for _ in range(attempts):
         got = s3.get_object(Bucket=bucket, Key=REGISTRY_KEY)
         etag, doc = got["ETag"], json.loads(got["Body"].read())
@@ -619,9 +638,12 @@ def update_registry(s3, bucket: str, deployment_id: str, status: str, attempts: 
         if len(entries) != 1:
             raise Refused("registry entry missing or duplicated at update time")
         cur = entries[0].get("status", "active")
-        if cur == status or (cur in order and order.index(cur) > order.index(status)):
+        if cur == status or not transition_allowed(cur, status):
             return "unchanged"
         entries[0]["status"] = status
+        when = (at or dt.datetime.now(dt.UTC)).astimezone(dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+        entries[0].setdefault("history", []).append({"from": cur, "to": status, "at": when, "by": by[:120],
+                                                     "reason": reason[:300]})
         try:
             s3.put_object(Bucket=bucket, Key=REGISTRY_KEY, Body=(json.dumps(doc, indent=2) + "\n").encode(),
                           IfMatch=etag, ContentType="application/json")

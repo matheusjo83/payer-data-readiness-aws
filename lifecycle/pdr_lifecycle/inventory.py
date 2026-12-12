@@ -171,7 +171,7 @@ class Lister:
                 if self.keep(tags):
                     out.append(Resource("rds", kind, it[idk], tags))
         if self.prefix:
-            for it in rds.describe_db_instance_automated_backups().get("DBInstanceAutomatedBackups", []):
+            for it in _pages(rds, "describe_db_instance_automated_backups", "DBInstanceAutomatedBackups"):  # A-78: every page
                 if it.get("DBInstanceIdentifier", "").startswith(self.prefix + "-"):
                     out.append(Resource("rds", "db-automated-backup", it.get("DbiResourceId", it["DBInstanceIdentifier"]),
                                         {}, it.get("Status"), attrs={"instance": it["DBInstanceIdentifier"],

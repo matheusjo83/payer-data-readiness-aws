@@ -12,6 +12,7 @@ import os
 import stat
 import sys
 import tempfile
+import typing
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -267,6 +268,31 @@ class DestroyWrapperTest(unittest.TestCase):
             self.assertEqual(log.read_text().split(),
                              ["-chdir=infra/terraform/roots/campaign", "destroy", "-auto-approve", "-input=false",
                               "-no-color", "-var-file=c.tfvars.json"])
+
+
+class InventoryPaginationTest(unittest.TestCase):
+    """A-78: the audit lists every page. Untaggable RDS automated backups were read from the first
+    page only; a residual on a later page would have passed as clean."""
+
+    class Rds:
+        PAGES: typing.ClassVar[dict] = {"describe_db_instance_automated_backups": [
+            {"DBInstanceAutomatedBackups": [{"DBInstanceIdentifier": "pdr-smoke-x-db", "DbiResourceId": "db-1"}]},
+            {"DBInstanceAutomatedBackups": [{"DBInstanceIdentifier": "pdr-smoke-x-db2", "DbiResourceId": "db-2"}]}]}
+
+        def can_paginate(self, op):
+            return True
+
+        def get_paginator(self, op):
+            pages = self.PAGES.get(op, [{}])
+            return mock.Mock(paginate=lambda **kw: iter(pages))
+
+        def describe_db_instance_automated_backups(self, **kw):  # one call returns the first page only
+            return self.PAGES["describe_db_instance_automated_backups"][0]
+
+    def test_automated_backups_on_every_page_are_listed(self):
+        session = mock.Mock(client=lambda name, region_name=None: self.Rds())
+        found = inventory.Lister(session, REGION, "x", "pdr-smoke-x").rds()
+        self.assertEqual(sorted(r.id for r in found if r.kind == "db-automated-backup"), ["db-1", "db-2"])
 
 
 class CostMeterTest(unittest.TestCase):

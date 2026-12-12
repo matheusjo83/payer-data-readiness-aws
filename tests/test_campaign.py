@@ -136,6 +136,96 @@ class PureTest(unittest.TestCase):
         self.assertEqual(costs["window_hours"], 6.0)
         self.assertLessEqual(costs["estimate_usd"], 3.0)
 
+    # The second planned execution (owner's financial controls, 2026-12-11)
+    def first_execution(self, hours=3.0, outcome="success", clean=True, audit="success", agreement="consistent",
+                        residual=(), reconcile=None, smoke="success", drop=()):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        end = AT + dt.timedelta(hours=hours)
+        recs = {"deploy": {"outcome": "success", "started_at": K.iso(AT)},
+                "smoke": {"outcome": smoke},
+                "destroy": {"outcome": "success", "finished_at": K.iso(end)},
+                "audit": {"outcome": audit, "agreement": agreement, "audit": {"residual": list(residual), "listing_errors": {}}},
+                "report": {"outcome": outcome, "clean": clean}}
+        if reconcile:
+            recs["reconcile"] = reconcile
+        for name, rec in recs.items():
+            if name in drop:
+                continue
+            (d / name).mkdir()
+            (d / name / f"{name}.json").write_text(json.dumps(rec))
+        return d
+
+    def gate(self, d, billed=None):
+        g = K.second_execution_gate(d, 3.0, billed_usd=billed)
+        return g, [name for name, ok, _ in g["conditions"] if not ok]
+
+    def test_second_execution_the_approved_examples(self):
+        """docs/evidence/v0.8.0/c1-cost-reassessment.md, section 5.4."""
+        for hours, billed, e1, projection, failed in (
+                (3.0, None, 1.08, 2.46, []),
+                (5.0, None, 1.28, 2.86, []),
+                (5.5, None, 1.33, 2.96, ["at most 5 infrastructure hours"]),
+                (4.0, 1.68, 1.68, 3.66, ["projection within the allocation"])):  # costlier activity, before 5 h
+            with self.subTest(hours=hours, billed=billed):
+                g, bad = self.gate(self.first_execution(hours), billed)
+                self.assertEqual((g["e1_usd"], g["projection_usd"], bad), (e1, projection, failed))
+                self.assertEqual(g["eligible"], not failed)
+
+    def test_second_execution_needs_a_passed_clean_audited_first(self):
+        for kw, condition in (({"outcome": "failure", "clean": False}, "first execution passed"),
+                              ({"smoke": "failure"}, "first execution passed"),
+                              ({"audit": "failure"}, "independent audit completed and agrees"),
+                              ({"agreement": "disagrees with the destroy job"}, "independent audit completed and agrees"),
+                              ({"residual": [{"id": "vpc-1"}]}, "no residual"),
+                              ({"reconcile": {"registry": {"status": "audit-failed"}}}, "no residual"),
+                              ({"drop": ("audit",)}, "records of the first execution"),
+                              ({"drop": ("destroy",)}, "at most 5 infrastructure hours")):
+            with self.subTest(kw=kw):
+                g, bad = self.gate(self.first_execution(**kw))
+                self.assertIn(condition, bad)
+                self.assertFalse(g["eligible"])
+
+    def test_second_execution_without_records_is_refused(self):
+        g, bad = self.gate(None)
+        self.assertFalse(g["eligible"])
+        self.assertIn("records of the first execution", bad)
+
+    def test_billing_never_lowers_e1(self):
+        g, _ = self.gate(self.first_execution(4.0), billed=0.40)  # credits or a partial bill
+        self.assertEqual((g["e1_usd"], g["e1_basis"]), (1.18, "estimate (model at the measured hours)"))
+
+    def test_execution_cost_constants_are_conservative_against_the_estimator(self):
+        """The controller's per-execution figure never falls below cost/estimate.py with the
+        per-execution parameters of the reassessment, from 0 to 8 infrastructure hours."""
+        sys.path.insert(0, str(ROOT / "cost"))
+        import estimate as E
+        per_execution = ["C1-smoke.busy_db_hours=1", "C1-smoke.pipeline_task_hours=0.5",
+                         "C1-smoke.utility_task_hours=0.5", "C1-smoke.log_gb=0.15", "C1-smoke.s3_put=10000",
+                         "C1-smoke.s3_get=100000", "C1-smoke.sm_requests=1000", "C1-smoke.kms_requests=1000",
+                         "C1-smoke.lambda_requests=1500", "C1-smoke.lambda_gb_seconds=1500",
+                         "C1-smoke.sfn_transitions=300", "C1-smoke.egress_gb=0.1", "C1-smoke.schedule_invocations=50"]
+        for hours in (3, 3.5, 4, 5, 5.5, 6, 7, 8):
+            est = E.run(ROOT / "cost" / "cost-model.json", [f"C1-smoke.infra_hours={hours}", *per_execution])
+            model = next(c for c in est["campaigns"] if c["id"] == "C1-smoke")["total_with_contingency_usd"]
+            with self.subTest(hours=hours):
+                self.assertGreaterEqual(K.execution_cost_estimate(hours), model)
+                self.assertLess(K.execution_cost_estimate(hours) - model, 0.02)
+
+    def test_preflight_allows_two_planned_executions_only(self):
+        args = {"stage": "preflight", "campaign": "C1-smoke", "out": tempfile.mkdtemp(), "release": "v0.8.0",
+                    "account": "111111111111", "previous_dir": "", "previous_billed_usd": None}
+        for execution, prev, expect in ((3, "", "at most two planned executions"),
+                                        (2, "", "records of the first execution"),
+                                        (1, "somewhere", "only for --execution 2")):
+            with self.subTest(execution=execution):
+                ctx = K.Context(mock.Mock(**{**args, "execution": execution, "previous_dir": prev}), None)
+                with mock.patch.object(K.preflight, "gate_condition", return_value=(True, "")), \
+                        mock.patch.object(K.preflight, "account_condition", return_value=(True, "")):
+                    K.run_stage(ctx)
+                self.assertEqual(ctx.record["outcome"], "refused")
+                self.assertIn(expect, ctx.record["reason"])
+
     def test_lease_outlives_the_run_jobs_and_the_holder_its_window(self):
         self.assertGreaterEqual(K.LEASE_TTL_S, K.JOB_TIMEOUT_S["smoke"] + K.JOB_TIMEOUT_S["export"])
         self.assertLess(K.LEASE_SAFETY_S, K.LEASE_TTL_S)
@@ -352,8 +442,11 @@ class StageTest(unittest.TestCase):
              "name_prefix": "pdr-smoke-other", "expires_at": "2099-01-01T00:00:00Z", "status": "active"}]}).encode())
         _code, rec = self.deploy()
         self.assertEqual(rec["outcome"], "refused")
+        # the diagnosis tells the operator to wait for it, not to run the cleanup (A-78's refusal)
+        self.assertIn("another deployment is active", rec["reason"])
         self.assertEqual(self.tf_calls(), [])
         self.assertEqual(len(self.registry()["deployments"]), 1)
+        self.assertIsNone(self.lease(rec["deployment_id"]), "a refused deploy leaves no lease behind")
 
     def test_deploy_refuses_images_without_digest_before_any_write(self):
         self.images.write_text(json.dumps({"pipeline": "registry.example/pdr-pipeline:latest"}))
@@ -430,6 +523,7 @@ class StageTest(unittest.TestCase):
         from pdr_lifecycle import fake
         _code, rec = self.deploy(token=token)
         dep, prefix = rec["deployment_id"], rec["name_prefix"]
+        self.window = rec["lease_handoff"]["valid_until"]  # A-77: what the run jobs inherit
         ids = fake.deploy(boto3.Session(region_name=REGION), REGION, dep, prefix,
                           dt.datetime.fromisoformat(rec["expires_at"]), tasks=1)
         return dep, prefix, ids
@@ -501,18 +595,168 @@ class StageTest(unittest.TestCase):
     def test_smoke_cancelled_stops_its_execution(self):
         dep, _prefix, _ = self.deployed()
         with mock.patch.object(K, "wait_execution", side_effect=K.Recovery("cancelled before the execution finished")):
-            _code, out, _ = self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET)
+            _code, out, _ = self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET,
+                                       "--lease-valid-until", self.window)
         self.assertEqual(out["outcome"], "recovery")
         self.assertEqual([a["action"] for a in out["actions"]], ["StopExecution"])
 
-    def test_report_is_clean_only_when_destroy_and_audit_agree(self):
+    # A-77: one campaign lease across the jobs
+    def test_a77_deploy_hands_the_lease_window_to_the_run_jobs(self):
+        dep, _prefix, _ = self.deployed()
+        rec = self.lease(dep)
+        handoff = json.loads((self.dir / "out" / "deploy" / "deploy.json").read_text())["lease_handoff"]
+        expires = dt.datetime.fromisoformat(rec["expires_at"])
+        self.assertEqual(handoff["valid_until"], K.iso(expires - dt.timedelta(seconds=K.LEASE_SAFETY_S)))
+        self.assertEqual(handoff["generation"], rec["generation"])
+        job_output = json.loads((self.dir / "out" / "deploy" / "deployment.json").read_text())
+        self.assertEqual(job_output, {"deployment_id": dep, "lease_valid_until": handoff["valid_until"]})
+        self.assertEqual((rec["status"], rec["holder"]["kind"]), ("held", "campaign"))
+
+    def test_a77_a_run_job_mutates_only_inside_the_window(self):
+        dep, _prefix, _ = self.deployed()
+        sfn = boto3.client("stepfunctions", region_name=REGION)
+
+        def executions():
+            return sum(len(sfn.list_executions(stateMachineArn=m["stateMachineArn"])["executions"])
+                       for m in sfn.list_state_machines()["stateMachines"])
+        past = K.iso(dt.datetime.now(dt.UTC) - dt.timedelta(minutes=1))
+        soon = K.iso(dt.datetime.now(dt.UTC) + dt.timedelta(seconds=K.MIN_VALIDITY_S - 30))
+        for window, why in (("", "missing"), ("not-a-time", "invalid"), (past, "past"), (soon, "too short")):
+            with self.subTest(why), mock.patch.object(K, "wait_execution", return_value="SUCCEEDED"):
+                _code, out, _ = self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET,
+                                           "--lease-valid-until", window)
+                self.assertEqual(out["outcome"], "refused", out)
+                self.assertEqual(executions(), 0, "nothing may start outside the window")
+        with mock.patch.object(K, "wait_execution", return_value="SUCCEEDED"):
+            _code, out, _ = self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET,
+                                       "--lease-valid-until", self.window)
+        self.assertEqual(out["outcome"], "success", out.get("reason"))
+        self.assertEqual(executions(), 1)
+        self.assertGreater(out["lease_window"][0]["seconds_left"], K.MIN_VALIDITY_S)
+
+    def test_a77_export_refuses_outside_the_window(self):
+        dep, _prefix, _ = self.deployed()
+        past = K.iso(dt.datetime.now(dt.UTC) - dt.timedelta(minutes=1))
+        for window in ("", past):
+            with self.subTest(window=window or "missing"):
+                _code, out, _ = self.stage("export", "--deployment-id", dep, "--state-bucket", STATE_BUCKET,
+                                           "--dir", str(self.dir / "out"), "--lease-valid-until", window)
+                self.assertEqual(out["outcome"], "refused", out)
+                self.assertIn("lease window", out["reason"])
+                # refused before any work: nothing read, nothing packaged (not only before the uploads)
+                self.assertEqual(list(self.dir.rglob("LIMITATIONS.md")), [], "no evidence package was written")
+
+    def test_a77_no_other_holder_while_the_run_jobs_work(self):
+        """Mutual exclusion through the handoff: the cleanup and the watchdog cannot take the
+        campaign lease, inside the window or after the lease's expiry while the campaign run is
+        not proven ended (the residual fencing case of a run job queued past the TTL)."""
+        dep, _prefix, _ = self.deployed()
+        store = L.S3Store(self.s3, STATE_BUCKET)
+        for later, label in ((dt.timedelta(minutes=30), "inside the window"),
+                             (dt.timedelta(seconds=K.LEASE_TTL_S + 3600), "lease expired, run still in progress")):
+            for kind, max_rt in (("cleanup", 3600), ("watchdog", 120)):
+                with self.subTest(label=label, kind=kind):
+                    at = dt.datetime.now(dt.UTC) + later
+                    other = L.Lease(store, dep, L.Holder(kind, "other-run", max_rt), 600, 60, clock=lambda at=at: at)
+                    with self.assertRaises(L.LeaseBusy):
+                        other.acquire(holder_inactive=lambda rec: False)  # the campaign run is still running
+        self.assertEqual(self.lease(dep)["holder"]["kind"], "campaign")
+
+    def test_a77_destroy_adopts_and_never_acquires(self):
+        """The handoff to destroy is an adoption of the same lease (owner ID and generation), not a
+        new acquisition that another holder could race."""
+        dep, _prefix, _ = self.deployed()
+        generation = self.lease(dep)["generation"]
+        _code, rec, _ = self.stage("destroy", "--deployment-id", dep, "--export-result", "failure")
+        self.assertTrue(rec["lease"]["adopted"])
+        after = self.lease(dep)
+        self.assertEqual(after["generation"], generation)
+        self.assertFalse([h["event"] for h in after["history"] if h["event"].startswith(("takeover", "acquired"))
+                          and h["kind"] != "campaign"])
+        self.assertEqual({h["kind"] for h in after["history"]}, {"campaign"})
+
+    def test_a77_destroy_refuses_a_lease_taken_over(self):
+        dep, _prefix, _ = self.deployed()
+        key = f"leases/{dep}.json"
+        rec = json.loads(self.s3.get_object(Bucket=STATE_BUCKET, Key=key)["Body"].read())
+        rec.update(generation=rec["generation"] + 1, holder={**rec["holder"], "kind": "cleanup", "owner_id": "c" * 32})
+        self.s3.put_object(Bucket=STATE_BUCKET, Key=key, Body=json.dumps(rec).encode())
+        _code, out, _ = self.stage("destroy", "--deployment-id", dep, "--export-result", "failure")
+        self.assertEqual(out["outcome"], "recovery")
+        self.assertIn("not this campaign's any more", out["reason"])
+
+    # A-78: audited-clean only when the independent audit agrees
+    def set_status(self, dep, status):
+        doc = self.registry()
+        next(d for d in doc["deployments"] if d["deployment_id"] == dep)["status"] = status
+        self.s3.put_object(Bucket=STATE_BUCKET, Key="registry/deployments.json", Body=json.dumps(doc).encode())
+
+    def test_a78_reconcile_demotes_when_the_audit_did_not_confirm(self):
+        dep, _prefix, _ = self.deployed()
+        self.set_status(dep, "audited-clean")
+        for result in ("failure", "cancelled", ""):
+            with self.subTest(audit=result or "none"):
+                self.set_status(dep, "audited-clean")
+                _code, out, _ = self.stage("reconcile", "--deployment-id", dep, "--audit-result", result)
+                self.assertEqual(out["outcome"], "failure")
+                entry = next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)
+                self.assertEqual(entry["status"], "audit-failed")
+                self.assertEqual(entry["history"][-1]["from"], "audited-clean")
+                self.assertIn("cleanup.yml", out["next"])
+
+    def test_a78_reconcile_leaves_a_confirmed_result_alone(self):
+        dep, _prefix, _ = self.deployed()
+        self.set_status(dep, "audited-clean")
+        _code, out, _ = self.stage("reconcile", "--deployment-id", dep, "--audit-result", "success")
+        self.assertEqual(out["outcome"], "success")
+        entry = next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)
+        self.assertEqual((entry["status"], entry.get("history")), ("audited-clean", None))
+
+    def test_a78_report_is_not_clean_after_a_demotion_or_a_disagreement(self):
         d = self.dir / "out"
-        for stage, outcome in (("deploy", "success"), ("destroy", "success"), ("audit", "failure")):
-            (d / stage).mkdir(parents=True, exist_ok=True)
-            (d / stage / f"{stage}.json").write_text(json.dumps({"outcome": outcome}))
-        code = K.main(["report", "--campaign", "C1-smoke", "--dir", str(d)])
-        rep = json.loads((d / "report" / "report.json").read_text())
-        self.assertEqual((code, rep["clean"]), (1, False))
+        for name, rec in (("destroy", {"outcome": "success"}),
+                          ("audit", {"outcome": "success", "agreement": "consistent"}),
+                          ("reconcile", {"outcome": "failure", "registry": {"status": "audit-failed"}})):
+            (d / name).mkdir(parents=True, exist_ok=True)
+            (d / name / f"{name}.json").write_text(json.dumps(rec))
+        K.main(["report", "--campaign", "C1-smoke", "--dir", str(d)])
+        self.assertFalse(json.loads((d / "report" / "report.json").read_text())["clean"])
+        (d / "reconcile" / "reconcile.json").unlink()
+        (d / "audit" / "audit.json").write_text(json.dumps({"outcome": "success", "agreement": "disagrees"}))
+        K.main(["report", "--campaign", "C1-smoke", "--dir", str(d)])
+        self.assertFalse(json.loads((d / "report" / "report.json").read_text())["clean"])
+
+    def test_a78_no_new_deployment_while_an_earlier_one_is_not_audited_clean(self):
+        dep, _prefix, _ = self.deployed()
+        for status, token in (("destroyed", "ef56"), ("audit-failed", "ef57")):
+            with self.subTest(status=status):
+                self.set_status(dep, status)
+                code, rec = self.deploy(token=token)
+                self.assertEqual((code, rec["outcome"]), (K.EXIT["refused"], "refused"))
+                self.assertIn("not audited clean", rec["reason"])
+                self.assertIsNone(self.lease(rec["deployment_id"]), "a refused deploy leaves no lease behind")
+
+    def test_report_is_clean_only_when_destroy_and_audit_agree(self):
+        # each condition alone must block a clean report: the audit outcome, the agreement and a
+        # demotion by reconcile; the remaining fields stay as in a clean campaign
+        good = {"destroy": {"outcome": "success"},
+                "audit": {"outcome": "success", "agreement": "consistent"},
+                "reconcile": {"outcome": "skipped"}}
+        cases = {"clean": ({}, (0, True)),
+                 "destroy failed": ({"destroy": {"outcome": "failure"}}, (1, False)),
+                 "audit failed": ({"audit": {"outcome": "failure", "agreement": "consistent"}}, (1, False)),
+                 "audit disagrees": ({"audit": {"outcome": "success", "agreement": "disagrees with the destroy job"}},
+                                     (1, False)),
+                 "demoted": ({"reconcile": {"outcome": "success", "registry": "audit-failed"}}, (1, False))}
+        for name, (override, expected) in cases.items():
+            with self.subTest(name):
+                d = self.dir / "out" / name.replace(" ", "-")
+                for stage, record in {"deploy": {"outcome": "success"}, **good, **override}.items():
+                    (d / stage).mkdir(parents=True, exist_ok=True)
+                    (d / stage / f"{stage}.json").write_text(json.dumps(record))
+                code = K.main(["report", "--campaign", "C1-smoke", "--dir", str(d)])
+                rep = json.loads((d / "report" / "report.json").read_text())
+                self.assertEqual((code, rep["clean"]), expected)
 
 
 if __name__ == "__main__":

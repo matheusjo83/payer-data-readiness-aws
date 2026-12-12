@@ -34,6 +34,19 @@ on:
       campaign:
         description: "Campaign of the cost model (C1-smoke, C2-benchmark, ...)"
         required: true
+      execution:
+        description: "Planned execution of the campaign (a third is a retry: new authorization)"
+        type: choice
+        options: ["1", "2"]
+        default: "1"
+      previous_run_id:
+        description: "Execution 2: the run ID of execution 1, whose records the gate reads"
+        required: false
+        default: ""
+      previous_billed_usd:
+        description: "Execution 2: execution 1's billed amount, if known (never lowers the estimate)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -53,6 +66,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: aws-preflight  # holds the account ID secret only; no role trusts this environment
+    permissions:
+      contents: read
+      actions: read  # execution 2: the first execution's stage records (artifacts of an earlier run)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -60,14 +76,38 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+      - name: Execution 1's stage records (execution 2 only)
+        if: inputs.execution == '2' && inputs.previous_run_id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: campaign-stage-*
+          path: previous
+          merge-multiple: true
+          run-id: ${{ inputs.previous_run_id }}
+          github-token: ${{ github.token }}
+      - name: Execution 1's final record (execution 2 only)
+        if: inputs.execution == '2' && inputs.previous_run_id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: campaign-report
+          path: previous/report
+          run-id: ${{ inputs.previous_run_id }}
+          github-token: ${{ github.token }}
       - name: Release gate check (D-40)
         env:
           GH_TOKEN: ${{ github.token }}
         run: python tools/release/gate.py "$RELEASE"
-      - name: Preflight (controller spec, lease coverage, estimate, gate, account and region)
+      - name: Preflight (controller spec, lease coverage, estimate, gate, account and region; execution 2 gate)
         env:
           ACCOUNT: ${{ secrets.PDR_ACCOUNT_ID }}
-        run: python tools/lifecycle/campaign.py preflight --release "$RELEASE" --campaign "$CAMPAIGN" --account "$ACCOUNT" --out out
+          EXECUTION: ${{ inputs.execution }}
+          PREVIOUS_BILLED: ${{ inputs.previous_billed_usd }}
+        run: |
+          extra=()
+          if [ "$EXECUTION" = "2" ]; then extra+=(--previous-dir previous); fi
+          if [ -n "$PREVIOUS_BILLED" ]; then extra+=(--previous-billed-usd "$PREVIOUS_BILLED"); fi
+          python tools/lifecycle/campaign.py preflight --release "$RELEASE" --campaign "$CAMPAIGN" --account "$ACCOUNT" \
+            --execution "$EXECUTION" "${extra[@]}" --out out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
@@ -86,6 +126,8 @@ jobs:
       id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
     outputs:
       deployment_id: ${{ steps.id.outputs.deployment_id }}
+      # A-77: the end of the campaign lease's window; the run jobs check it before every mutating step
+      lease_valid_until: ${{ steps.id.outputs.lease_valid_until }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -112,6 +154,7 @@ jobs:
         run: |
           f=out/deploy/deployment.json
           if [ -f "$f" ]; then echo "deployment_id=$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["deployment_id"])' "$f")" >> "$GITHUB_OUTPUT"; fi
+          if [ -f "$f" ]; then echo "lease_valid_until=$(python -c 'import json,sys;print(json.load(open(sys.argv[1])).get("lease_valid_until",""))' "$f")" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
@@ -144,9 +187,10 @@ jobs:
       - name: The campaign workload, under the cost guard
         env:
           DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          LEASE_VALID_UNTIL: ${{ needs.deploy.outputs.lease_valid_until }}
           PDR_ROLE_ARN: ${{ secrets.PDR_RUN_ROLE_ARN }}
           STATE_BUCKET: ${{ secrets.PDR_STATE_BUCKET }}
-        run: python tools/lifecycle/campaign.py smoke --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --state-bucket "$STATE_BUCKET" --out out
+        run: python tools/lifecycle/campaign.py smoke --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --lease-valid-until "$LEASE_VALID_UNTIL" --state-bucket "$STATE_BUCKET" --out out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
@@ -219,9 +263,10 @@ jobs:
       - name: Export, sanitize, seal, download and verify outside AWS
         env:
           DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          LEASE_VALID_UNTIL: ${{ needs.deploy.outputs.lease_valid_until }}
           PDR_ROLE_ARN: ${{ secrets.PDR_RUN_ROLE_ARN }}
           STATE_BUCKET: ${{ secrets.PDR_STATE_BUCKET }}
-        run: python tools/lifecycle/campaign.py export --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --state-bucket "$STATE_BUCKET" --dir out --out out
+        run: python tools/lifecycle/campaign.py export --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --lease-valid-until "$LEASE_VALID_UNTIL" --state-bucket "$STATE_BUCKET" --dir out --out out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: campaign-evidence
@@ -311,6 +356,62 @@ jobs:
           name: campaign-stage-audit
           path: out/
           retention-days: 90
+
+  # A-78: when the independent audit did not confirm the destroy job's audited-clean (a residual,
+  # a disagreement, an error, or no audit at all), the registry entry is demoted to audit-failed, with
+  # its history kept, so the watchdog watches it again and cleanup.yml may act. The audit role is read
+  # only, so the cleanup role writes it. It removes nothing.
+  reconcile:
+    name: reconcile
+    needs: [deploy, audit]
+    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != '' && needs.audit.result != 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: aws-campaign-cleanup
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+      - name: Demote an unconfirmed audited-clean (history kept)
+        env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          AUDIT_RESULT: ${{ needs.audit.result }}
+          PDR_ROLE_ARN: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+        run: python tools/lifecycle/campaign.py reconcile --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --audit-result "$AUDIT_RESULT" --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-reconcile
+          path: out/
+          retention-days: 90
+
+  report:
+    name: report
+    needs: [deploy, audit, reconcile]
+    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
       - name: Every stage record
         if: always()
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
@@ -318,7 +419,7 @@ jobs:
           pattern: campaign-stage-*
           path: out
           merge-multiple: true
-      - name: Final record (clean only when destroy and audit agree)
+      - name: Final record (clean only when destroy and audit agree and nothing was demoted)
         if: always()
         run: python tools/lifecycle/campaign.py report --campaign "$CAMPAIGN" --dir out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
