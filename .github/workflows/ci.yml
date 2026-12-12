@@ -178,6 +178,9 @@ jobs:
     # must fail a test. Its own job, in parallel with adapters: the runs need only the pinned
     # Python dependencies (moto in process), not PostgreSQL, the upstream copy or the emulator.
     # Measured on 2026-12-11: about 11 minutes, which had brought adapters to its 20-minute limit.
+    # Run one after another, the 109 mutations of PR #29 took 28.5 of these 30 minutes (22 campaign
+    # mutations at about 60 s each), so the runner works on all the runner's CPUs, each worker in its
+    # own copy of the tree, after an unmutated baseline of every test set under the same load.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

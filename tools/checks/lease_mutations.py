@@ -15,11 +15,13 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import os
+import queue
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -343,6 +345,14 @@ def has_moto() -> bool:
     return importlib.util.find_spec("moto") is not None
 
 
+def run_tests(tests: tuple[str, ...], work: Path) -> bool:
+    """True when the tests pass in the copy `work`."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
+    r = subprocess.run([sys.executable, "-m", "unittest", *tests], cwd=work, env=env,
+                       capture_output=True, text=True, timeout=900)
+    return r.returncode == 0
+
+
 def run(m: Mutation, work: Path) -> tuple[bool, float]:
     target = work / m.path
     original = mutated = target.read_text()
@@ -353,45 +363,79 @@ def run(m: Mutation, work: Path) -> tuple[bool, float]:
     target.write_text(mutated)
     t0 = time.monotonic()
     try:
-        env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
-        r = subprocess.run([sys.executable, "-m", "unittest", *m.tests], cwd=work, env=env,
-                           capture_output=True, text=True, timeout=900)
+        passed = run_tests(m.tests, work)
     finally:
         target.write_text(original)
-    return r.returncode != 0, time.monotonic() - t0
+    return not passed, time.monotonic() - t0
+
+
+def copy_tree(work: Path) -> None:
+    for rel in tracked_and_new():  # never provider binaries, caches or toolchains
+        (work / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, work / rel)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--only")
     ap.add_argument("--stdlib-only", action="store_true", help="skip the mutations that need moto")
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1,
+                    help="mutations run at the same time, each in its own copy of the tree (default: CPUs)")
     a = ap.parse_args(argv)
+    if a.jobs < 1:
+        ap.error("--jobs must be at least 1")
     if any(k in os.environ for k in ("AWS_ACCESS_KEY_ID", "AWS_PROFILE", "AWS_SESSION_TOKEN")):
         print("refusing to run with AWS credentials in the environment", file=sys.stderr)
         return 2
     chosen = [m for m in MUTATIONS if not a.only or m.name == a.only]
     moto = has_moto()
-    survived, not_run = [], []
+    runnable = [m for m in chosen if not m.moto or moto]
+    jobs = max(1, min(a.jobs, len(runnable)))
     with tempfile.TemporaryDirectory() as tmp:
-        work = Path(tmp) / "repo"
-        for rel in tracked_and_new():  # never provider binaries, caches or toolchains
-            (work / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / rel, work / rel)
-        for m in chosen:
-            if m.moto and not moto:
-                not_run.append(m.name)
-                print(f"not run   {m.name} (needs moto)")
-                continue
-            detected, secs = run(m, work)
-            print(f"{'detected' if detected else 'SURVIVED'}  {m.name} ({secs:.1f} s)")
-            if not detected:
-                survived.append(m.name)
+        # one private copy per worker: a mutation is written into its copy and restored after its
+        # run, so two runs never see each other's change
+        copies: queue.Queue[Path] = queue.Queue()
+        for i in range(jobs):
+            work = Path(tmp) / f"repo{i}"
+            copy_tree(work)
+            copies.put(work)
+
+        def in_copy(fn, arg):
+            work = copies.get()
+            try:
+                return fn(arg, work)
+            finally:
+                copies.put(work)
+
+        def run_in_copy(m: Mutation) -> tuple[bool, float]:
+            return in_copy(run, m)
+
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            # baseline: every test set must pass unmutated under the same parallel load, so a
+            # detection is never a failure that the load or the environment would cause anyway
+            sets = sorted({m.tests for m in runnable})
+            baseline = {s: pool.submit(in_copy, run_tests, s) for s in sets}
+            broken = [s for s, f in baseline.items() if not f.result()]
+            for s in broken:
+                print(f"BASELINE FAILED  {' '.join(s)} (fails without any mutation)")
+            if broken:
+                return 1
+            futures = {m.name: pool.submit(run_in_copy, m) for m in runnable}
+            survived, not_run = [], []
+            for m in chosen:  # results in the declared order, whatever order they finish in
+                if m.name not in futures:
+                    not_run.append(m.name)
+                    print(f"not run   {m.name} (needs moto)")
+                    continue
+                detected, secs = futures[m.name].result()
+                print(f"{'detected' if detected else 'SURVIVED'}  {m.name} ({secs:.1f} s)", flush=True)
+                if not detected:
+                    survived.append(m.name)
     print(f"{len(chosen) - len(survived) - len(not_run)}/{len(chosen)} detected, {len(survived)} survived, "
-          f"{len(not_run)} not run")
+          f"{len(not_run)} not run (jobs: {jobs})")
     if survived:
         return 1
     return 1 if not_run and not a.stdlib_only else 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
