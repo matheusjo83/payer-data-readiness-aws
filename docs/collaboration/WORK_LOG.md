@@ -1192,3 +1192,9 @@ Figures are measured unless marked as estimates.
   - one extra run;
   - the spacing follow-up.
 
+## 2026-12-13 — Claude Code — F-12 third run, O-1 concluded
+
+- Endpoints only, no NAT gateway, DryRun calls spaced 3 s apart: 8/8, no throttling.
+- The two cases left inconclusive by the second run are shown.
+- The audit is clean.
+
