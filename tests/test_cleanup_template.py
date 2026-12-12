@@ -85,6 +85,22 @@ class TemplateStructureTest(unittest.TestCase):
     def on(self):
         return self.wf.get("on", self.wf.get(True))
 
+    def test_f13_every_role_job_installs_the_hash_pinned_sdk_before_credentials(self):
+        """F-13 (0.8-20) also applied here: cleanup.py imports boto3, which setup-python does not ship."""
+        install = ("python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps "
+                   "-r tools/requirements-aws.txt")
+        jobs = self.wf["jobs"]
+        for j, d in jobs.items():
+            steps = d["steps"]
+            cred = [i for i, s in enumerate(steps) if "configure-aws-credentials" in s.get("uses", "")]
+            inst = [i for i, s in enumerate(steps) if install in s.get("run", "")]
+            self.assertEqual(len(cred), 1, j)
+            self.assertTrue(inst and inst[0] < cred[0], f"{j}: the hash-pinned install must come before the credentials")
+            for s in steps:
+                for line in s.get("run", "").splitlines():
+                    if "pip install" in line:
+                        self.assertEqual(line.strip(), install, f"{j}: unpinned install")
+
     def test_manual_only_with_plan_as_default(self):
         self.assertEqual(set(self.on()), {"workflow_dispatch"})
         inputs = self.on()["workflow_dispatch"]["inputs"]

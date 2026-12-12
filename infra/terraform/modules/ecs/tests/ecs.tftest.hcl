@@ -207,3 +207,54 @@ run "key_family_needs_its_execution_role" {
   }
   expect_failures = [aws_ecs_task_definition.this]
 }
+
+run "workload_settings_reach_the_pipeline_only" {
+  command = plan
+
+  variables {
+    workload = {
+      environment = { DBT_TARGET = "s3", LAKEHOUSE_DATA_PATH = "s3://lakehouse-bucket/lakehouse", LEGACY_PG_HOST = "db.example" }
+      secrets     = { LEGACY_PG_PASSWORD = "arn:aws:secretsmanager:us-east-1:111111111111:secret:rds-x:password::" }
+    }
+  }
+
+  assert {
+    condition     = contains([for e in jsondecode(aws_ecs_task_definition.this["pipeline"].container_definitions)[0].environment : e.name], "LAKEHOUSE_DATA_PATH")
+    error_message = "the pipeline receives the workload environment"
+  }
+  assert {
+    condition     = [for s in jsondecode(aws_ecs_task_definition.this["pipeline"].container_definitions)[0].secrets : s.name] == ["LEGACY_PG_PASSWORD"]
+    error_message = "the pipeline receives the database secrets by reference"
+  }
+  assert {
+    condition     = !contains([for e in jsondecode(aws_ecs_task_definition.this["api"].container_definitions)[0].environment : e.name], "LAKEHOUSE_DATA_PATH") && length(jsondecode(aws_ecs_task_definition.this["api"].container_definitions)[0].secrets) == 0
+    error_message = "other families receive no workload settings"
+  }
+}
+
+run "emulator_endpoint_refused" {
+  command = plan
+
+  variables {
+    workload = { environment = { LAKEHOUSE_S3_ENDPOINT = "127.0.0.1:9000" } }
+  }
+  expect_failures = [var.workload]
+}
+
+run "emulator_target_refused" {
+  command = plan
+
+  variables {
+    workload = { environment = { DBT_TARGET = "s3_emulator" } }
+  }
+  expect_failures = [var.workload]
+}
+
+run "a_name_is_a_value_or_a_secret" {
+  command = plan
+
+  variables {
+    workload = { environment = { X = "1" }, secrets = { X = "arn:aws:secretsmanager:us-east-1:111111111111:secret:rds-x:password::" } }
+  }
+  expect_failures = [var.workload]
+}

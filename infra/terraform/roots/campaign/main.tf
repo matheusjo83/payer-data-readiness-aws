@@ -137,6 +137,27 @@ module "ecs" {
   task_role_arns      = module.iam.role_arns
   log_group_names     = module.observability.log_group_names
   enable_spot         = var.enable_spot
+  # The upstream steps' settings on AWS (docs/06, environment.py builds the DSNs from the parts;
+  # TLS is required, sslmode=require: no CA bundle in the image yet, backlog 0.8-23).
+  workload = {
+    environment = {
+      PDR_DEPLOYMENT_ID         = var.deployment_id
+      DBT_TARGET                = "s3"
+      LAKEHOUSE_DATA_PATH       = "s3://${module.s3.bucket_names["lakehouse"]}/lakehouse"
+      LEGACY_PG_HOST            = module.rds.endpoints["legacy"]
+      LEGACY_PG_DBNAME          = module.rds.database_names["legacy"]
+      LEGACY_PG_SSLMODE         = "require"
+      LAKEHOUSE_CATALOG_HOST    = module.rds.endpoints["catalog"]
+      LAKEHOUSE_CATALOG_DBNAME  = module.rds.database_names["catalog"]
+      LAKEHOUSE_CATALOG_SSLMODE = "require"
+    }
+    secrets = {
+      LEGACY_PG_USER             = "${module.rds.secret_arns_by_name["legacy"]}:username::"
+      LEGACY_PG_PASSWORD         = "${module.rds.secret_arns_by_name["legacy"]}:password::"
+      LAKEHOUSE_CATALOG_USER     = "${module.rds.secret_arns_by_name["catalog"]}:username::"
+      LAKEHOUSE_CATALOG_PASSWORD = "${module.rds.secret_arns_by_name["catalog"]}:password::"
+    }
+  }
 }
 
 module "step_functions" {

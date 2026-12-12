@@ -80,8 +80,10 @@ resource "aws_ecs_task_definition" "this" {
     privileged             = false
     mountPoints = concat([{ sourceVolume = "scratch", containerPath = "/scratch", readOnly = false }],
     [for d in lookup(local.key_dirs, each.key, []) : { sourceVolume = "smart-${d}", containerPath = "${local.smart.families[each.key].root}/${d}", readOnly = true }])
-    environment = concat([{ name = "TMPDIR", value = "/scratch" }], lookup(local.smart_environment, each.key, []))
-    dependsOn   = contains(keys(local.key_init), each.key) ? [{ containerName = "pdr-keys", condition = "SUCCESS" }] : []
+    environment = concat([{ name = "TMPDIR", value = "/scratch" }], lookup(local.smart_environment, each.key, []),
+    contains(var.families_with_workload, each.key) ? [for k in sort(keys(var.workload.environment)) : { name = k, value = var.workload.environment[k] }] : [])
+    secrets   = contains(var.families_with_workload, each.key) ? [for k in sort(keys(var.workload.secrets)) : { name = k, valueFrom = var.workload.secrets[k] }] : []
+    dependsOn = contains(keys(local.key_init), each.key) ? [{ containerName = "pdr-keys", condition = "SUCCESS" }] : []
     logConfiguration = {
       logDriver = "awslogs"
       options = {
