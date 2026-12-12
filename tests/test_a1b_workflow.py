@@ -120,11 +120,14 @@ class ValidationOnlyWorkflowTest(unittest.TestCase):
                          "the validation workflow changed: review it and record its new hash")
 
     def test_the_operational_template_stays_a_template(self):
-        self.assertFalse((ROOT / ".github/workflows/campaign.yml").exists())
+        """D-86: the active campaign.yml, when present, is the validation-only file, never the template."""
+        active = ROOT / ".github/workflows/campaign.yml"
+        if active.exists():
+            self.assertEqual(active.read_bytes(), WORKFLOW.read_bytes())
         self.assertNotIn("a1b", TEMPLATE.read_text())
 
     def test_inactive_today_check_repo_refuses_it_in_place(self):
-        """Activation needs the owner's authorization and a check_repo.py exception (not made)."""
+        """Without the D-86 exception (path, hash, copy, structure) the general rules refuse it."""
         import check_repo
         found = check_repo.workflow_findings(".github/workflows/campaign.yml", self.text)
         self.assertTrue(any("OIDC token permission" in f for f in found))

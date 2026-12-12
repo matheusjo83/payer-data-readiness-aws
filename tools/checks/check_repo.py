@@ -22,6 +22,7 @@ ignored files (for example `.cache/`) are not scanned.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -162,12 +163,68 @@ BACKEND_BLOCK = re.compile(r'backend\s+"s3"\s*\{(?P<body>[^}]*)\}', re.DOTALL)
 BACKEND_FORBIDDEN = re.compile(r"^\s*(bucket|key|region|profile|role_arn|dynamodb_table)\s*=", re.MULTILINE)
 
 
-def workflow_findings(path: str, text: str) -> list[str]:
+# The one exception to the OIDC rules (D-86, A1b activation): this exact path, holding exactly the
+# bytes the owner reviewed (infra/github/validation/campaign.yml, whose SHA-256 is in approved.json),
+# which tools/checks/a1b_workflow.py accepts. The path is fixed here, not read from the manifest, so
+# the manifest cannot move the exception. Every other rule (Terraform, environments) still applies
+# to it, and every other workflow file keeps every rule. Changing the reviewed bytes, the manifest
+# or this check needs a pull request the owner reviews: the hash binds the file to what was
+# reviewed, it is not an authorization by itself.
+A1B_ACTIVE = ".github/workflows/campaign.yml"
+A1B_SOURCE = "infra/github/validation/campaign.yml"
+A1B_MANIFEST = "infra/github/validation/approved.json"
+OIDC_LABELS = ("OIDC token permission", "AWS credentials action")
+
+
+def a1b_activation_refusal(path: str, data: bytes, manifest: dict, source: bytes | None, structural=None) -> str:
+    """Why `path` does not get the A1b exception, or "" when it does. `structural(text)` is
+    a1b_workflow.findings when PyYAML is available (the adapters job, the tests); without it the
+    exception rests on the hash and the byte-for-byte copy, whose content that job checks."""
+    if path != A1B_ACTIVE:
+        return "not the A1b activation path"
+    if manifest.get("activate_as") != A1B_ACTIVE or manifest.get("file") != A1B_SOURCE:
+        return "approved.json does not name the A1b path and source"
+    if not re.fullmatch(r"[0-9a-f]{64}", str(manifest.get("sha256", ""))):
+        return "approved.json holds no SHA-256"
+    if hashlib.sha256(data).hexdigest() != manifest["sha256"]:
+        return "SHA-256 differs from approved.json"
+    if source is None or data != source:
+        return f"not a byte-for-byte copy of {A1B_SOURCE}"
+    if structural is not None:
+        found = structural(data.decode())
+        if found:
+            return f"a1b_workflow.py: {found[0]}"
+    return ""
+
+
+def _a1b_structural():
+    try:
+        sys.path.insert(0, str(ROOT / "tools" / "checks"))
+        import a1b_workflow
+    except ImportError:  # no PyYAML here: the hash and the copy still bind the reviewed bytes
+        return None
+    return a1b_workflow.findings
+
+
+def a1b_exception(path: str) -> str:
+    """"" when `path` is the approved A1b workflow; otherwise the reason (for the message)."""
+    try:
+        manifest = json.loads((ROOT / A1B_MANIFEST).read_text())
+        source = (ROOT / A1B_SOURCE).read_bytes() if (ROOT / A1B_SOURCE).is_file() else None
+        data = (ROOT / path).read_bytes()
+    except (OSError, ValueError) as exc:
+        return f"cannot read the A1b manifest or files ({type(exc).__name__})"
+    return a1b_activation_refusal(path, data, manifest, source, _a1b_structural())
+
+
+def workflow_findings(path: str, text: str, exempt: tuple[str, ...] = ()) -> list[str]:
     found = []
     for n, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith("#"):
             continue
         for label, rx in WORKFLOW_FORBIDDEN.items():
+            if label in exempt:
+                continue
             if rx.search(line):
                 found.append(f"{path}:{n}: forbidden in workflows before v0.8.0: {label}")
     return found
@@ -234,7 +291,11 @@ def check_guards(files: list[str]) -> list[str]:
         if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
             errors += environment_findings(f, (ROOT / f).read_text())
         if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
-            errors += workflow_findings(f, (ROOT / f).read_text())
+            why = a1b_exception(f) if f == A1B_ACTIVE else "not the A1b activation path"
+            found = workflow_findings(f, (ROOT / f).read_text(), exempt=OIDC_LABELS if not why else ())
+            if why and f == A1B_ACTIVE:
+                found = [x + f" (A1b exception refused: {why})" for x in found]
+            errors += found
         elif f.endswith(".tf"):
             errors += backend_findings(f, (ROOT / f).read_text())
         elif f.endswith(".asl.json"):

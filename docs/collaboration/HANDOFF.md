@@ -1,5 +1,26 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, A1b activation stopped: no registry, D-86)
+
+- **Stopped at the registry check (D-86):** `registry/deployments.json` does not exist. The
+  activation pull request was **not** opened, as the owner instructed. The proposal for a
+  separate initialization is in the record, section 2 (option 1: an empty registry, created
+  conditionally by the operator).
+- **State.**
+  - `main` is at `428bf97` (the merge of #41).
+  - The local branch `a1b-activation` (not pushed) holds:
+    - `.github/workflows/campaign.yml`, a byte-for-byte copy with SHA-256 `888b3cd7…`;
+    - the `check_repo.py` exception, bound to that path, the hash, the copy and the structure;
+    - `tools/validation/a1b_roles.py` with no SDK retries on identity and listing;
+    - 12 activation tests, and the records.
+- **Python 3.12:** passed offline, with no network and no credentials.
+- **Waiting for the owner.**
+  - The decision on `configure-aws-credentials` retries: keep the bytes, or approve a new version.
+  - The authorization to initialize the registry, then the push and the activation pull request.
+  - Then, each with its own authorization: the A1b run, disabling the workflow, the operator's
+    read-back.
+- **Not authorized.** Running A1b, AWS writes, initializing the registry, IAM, apply, C1 to C3.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, A1b validation-only workflow; F-13 corrected offline)
 
 - **State.** `main` is at `d065417`. The branch `a1b-option-b` holds:

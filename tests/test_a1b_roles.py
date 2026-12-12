@@ -109,5 +109,26 @@ class A1bPlanTest(unittest.TestCase):
                 self.B.run_has_no_lease_access(g, keys, {"final": {}})
             self.assertEqual(g.calls, [])
 
+    def test_no_client_retries(self):
+        """Identity and listing clients make one attempt (the lease client already does, a1a_lease)."""
+        seen = []
+
+        class Session:
+            def client(self, name, **kw):
+                seen.append((name, kw.get("config")))
+                raise self.Done
+
+            class Done(Exception):
+                pass
+
+        sess = Session()
+        for call in (lambda: self.B.check_identity(sess, "deploy", "arn:aws:iam::111111111111:role/pdr/pdr-github-deploy"),
+                     lambda: self.B.find_bucket(sess)):
+            with self.assertRaises(Session.Done):
+                call()
+        self.assertEqual([n for n, _ in seen], ["sts", "s3"])
+        for _, cfg in seen:
+            self.assertEqual(cfg.retries, {"total_max_attempts": 1})
+
 if __name__ == "__main__":
     unittest.main()

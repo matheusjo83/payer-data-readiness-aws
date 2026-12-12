@@ -166,6 +166,9 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     (`infra/github/validation/`, structural lock, 31 mutations caught); not activated and not run
     ([design](evidence/v0.8.0/a1b-option-b.md)).
     - The operational template stays inactive and has no A1b mode.
+    - Activation (D-86) stopped before the pull request: `registry/deployments.json` does not
+      exist, and the run job needs it. Initialization is proposed separately. The activation
+      branch is prepared locally ([record](evidence/v0.8.0/a1b-activation.md)).
     - F-13 (the campaign jobs never installed boto3) is corrected offline in the template (0.8-20).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;

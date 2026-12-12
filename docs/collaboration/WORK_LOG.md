@@ -1063,3 +1063,43 @@ Figures are measured unless marked as estimates.
   (`117d776a…`).
 - **AWS and GitHub.** No call in this round: everything was offline.
 
+## 2026-12-12 — Claude Code, A1b activation (D-86): stopped at the registry check
+
+- **Synchronization.**
+  - #41 was merged by the owner at 19:42:13Z (`428bf97`).
+  - All six checks had passed.
+  - There were no concurrent changes.
+- **Python 3.12 (offline).** The pinned `python:3.12-slim` image, with no network and no
+  credentials. Results:
+  - the hash-checked install of the seven wheels, `pip check`, the imports and the 8 clients;
+  - `NoCredentialsError` on a remote call;
+  - 35 pertinent tests OK, 16 skipped (PyYAML).
+- **Integrity.**
+  - The approved hash is unchanged and equals #41.
+  - The ruleset was read: active, no bypass, five strict required checks. The owner is the only
+    collaborator, and there is no CODEOWNERS file.
+  - A coherent change to the workflow and the manifest is caught by the structural check when it
+    leaves the allow lists, and by review otherwise. That is recorded, not hidden.
+- **Prepared locally** (branch `a1b-activation`, not pushed):
+  - the byte-for-byte copy in `.github/workflows/`;
+  - the `check_repo.py` exception: fixed path, hash, copy and structure, lifting the two OIDC
+    rules only;
+  - 12 tests;
+  - no SDK retries in the identity and listing clients.
+- **Found.** `configure-aws-credentials` retries `AssumeRoleWithWebIdentity` up to 12 times by
+  default. Disabling it changes the approved bytes, so the decision is the owner's.
+- **Registry read (read only).**
+  - The first attempt, at 19:44Z, failed locally because the SSO token had expired; no request
+    was sent. The owner renewed the session.
+  - At 19:50:46Z:
+    - the identity, the profile and the region are as expected;
+    - the bucket equals the Terraform output;
+    - **`registry/deployments.json` is absent**, with no version;
+    - `leases/` holds only A1a's keys, unchanged since 18:23Z.
+  - The work stopped before the push and the pull request, as instructed. Initialization is
+    proposed as option 1: the empty registry, by conditional create.
+- **Measured.** From the owner's merge (19:42:13Z) to the registry read (19:50:46Z): about
+  9 minutes. Mostly this was preparation done in parallel; it is not the total effort.
+- **Human interventions.** The merge of #41 and the SSO renewal.
+- **Cost (estimate).** Under USD 0.00005 for the reads.
+

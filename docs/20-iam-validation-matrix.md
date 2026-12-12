@@ -199,5 +199,9 @@ evidence passes `tools/security/sanitize.py` before it is kept.
     validation-only `campaign.yml` that can do nothing else. It is not active.
   - Each role has expected outcomes from level M (hypotheses).
   - Rehearsed against moto: 16 scenarios. A-80 stays deferred: the run role has no lease access.
+  - Activation (D-86) stopped before the pull request because the registry does not exist. The expected results per role
+    distinguish OIDC authentication, assumed identity, positive and negative permissions, W4,
+    the `PDR_STATE_BUCKET` check, isolation and logical release
+    ([record](evidence/v0.8.0/a1b-activation.md), section 9).
   - [Design](evidence/v0.8.0/a1b-option-b.md).
 
