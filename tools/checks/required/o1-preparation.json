@@ -1,0 +1,22 @@
+{
+  "group": "o1-preparation",
+  "decision": "D-89 (2026-12-12): B4 activation table for cleanup.yml and publish.yml; F-12 DryRun script (ledger guard, teardown on every path); custom AWS endpoints refused on the real-AWS paths",
+  "registered_at": "O-1 preparation pull request",
+  "required": {
+    "unittest": [
+      "tests.test_activation_b4.ActivationB4Test.test_table_is_fixed_and_limited",
+      "tests.test_activation_b4.ActivationB4Test.test_reviewed_copy_accepted_and_each_condition_refuses",
+      "tests.test_activation_b4.ActivationB4Test.test_end_to_end_missing_or_divergent_manifest_fails_the_check",
+      "tests.test_f12_dryrun.F12DryRunTest.test_every_case_as_the_policies_say_and_nothing_left",
+      "tests.test_f12_dryrun.F12DryRunTest.test_teardown_on_every_failure_path",
+      "tests.test_f12_dryrun.F12DryRunTest.test_guard_refuses_default_foreign_and_unknown",
+      "tests.test_f12_dryrun.F12DryRunTest.test_a_guard_refusal_in_teardown_is_recorded_and_teardown_continues",
+      "tests.test_step_plain_http.OtherHttpPathsTest.test_aws_endpoint_overrides_refused_on_aws_only",
+      "tests.test_step_plain_http.OtherHttpPathsTest.test_local_emulator_settings_pass_the_guard",
+      "tests.test_step_plain_http.EndpointsModuleTest.test_refusal_and_campaign_refuses_before_any_session"
+    ],
+    "terraform_test": [
+      "infra/terraform/modules/ecs/tests/ecs.tftest.hcl::aws_endpoint_override_refused"
+    ]
+  }
+}

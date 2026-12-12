@@ -258,3 +258,12 @@ run "a_name_is_a_value_or_a_secret" {
   }
   expect_failures = [var.workload]
 }
+
+run "aws_endpoint_override_refused" {
+  command = plan
+
+  variables {
+    workload = { environment = { AWS_ENDPOINT_URL_S3 = "http://127.0.0.1:9000" } }
+  }
+  expect_failures = [var.workload]
+}

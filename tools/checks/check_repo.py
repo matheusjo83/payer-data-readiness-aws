@@ -217,6 +217,49 @@ def a1b_exception(path: str) -> str:
     return a1b_activation_refusal(path, data, manifest, source, _a1b_structural())
 
 
+# B4 (D-88): the same exception for the other workflows C1 needs, each at a path fixed here with
+# its reviewed source and its manifest (same schema as approved.json). The manifest cannot move
+# the exception, a missing manifest refuses it, and each activation is its own pull request and
+# owner decision. Their structure is checked by the template's own required tests
+# (tests/test_cleanup_template.py, tests/test_publish_template.py), which run on the source the
+# active file must equal byte for byte. The operational campaign.yml takes the A1b path at O-3, in
+# its own pull request that changes this table.
+ACTIVATIONS = {
+    ".github/workflows/cleanup.yml": ("infra/github/templates/cleanup.yml", "infra/github/templates/approved-cleanup.json"),
+    ".github/workflows/publish.yml": ("infra/github/templates/publish.yml", "infra/github/templates/approved-publish.json"),
+}
+
+
+def activation_refusal(path: str, data: bytes, manifest: dict, source: bytes | None) -> str:
+    """Why `path` does not get the B4 exception, or "" when it does."""
+    if path not in ACTIVATIONS:
+        return "not an approved activation path"
+    src, man = ACTIVATIONS[path]
+    if manifest.get("activate_as") != path or manifest.get("file") != src:
+        return f"{man} does not name this path and source"
+    if not re.fullmatch(r"[0-9a-f]{64}", str(manifest.get("sha256", ""))):
+        return f"{man} holds no SHA-256"
+    if hashlib.sha256(data).hexdigest() != manifest["sha256"]:
+        return f"SHA-256 differs from {man}"
+    if source is None or data != source:
+        return f"not a byte-for-byte copy of {src}"
+    return ""
+
+
+def activation_exception(path: str) -> str:
+    """"" when `path` is an approved B4 activation; otherwise the reason."""
+    if path not in ACTIVATIONS:
+        return "not an approved activation path"
+    src, man = ACTIVATIONS[path]
+    try:
+        manifest = json.loads((ROOT / man).read_text())
+        source = (ROOT / src).read_bytes() if (ROOT / src).is_file() else None
+        data = (ROOT / path).read_bytes()
+    except (OSError, ValueError) as exc:
+        return f"cannot read {man} or the files ({type(exc).__name__})"
+    return activation_refusal(path, data, manifest, source)
+
+
 def workflow_findings(path: str, text: str, exempt: tuple[str, ...] = ()) -> list[str]:
     found = []
     for n, line in enumerate(text.splitlines(), 1):
@@ -291,10 +334,15 @@ def check_guards(files: list[str]) -> list[str]:
         if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
             errors += environment_findings(f, (ROOT / f).read_text())
         if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
-            why = a1b_exception(f) if f == A1B_ACTIVE else "not the A1b activation path"
+            if f == A1B_ACTIVE:
+                why, kind = a1b_exception(f), "A1b"
+            elif f in ACTIVATIONS:
+                why, kind = activation_exception(f), "activation"
+            else:
+                why, kind = "not the A1b activation path", ""
             found = workflow_findings(f, (ROOT / f).read_text(), exempt=OIDC_LABELS if not why else ())
-            if why and f == A1B_ACTIVE:
-                found = [x + f" (A1b exception refused: {why})" for x in found]
+            if why and kind:
+                found = [x + f" ({kind} exception refused: {why})" for x in found]
             errors += found
         elif f.endswith(".tf"):
             errors += backend_findings(f, (ROOT / f).read_text())

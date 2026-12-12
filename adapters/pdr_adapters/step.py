@@ -203,6 +203,9 @@ def plain_http_settings(plat: str, env) -> str:
     (patches 0001 and 0002, storage.s3_client). Returns the reason, or "" when none is set."""
     if plat != "aws":
         return ""
+    overrides = sorted(k for k, v in env.items() if k.upper().startswith("AWS_ENDPOINT_URL") and v)
+    if overrides:
+        return f"{', '.join(overrides)}: a custom AWS endpoint (plain HTTP possible); never set on aws"
     if env.get("LAKEHOUSE_S3_ENDPOINT"):
         return "LAKEHOUSE_S3_ENDPOINT is for a local emulator (plain HTTP); never set on aws"
     if env.get("DBT_TARGET") == "s3_emulator":
