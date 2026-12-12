@@ -334,6 +334,30 @@ MUTATIONS += [
              "EXTRA_HOUR_USD, PLANNED_HOURS = 1.08, 0.09, 3.0", CAMPAIGN_PURE),
 ]
 
+# --- F-12: NAT gateways and VPC endpoints (no ec2:Vpc key; the code keeps them, fail closed) --------
+F12_TESTS = ("tests.test_f12_nat_endpoint", "tests.test_watchdog_lease")
+MUTATIONS += [
+    Mutation("f12-unknown-vpc-accepted", CLEANUP, "    if r.kind in VPC_BOUND and not r.attrs.get(\"vpc_id\"):",
+             "    if False:", F12_TESTS),
+    Mutation("f12-unknown-default-vpcs-treated-as-none", WATCHDOG,
+             "why = protected_reason(r, state_bucket, default_vpcs) or vpc_bound_reason(",
+             "why = protected_reason(r, state_bucket, default_vpcs or set()) or vpc_bound_reason(", F12_TESTS),
+    Mutation("f12-vpc-of-the-deployment-unchecked", WATCHDOG,
+             "    if r.attrs.get(\"vpc_id\") not in deployment_vpcs:", "    if False:", F12_TESTS),
+    Mutation("f12-name-prefix-unchecked", WATCHDOG,
+             "    if not name_prefix or not (name == name_prefix or name.startswith(name_prefix + \"-\")):",
+             "    if False:", F12_TESTS),
+    Mutation("f12-missing-name-prefix-accepted", WATCHDOG,
+             "    if not name_prefix or not (name ==", "    if name_prefix and not (name ==", F12_TESTS),
+    Mutation("f12-name-prefix-without-separator", WATCHDOG,
+             "name.startswith(name_prefix + \"-\")", "name.startswith(name_prefix)", F12_TESTS),
+    Mutation("f12-default-vpc-counted-as-the-deployments", WATCHDOG,
+             "                       and not protected_reason(r, state_bucket, default_vpcs)}", "                       }",
+             F12_TESTS),
+    Mutation("f12-name-prefix-not-passed", WATCHDOG, "state_bucket, vpcs, dep.name_prefix)", "state_bucket, vpcs)",
+             F12_TESTS),
+]
+
 def tracked_and_new() -> list[str]:
     """The repository's own files: tracked, plus untracked ones that are not ignored."""
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,

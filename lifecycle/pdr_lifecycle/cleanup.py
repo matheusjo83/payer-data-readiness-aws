@@ -207,7 +207,13 @@ def _named_ok(r: inventory.Resource, prefix: str) -> bool:
     return name == prefix or name.startswith((prefix + "-", prefix + "/"))
 
 
-def protected_reason(r: inventory.Resource, state_bucket: str, default_vpcs: set) -> str | None:
+# F-12: the removals of these kinds carry no ec2:Vpc key, so IAM cannot keep them out of a default
+# VPC; their VPC must be known before anything may act on them.
+VPC_BOUND = frozenset({"nat-gateway", "vpc-endpoint"})
+
+
+def protected_reason(r: inventory.Resource, state_bucket: str, default_vpcs: set | None) -> str | None:
+    """Why `r` must be kept, or None. `default_vpcs` None means the default VPCs are unknown."""
     if r.tags.get(LIFECYCLE_KEY) == "permanent":
         return "pdr:lifecycle = permanent (D2)"
     name = _name_of(r)
@@ -215,6 +221,10 @@ def protected_reason(r: inventory.Resource, state_bucket: str, default_vpcs: set
         return "the state bucket (registry, leases, Terraform state)"
     if PROTECTED_NAME.search(name):
         return "a guardrail or shared resource name"
+    if default_vpcs is None and (r.kind == "vpc" or r.kind in VPC_BOUND or r.attrs.get("vpc_id")):
+        return "the default VPCs are unknown (fail closed)"
+    if r.kind in VPC_BOUND and not r.attrs.get("vpc_id"):
+        return "its VPC is unknown (F-12, fail closed)"
     if r.kind == "vpc" and (r.id in default_vpcs or r.attrs.get("is_default")):
         return "a default VPC (D1)"
     if r.attrs.get("vpc_id") in default_vpcs:

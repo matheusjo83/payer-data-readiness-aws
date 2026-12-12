@@ -1,5 +1,25 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, F-12 offline fix, D-82)
+
+- **State.** `main` at `662af66` (every consolidation PR merged, #18 and #20 to #34; CI green).
+  Branch `f12-nat-endpoint-protection` from it, one pull request, not merged.
+- **Done:** the guardrails plan from `0b7ca07` (8 to add, 8 to change, 0 to destroy) and its M-pre
+  (95 scenarios, 94 as expected; W12 gave finding F-12), recorded in
+  [the plan record](../evidence/v0.8.0/guardrails-plan-main-0b7ca07.md). The owner chose option 2
+  (D-82). The offline fix: six single-condition tag denies in `pdr-github-network-guardrails` and
+  the watchdog's policy; fail-closed VPC and name checks in the code
+  ([record](../evidence/v0.8.0/f12-nat-endpoint-protection.md)).
+- **Tests on the branch:** 622 unit tests OK (37 integration skips); 117 lease and code mutations
+  and 57 IAM mutations, all detected; `check.sh` exit 0; integrity 14 registers, 0 problems.
+- **Not done and not authorized:** merge, apply, effective IAM changes, the registry, image
+  publication, environments or secrets, the watchdog, operational workflows, real validations,
+  deploy, C1 to C3. Spend in this session: none beyond the authorized plan and M-pre calls (no
+  list price).
+- **Resume.** After the owner merges: a new guardrails plan from the merged `main` (the `0b7ca07`
+  plan becomes obsolete evidence), the new M-pre with the F-12 scenarios, then the consolidated
+  apply proposal (it names the creation of `pdr-images/pipeline`). Then wait for the owner.
+
 ## Verified checkpoint — 2026-12-11 (Claude Code, cleanup review and watchdog proposal)
 
 - **State.** `main` is at `11c345a` (PR #11 merged by the owner at 15:06Z, on `96885ec`). The

@@ -50,13 +50,21 @@ def task(i, started=OLD, state="RUNNING", tags=TAGS):
 
 
 def endpoint(i, **attrs):
-    return inventory.Resource("ec2", "vpc-endpoint", f"vpce-{i}", dict(TAGS), "available", attrs=attrs)
+    # F-12: a legitimate endpoint sits in a VPC of the deployment and carries the registry's prefix
+    attrs = {"vpc_id": "vpc-dep", **attrs}
+    return inventory.Resource("ec2", "vpc-endpoint", f"vpce-{i}", {**TAGS, "Name": f"pdr-sim-x-ep{i}"}, "available",
+                              attrs=attrs)
+
+
+def vpc(vpc_id="vpc-dep"):
+    return inventory.Resource("ec2", "vpc", vpc_id, {**TAGS, "Name": "pdr-sim-x-vpc"}, "available",
+                              attrs={"is_default": False})
 
 
 class WatchdogLeaseCase(unittest.TestCase):
     def setUp(self):
         self.store, self.clock = MemoryStore(), Clock()
-        self.resources = [task(1), endpoint(1), endpoint(2)]
+        self.resources = [task(1), endpoint(1), endpoint(2), vpc()]
         self.executions: list | Exception = []
         self.inv_errors: dict = {}
         self.vpcs: set | Exception = {"vpc-default"}
@@ -240,7 +248,7 @@ class NegativeTest(WatchdogLeaseCase):
         self.assertEqual((len(plan.invalid_expiry), plan.not_expired), (1, 1))
 
     def test_12_action_limit(self):
-        self.resources = [endpoint(i) for i in range(30)]
+        self.resources = [*(endpoint(i) for i in range(30)), vpc()]
         plan = self.run_wd()
         self.assertEqual(len(self.calls), watchdog.ACTION_LIMIT)
         self.assertIn("action-limit", self.alerts(plan))

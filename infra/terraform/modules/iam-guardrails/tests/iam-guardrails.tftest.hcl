@@ -675,3 +675,65 @@ run "w4_lease_writes" {
     error_message = "A-80 is deferred to before C2: the run role has no access to leases/*"
   }
 }
+
+# --- F-12: NAT gateways and VPC endpoints (no ec2:Vpc key) -------------------------------------
+
+run "f12_nat_endpoint_identification" {
+  command = plan
+
+  variables {
+    protected_vpc_ids = ["vpc-0a1b2c3d4e5f60718"]
+  }
+
+  # One Deny per mandatory identification, each with exactly one operator and one key: a statement
+  # holding several conditions would deny only when all of them hold.
+  assert {
+    condition = jsondecode(aws_iam_policy.github_network_guardrails.policy).Statement == [
+      { Sid = "DenyNatEndpointWithoutProjectTag", Effect = "Deny", Action = ["ec2:DeleteNatGateway", "ec2:DeleteVpcEndpoints"], Resource = "*",
+      Condition = { Null = { "aws:ResourceTag/pdr:project" = "true" } } },
+      { Sid = "DenyNatEndpointOtherProject", Effect = "Deny", Action = ["ec2:DeleteNatGateway", "ec2:DeleteVpcEndpoints"], Resource = "*",
+      Condition = { StringNotEquals = { "aws:ResourceTag/pdr:project" = "payer-data-readiness" } } },
+      { Sid = "DenyNatEndpointWithoutDeploymentTag", Effect = "Deny", Action = ["ec2:DeleteNatGateway", "ec2:DeleteVpcEndpoints"], Resource = "*",
+      Condition = { Null = { "aws:ResourceTag/pdr:deployment-id" = "true" } } },
+      { Sid = "DenyNatEndpointMalformedDeployment", Effect = "Deny", Action = ["ec2:DeleteNatGateway", "ec2:DeleteVpcEndpoints"], Resource = "*",
+        Condition = { StringNotLike = { "aws:ResourceTag/pdr:deployment-id" = [
+          "local-????????-*", "smoke-????????-*", "standard-????????-*", "benchmark-????????-*", "ha-????????-*",
+      ] } } },
+      { Sid = "DenyNatEndpointWithoutName", Effect = "Deny", Action = ["ec2:DeleteNatGateway", "ec2:DeleteVpcEndpoints"], Resource = "*",
+      Condition = { Null = { "aws:ResourceTag/Name" = "true" } } },
+      { Sid = "DenyNatEndpointForeignName", Effect = "Deny", Action = ["ec2:DeleteNatGateway", "ec2:DeleteVpcEndpoints"], Resource = "*",
+        Condition = { StringNotLike = { "aws:ResourceTag/Name" = [
+          "pdr-local-????????-*", "pdr-smoke-????????-*", "pdr-standard-????????-*", "pdr-benchmark-????????-*", "pdr-ha-????????-*",
+      ] } } },
+    ]
+    error_message = "F-12: six separate denies for NAT gateways and VPC endpoints, one condition each"
+  }
+  assert {
+    condition     = alltrue([for s in jsondecode(aws_iam_policy.github_network_guardrails.policy).Statement : length(keys(s.Condition)) == 1 && length(keys(values(s.Condition)[0])) == 1])
+    error_message = "F-12: a statement with several conditions would need all of them to deny (AND)"
+  }
+  assert {
+    condition     = toset(keys(aws_iam_role_policy_attachment.github_network_guardrails)) == toset(keys(aws_iam_role.github)) && alltrue([for k, a in aws_iam_role_policy_attachment.github_network_guardrails : a.role == aws_iam_role.github[k].name])
+    error_message = "F-12: every GitHub role carries the network guardrails"
+  }
+  assert {
+    condition     = aws_iam_policy.github_network_guardrails.name == "pdr-github-network-guardrails" && aws_iam_policy.github_network_guardrails.path == "/pdr/" && length(aws_iam_policy.github_network_guardrails.policy) < 6144
+    error_message = "F-12: pdr-github-network-guardrails under /pdr/, within the managed policy limit"
+  }
+  # The watchdog has no managed policy: the same six statements are in its own policy.
+  assert {
+    condition = alltrue([for s in jsondecode(aws_iam_policy.github_network_guardrails.policy).Statement :
+    contains([for t in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : jsonencode(t)], jsonencode(s))])
+    error_message = "F-12: the watchdog carries every network guardrail deny"
+  }
+  # The default-VPC denies stay where the key exists (security groups, subnets): F-12 adds, never replaces.
+  assert {
+    condition     = length([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyDefaultVpcContents" && s.Action == ["ec2:*"]]) == 1 && length([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DenyDefaultVpcContents"]) == 1
+    error_message = "F-12: the default-VPC denies are kept"
+  }
+  # The allow statements are not widened: NAT and endpoint removals still need the G1 tags.
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DestroyTaggedOnly"]).Condition.Null["aws:ResourceTag/pdr:deployment-id"] == "false"
+    error_message = "F-12 does not replace the G1 allow condition"
+  }
+}

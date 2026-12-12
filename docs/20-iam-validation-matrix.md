@@ -38,7 +38,8 @@ hypotheses until C1, whatever passed before.
 | 11 | **Security groups:** `DeleteSecurityGroup`, revokes under the tags; the VPC's default group locked without tags (A-70) | yes | M (removals), C (A-70) | simulation for the conditions. Only the real `aws_default_security_group` create shows that provider 6.75.0 makes no `CreateTags` call (source-read, not run) |
 | 12 | **EC2 tagging:** `ec2:CreateTags` only with `ec2:CreateAction` (TagOnCreate) | yes | M then C | simulation with and without the context key. C1 shows every create sends its tags |
 | 13 | **Tag protection:** `DenyTagRemoval`, `DenyControlTagRewrite` | yes | M | explicit denies: document logic |
-| 14 | **Default VPC:** `DenyDefaultVpc` (ARN), `DenyDefaultVpcContents` (`ec2:Vpc`) | yes; plan found 1 VPC | M | simulation with the real ARN, run in a session that does not print it |
+| 14 | **Default VPC:** `DenyDefaultVpc` (ARN), `DenyDefaultVpcContents` (`ec2:Vpc`) | yes; plan found 1 VPC | M | simulation with the real ARN, run in a session that does not print it. **Not effective for `DeleteNatGateway` and `DeleteVpcEndpoints`** (no `ec2:Vpc` key; M-pre W12): see row 14a |
+| 14a | **F-12 (D-82):** `pdr-github-network-guardrails` and the watchdog's six tag denies for NAT gateways and VPC endpoints; code checks of the deployment's VPC and name | offline: `terraform test`, offline policy evaluation, 12 IAM and 7 code mutations | M (new M-pre), then A (dry-run proposal) | IAM sees tags only; the default VPC and another deployment are kept by the code. Static, simulated, application and AWS-validated levels are listed in the [record](evidence/v0.8.0/f12-nat-endpoint-protection.md), section 4 |
 | 15 | **Permanent resources:** `DenyPermanentRemoval` | yes | M | document logic |
 | 16 | **Leases** (A-71): Get and Put on `leases/*`; delete denied; conditional writes (`If-None-Match`, `If-Match`) | yes | M (IAM), A (conditional writes) | the 412 and 409 behaviour of conditional writes is S3 behaviour. Offline tests use a fake that follows the documented behaviour. A real conditional write on the state bucket is an A-level test |
 | 17 | **Session policy** of the cleanup plan job (read-only intersection) | design | A | session policies are outside simulation. The plan job must show `AccessDenied` on a write |
@@ -165,4 +166,7 @@ evidence passes `tools/security/sanitize.py` before it is kept.
   M-pre: 95 scenarios, 94 as expected; finding F-12: `ec2:Vpc` does not apply to
   `DeleteNatGateway` or `DeleteVpcEndpoints` in the simulator, so the default-VPC deny may not
   protect them ([evidence](evidence/v0.8.0/guardrails-plan-main-0b7ca07.md)). No apply.
+- **F-12 decided (D-82, 2026-12-12):** option 2, implemented offline
+  ([record](evidence/v0.8.0/f12-nat-endpoint-protection.md)). The `0b7ca07` plan does not include
+  it; a new plan and a new M-pre (the 95 scenarios plus the F-12 ones) follow the merge.
 

@@ -1,0 +1,98 @@
+[
+  {
+    "Sid": "DenyNatEndpointWithoutProjectTag",
+    "Effect": "Deny",
+    "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+    ],
+    "Resource": "*",
+    "Condition": {
+      "Null": {
+        "aws:ResourceTag/pdr:project": "true"
+      }
+    }
+  },
+  {
+    "Sid": "DenyNatEndpointOtherProject",
+    "Effect": "Deny",
+    "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+    ],
+    "Resource": "*",
+    "Condition": {
+      "StringNotEquals": {
+        "aws:ResourceTag/pdr:project": "payer-data-readiness"
+      }
+    }
+  },
+  {
+    "Sid": "DenyNatEndpointWithoutDeploymentTag",
+    "Effect": "Deny",
+    "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+    ],
+    "Resource": "*",
+    "Condition": {
+      "Null": {
+        "aws:ResourceTag/pdr:deployment-id": "true"
+      }
+    }
+  },
+  {
+    "Sid": "DenyNatEndpointMalformedDeployment",
+    "Effect": "Deny",
+    "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+    ],
+    "Resource": "*",
+    "Condition": {
+      "StringNotLike": {
+        "aws:ResourceTag/pdr:deployment-id": [
+          "local-????????-*",
+          "smoke-????????-*",
+          "standard-????????-*",
+          "benchmark-????????-*",
+          "ha-????????-*"
+        ]
+      }
+    }
+  },
+  {
+    "Sid": "DenyNatEndpointWithoutName",
+    "Effect": "Deny",
+    "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+    ],
+    "Resource": "*",
+    "Condition": {
+      "Null": {
+        "aws:ResourceTag/Name": "true"
+      }
+    }
+  },
+  {
+    "Sid": "DenyNatEndpointForeignName",
+    "Effect": "Deny",
+    "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+    ],
+    "Resource": "*",
+    "Condition": {
+      "StringNotLike": {
+        "aws:ResourceTag/Name": [
+          "pdr-local-????????-*",
+          "pdr-smoke-????????-*",
+          "pdr-standard-????????-*",
+          "pdr-benchmark-????????-*",
+          "pdr-ha-????????-*"
+        ]
+      }
+    }
+  }
+]
