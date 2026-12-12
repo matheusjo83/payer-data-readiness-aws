@@ -54,7 +54,7 @@
       "release": "v0.8.0",
       "allocation": "smoke_test",
       "title": "Minimal smoke test and cleanup validation",
-      "description": "Two complete lifecycles (preflight, deploy, 1x smoke pipeline, evidence export, destroy, residual audit), proving idempotent deployment and destruction with real IAM, networking, RDS, ECS and Step Functions. Databases on db.t4g.small.",
+      "description": "Two complete lifecycles (preflight, deploy, 1x smoke pipeline, evidence export, destroy, residual audit), proving idempotent deployment and destruction with real IAM, networking, RDS, ECS and Step Functions. Databases on db.t4g.small. B2 (D-89): each lifecycle runs prepare (seed, pbm, synthea), lakehouse-full-refresh and the SMART key writer, 11 Fargate tasks; pipeline task hours 2.0 (1.0 per lifecycle: measured 2.2 + 0.45 + 92 s for the preparation and about 45 s of loads and dbt on a CI runner at 1x, plus a hypothesis of 2 to 3 min of start and image pull per task, and retries).",
       "params": {
         "task_vcpu": 4,
         "task_gb": 16,
@@ -70,7 +70,7 @@
         "schedule_invocations": 100,
         "infra_hours": 6,
         "busy_db_hours": 2,
-        "pipeline_task_hours": 1.0,
+        "pipeline_task_hours": 2.0,
         "utility_task_hours": 1.0,
         "task_ephemeral_gb": 60,
         "rds_gb_each": 20,
@@ -79,7 +79,7 @@
         "s3_put": 20000,
         "s3_get": 200000,
         "log_gb": 0.3,
-        "sfn_transitions": 600,
+        "sfn_transitions": 800,
         "egress_gb": 0.2
       },
       "lines": [

@@ -76,7 +76,7 @@ process lives from deploy to destroy.
 | Acquisition | deploy | a read-only registry check first, so a refused deploy leaves no lease behind (a lease can never be deleted, W4); then create with `If-None-Match: *`; `owner_id` and `generation` recorded in `campaigns/<id>.campaign.json` |
 | Heartbeat | deploy, destroy | every 300 s during `terraform apply` and `destroy`; a lost lease interrupts Terraform |
 | Validation before mutating | deploy, destroy | an intent write (`If-Match`) with at least 300 s of validity before apply, destroy and every deletion |
-| Handoff to the run jobs | deploy | the last renewal sets the TTL to 7,200 s. The deploy job's output `lease_valid_until` is the expiry minus the 600 s safety margin |
+| Handoff to the run jobs | deploy | the last renewal sets the TTL to 8,700 s (7,200 s before B2, D-89). The deploy job's output `lease_valid_until` is the expiry minus the 600 s safety margin |
 | Validation in the run jobs | smoke, export | before every `StartExecution`, before the export and before every upload: inside the window, with at least 300 s left. The run role reads no lease, so it checks the window it inherited. Missing, invalid, past or too short means **refused**: nothing starts |
 | Handoff to destroy | destroy | **adoption, not acquisition:** the object must still name the recorded owner ID and generation, with status `held`; the generation does not change. A lease taken over refuses the adoption, and the destroy stops in `recovery` |
 | Release | destroy | a conditional overwrite with `status = released` and the outcome (`clean` or `residual`) |
@@ -85,7 +85,7 @@ process lives from deploy to destroy.
 
 | Parameter | Value | Why |
 |---|---|---|
-| TTL | 7,200 s | the smoke (30 min) and export (55 min) job timeouts plus 35 min of queueing |
+| TTL | 8,700 s | the smoke (55 min since B2, D-89; 30 min before) and export (55 min) job timeouts plus 35 min of queueing |
 | Safety | 600 s | the local deadline, and the handed-over window, end 10 min before the expiry the others see |
 | Heartbeat | 300 s | during apply and destroy |
 | Minimum validity at an intent or a run-job step | 300 s | no call starts with less |
@@ -106,7 +106,7 @@ process lives from deploy to destroy.
 4. **A paused process** between an intent write and a destructive call (the A-71 limit, document
    19, section 5.4): bounded by the 300 s minimum validity.
 
-**Cost:** after a dead run, the emergency cleanup waits for the lease's expiry, up to 2 h after
+**Cost:** after a dead run, the emergency cleanup waits for the lease's expiry, up to 2 h 25 min after
 the deploy's last renewal. Until then the watchdog's cost cap is the protection (document 21).
 
 ## 4. Not relying on `if: always()`
@@ -115,7 +115,7 @@ If export, destroy or audit never run (a lost runner, a double cancellation, Git
 
 1. **The registry entry** exists before any resource, with its expiry (at most 24 h, C1: 6 h from
    the cost model).
-2. **The lease** expires at most 2 h after the last renewal. With the run terminal, the emergency
+2. **The lease** expires at most 2 h 25 min after the last renewal (smoke 55 min since B2, D-89). With the run terminal, the emergency
    cleanup can take it over.
 3. **The watchdog** caps the hourly cost of an abandoned deployment (document 21; not active yet,
    a C1 gate).

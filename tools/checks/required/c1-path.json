@@ -1,0 +1,27 @@
+{
+  "group": "c1-path",
+  "decision": "D-89 (2026-12-12): B2 prepare state machine with SHA-256 artifacts per deployment; B3 experimental candidate never a release; C1 workload prepare, refresh, key writer",
+  "registered_at": "C1 path pull request",
+  "required": {
+    "unittest": [
+      "tests.test_artifacts.LocationTest.test_one_deployment_one_prefix",
+      "tests.test_artifacts.LocalRoundTripTest.test_manifest_holds_digests_and_no_secret",
+      "tests.test_artifacts.LocalRoundTripTest.test_a_changed_file_is_refused",
+      "tests.test_artifacts.LocalRoundTripTest.test_files_without_a_manifest_are_not_a_complete_set",
+      "tests.test_artifacts.LocalRoundTripTest.test_a_manifest_path_outside_the_step_is_refused",
+      "tests.test_step_artifacts.StepArtifactsTest.test_consumer_without_manifest_stops_before_upstream",
+      "tests.test_step_artifacts.StepArtifactsTest.test_failed_producer_publishes_nothing",
+      "tests.test_asl.RefreshTest.test_prepare_respects_the_upstream_dependencies",
+      "tests.test_candidate.NeverAReleaseTest.test_gate_refuses_every_candidate_version",
+      "tests.test_candidate.NeverAReleaseTest.test_the_final_release_still_needs_its_evidence",
+      "tests.test_candidate.NeverAReleaseTest.test_repository_rc1_is_not_admitted_until_authorized",
+      "tests.test_candidate.AdmissionTest.test_refusals",
+      "tests.test_candidate.FullCheckTest.test_each_condition_refuses_on_its_own",
+      "tests.test_candidate.FullCheckTest.test_images_are_tied_to_the_candidate_and_its_commit",
+      "tests.test_campaign.StageTest.test_b3_deploy_refuses_candidate_images_not_built_at_its_pinned_commit"
+    ],
+    "terraform_test": [
+      "infra/terraform/roots/campaign/tests/profile.tftest.hcl::b2_c1_workload_machines"
+    ]
+  }
+}

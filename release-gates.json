@@ -278,5 +278,34 @@
       "cloud_deployment_permitted": false,
       "human_approval_required": true
     }
+  ],
+  "candidates_description": "Experimental candidates (B3, D-89): the identity under which a campaign of a release not yet released runs. Never a release: tools/release/gate.py refuses every version that is not vX.Y.Z, and a candidate removes no requirement of its release. Admitted only by tools/release/candidate.py: status authorized with its own approval row, the listed campaigns only, the pinned commit, a spend cap within those campaigns' allocations, the security and operational CI gates green. A number is never reused (consumed or retired: refused).",
+  "candidates": [
+    {
+      "version": "v0.8.0-rc.1",
+      "release": "v0.8.0",
+      "kind": "experimental",
+      "status": "proposed",
+      "decision": "D-89: option (a) approved for B3; this entry becomes authorized only with its own approval row (| D-nn | Candidate v0.8.0-rc.1 ... | Approved by ...) and the pinned commit",
+      "campaigns": [
+        "C1-smoke"
+      ],
+      "commit": null,
+      "required_tests": [
+        "ci-green",
+        "security-scans",
+        "policy-tests",
+        "lifecycle-simulation-success",
+        "lifecycle-simulation-failure",
+        "lifecycle-simulation-cancel",
+        "lifecycle-simulation-timeout",
+        "release-gate-check",
+        "deploy-blocked-by-default"
+      ],
+      "max_authorized_aws_spend_usd": 3,
+      "recorded_aws_spend_usd": 0,
+      "cloud_deployment_permitted": "only_with_explicit_authorization",
+      "human_approval_required": true
+    }
   ]
 }

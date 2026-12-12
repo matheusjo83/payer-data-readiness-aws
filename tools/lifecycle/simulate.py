@@ -57,7 +57,7 @@ STAGES = ("preflight", "deploy", "smoke", "benchmark", "export", "destroy", "wat
           "report")
 # The watchdog scenario's campaign lease: the controller's parameters (tools/lifecycle/campaign.py:
 # TTL 7,200 s, safety 600 s, max runtime = time to the registry expiry + 900 s).
-CAMPAIGN_LEASE = {"ttl_s": 7200, "safety_s": 600, "max_runtime_s": 24 * 3600 + 900}
+CAMPAIGN_LEASE = {"ttl_s": 8700, "safety_s": 600, "max_runtime_s": 24 * 3600 + 900}
 
 
 class Campaign:
