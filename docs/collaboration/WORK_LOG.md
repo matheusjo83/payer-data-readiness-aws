@@ -989,3 +989,77 @@ Figures are measured unless marked as estimates.
   - Limitations: the administrator session; W4's wildcard statements and plain HTTP are shown
     only in the simulator.
 
+## 2026-12-12 — Claude Code, GitHub environments reconciled; A1b option B prepared offline (D-85)
+
+- **Reconciliation (read only).**
+  - #40 was merged by the owner at 18:43:11Z.
+  - The GitHub API at 18:44:39Z showed five environments, six secrets, six rules, no variables,
+    and the repository's OIDC prefix.
+  - The trust policies were read from IAM: each role's environment and `job_workflow_ref`.
+  - `terraform output -raw state_bucket` was compared with the backend, the bucket listing, the
+    location and the owner, without displaying the name.
+  - Earlier, at 18:34:56Z, `aws-preflight` was seen in GitHub's default state between its
+    creation and its configuration.
+- **Finding that changed the plan.** The trusts accept only `campaign.yml`, `cleanup.yml`,
+  `reconcile.yml` and `publish.yml` on `main`.
+  - A separate A1b workflow would be refused by STS.
+  - The post-apply record had wrong environment names; it is corrected.
+  - The owner chose option B.
+- **Option B (offline).**
+  - `campaign.yml` has the mode `a1b-validation`: four serial role jobs and skipped campaign jobs.
+  - `a1b_roles.py` was written.
+  - The account hash moved from the plan artifact to a job output after review: a 12-digit
+    number's hash can be enumerated.
+  - The run role's bucket check is an HMAC with a per-run salt.
+  - The moto rehearsal passes 12 of 12; 8 template and plan tests were added; an integrity
+    register was added.
+  - The full unit suite with the dev dependencies passed: 630 tests, OK.
+- **Defects found in my own rehearsals.**
+  - Angle brackets in injected messages made the XML invalid, and botocore lost the code.
+  - This also affected the A1a rehearsal rerun after its placeholder change: scenario 2 counted as
+    passing without its attribution.
+  - Both are fixed, and the attribution is now asserted. The A1a record is corrected.
+- **Found.** F-13: the campaign jobs never install boto3 (0.8-20).
+- **AWS.** STS, IAM, S3 and Terraform output reads only. No change; cost negligible, to be
+  reconciled.
+- **For the article.**
+  - From the reconciliation read (18:44:39Z) to this record (19:01Z): about 16 minutes. The time
+    of the owner's message was not measured.
+  - Human interventions: the owner's GitHub set-up and the choice of option B.
+
+## 2026-12-12 — Claude Code, A1b validation-only workflow, identifier review, F-13 (owner's review of D-85)
+
+- **The owner's conditions.**
+  - The first active `campaign.yml` allows A1b only, structurally.
+  - No enumerable hash.
+  - F-13 corrected offline in its own commit.
+  - A regression test for the A1a rehearsal.
+  - Push and a pull request, with no merge.
+- **Concurrent work checked.**
+  - `origin/main` is still `d065417`; there is no open pull request and no stash.
+  - The other local worktrees hold only untracked build directories.
+  - The unmerged local branches `a79-c1-scope-docs` and `backup/a81-resolution-5000819` were
+    left untouched.
+- **Structural lock.**
+  - The mode was removed from the template, which is back to `main`'s version.
+  - The validation-only file was written, with an allow-list checker.
+  - Two of my mutations needed fixing: one regular expression did not match, and the test
+    compared unchanged text.
+  - Now 31 of 31 are caught, each by the expected rule.
+- **Identifiers.**
+  - My first version's SHA-256 of the account, in a job output, was enumerable.
+  - The HMAC of the bucket needed a salt that crossed jobs as a job output, which anyone who can
+    read the run can see.
+  - Both were removed. Nothing crosses jobs. Each job checks its own role and account, and run
+    reads the registry with an expected owner.
+  - I first considered using the wording of run's 403 as the bucket proof. I rejected it: the
+    same message can come from a bucket in another account.
+- **F-13.**
+  - `tools/requirements-aws.txt` pins seven wheels by hash. botocore was pinned to the
+    development version, 1.44.20, instead of the newest compatible one.
+  - Fresh-venv check: the install, `pip check`, both controllers' imports, and eight clients.
+  - The local interpreter is 3.14 and the runner's is 3.12; the wheels are pure Python.
+- **Rehearsals.** A1b: 16 of 16. A1a: 18 of 18, summary equal to the pre-run rehearsal
+  (`117d776a…`).
+- **AWS and GitHub.** No call in this round: everything was offline.
+

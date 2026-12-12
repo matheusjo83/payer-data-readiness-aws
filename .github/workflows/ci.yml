@@ -57,10 +57,10 @@ jobs:
         run: ruff check --output-format github .
       - name: ShellCheck
         run: git ls-files -z '*.sh' adapters/bin | xargs -0 grep -lZ '^#!.*\(ba\)\?sh' | xargs -0 shellcheck
-      - name: actionlint (workflows and the non-runnable campaign template)
-        run: actionlint && actionlint infra/github/templates/campaign.yml
+      - name: actionlint (workflows, the non-runnable campaign template and the inactive A1b workflow)
+        run: actionlint && actionlint infra/github/templates/campaign.yml infra/github/validation/campaign.yml
       - name: zizmor (offline audits)
-        run: zizmor --offline --persona=auditor .github/workflows infra/github/templates/campaign.yml
+        run: zizmor --offline --persona=auditor .github/workflows infra/github/templates/campaign.yml infra/github/validation/campaign.yml
 
   security:
     name: security
@@ -81,7 +81,7 @@ jobs:
           tools/upstream/fetch.sh
       - name: OSV-Scanner on pinned requirements (no unwaived CVSS >= 7, no expired waiver)
         run: |
-          python tools/security/scan.py deps --out scan tools/requirements-dev.txt tools/security/requirements-lint.txt \
+          python tools/security/scan.py deps --out scan tools/requirements-dev.txt tools/security/requirements-lint.txt tools/requirements-aws.txt \
             images/pipeline/requirements.txt .upstream/requirements.txt .upstream/dashboard/requirements.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()

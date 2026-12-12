@@ -293,9 +293,17 @@ policy refuses what it should, including for an administrator.
 - *A1a, now possible:* the operator's administrator SSO session, through a short script that
   uses the project's lease code (`pdr_lifecycle.lease`) and raw `put_object` calls. It shows the
   bucket policy (it binds every principal) and S3's conditional semantics.
-- *A1b, later:* the GitHub roles. Their trust accepts only the GitHub environments (`aws-deploy`,
-  `aws-cleanup`, `aws-run`, `aws-audit`, `aws-publish`), which are not created; A1b waits for that
-  authorization and runs as a `workflow_dispatch` job in each environment.
+- *A1b, later:* the GitHub roles.
+  - **Correction, 2026-12-12:** this item first named the environments `aws-deploy`,
+    `aws-cleanup` and `aws-run`, and said a separate `workflow_dispatch` job could run in each.
+    Both were wrong.
+  - Each trust accepts one environment: `aws-campaign`, `aws-campaign-cleanup`,
+    `aws-campaign-run`, `aws-audit` or `aws-publish`. It also accepts only the workflow files it
+    names on `main`: `campaign.yml`, plus `cleanup.yml` for cleanup, `reconcile.yml` for audit and
+    `publish.yml` for publish.
+  - A workflow file with any other name would be refused by STS. The owner chose option B
+    (D-85): A1b runs from a validation-only file named `campaign.yml`
+    ([A1b, option B](a1b-option-b.md)).
 
 **Resources and isolation.** The state bucket only; keys
 `leases/a1-validation-20261212-<token>.json` and, for concurrency,

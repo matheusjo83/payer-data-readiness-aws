@@ -1,5 +1,34 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, A1b validation-only workflow; F-13 corrected offline)
+
+- **State.** `main` is at `d065417`. The branch `a1b-option-b` holds:
+  - `f9488c4`: the first preparation, kept in the history;
+  - the restructure into a validation-only `campaign.yml`;
+  - F-13, in its own commit;
+  - the records.
+- **Done.**
+  - **Structural lock.** A1b runs only from `infra/github/validation/campaign.yml`: one free-text
+    input, five fixed jobs, and allow-listed commands and actions. `tools/checks/a1b_workflow.py`
+    checks it, and 31 mutations are caught. Its SHA-256 is in `approved.json`. The operational
+    template has no A1b mode.
+  - **Identifiers.** Nothing crosses jobs. No hash or HMAC of an identifier is used. The run job
+    proves the bucket through the registry, with an expected owner.
+  - **F-13.** The template's seven role jobs install `tools/requirements-aws.txt`, hash-pinned,
+    before their credentials; checked in a fresh environment.
+  - **A1a rehearsal.** The regression test was added, and the corrected rehearsal equals the
+    pre-run one (`117d776a…`).
+- **Waiting for the owner.** The review and merge of the pull request. Then, each with its own
+  authorization:
+  - the activation: the path- and hash-bound `check_repo.py` exception and the copy of the file;
+  - the A1b run;
+  - the operator's read-back;
+  - deactivation after the run.
+
+  Still open: A2 and the F-12 dry run.
+- **Not authorized.** The move or activation of `campaign.yml`, IAM, apply, A1b, AWS writes,
+  C1 to C3.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, A1a resumed and complete with limitations)
 
 - **State.** `main` is at `9412ee4` (the merge of #39). The branch `a1a-resume` holds the revised

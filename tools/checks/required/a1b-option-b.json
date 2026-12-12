@@ -1,0 +1,28 @@
+{
+  "group": "a1b-option-b",
+  "decision": "D-85, option B approved by the owner on 2026-12-12; offline preparation. A1b runs from a validation-only campaign.yml (infra/github/validation/, not active) that can do nothing else; the operational template stays inactive; no IAM change",
+  "registered_at": "A1b option B pull request",
+  "required": {
+    "unittest": [
+      "tests.test_a1b_roles.A1bPlanTest.test_guard_refuses_everything_outside_the_plan",
+      "tests.test_a1b_roles.A1bPlanTest.test_identity_needs_the_role_arn_of_its_own_role",
+      "tests.test_a1b_roles.A1bPlanTest.test_keys_are_never_deployment_leases",
+      "tests.test_a1b_roles.A1bPlanTest.test_main_and_the_workflow_file_only",
+      "tests.test_a1b_roles.A1bPlanTest.test_nothing_identifying_leaves_the_script",
+      "tests.test_a1b_roles.A1bPlanTest.test_plan_holds_only_a_token_and_keys",
+      "tests.test_a1b_roles.A1bPlanTest.test_plan_refuses_bad_inputs",
+      "tests.test_a1b_roles.A1bPlanTest.test_run_proves_the_bucket_only_with_a_200_on_the_registry",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_a80_stays_deferred",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_approved_hash_is_recorded",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_environments_and_roles",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_every_mutation_is_caught",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_inactive_today_check_repo_refuses_it_in_place",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_no_operational_mode_can_be_selected",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_the_file_is_clean",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_the_operational_template_stays_a_template",
+      "tests.test_rehearsal_attribution.InjectedErrorsKeepTheirAttribution.test_every_injected_message_keeps_code_and_attribution",
+      "tests.test_rehearsal_attribution.InjectedErrorsKeepTheirAttribution.test_mutation_angle_brackets_lose_the_attribution",
+      "tests.test_rehearsal_attribution.InjectedErrorsKeepTheirAttribution.test_the_a1a_rehearsal_checks_the_attribution"
+    ]
+  }
+}

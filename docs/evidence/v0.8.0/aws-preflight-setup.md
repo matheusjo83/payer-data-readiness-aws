@@ -1,5 +1,10 @@
 # Manual setup: GitHub environments and the campaign secrets (D-80, item 10)
 
+> **Done by the owner, 2026-12-12:** `aws-preflight` with `PDR_ACCOUNT_ID` (section 1) and
+> `PDR_STATE_BUCKET` in `aws-campaign-run` (section 2); reconciled read-only in
+> [github-environments.md](github-environments.md), last section. `aws-publish` (section 3)
+> still waits for its authorization.
+
 Status: **instructions for the owner, 2026-12-11. Nothing was created:**
 - no environment or secret was created automatically;
 - no secret value appears here, in a log or in a chat;

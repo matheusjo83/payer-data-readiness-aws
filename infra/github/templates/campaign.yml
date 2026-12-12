@@ -15,6 +15,9 @@
 # environments and this workflow file on main. Tested by tests/test_campaign_template.py. Role
 # ARNs and the account ID come from environment and repository secrets, which GitHub masks in
 # logs (a variable would print the ARN in the step's input listing), never from this file.
+# F-13 (0.8-20): every job that assumes a role installs the AWS SDK first, hash-pinned
+# (tools/requirements-aws.txt, pip --require-hashes --no-deps): setup-python's interpreter has no
+# boto3, and campaign.py's `aws` backend imports it. preflight and report make no AWS call.
 # tools/lifecycle/campaign.py is the `aws` backend of the stages that tools/lifecycle/simulate.py
 # runs against the fake cloud (D-80, document 22; offline, never run against AWS). Every job
 # uploads its stage record as an artifact; export packages them, report merges them. The
@@ -135,6 +138,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
@@ -178,6 +184,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
@@ -214,6 +223,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
@@ -254,6 +266,9 @@ jobs:
           pattern: campaign-stage-*
           path: out
           merge-multiple: true
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
@@ -301,6 +316,9 @@ jobs:
         with:
           name: campaign-evidence
           path: exported
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
@@ -339,6 +357,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_AUDIT_ROLE_ARN }}
@@ -378,6 +399,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}

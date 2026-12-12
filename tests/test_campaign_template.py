@@ -97,6 +97,24 @@ class TemplateStructureTest(unittest.TestCase):
         steps = " ".join(s.get("run", "") for s in self.jobs["preflight"]["steps"])
         self.assertIn("tools/release/gate.py", steps)
 
+    def test_f13_every_role_job_installs_the_hash_pinned_sdk_before_credentials(self):
+        """F-13 (0.8-20): campaign.py's `aws` backend imports boto3, which setup-python does not ship."""
+        install = ("python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps "
+                   "-r tools/requirements-aws.txt")
+        for j, d in self.jobs.items():
+            steps = d["steps"]
+            cred = [i for i, s in enumerate(steps) if "configure-aws-credentials" in s.get("uses", "")]
+            runs_controller = [i for i, s in enumerate(steps) if re.search(r"campaign\.py (?!preflight|report)",
+                                                                           s.get("run", ""))]
+            inst = [i for i, s in enumerate(steps) if install in s.get("run", "")]
+            if cred or runs_controller:
+                self.assertTrue(inst, f"{j}: no hash-pinned SDK install")
+                self.assertLess(inst[0], min(cred + runs_controller), f"{j}: install after the credentials")
+            for s in steps:
+                for line in s.get("run", "").splitlines():
+                    if "pip install" in line:
+                        self.assertEqual(line.strip(), install, f"{j}: unpinned install: {line.strip()}")
+
     def test_each_job_fits_in_one_role_session(self):
         # Role sessions last at most 3600 s (max_session_duration, modules/iam-guardrails). Each OIDC
         # job assumes its own credentials, so export, destroy and audit never depend on an earlier
