@@ -158,4 +158,11 @@ evidence passes `tools/security/sanitize.py` before it is kept.
   scenarios, 70 as expected, 4 differing with no weaker protection; findings for the watchdog's
   own policy ([evidence](evidence/v0.8.0/guardrails-plan-main-6334336.md)). This plan becomes
   stale when the watchdog integration is merged.
+- **Done (2026-12-12 02:23Z), replacing `6334336`:** the plan from `0b7ca07`, after every PR of
+  the consolidation merged, gives 8 to add, 8 to change and 0 to destroy: the twelve IAM changes
+  with A-81 and W4 statements added, W1 and W2 in the watchdog's policy, the W4 bucket policy, the
+  watchdog code hash (dry-run, schedule disabled) and the `pdr-images/pipeline` repository.
+  M-pre: 95 scenarios, 94 as expected; finding F-12: `ec2:Vpc` does not apply to
+  `DeleteNatGateway` or `DeleteVpcEndpoints` in the simulator, so the default-VPC deny may not
+  protect them ([evidence](evidence/v0.8.0/guardrails-plan-main-0b7ca07.md)). No apply.
 
