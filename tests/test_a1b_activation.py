@@ -91,6 +91,9 @@ class ActivationExceptionTest(unittest.TestCase):
             if rel == ACTIVE:
                 continue
             self.assertEqual(CR.a1b_exception(rel), "not the A1b activation path", rel)
+            if rel in CR.ACTIVATIONS:  # B4 (D-89): its own exception, which must hold, never the A1b one
+                self.assertEqual(CR.activation_exception(rel), "", rel)
+                continue
             self.assertNotIn("id-token: write", p.read_text(), rel)
 
     def test_end_to_end_a_modified_active_file_fails_the_check(self):
