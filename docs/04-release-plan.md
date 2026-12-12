@@ -185,6 +185,77 @@ touches AWS. The expected AWS cost is USD 0.00, except where an item says otherw
 | 0.8-11 | Restore the watchdog reservation (`watchdog_reserved_concurrency = 1`) after the account Lambda quota is raised above 10 (D-75) | owner quota request; apply approval | best effort, before C2 |
 | 0.8-12 | G1, G2, A-70, A-71 (IAM part): tag-conditioned removals, no tag removal, EC2 tags only at creation, default VPC and permanent-resource denies, shared denies as the managed policy `pdr-github-guardrails`, leases, the untagged default security group. **Implemented offline 2026-12-11** ([evidence](evidence/v0.8.0/iam-g1-g2-offline.md)); finding F1 (`ecs:DeregisterTaskDefinition` has no resource type) | plan reviewed 2026-12-11 (D-78, [evidence](evidence/v0.8.0/guardrails-plan-g1g2.md)): 6 add, 6 change, 0 destroy; it found three refresh reads missing from the cleanup role, fixed before any apply. Apply under separate authorization | C1 |
 
+## Planned initiative — Experimental Evidence Framework (EEF)
+
+Status: **planned; registered only (D-90, 2026-12-12).** Nothing is implemented, no resource is
+created, no authenticated call is made, and no work in progress changes. A detailed brief follows
+once the current stage is stable; the design comes before any implementation (design first, ADR).
+
+**Objective.** Collect the experimental evidence automatically, so each campaign yields technical
+documentation, charts, reports and reproducible artifacts for future international publications
+(the multicloud article of D-88). Figures stay labelled measured, estimate or hypothesis; negative
+results are kept; providers are not ranked (D-88).
+
+**Position in the roadmap.** After the guardrails, the lease, the cleanup and the watchdog are
+stable; **before C1** (owner's placement). This is a planning position only: it adds no gate to
+C1 and changes no campaign authorization criterion (D-72, D-89, `release-gates.json`, the C1
+preflight stay as they are). D-88 sends new work to after C1 unless there is a material reason;
+the validity of the evidence is one of the reasons it lists.
+
+**Dependencies.**
+
+| Dependency | Items | Why |
+|---|---|---|
+| Guardrails stable | 0.8-12, 0.8-18, 0.8-33 | the collectors' read permissions sit inside the frozen guardrails scope (D-88) |
+| Lease and campaign controller stable | 0.8-14, 0.8-19 | the evidence stage runs inside the controller's lease |
+| Cleanup stable | 0.8-04, 0.8-26 | evidence is exported and verified before Destroy (ADR 0008) |
+| Watchdog stable | 0.8-13 | its dry-run decisions are evidence of the lifecycle |
+| Cost Explorer assessment | 0.8-05 | permissions, price per request and tag activation are decided there |
+| Shared evidence contract | GCP and Azure implementations | one contract, platform facts per provider |
+| Owner's design approval | EEF-01 | nothing is implemented before it |
+
+**Sources to integrate** (all read-only; each one's permissions and price are assessed in EEF-01,
+gross list prices, never free tier).
+
+| Source | Evidence | Note |
+|---|---|---|
+| AWS CloudWatch | task and Lambda logs, metrics of the campaign window | sanitized before leaving the run |
+| AWS CloudTrail | management events of the campaign (creation, removal, denials) | the residual audit already reads it |
+| AWS IAM | role and policy snapshot, policy simulation results | Access Analyzer stays 0.8-08 |
+| Amazon ECS | task definitions by digest, task timings, stop reasons | ARNs as digests, never as values |
+| Amazon RDS | engine, class, parameters, events | no endpoints published |
+| Amazon S3 | artifact manifests (B2, SHA-256), evidence bucket inventory | |
+| AWS Step Functions | execution histories and state timings | |
+| AWS Cost Explorer | billed cost of the campaign, kept apart from the estimate | subject to 0.8-05 (permissions and cost) |
+| Terraform | versions, plan JSON, outputs as digests | |
+| GitHub Actions | run IDs, commit SHAs, job timings, artifacts | |
+| Tests and security scanners | unit and offline IaC tests, `tools/security/scan.py` reports, waivers | |
+
+**Reuse, not re-implementation:** the upstream-format evidence package of
+`tools/lifecycle/evidence.py` (ADR 0008, D-50), `tools/security/sanitize.py`, `cost/estimate.py`,
+`tools/release/gate.py`, the equivalence and regression reports, the records under
+`docs/evidence/`, the platform facts `platform.aws.*` of the [workload contract](06-workload-contract.md)
+and the time methodology of D-88.
+
+**Shared contract.** The evidence contract is shared with the GCP and Azure implementations: the
+same structure and fact names, with provider facts under `platform.<provider>.*` and AWS
+particularities (CloudTrail, IAM evaluation, Cost Explorer latency) as AWS facts. No upstream
+semantics change.
+
+| Item | What | Gate | Before |
+|---|---|---|---|
+| EEF-01 | Design and ADR: alternatives and recommendation, source inventory, permissions and price per source, what is reused | owner approval | EEF-02 to EEF-07 |
+| EEF-02 | Versioned evidence contract, shared with GCP and Azure | owner approval; alignment with the other implementations | EEF-03 |
+| EEF-03 | Offline collectors: GitHub Actions, Terraform, tests and scanners (no AWS) | EEF-01 approval | C1 |
+| EEF-04 | AWS read-only collectors (CloudWatch, CloudTrail, IAM, ECS, RDS, S3, Step Functions), tested on moto and fixtures | EEF-01 approval; any IAM change and any real call separately (D-88) | C1 |
+| EEF-05 | Cost Explorer collection | 0.8-05 approval | the first real Cost Explorer query |
+| EEF-06 | Reports and charts generated from the package, reproducible | EEF-01 approval | C1 |
+| EEF-07 | Evidence stage of the campaign controller; real use only inside an authorized campaign | EEF-01 approval | C1 |
+
+Risks: wider read permissions (least privilege, reviewed per source); API costs; identifiers
+leaking into reports (the sanitizer runs before any export); delay to C1; changes of the shared
+contract on the other providers' side.
+
 ## Blocked releases (summary)
 
 - **v0.5.0 (upstream v3.6.0).** Review release notes against the compatibility matrix; adopt the
