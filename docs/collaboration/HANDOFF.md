@@ -1,5 +1,27 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, A1b complete; C1 readiness, D-88)
+
+- **A1b:** run 49024253617, 29/29 in the four roles. The workflow `campaign` was disabled after
+  the run, the read-back agrees, and CloudTrail shows one assume-role per job.
+- **The strategy changed (D-88).** The guardrails' scope is frozen. Offline work, read-only AWS
+  and GitHub queries, commits, pushes and pull requests no longer need individual authorization.
+  The owner still merges.
+- **Branch `c1-readiness` (pull request open).**
+  - B1: the ECS workload settings.
+  - B5: the cleanup SDK.
+  - The TLS guard in `pdr-step`.
+  - The A1b results and the [C1 readiness](../evidence/v0.8.0/c1-readiness.md) review.
+- **Waiting for the owner.**
+  - The decisions on B2 (data between tasks; recommended: a `prepare` machine with the
+    generated data in S3) and B3 (C1's release identity; recommended: a candidate
+    `v0.8.0-rc.N`).
+  - Then the operational blocks O-1 to O-3.
+- **Next offline work, needing no authorization:**
+  - the F-12 DryRun script;
+  - B4: the generalized activation check, with the `cleanup.yml` activation pull request;
+  - B2 and B3 once decided.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, registry initialized; A1b activation pull request open, D-86/D-87)
 
 - **AWS.** `registry/deployments.json` was created empty at 19:58Z, by one conditional write,

@@ -1,0 +1,10 @@
+{
+ "schema": 1,
+ "date": "20261212",
+ "token": "4280398f",
+ "keys": {
+  "deploy": "leases/a1b-validation-20261212-4280398f-deploy.json",
+  "cleanup": "leases/a1b-validation-20261212-4280398f-cleanup.json",
+  "run": "leases/a1b-validation-20261212-4280398f-run.json"
+ }
+}

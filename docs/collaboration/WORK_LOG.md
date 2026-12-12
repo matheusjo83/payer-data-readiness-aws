@@ -1135,3 +1135,33 @@ Figures are measured unless marked as estimates.
 - **Cost (estimate).** Initialization: 1 PUT plus reads, under USD 0.0001. That is not a billed
   amount.
 
+## 2026-12-12 — Claude Code, A1b run and C1 readiness (D-88)
+
+- **A1b.**
+  - Read-only pre-checks, all passing: CI, hash, registry, watchdog, budgets, campaigns.
+  - One dispatch at 20:46:19Z.
+  - The owner approved `aws-campaign`.
+  - 29/29; the workflow was disabled at 20:50:16Z; read-back and CloudTrail agree
+    ([results](../evidence/v0.8.0/a1b-results.md)).
+- **C1 readiness.** Five blockers found:
+  - B1 (no workload settings in the ECS tasks) and B5 (the cleanup SDK) fixed offline;
+  - B2 and B3 presented for decision;
+  - B4 prepared.
+  - A TLS guard was added: `pdr-step` refuses the emulator's plain-HTTP settings on AWS.
+- **Times by category (D-88 methodology; measured where marked, otherwise not measured).**
+
+  | Category | Interval (UTC) | Measured |
+  |---|---|---|
+  | Human wait: the merge of #42 after its checks | about 20:10Z to 20:35:37Z | approximate start (the checks' end was not recorded) |
+  | CI on `main` for the merge commit | 20:35:39Z to about 20:46Z | yes, from the run |
+  | Real execution: A1b run | 20:46:21Z to 20:49:46Z (3 min 25 s) | yes |
+  | Human wait inside it: the deploy approval | 20:46:36Z to 20:48:42Z (about 2 min) | yes |
+  | Cloud configuration (read-only checks, read-back, CloudTrail, workflow disable) | about 20:38Z to 20:39Z, 20:50Z to 20:51Z, 20:55Z | yes, from the commands |
+  | Application development (B1, the data-gap analysis) | about 20:42Z to 20:55Z, interleaved | approximate |
+  | Security implementation (TLS guard, cleanup SDK) | interleaved with the above | not separated |
+  | Tests | within the above, plus the final suites | see the pull request |
+  | Rework | none in this block | — |
+
+  Intervals overlap; they are not summed.
+- **Cost (estimate, not billed):** A1b under USD 0.0005, the reads under USD 0.0001.
+

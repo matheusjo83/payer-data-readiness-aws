@@ -1,0 +1,81 @@
+{
+ "role": "run",
+ "started": "2026-12-12T20:49:22.791+00:00",
+ "steps": [
+  {
+   "step": 12,
+   "name": "run: GetObject on a lease (no lease access, A-80)",
+   "status": 403,
+   "code": "AccessDenied",
+   "class": "authorization",
+   "attribution": "no identity-based policy allows",
+   "etag": null,
+   "version": null,
+   "ms": 104.2,
+   "expected": "403 authorization",
+   "pass": true,
+   "at": "2026-12-12T20:49:23.464+00:00"
+  },
+  {
+   "step": 12,
+   "name": "run: create its own lease with If-None-Match: *",
+   "status": 403,
+   "code": "AccessDenied",
+   "class": "authorization",
+   "attribution": "explicit deny in an identity-based policy",
+   "etag": null,
+   "version": null,
+   "ms": 69.4,
+   "expected": "403 authorization",
+   "pass": true,
+   "at": "2026-12-12T20:49:23.533+00:00"
+  },
+  {
+   "step": 12,
+   "name": "run: renew another lease with If-Match",
+   "status": 403,
+   "code": "AccessDenied",
+   "class": "authorization",
+   "attribution": "explicit deny in an identity-based policy",
+   "etag": null,
+   "version": null,
+   "ms": 224.6,
+   "expected": "403 authorization",
+   "pass": true,
+   "at": "2026-12-12T20:49:23.758+00:00"
+  },
+  {
+   "step": 12,
+   "name": "run: DeleteObject on a lease",
+   "status": 403,
+   "code": "AccessDenied",
+   "class": "authorization",
+   "attribution": "explicit deny in a resource-based policy",
+   "etag": null,
+   "version": null,
+   "ms": 208.6,
+   "expected": "403 authorization",
+   "pass": true,
+   "at": "2026-12-12T20:49:23.966+00:00",
+   "shows": "refused; W4 shown (S3 names a resource-based policy deny)"
+  }
+ ],
+ "final": {},
+ "token": "4280398f",
+ "date": "20261212",
+ "identity": {
+  "role": "pdr-github-run",
+  "account_matches_role_arn": true
+ },
+ "state_bucket": "PDR_STATE_BUCKET: registry readable with the caller's account as expected owner",
+ "stopped": null,
+ "critical": false,
+ "finished": "2026-12-12T20:49:23.966+00:00",
+ "operations": {
+  "sts:GetCallerIdentity": 1,
+  "head_object": 1,
+  "get_object": 1,
+  "put_object": 2,
+  "delete_object": 1
+ }
+}
