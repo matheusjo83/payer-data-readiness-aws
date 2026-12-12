@@ -1103,3 +1103,35 @@ Figures are measured unless marked as estimates.
 - **Human interventions.** The merge of #41 and the SSO renewal.
 - **Cost (estimate).** Under USD 0.00005 for the reads.
 
+## 2026-12-12 — Claude Code, registry initialization and the one-attempt OIDC revision (D-87)
+
+- **Order deviation, recorded.** Local commit `3eb6019` was prepared before the registry check
+  it depended on. It is kept as it is, with no rewrite.
+- **Registry (the one authorized write).**
+  - The offline validation with the real readers (`Registry`, `put_json`,
+    `unresolved_deployments`, `watchdog.run`, `cleanup.registry_entry`, moto `register`) passed.
+  - Three runs:
+    - stopped by my over-broad marker precondition: Terraform's lockfile markers are expected;
+    - then an `SSLError` in a read;
+    - then complete, 19:58:20Z to 19:58:39Z.
+  - The write was made once: 200, read-back identical, S3's checksum matches, one version added,
+    nothing else changed. The watchdog is `DISABLED` and in dry-run.
+- **The workflow revision.**
+  - `disable-retry: true` in the four credentials steps. At the pinned commit, it covers both the
+    token and the assume-role call.
+  - The checker requires the exact credentials inputs.
+  - The hash went from `888b3cd7…` to `741bc011…`, proposed rather than approved. Source and copy
+    are identical.
+- **Tests.**
+  - 7 retry mutations, and a static test of one-attempt clients.
+  - Rehearsals: A1b 16/16 (`b8a87d04…`) and A1a 18/18 (`117d776a…`), unchanged.
+  - Python 3.12 with PyYAML: 51 tests, none skipped.
+- **Times, measured separately.** These are not summed, because they overlap with waiting.
+  - AWS operations (the initialization runs): 19:57:06Z to 19:58:39Z.
+  - Offline validation and script: about 19:52Z to 19:56:54Z.
+  - Workflow revision, tests and records: 19:58:39Z to about 20:05Z.
+  - Human interventions: the D-87 approval and, before it, the SSO renewal. Their duration was
+    not measured.
+- **Cost (estimate).** Initialization: 1 PUT plus reads, under USD 0.0001. That is not a billed
+  amount.
+

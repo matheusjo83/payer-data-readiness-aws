@@ -1,10 +1,18 @@
-# A1b activation (D-86): stopped at the registry check, before the pull request
+# A1b activation (D-86, D-87): registry initialized, workflow revised, pull request prepared (not merged, not run)
 
-Recorded 2026-12-12. The owner approved PR #41, which was merged by the owner as `428bf97`. The
-owner authorized preparing the activation pull request only, after a read-only check of the
-registry. **The registry does not exist.** As instructed, the work stopped before the pull request
-(section 2). The activation branch is local and committed, with no push. Sections 3 to 11 record
-that local preparation.
+Recorded 2026-12-12.
+- **D-86.** The owner approved PR #41, which was merged by the owner as `428bf97`, and authorized
+  preparing the activation pull request after a read-only check of the registry. **The registry
+  did not exist**, so the work stopped before the pull request (section 2).
+- **D-87.** The owner then approved:
+  - creating the empty registry with one conditional write (section 2A);
+  - `disable-retry: true` on the four credentials steps, with a new hash to be reviewed in the
+    pull request (section 4).
+
+**Order deviation (recorded, history kept).** The activation branch was prepared locally before
+the registry check had run. The SSO session had expired, and the local commit is `3eb6019`. The
+instruction was to prepare only after that check. Nothing was pushed or opened before the check,
+and that commit is kept as it is.
 - **Not authorized:** merging it, or running A1b. Each needs its own authorization.
 - **Presence does not mean authorization:** that the workflow is on the branch, or later on
   `main`, does not authorize running it.
@@ -65,6 +73,42 @@ Read only, authorized by the owner. Operator's SSO profile, us-east-1, 2026-12-1
 - **Option 3.** Wait for C1's first deploy, which creates the registry. Not recommended: A1b is a
   prerequisite of C1.
 
+## 2A. Registry initialization (D-87, the one authorized AWS write)
+
+**Before the write.**
+- **Offline validation**, with the project's real readers. The candidate is `Registry().dumps()`:
+  `{"deployments": []}` and a newline, 24 bytes, SHA-256
+  `b02184845cf0ee9d5ea6ce2606cfdafea55c5e6fea20e92ce6a014dd83f6c652`.
+  - `tags.Registry` reads 0 deployments, and dumping gives identical bytes.
+  - `campaign.put_json` formats it identically.
+  - `campaign.unresolved_deployments` returns nothing, so nothing is blocked.
+  - `watchdog.run` in dry-run makes no session call and takes no lease.
+  - `cleanup.registry_entry` refuses an unknown deployment.
+  - Under moto, a second `If-None-Match` create gets 412. The first deploy's `register` on the
+    created object succeeds, and `unresolved_deployments` then reports it as active.
+- **Script.** It lives outside the repository, makes one attempt per client and prints sanitized
+  facts only.
+- **Run 1 (19:57:06Z):** stopped before the write. My precondition was wrong: it required no
+  delete marker anywhere in the bucket. Terraform's S3 lockfile (`guardrails/*.tflock`) leaves one
+  marker per lock release (9; the last at 12:15:34Z), which is expected. The condition was
+  narrowed to `leases/` and `registry/`.
+- **Run 2 (19:57:39Z):** stopped on an `SSLError` in a read, before the write. With retries off,
+  a transient network error is not repeated.
+- **Run 3 (19:58:20Z to 19:58:39Z):** completed.
+
+| Run 3 step | Result |
+|---|---|
+| Identity | SSO session valid; the account equals the profile's; the role is the SSO permission set; `pessoal`, us-east-1 |
+| Bucket | the only `pdr-tfstate-*`; equals `terraform output state_bucket`; us-east-1; versioning `Enabled`; default encryption AES256 (bucket key off) |
+| Watchdog | schedule `pdr-watchdog-hourly` `DISABLED`; `PDR_WATCHDOG_MODE` unset, so dry-run |
+| Before | registry absent (404), no version under `registry/`, so no campaign; 43 versions over 4 keys (Terraform state and lockfile, A1a's two leases with 3 and 20 versions, no marker on `leases/`) |
+| Write | `PutObject` with `If-None-Match: *`, `ExpectedBucketOwner`, `ContentType: application/json` and `ChecksumSHA256`, made once: **200**, version created, SSE AES256 |
+| Read-back | identical bytes and SHA-256; S3's own SHA-256 checksum matches; schema `{"deployments": []}`; same version; AES256 |
+| After | exactly one version added (`registry/deployments.json`); nothing removed or changed; A1a's leases unchanged |
+
+The bucket policy, W4, IAM and Terraform were not touched. Logs are sanitized, with no bucket
+name, account or ARN.
+
 ## 3. F-13 on Python 3.12 (offline)
 
 **Environment.**
@@ -89,19 +133,30 @@ Read only, authorized by the owner. Operator's SSO profile, us-east-1, 2026-12-1
 | `a1b_roles.py plan` | passed |
 | `test_a1b_roles`, `test_rehearsal_attribution`, `test_requirements_aws`, `test_campaign_template`, `test_a1b_workflow` | 35 tests OK, 16 skipped (they need PyYAML, which is not part of the AWS dependencies) |
 
+**D-87 rerun with PyYAML.** In the same image, with the PyYAML 6.0.4 wheel installed by hash
+(checked against PyPI), 51 tests passed with **none skipped**:
+`test_a1b_roles`, `test_a1b_workflow`, `test_a1b_activation`, `test_campaign_template`,
+`test_rehearsal_attribution` and `test_requirements_aws`. The structural check passed too.
+`check_repo.py` needs `git`, which the image lacks, so it ran on the host.
+
 **Limitation.** The image is not the runner. `setup-python` installs its own 3.12 build on
 `ubuntu-24.04`. The seven wheels are pure Python, so the difference does not affect them; the
 first real use stays C1 (F-13).
 
 ## 4. Integrity of the approved workflow
 
-- **The approved bytes.**
-  - `infra/github/validation/campaign.yml` hashes to
-    `888b3cd71f4c2952dff5682b6ebd259bc2f242ed38e5de173e68dddc1c25556e`, the value in
-    `approved.json`.
-  - It does not differ from the head of #41 (`5275d0f`).
-  - `.github/workflows/campaign.yml` is a byte-for-byte copy.
-  - **None of the three was changed.**
+- **Hash history.**
+
+  | SHA-256 | Bytes | Status |
+  |---|---|---|
+  | `888b3cd71f4c2952dff5682b6ebd259bc2f242ed38e5de173e68dddc1c25556e` | #41 (`5275d0f`) | approved with #41 (D-85); superseded by D-87 |
+  | `741bc01170f7338de915cef6ff7b97ce18032002e7b8cbeff026b502253e7544` | this pull request | **proposed, not yet approved**: the owner reviews it in this pull request |
+
+- **The change.** `disable-retry: true` in each of the four credentials steps, and the header
+  comment reflowed. Nothing else changed: pins, sessions, timeouts, permissions, environments,
+  approval, `main`, `confirm` and concurrency are the same.
+- **The record.** `approved.json` holds the new hash, with the old one under `history`.
+  `.github/workflows/campaign.yml` is a byte-for-byte copy of the source.
 - **How changes are controlled.**
   - The `protect-main` ruleset is active on `main` only, with no bypass actor. It requires a
     pull request, with thread resolution, and the five checks, in strict mode. It forbids
@@ -176,15 +231,14 @@ activated.
   identity (STS) and listing clients do the same; a test checks it. That is a script change,
   not a workflow change.
 - **GitHub Actions:** it does not retry jobs.
-- **`configure-aws-credentials`:** see the finding below.
-
-**Finding, not changed.**
-- At the pinned commit, `configure-aws-credentials` retries `AssumeRoleWithWebIdentity` up to 12
-  times with backoff. It has a `disable-retry` input.
-- These retries can only obtain credentials; they write nothing. A refused trust would be retried
-  before the job fails.
-- Disabling them changes the approved bytes and the hash. That is left to the owner: either keep
-  the approved bytes, or approve a new version with `disable-retry: true` and a new hash.
+- **`configure-aws-credentials`** (D-87).
+  - The pinned commit (`dc15517b`, v6.3.2) reads `disable-retry` with `getBooleanInput`. It wraps
+    both `getIDToken` and the assume-role call in one retry helper (12 attempts by default), and
+    `disable-retry` turns that helper off.
+  - Only `special-characters-workaround` overrides it. The structural check now requires the exact
+    credentials inputs, so that option, `retry-max-attempts`, `use-existing-credentials` and
+    `sts-endpoint` are refused.
+  - The operational template's retries are unchanged in this step, as instructed.
 
 ## 7. Tests and mutations
 
@@ -210,12 +264,25 @@ activated.
   - `test_the_operational_template_stays_a_template` requires the same.
 - **Integrity register:** `tools/checks/required/a1b-activation.json`.
 
+**D-87 additions.**
+- 7 workflow mutations, reported apart from the 31:
+  - `disable-retry` removed from one job, `false`, or a string;
+  - `retry-max-attempts`, `special-characters-workaround`, `use-existing-credentials`, or
+    `sts-endpoint` added.
+
+  All are caught, and its removal is reported once for each of the four jobs.
+- A static test: every AWS client on the A1b path passes a one-attempt config. These are the two
+  clients of `a1b_roles.py` and `Guarded.client` of `a1a_lease.py`, which A1b's guard inherits. A
+  mutation that drops the config is caught. A1a's own identity call is not on the A1b path and
+  stays as recorded.
+- Integrity register `tools/checks/required/a1b-retries.json`.
+
 ## 8. Running A1b later (instructions; not authorized)
 
 **Before the run.**
 1. In the merged activation pull request, note the merge commit. Locally, run
    `git show <merge-commit>:.github/workflows/campaign.yml | sha256sum`. It must give
-   `888b3cd7…556e`.
+   the hash in `approved.json` at that commit (proposed here: `741bc011…7544`).
 2. On the repository's **Actions** tab, select the workflow named **campaign**. Its file is
    `.github/workflows/campaign.yml`.
 
@@ -295,6 +362,7 @@ us-east-1, and the plan's date and token from the `a1b-plan` artifact:
 | Item | Estimate |
 |---|---|
 | Registry read (section 2): about 5 LIST-class and 2 GET-class requests, STS free | under USD 0.00005 |
+| Registry initialization (section 2A): 1 PUT; 3 runs of reads, about 15 LIST-class and 6 GET-class requests in all, plus scheduler and Lambda reads at no charge | under USD 0.0001 |
 | A1b run (#41 record, section 7) | under USD 0.001 |
 | A1a (earlier record) | about USD 0.0003 |
 
@@ -302,7 +370,10 @@ Kept unchanged: USD 50 in total, USD 3 for C1, USD 0.31 a month recurring.
 
 ## 11. Residual risks
 
-- **The `configure-aws-credentials` retries:** see the finding in section 6.
+- **The new hash is proposed, not approved.** It is approved only by the owner's review of this
+  pull request.
+- **The registry now exists.** The first deploy appends to it with `If-Match`. The watchdog
+  stays disabled and in dry-run.
 - **The `checks` job does not see the structure:** without PyYAML it relies on the hash and the
   copy. The `adapters` job checks the structure, and both are required.
 - **A coherent change inside the allow lists** is caught only by review.

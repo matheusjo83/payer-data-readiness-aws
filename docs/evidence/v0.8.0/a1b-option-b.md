@@ -82,6 +82,9 @@ authorization.
   - [`approved.json`](../../../infra/github/validation/approved.json) records the file's SHA-256,
     `888b3cd71f4c2952dff5682b6ebd259bc2f242ed38e5de173e68dddc1c25556e`.
   - A test fails when the file and the hash differ, so any change needs a new review.
+  - *Later (D-87):* this hash was superseded by `741bc011…`, which adds `disable-retry`.
+    The new hash is proposed for review in the activation pull request; see
+    [the activation record](a1b-activation.md), section 4.
 - **Inactive today.** A test shows that `check_repo.py` refuses the file in place: an OIDC token
   and the AWS credentials action are both refused in `.github/workflows/`.
 - The CI `lint` job runs actionlint and zizmor on the file, as it does on the template. Both
