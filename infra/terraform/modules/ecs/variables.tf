@@ -116,6 +116,10 @@ variable "workload" {
     condition     = !contains(keys(var.workload.environment), "LAKEHOUSE_S3_ENDPOINT") && try(var.workload.environment["DBT_TARGET"], "s3") != "s3_emulator"
     error_message = "On AWS the lakehouse never uses the emulator endpoint (plain HTTP with credentials)."
   }
+  validation {
+    condition     = length([for k in keys(var.workload.environment) : k if startswith(upper(k), "AWS_ENDPOINT_URL")]) == 0
+    error_message = "No custom AWS endpoint in a task: botocore would send signed requests to it."
+  }
 }
 
 variable "families_with_workload" {

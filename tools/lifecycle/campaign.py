@@ -932,6 +932,11 @@ def main(argv=None, session=None, clock=now, monotonic=time.monotonic, terraform
         print(f"{args.stage}: refused (--deployment-id is required and must be valid)")
         return EXIT["refused"]
     if session is None and args.stage not in ("preflight", "report"):
+        from tools.lifecycle import endpoints
+        why = endpoints.refusal()
+        if why:
+            print(f"{args.stage}: refused ({why})")
+            return EXIT["refused"]
         import boto3
         session = boto3.Session(region_name=REGION)
     if args.stage in ("deploy", "destroy"):
