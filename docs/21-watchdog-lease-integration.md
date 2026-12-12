@@ -145,6 +145,12 @@ The watchdog's `s3:PutObject` on `leases/*` is not conditioned on `If-Match` or 
 S3 has documented condition keys for conditional writes; whether they apply to this use **was
 not confirmed** in the Service Authorization Reference and is left as hardening item W4.
 
+**Measured on real S3 (A1a, 2026-12-12).** Conditional create and renewal behave as the
+protocol assumes (412 on an existing key and on a stale ETag). S3 refused `If-Match: *` on
+PutObject with `501 NotImplemented`; the documentation states only that `If-Match` expects an ETag
+and `If-None-Match` expects `*`. The lease code never sends either form
+([record](evidence/v0.8.0/a1a-lease-validation.md)).
+
 ## 7. IAM: is the applied policy enough? (A-74)
 
 | Need | Applied today | Enough? |
