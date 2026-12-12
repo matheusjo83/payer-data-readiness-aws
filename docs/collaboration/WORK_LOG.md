@@ -944,3 +944,19 @@ Figures are measured unless marked as estimates.
   (186 scenarios). Human interventions in this step: the merge of #37 and the authorization.
 - **AWS:** STS, IAM reads and simulations, S3 reads, Lambda, Scheduler and ECS reads, the plan's
   refresh. No change. Cost estimate under USD 0.001; to be reconciled with the bill.
+
+## 2026-12-12 — Claude Code, A1a (W4 and the lease protocol on real S3), stopped at step 6
+
+- **Preparation:** #38 merged by the owner (`287627e`); the script `tools/validation/a1a_lease.py`
+  written (key guard, no SDK retries, error classes, stop at the first unexpected outcome);
+  guard tested offline; two rehearsals against a local fake S3 (no AWS), which also showed that
+  the fake does not enforce bucket policies. Pre-checks, keys registered at 12:44:30Z; waited for
+  `main` CI.
+- **Run, 12:49:12Z to 12:49:18Z (6.4 s):** steps 1 to 5 passed; step 6 got 501 `NotImplemented`
+  from S3 instead of W4's 403; stopped. 6 PUT (2 accepted), 13 reads; about 1 KB stored;
+  estimate about USD 0.00006.
+- **After:** the S3 documentation read (no statement on `If-Match: *` or on the order of
+  evaluation). Nothing retried, resumed or released. One test lease left `held`.
+- **For the article:** preparation from the merge of #38 (12:40Z, GitHub) to the run at 12:49Z (script, rehearsals, checks, CI wait); the
+  run 6.4 s; 6 of 12 steps run, 5 passed; one defect in the expectation (S3, not W4, answers
+  `If-Match: *`); limitation: an administrator session, no plain-HTTP check.

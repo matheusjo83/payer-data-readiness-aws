@@ -148,8 +148,11 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
   - After the apply (2026-12-12): plan without changes (exit code 0, 12 s); level M on the
     deployed roles: the 170 scenarios identical to the M-pre, V72 to V75 unchanged; A1 and F-12
     protocols prepared, not run
-    ([record](evidence/v0.8.0/guardrails-post-apply-validation.md)). Next: A1, on the owner's
-    authorization.
+    ([record](evidence/v0.8.0/guardrails-post-apply-validation.md)).
+  - A1a (2026-12-12): steps 1 to 5 passed on the real bucket (conditional writes; W4 refuses an
+    unconditional write); **stopped at step 6**: S3 answered `If-Match: *` with 501, not W4's
+    403. No forbidden write accepted. One test lease left `held`. Waiting for the owner
+    ([record](evidence/v0.8.0/a1a-lease-validation.md)).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;

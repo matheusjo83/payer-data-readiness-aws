@@ -1,5 +1,17 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, A1a stopped at step 6)
+
+- **State.** `main` at `287627e`. A1a ran 12:49Z on the real state bucket with the operator's
+  session: steps 1 to 5 passed; step 6 (`If-Match: *`) got S3's 501, not W4's 403; the script
+  stopped. Branch `a1a-lease-validation`: the script and this record.
+- **AWS now:** one test object `leases/a1-validation-20261212-4a559e8d.json`, two versions,
+  status `held` (expired); the `-race` key was never written; bucket policy unchanged.
+- **Waiting for the owner:** amend steps 6 and 7 and resume on the same keys (recommended), or
+  release only, or leave it. Plain HTTP needs its own decision.
+- **Not authorized:** A1b, A2, the F-12 dry run, any change to the bucket policy or lifecycle,
+  and everything else listed in the authorization.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, after-apply plan and level M)
 
 - **State.** `main` at `d9ddf3f`. Plan after the apply: no changes (exit code 0). Level M on the
