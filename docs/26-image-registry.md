@@ -191,9 +191,11 @@ test).
 ## 9. Limits and hypotheses
 
 Offline tests do not show the following:
-- **Reproducibility** of `images/build.sh` across two builds: not measured. If the image IDs
-  differ (timestamps), the template fails closed. The build would then need
-  `SOURCE_DATE_EPOCH` and timestamp rewriting before the template can be activated.
+- **Reproducibility** of `images/build.sh` across two builds: **measured on 2026-12-11, not
+  reproducible** (pipeline and api). The template's gate fails closed, so the template cannot be
+  activated as it stands. A candidate fix made both images reproducible run to run. It uses
+  `SOURCE_DATE_EPOCH`, timestamp rewriting, `PIP_NO_CACHE_DIR` and the removal of the apt and dpkg
+  logs. It is a proposal awaiting a decision: [build reproducibility](evidence/v0.8.0/build-reproducibility.md).
 - **Which digest is the image ID** depends on Docker's image store:
   - with the classic store, the image ID equals the configuration digest;
   - with the containerd store, it is the manifest digest.
