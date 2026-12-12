@@ -169,4 +169,8 @@ evidence passes `tools/security/sanitize.py` before it is kept.
 - **F-12 decided (D-82, 2026-12-12):** option 2, implemented offline
   ([record](evidence/v0.8.0/f12-nat-endpoint-protection.md)). The `0b7ca07` plan does not include
   it; a new plan and a new M-pre (the 95 scenarios plus the F-12 ones) follow the merge.
+- **Plan and M-pre from `e5183ae` (2026-12-12):** 170 scenarios; the 95 earlier ones as
+  expected; F-12: 71 of 75, the four others (V72 to V75) the default-VPC limitation, which the
+  simulator does not cover for these two actions
+  ([evidence](evidence/v0.8.0/guardrails-plan-main-e5183ae.md)). No apply.
 

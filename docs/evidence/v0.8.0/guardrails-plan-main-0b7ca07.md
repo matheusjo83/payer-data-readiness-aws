@@ -1,5 +1,8 @@
 # Guardrails plan from `main` at `0b7ca07` and IAM simulation M-pre
 
+> **Obsolete (2026-12-12).** Replaced by the plan from `e5183ae`, which includes F-12
+> ([record](guardrails-plan-main-e5183ae.md)). The results below stay as recorded.
+
 Recorded 2026-12-12. **Plan and simulation only.** No apply, import, `state rm`,
 `force-unlock`, destroy or backend change. No policy, role, repository or resource was changed.
 This plan replaces the `6334336` plan ([record](guardrails-plan-main-6334336.md)), which is

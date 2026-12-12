@@ -889,3 +889,17 @@ Figures are measured unless marked as estimates.
 - **AWS:** the plan and M-pre calls only, before this change; none in it. No list price.
 - **Not done:** the new plan and M-pre (after the merge), the real validation (proposal only),
   the apply (not authorized).
+
+## 2026-12-12 — Claude Code, guardrails plan from `e5183ae` and M-pre (after F-12)
+
+- After the owner merged #35 and `main` CI passed: working directory refreshed from
+  `git archive e5183ae` (matched); state checked (no write since the apply, no lock held); plan
+  14 to add, 8 to change, 0 to destroy; compared with `0b7ca07` resource by resource.
+- M-pre: 170 scenarios (95 earlier, 75 F-12). V72 to V75 differ: the default-VPC limitation,
+  expected and recorded apart, expectations not changed. W12 is now denied by three F-12
+  identification denies, not by the default VPC: shown by three further simulations.
+- First draft of the record attributed W12 to one deny only; the probe showed three; corrected
+  before commit.
+- **AWS:** STS, S3 version listing, plan reads, `simulate-custom-policy`, one `DescribeVpcs`.
+  No change. No list price.
+- **Not done:** the apply (proposal only), the dry-run validation.
