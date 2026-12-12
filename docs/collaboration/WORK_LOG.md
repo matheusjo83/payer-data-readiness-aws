@@ -903,3 +903,23 @@ Figures are measured unless marked as estimates.
 - **AWS:** STS, S3 version listing, plan reads, `simulate-custom-policy`, one `DescribeVpcs`.
   No change. No list price.
 - **Not done:** the apply (proposal only), the dry-run validation.
+
+## 2026-12-12 — Claude Code, guardrails apply of the `e5183ae` plan (D-83)
+
+- **Before:** #36 merged by the owner (records only, the plan's inputs unchanged: the plan stayed
+  valid). CI green on `e98dbce`. Checks of section 2 of the record. Dependency order derived from
+  the plan's configuration; partial-apply and W4 recoverability shown before the apply.
+- **Attempt 1, 11:06Z:** failed before any change (expired SSO token in the S3 backend). Not
+  retried automatically; reported to the owner.
+- **Attempt 2, 11:25Z, after the owner renewed the login and authorized it:** checks repeated;
+  14 added, 8 changed, 0 destroyed, 15 s.
+- **After:** read-only checks, all as planned. The evidence folder outside the repository was
+  listable by other local users (mode 755); restricted to 700.
+- **For the article (measured, this phase):** the F-12 fix offline from about 02:30Z to the
+  pull request at about 03:40Z (assisted by AI; one surviving mutation and six failing tests found
+  and fixed on the way); plan 12 s; M-pre 3 min 19 s for 170 scenarios plus three probes; the
+  apply 15 s. Human interventions: four approvals (D-82, the plan, D-83, the retry), two merges
+  (#35, #36), two SSO renewals. Findings: F-12; the W12 explanation corrected by probes before
+  commit; the folder permissions. Limitations: V72 to V75; nothing AWS-validated yet.
+- **AWS:** STS, S3 reads, IAM, Lambda, Scheduler, ECR, ECS, RDS, EC2 and tagging reads; the apply.
+  Cost estimate USD 0.31 a month; to be reconciled with the bill.

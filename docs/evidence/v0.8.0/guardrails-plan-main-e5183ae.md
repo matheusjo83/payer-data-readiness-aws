@@ -1,5 +1,8 @@
 # Guardrails plan from `main` at `e5183ae` (F-12 included), M-pre and apply proposal
 
+> **Applied 2026-12-12 (D-83)** ([apply record](guardrails-apply-e5183ae.md)). This plan is
+> consumed; any later change needs a new plan.
+
 Recorded 2026-12-12. **Plan and simulation only.** No apply, import, `state rm`,
 `force-unlock`, destroy or backend change. No policy, role, repository or resource was changed.
 This plan replaces the `0b7ca07` plan ([record](guardrails-plan-main-0b7ca07.md)), which is
