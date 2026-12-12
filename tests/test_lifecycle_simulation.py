@@ -22,7 +22,7 @@ try:
 except ImportError:  # pragma: no cover
     mock_aws = None
 
-AFTER = ("export", "destroy", "cleanup", "audit", "reconcile", "report")
+AFTER = ("export", "destroy", "watchdog", "cleanup", "audit", "reconcile", "report")
 REAL_LOOKING_ACCOUNT = "4" * 4 + "5" * 4 + "6" * 4  # built so this file holds no literal account ID
 
 
@@ -57,7 +57,8 @@ class SimulationTest(unittest.TestCase):
         return codes, json.loads((Path(self.tmp.name) / "state.json").read_text())
 
     def test_paths_reach_export_destroy_audit(self):
-        expected = {"success": 0, "failure": 1, "cancel": 130, "timeout": 124, "cost-shutdown": 3, "interrupted": 1}
+        expected = {"success": 0, "failure": 1, "cancel": 130, "timeout": 124, "cost-shutdown": 3, "interrupted": 1,
+                    "watchdog": 1}
         for scenario, code in expected.items():
             with self.subTest(scenario=scenario):
                 self.tearDown()
@@ -72,6 +73,44 @@ class SimulationTest(unittest.TestCase):
                 if scenario == "interrupted":  # 0.8-04: the emergency cleanup took over the abandoned lease
                     self.assertEqual(state["stages"]["destroy"]["outcome"], "not-run")
                     self.assertEqual(state["stages"]["cleanup"]["lease"], {"status": "released", "generation": 2})
+
+    def test_20_watchdog_on_an_abandoned_campaign(self):
+        """Test 20 (document 21, D-80): false-positive protections, takeover only after the runtime bound,
+        lease loss during recovery, recovery of the hourly charges, residuals to the emergency cleanup,
+        and audited-clean only from the cleanup's verify and the audit."""
+        codes, state = self.run_path("watchdog")
+        self.assertTrue(all(codes[s] == 0 for s in AFTER), codes)
+        self.assertEqual(self.sim.verify_path(state, "watchdog"), [])
+        wd = json.loads((Path(self.tmp.name) / "watchdog.json").read_text())
+        p = wd["probes"]
+        for name in ("p1-not-expired", "p2-owner-not-proven-gone", "p3-running-execution", "p3-undated-task",
+                     "p3-unreadable-signal", "p6-idempotent"):
+            with self.subTest(probe=name):
+                self.assertEqual(p[name]["calls"], 0)
+                self.assertEqual(p[name]["generation"][0], p[name]["generation"][1], "no lease write")
+        self.assertIn("stale-lease", p["p2-owner-not-proven-gone"]["alerts"])
+        self.assertIn("expired-but-active", p["p3-running-execution"]["alerts"])
+        self.assertIn("read-failed", p["p3-unreadable-signal"]["alerts"])
+        self.assertIn("expired-but-active", p["p3-undated-task"]["alerts"])
+        lost = p["p4-lease-lost-during-recovery"]
+        self.assertEqual(lost["calls"], 1)
+        self.assertIn("lease-lost", lost["alerts"])
+        self.assertIn("takeover from campaign (runtime bound elapsed)", lost["lease"])
+        self.assertGreater(p["p5-recovery"]["calls"], 0)
+        self.assertTrue(p["p5-recovery"]["lease"].endswith("released"))
+        self.assertEqual(wd["exposure_after"]["watchdog_kinds_usd_per_hour"], 0)
+        self.assertGreater(wd["exposure_before"]["watchdog_kinds_usd_per_hour"], 0)
+        self.assertTrue(wd["residual_kinds"])
+        self.assertTrue(all(x["registry_status"] == "active" for x in p.values()), "never clean from the watchdog")
+        self.assertEqual(state["stages"]["destroy"]["outcome"], "not-run")
+        self.assertEqual(state["stages"]["cleanup"]["outcome"], "success")
+        audit = json.loads((Path(self.tmp.name) / "audit.json").read_text())
+        self.assertTrue(audit["clean"] and audit["foreign_resources_intact"])
+        self.assertTrue(all(wd["checks"].values()), wd["checks"])
+        self.assertEqual(state["stages"]["watchdog"]["registry_status"], "active")  # after the watchdog
+        final = next(d for d in self.sim.read_registry(self.sim.Campaign(Path(self.tmp.name), "watchdog").session()
+                                                       ).deployments if d.deployment_id == state["deployment_id"])
+        self.assertEqual(final.status, "audited-clean")  # by the emergency cleanup's verify; the audit agreed
 
     def test_cost_shutdown_crosses_both_thresholds(self):
         self.run_path("cost-shutdown")

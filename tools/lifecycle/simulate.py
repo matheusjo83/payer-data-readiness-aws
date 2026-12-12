@@ -15,7 +15,12 @@ run, or simulates the interruption locally); timeout (it outlives the step's tim
 cost-shutdown (the cost meter passes USD 35 on the simulated clock and the stage stops for the
 preventive shutdown); interrupted (0.8-04: the benchmark fails, the campaign's destroy never runs
 and its lease is left behind; the emergency cleanup stage takes over the lease of the finished
-run and removes the deployment with the same stage code as `cleanup.yml`).
+run and removes the deployment with the same stage code as `cleanup.yml`); watchdog (test 20 of
+document 21, D-80: the campaign is abandoned as in `interrupted`, its resources expire, and the
+watchdog stage, on a simulated clock, shows the false-positive protections, then takes the lease
+only once the campaign's runtime bound proves it gone, loses its lease during recovery and stops,
+recovers the hourly charges in a later invocation and routes everything else to the emergency
+cleanup; only that cleanup's verify and the audit can make the deployment audited-clean).
 """
 
 from __future__ import annotations
@@ -45,9 +50,14 @@ VERSION = "v0.4.0"
 CAMPAIGN = "C1-smoke"
 GUARDRAILS_BUCKET = "pdr-tfstate-sim"  # the state bucket: registry, leases (found by prefix, as in AWS)
 REGISTRY_KEY = "registry/deployments.json"
-SCENARIOS = ("success", "failure", "cancel", "timeout", "cost-shutdown", "interrupted")
+SCENARIOS = ("success", "failure", "cancel", "timeout", "cost-shutdown", "interrupted", "watchdog")
+ABANDONED = ("interrupted", "watchdog")  # the campaign's destroy never runs
 EXIT_SHUTDOWN = 3
-STAGES = ("preflight", "deploy", "smoke", "benchmark", "export", "destroy", "cleanup", "audit", "reconcile", "report")
+STAGES = ("preflight", "deploy", "smoke", "benchmark", "export", "destroy", "watchdog", "cleanup", "audit", "reconcile",
+          "report")
+# The watchdog scenario's campaign lease: the controller's parameters (tools/lifecycle/campaign.py:
+# TTL 7,200 s, safety 600 s, max runtime = time to the registry expiry + 900 s).
+CAMPAIGN_LEASE = {"ttl_s": 7200, "safety_s": 600, "max_runtime_s": 24 * 3600 + 900}
 
 
 class Campaign:
@@ -148,7 +158,14 @@ def stage_deploy(c: Campaign, args) -> int:
         # when the emergency cleanup comes
         lease.Lease(lease.S3Store(s.client("s3"), GUARDRAILS_BUCKET), dep_id,
                     lease.Holder("campaign", "sim-campaign-run", 3600), 2, 1).acquire()
-    ids = fake.deploy(s, REGION, dep_id, c.prefix, expires, tasks=2)
+    if c.scenario == "watchdog":
+        lease.Lease(lease.S3Store(s.client("s3"), GUARDRAILS_BUCKET), dep_id,
+                    lease.Holder("campaign", "sim-campaign-run", CAMPAIGN_LEASE["max_runtime_s"]),
+                    CAMPAIGN_LEASE["ttl_s"], CAMPAIGN_LEASE["safety_s"], clock=lambda: start).acquire()
+    # The watchdog scenario leaves no task running: moto records no task start time, so a running task
+    # always counts as recent activity (fail closed) and would block the watchdog for ever. Its stage
+    # starts one to show that signal; stopping tasks is covered by tests/test_watchdog_lease.py.
+    ids = fake.deploy(s, REGION, dep_id, c.prefix, expires, tasks=0 if c.scenario == "watchdog" else 2)
     c.state["deployed_at"] = start.isoformat()
     (c.dir / "deploy.json").write_text(json.dumps(ids, indent=2) + "\n")
     c.record("deploy", "success", resources=sum(len(v) if isinstance(v, list) else 1 for v in ids.values()))
@@ -159,6 +176,8 @@ def stage_smoke(c: Campaign, args) -> int:
     inv = inventory.collect(c.session(), REGION, c.state["deployment_id"], c.prefix)
     kinds = {r.kind for r in inv.resources}
     need = {"vpc", "subnet", "vpc-endpoint", "db-instance", "bucket", "cluster", "task", "state-machine"}
+    if c.scenario == "watchdog":
+        need.discard("task")  # its deploy leaves no task running (stage_deploy)
     missing = sorted(need - kinds)
     c.record("smoke", "failure" if missing or inv.errors else "success", missing=missing, errors=inv.errors)
     return 1 if missing or inv.errors else 0
@@ -194,7 +213,7 @@ def stage_benchmark(c: Campaign, args) -> int:
             return EXIT_SHUTDOWN
         if m["state"] == "restricted":
             print("restricted: optional steps skipped")
-    if c.scenario in ("failure", "interrupted"):
+    if c.scenario in ("failure", *ABANDONED):
         c.record("benchmark", "failure", reason="simulated benchmark failure")
         return 1
     if c.scenario == "cancel":
@@ -279,7 +298,7 @@ def stage_destroy(c: Campaign, args) -> int:
     if not c.state.get("deployment_id"):
         c.record("destroy", "skipped", reason="nothing deployed")
         return 0
-    if c.scenario == "interrupted":
+    if c.scenario in ABANDONED:
         c.record("destroy", "not-run", reason="the campaign was interrupted before its destroy job")
         return 0
     s = c.session()
@@ -328,17 +347,187 @@ def cleanup_session():
     return boto3.Session(region_name=REGION, **{f"aws_{k}": cr[v] for k, v in names}), arn
 
 
+# --- the watchdog scenario (test 20) ----------------------------------------------------------------
+
+class _Unreadable:
+    """A Step Functions client whose every call fails: the activity signal cannot be read."""
+
+    def __getattr__(self, name):
+        def fail(**_kw):
+            raise RuntimeError("simulated Step Functions outage")
+        return fail
+
+
+class _SignalOutage:
+    def __init__(self, session):
+        self.session = session
+
+    def client(self, name, **kw):
+        return _Unreadable() if name == "stepfunctions" else self.session.client(name, **kw)
+
+
+class _InvocationClock:
+    """One invocation's wall and monotonic clocks on the simulated timeline."""
+
+    def __init__(self, at: dt.datetime):
+        self.at, self.offset = at, 0.0
+
+    def wall(self) -> dt.datetime:
+        return self.at + dt.timedelta(seconds=self.offset)
+
+    def mono(self) -> float:
+        return self.offset
+
+
+class _TakeoverDuringFirstCall:
+    """The lease store as one watchdog invocation sees it: its first call stalls for 400 s (a
+    throttled API, a paused runtime). Its lease (TTL 300 s) expires, and its runtime bound
+    (120 s + 60 s after the last write) proves it gone, so an emergency cleanup takes the lease
+    over. The cleanup leaves the recovery to the watchdog's next invocation (it releases). The
+    stalled invocation's next intent then fails its conditional write: no later call."""
+
+    def __init__(self, store, clock: _InvocationClock, deployment_id: str):
+        self.store, self.clock, self.dep, self.puts = store, clock, deployment_id, 0
+
+    def get(self, key):
+        return self.store.get(key)
+
+    def put(self, key, body, **kw):
+        if self.puts == 2:  # after the takeover and the first intent, the first call stalled: then the next intent
+            self.clock.offset += 400
+            other = lease.Lease(self.store, self.dep, lease.Holder("cleanup", "sim-cleanup-race", 2700), 3600, 300,
+                                clock=self.clock.wall)
+            other.acquire()
+            other.release("simulation: the takeover was shown; the recovery is left to the watchdog")
+        self.puts += 1
+        return self.store.put(key, body, **kw)
+
+
+FINAL = {"STOPPED", "deleted"}  # no hourly charge; anything else, deleting included, still counts
+
+
+def exposure(session, dep_id: str, prefix: str, at: dt.datetime) -> dict:
+    """USD an hour at list prices (cost meter): the watchdog's charged kinds and everything else."""
+    prices = json.loads((ROOT / "cost/prices.us-east-1.json").read_text())["prices"]
+    inv = inventory.collect(session, REGION, dep_id, prefix)
+    out = {"watchdog_kinds_usd_per_hour": 0.0, "other_usd_per_hour": 0.0, "charged": [], "in_progress": []}
+    for r in inv.resources:
+        if r.state in FINAL:
+            continue
+        usd = sum(costmeter.resource_cost(r, at, at + dt.timedelta(hours=1), False, prices).values())
+        if r.kind in watchdog.ACTIONS:
+            out["watchdog_kinds_usd_per_hour"] += usd
+            (out["in_progress"] if r.state in watchdog.SKIP_STATES else out["charged"]).append(r.key())
+        else:
+            out["other_usd_per_hour"] += usd
+    out["watchdog_kinds_usd_per_hour"] = round(out["watchdog_kinds_usd_per_hour"], 4)
+    out["other_usd_per_hour"] = round(out["other_usd_per_hour"], 4)
+    out["errors"] = inv.errors
+    return out
+
+
+def stage_watchdog(c: Campaign, args) -> int:
+    """Test 20 (document 21, D-80): the watchdog on an abandoned campaign, on a simulated clock.
+    Mode act on the fake cloud (in AWS it stays disabled and in dry run: D-79)."""
+    if c.scenario != "watchdog" or not c.state.get("deployment_id"):
+        c.record("watchdog", "skipped", reason="no abandoned campaign in this scenario")
+        return 0
+    s, dep = c.session(), c.state["deployment_id"]
+    start = dt.datetime.fromisoformat(c.state["deployed_at"])
+    store = lease.S3Store(s.client("s3"), GUARDRAILS_BUCKET)
+    gen = lambda: (lease.read(store, dep) or {}).get("generation")
+    status = lambda: next(d.status for d in read_registry(s).deployments if d.deployment_id == dep)
+    ec2 = s.client("ec2", region_name=REGION)
+    nat_before = sorted(n["NatGatewayId"] for n in ec2.describe_nat_gateways()["NatGateways"] if n["State"] == "available")
+    probes, problems = {}, []
+
+    def invoke(name, hours, *, session=None, wrap=None, **expect):
+        clock = _InvocationClock(start + dt.timedelta(hours=hours))
+        st = wrap(store, clock) if wrap else store
+        g0 = gen()
+        plan = watchdog.run(session or s, read_registry(s), clock.wall(), "act", store=st,
+                            state_bucket=GUARDRAILS_BUCKET, run_id=f"sim-watchdog-{name}", clock=clock.wall,
+                            monotonic=clock.mono)
+        rec = {"simulated_hours": hours, "selected": len(plan.selected), "calls": len(plan.done),
+               "alerts": sorted({a["alert"] for a in plan.alerts}), "lease": plan.leases.get(dep, ""),
+               "generation": [g0, gen()], "registry_status": status()}
+        probes[name] = rec
+        for k, want in expect.items():
+            got = {"calls": rec["calls"], "lease_write": g0 != gen(), "alert": want if want in rec["alerts"] else
+                   rec["alerts"], "released": rec["lease"].endswith("released")}[k]
+            if got != want:
+                problems.append(f"{name}: {k} expected {want}, got {got}")
+        return plan
+
+    # False-positive protections: nothing may be done, and nothing is written to the lease.
+    invoke("p1-not-expired", 1, calls=0, lease_write=False)
+    invoke("p2-owner-not-proven-gone", 24 + 5 / 60, calls=0, lease_write=False, alert="stale-lease")
+    sfn = s.client("stepfunctions", region_name=REGION)
+    sm = next(m["stateMachineArn"] for m in sfn.list_state_machines()["stateMachines"] if m["name"].startswith(c.prefix))
+    execution = sfn.start_execution(stateMachineArn=sm)["executionArn"]
+    invoke("p3-running-execution", 25, calls=0, lease_write=False, alert="expired-but-active")
+    sfn.stop_execution(executionArn=execution)
+    ecs = s.client("ecs", region_name=REGION)
+    net = {"awsvpcConfiguration": {"subnets": [x["SubnetId"] for x in ec2.describe_subnets(
+        Filters=[{"Name": "tag:pdr:deployment-id", "Values": [dep]}])["Subnets"]]}}
+    task = ecs.run_task(cluster=c.prefix, taskDefinition=f"{c.prefix}-pipeline", launchType="FARGATE",
+                        networkConfiguration=net, tags=[{"key": k, "value": v} for k, v in fake.campaign_tags(
+                            dep, start + dt.timedelta(hours=24), c.prefix).items()])["tasks"][0]["taskArn"]
+    invoke("p3-undated-task", 25, calls=0, lease_write=False, alert="expired-but-active")
+    ecs.stop_task(cluster=c.prefix, task=task, reason="simulation: the task signal was shown")
+    invoke("p3-unreadable-signal", 25, session=_SignalOutage(s), calls=0, lease_write=False, alert="read-failed")
+    # Recovery: the campaign's runtime bound has elapsed (24 h 15 min after its last renewal).
+    exp_before = exposure(s, dep, c.prefix, start + dt.timedelta(hours=25))
+    invoke("p4-lease-lost-during-recovery", 25, wrap=lambda st, clk: _TakeoverDuringFirstCall(st, clk, dep), calls=1,
+           alert="lease-lost")
+    exp_after_loss = exposure(s, dep, c.prefix, start + dt.timedelta(hours=26))
+    remaining = len(exp_after_loss["charged"])
+    invoke("p5-recovery", 27, calls=remaining, released=True)
+    polls = []
+    for _ in range(3):  # asynchronous deletions: poll until nothing charged remains (bounded)
+        e = exposure(s, dep, c.prefix, start + dt.timedelta(hours=27))
+        polls.append({"charged": len(e["charged"]), "in_progress": len(e["in_progress"]),
+                      "usd_per_hour": e["watchdog_kinds_usd_per_hour"]})
+        if not e["charged"] and not e["in_progress"]:
+            break
+    invoke("p6-idempotent", 28, calls=0, lease_write=False)
+    exp_after = exposure(s, dep, c.prefix, start + dt.timedelta(hours=28))
+    residual = sorted({k.split(":")[1] for k in (r.key() for r in inventory.collect(s, REGION, dep, c.prefix).resources)})
+    nat_after = sorted(n["NatGatewayId"] for n in ec2.describe_nat_gateways()["NatGateways"] if n["State"] == "available")
+    checks = {
+        "charged hourly resources removed": not exp_after["charged"] and not exp_after["in_progress"],
+        "exposure reduced": exp_after["watchdog_kinds_usd_per_hour"] < exp_before["watchdog_kinds_usd_per_hour"],
+        "the registry never marked clean by the watchdog": all(p["registry_status"] == "active" for p in probes.values()),
+        "foreign NAT gateway untouched": nat_before == nat_after and bool(nat_before),
+        "residuals left for the emergency cleanup": bool(residual),
+    }
+    problems += [name for name, ok in checks.items() if not ok]
+    result = {"probes": probes, "exposure_before": exp_before, "exposure_after_lease_loss": exp_after_loss,
+              "polls": polls, "exposure_after": exp_after, "residual_kinds": residual, "checks": checks,
+              "note": watchdog.Plan("act", "").note}
+    (c.dir / "watchdog.json").write_text(json.dumps(result, indent=2, default=str) + "\n")
+    c.record("watchdog", "failure" if problems else "success", problems=problems,
+             usd_per_hour={"before": exp_before["watchdog_kinds_usd_per_hour"],
+                           "after": exp_after["watchdog_kinds_usd_per_hour"]},
+             residual_kinds=residual, registry_status=status())
+    return 1 if problems else 0
+
+
 def stage_cleanup(c: Campaign, args) -> int:
     """The emergency cleanup (0.8-04) for the interrupted scenario: plan, execute, verify."""
-    if c.scenario != "interrupted" or not c.state.get("deployment_id"):
+    if c.scenario not in ABANDONED or not c.state.get("deployment_id"):
         c.record("cleanup", "skipped", reason="the campaign's own destroy ran")
         return 0
     from tools.lifecycle import cleanup as cli
     session, arn = cleanup_session()
     os.environ["PDR_ROLE_ARN"] = arn
     dep, out = c.state["deployment_id"], c.dir / "cleanup"
-    time.sleep(3)  # the campaign's 2-second lease has expired; its run is terminal (SimGitHub)
-    later = lambda: lease.utcnow() + dt.timedelta(minutes=5)
+    if c.scenario == "watchdog":  # after the watchdog's last invocation on the simulated clock
+        at = dt.datetime.fromisoformat(c.state["deployed_at"]) + dt.timedelta(hours=29)
+        later = lambda: at
+    else:
+        time.sleep(3)  # the campaign's 2-second lease has expired; its run is terminal (SimGitHub)
+        later = lambda: lease.utcnow() + dt.timedelta(minutes=5)
     codes = {"plan": cli.main(["plan", "--deployment-id", dep, "--out", str(out / "plan")], session=session,
                               github=SimGitHub())}
     # the export verified the evidence outside the cloud: delete the bucket only if every object
@@ -372,7 +561,7 @@ def stage_audit(c: Campaign, args) -> int:
     a["foreign_resources_intact"] = foreign_intact
     (c.dir / "audit.json").write_text(teardown.dumps(a))
     ok = a["clean"] and foreign_intact
-    if ok and c.scenario != "interrupted":  # the emergency cleanup's verify already recorded it
+    if ok and c.scenario not in ABANDONED:  # the emergency cleanup's verify already recorded it
         reg = read_registry(s)
         reg.deployments = [Deployment(d.deployment_id, d.region, d.name_prefix, d.expires_at,
                                       "audited-clean" if d.deployment_id == c.state["deployment_id"] else d.status)
@@ -418,7 +607,8 @@ def stage_report(c: Campaign, args) -> int:
 
 
 EXPECTED_BENCHMARK = {"success": "success", "failure": "failure", "cancel": "cancel-requested",
-                      "timeout": "timeout-expected", "cost-shutdown": "shutdown", "interrupted": "failure"}
+                      "timeout": "timeout-expected", "cost-shutdown": "shutdown", "interrupted": "failure",
+                      "watchdog": "failure"}
 
 
 def verify_path(state: dict, scenario: str) -> list[str]:
@@ -428,11 +618,11 @@ def verify_path(state: dict, scenario: str) -> list[str]:
     got = st.get("benchmark", {}).get("outcome")
     if got != EXPECTED_BENCHMARK[scenario]:
         problems.append(f"benchmark: expected {EXPECTED_BENCHMARK[scenario]}, recorded {got}")
-    removal = ("cleanup",) if scenario == "interrupted" else ("destroy",)
+    removal = {"interrupted": ("cleanup",), "watchdog": ("watchdog", "cleanup")}.get(scenario, ("destroy",))
     for name in ("export", *removal, "audit", "reconcile"):
         if st.get(name, {}).get("outcome") != "success":
             problems.append(f"{name}: {st.get(name, {}).get('outcome', 'not run')}")
-    if scenario != "interrupted" and not st.get("destroy", {}).get("evidence_verified_before_destroy"):
+    if scenario not in ABANDONED and not st.get("destroy", {}).get("evidence_verified_before_destroy"):
         problems.append("destroy ran without verified evidence")
     return problems
 
@@ -455,7 +645,8 @@ def main(argv=None) -> int:
     if args.stage != "preflight" or args.backend == "fake":
         fake.assert_fake(None)  # every stage after preflight talks to the fake cloud only
     return {"preflight": stage_preflight, "deploy": stage_deploy, "smoke": stage_smoke, "benchmark": stage_benchmark,
-            "export": stage_export, "destroy": stage_destroy, "cleanup": stage_cleanup, "audit": stage_audit,
+            "export": stage_export, "destroy": stage_destroy, "watchdog": stage_watchdog, "cleanup": stage_cleanup,
+            "audit": stage_audit,
             "reconcile": stage_reconcile,
             "report": stage_report}[args.stage](c, args)
 
