@@ -258,8 +258,9 @@ def run(session, registry: Registry, now: dt.datetime, mode: str = "dry-run", *,
     plan = Plan(mode, now.isoformat())
     clock = clock or (lambda: now)
     for dep in registry.deployments:
-        if dep.status not in ("active", "destroyed"):
-            continue  # audited clean: nothing left to watch
+        if dep.status == "audited-clean":
+            continue  # audited clean: nothing left to watch. Any other status is watched, audit-failed
+            # (A-78: the independent audit did not confirm the clean) and unknown statuses included
         _deployment(session, dep, now, plan, store=store, state_bucket=state_bucket, run_id=run_id,
                     window_s=window_s, deadline=deadline, clock=clock, monotonic=monotonic)
     return plan

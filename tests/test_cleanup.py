@@ -111,8 +111,54 @@ class GuardTest(unittest.TestCase):
         self.assertEqual((s3.doc["deployments"][0]["status"], s3.puts), ("audited-clean", 0))
         s3 = S3("active")
         self.assertEqual(C.update_registry(s3, "b", DEP, "destroyed"), "updated")
+        history = s3.doc["deployments"][0].pop("history")
         self.assertEqual(s3.doc["deployments"], [{"deployment_id": DEP, "status": "destroyed", "other": "kept"},
                                                  {"deployment_id": "x", "status": "active"}])
+        self.assertEqual([(h["from"], h["to"]) for h in history], [("active", "destroyed")])
+
+    def registry_s3(self, status):
+        test = self
+
+        class S3:
+            def __init__(self):
+                self.doc = {"deployments": [{"deployment_id": DEP, "status": status, "other": "kept"}]}
+                self.etag, self.puts = '"1"', 0
+
+            def get_object(self, Bucket, Key):
+                return {"ETag": self.etag, "Body": io.BytesIO(json.dumps(self.doc).encode())}
+
+            def put_object(self, Bucket, Key, Body, IfMatch, ContentType):
+                test.assertEqual(IfMatch, self.etag)
+                self.doc, self.etag, self.puts = json.loads(Body), f'"{int(self.etag[1:-1]) + 1}"', self.puts + 1
+        return S3()
+
+    def test_a78_audit_failure_demotes_audited_clean_and_keeps_the_history(self):
+        """A-78: the independent audit found a residual or could not conclude. The entry stops
+        being audited-clean; the earlier states stay in its history; the cleanup can take it on."""
+        s3 = self.registry_s3("destroyed")
+        C.update_registry(s3, "b", DEP, "audited-clean", by="destroy")
+        self.assertEqual(C.update_registry(s3, "b", DEP, C.AUDIT_FAILED, by="reconcile", reason="audit: failure"),
+                         "updated")
+        e = s3.doc["deployments"][0]
+        self.assertEqual(e["status"], "audit-failed")
+        self.assertEqual([(h["from"], h["to"], h["by"]) for h in e["history"]],
+                         [("destroyed", "audited-clean", "destroy"), ("audited-clean", "audit-failed", "reconcile")])
+        self.assertEqual(e["history"][1]["reason"], "audit: failure")
+        self.assertEqual(e["other"], "kept")
+        # the emergency cleanup's verify may move it on again, never the other way round
+        self.assertEqual(C.update_registry(s3, "b", DEP, "audited-clean", by="cleanup verify"), "updated")
+        self.assertEqual(len(s3.doc["deployments"][0]["history"]), 3)
+
+    def test_a78_only_audited_clean_is_demoted(self):
+        for status in ("active", "destroyed", "audit-failed"):
+            with self.subTest(status=status):
+                s3 = self.registry_s3(status)
+                self.assertEqual(C.update_registry(s3, "b", DEP, C.AUDIT_FAILED), "unchanged")
+                self.assertEqual(s3.puts, 0)
+
+    def test_unknown_status_is_refused(self):
+        with self.assertRaises(C.Refused):
+            C.update_registry(self.registry_s3("active"), "b", DEP, "clean")
 
     def test_verdicts(self):
         clean = {"residual": [], "listing_errors": {}}
