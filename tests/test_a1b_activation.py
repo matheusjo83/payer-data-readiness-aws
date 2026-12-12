@@ -46,9 +46,12 @@ class ActivationExceptionTest(unittest.TestCase):
                                          self.data if source is None else source, structural)
 
     def test_the_reviewed_copy_is_accepted_and_the_repository_is_clean(self):
+        # The A1b copy is still what the A1b check accepts; at O-3 the operational workflow took
+        # the path (B4 table, checked first), so the A1b exception is retired there.
         self.assertEqual(self.refusal(), "")
-        self.assertEqual((ROOT / ACTIVE).read_bytes(), self.data)
-        self.assertEqual(CR.a1b_exception(ACTIVE), "")
+        self.assertEqual((ROOT / ACTIVE).read_bytes(), (ROOT / "infra/github/templates/campaign.yml").read_bytes())
+        self.assertNotEqual(CR.a1b_exception(ACTIVE), "")
+        self.assertIn(ACTIVE, CR.ACTIVATIONS)
         self.assertEqual(CR.check_guards([ACTIVE]), [])
 
     def test_hash_divergent(self):
@@ -100,18 +103,23 @@ class ActivationExceptionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for rel in (ACTIVE, "infra/github/validation/campaign.yml", "infra/github/validation/approved.json",
+                        "infra/github/templates/campaign.yml", "infra/github/templates/approved-campaign.json",
                         "tools/checks/a1b_workflow.py", "infra/terraform/modules/iam-guardrails/variables.tf"):
                 (root / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / rel, root / rel)
-            (root / ACTIVE).write_bytes(self.data + b"# changed\n")
             old = CR.ROOT
             CR.ROOT = root
             try:
+                (root / ACTIVE).write_bytes((ROOT / ACTIVE).read_bytes() + b"# changed\n")
                 errors = CR.check_guards([ACTIVE])
+                (root / ACTIVE).write_bytes(self.data)  # the A1b copy: retired at O-3, refused now
+                retired = CR.check_guards([ACTIVE])
             finally:
                 CR.ROOT = old
             self.assertTrue(errors)
-            self.assertTrue(all("A1b exception refused: SHA-256 differs" in e for e in errors), errors)
+            self.assertTrue(all("activation exception refused: SHA-256 differs" in e for e in errors), errors)
+            self.assertTrue(retired)
+            self.assertTrue(all("activation exception refused" in e for e in retired), retired)
 
     @unittest.skipIf(W is None, "PyYAML not installed")
     def test_coherent_operational_changes_are_refused_by_the_structure(self):
@@ -140,7 +148,7 @@ class ActivationExceptionTest(unittest.TestCase):
 
     @unittest.skipIf(W is None, "PyYAML not installed")
     def test_the_active_file_passes_the_structural_check(self):
-        self.assertEqual(W.findings((ROOT / ACTIVE).read_text()), [])
+        self.assertEqual(W.findings(SOURCE.read_text()), [])  # the A1b source (the active file is operational since O-3)
         self.assertIsNotNone(CR._a1b_structural())
 
 

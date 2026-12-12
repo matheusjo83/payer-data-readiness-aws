@@ -151,11 +151,12 @@ class ValidationOnlyWorkflowTest(unittest.TestCase):
                          "the validation workflow changed: review it and record its new hash")
 
     def test_the_operational_template_stays_a_template(self):
-        """D-86: the active campaign.yml, when present, is the validation-only file, never the template."""
+        """D-86 to O-3: the A1b validation-only file held the path until O-3; since then the active
+        campaign.yml is the operational template's copy (B4 table), and the template has no A1b mode."""
         active = ROOT / ".github/workflows/campaign.yml"
         if active.exists():
-            self.assertEqual(active.read_bytes(), WORKFLOW.read_bytes())
-        self.assertNotIn("a1b", TEMPLATE.read_text())
+            self.assertIn(active.read_bytes(), (WORKFLOW.read_bytes(), TEMPLATE.read_bytes()))
+        self.assertNotIn("a1b", TEMPLATE.read_text().replace("A1b", ""))
 
     def test_inactive_today_check_repo_refuses_it_in_place(self):
         """Without the D-86 exception (path, hash, copy, structure) the general rules refuse it."""

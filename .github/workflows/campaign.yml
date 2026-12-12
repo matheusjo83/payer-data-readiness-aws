@@ -1,27 +1,57 @@
-# VALIDATION-ONLY WORKFLOW (D-85, option B): A1b, the GitHub roles on the state bucket.
+# Reviewed source: infra/github/templates/campaign.yml. It runs only as its byte-for-byte copy
+# .github/workflows/campaign.yml, whose SHA-256 is in infra/github/templates/approved-campaign.json;
+# tools/checks/check_repo.py lifts the OIDC rules for that path only then (B4, O-3). It takes the
+# path of the A1b validation workflow, whose exception is retired with it. Activating it, enabling
+# the workflow (disabled since A1b) and running a campaign are the owner's decisions (O-3), and so
+# is every change to these bytes.
 #
-# NOT ACTIVE. This file is the only content that may first become .github/workflows/campaign.yml.
-# The roles' trust names that path on main (job_workflow_ref), so A1b runs from it with no IAM
-# change. It contains no deployment, Terraform, campaign, cleanup, publication or watchdog path,
-# and no input that selects one: the operational controller stays the inactive template
-# infra/github/templates/campaign.yml, and replacing this file by it is a separate, later
-# authorization (docs/evidence/v0.8.0/a1b-option-b.md, section 7). tools/checks/a1b_workflow.py
-# checks every property below, and tests/test_a1b_workflow.py checks that it catches each mutation.
-#
-# Four serial jobs, each in the environment its role trusts, each with its own short OIDC session
-# (900 s, the minimum; one token request and one assume-role attempt: disable-retry), each on
-# dedicated leases/a1b-validation-* keys only. Nothing crosses jobs except the plan artifact
-# (token and keys: no account, ARN or bucket name). Reports are sanitized by the script and
-# again by tools/security/sanitize.py before upload.
+# The real lifecycle of ADR 0008, mirroring the simulated one (.github/workflows/lifecycle.yml):
+# preflight and the release gate check, then deploy in the protected environment `aws-campaign`
+# (required reviewer: the owner), smoke, benchmark and export in `aws-campaign-run`, destroy in
+# `aws-campaign-cleanup` with the remove-only cleanup role, and audit in `aws-audit`; export,
+# destroy and audit run whatever happened before (`if: always()`), each job assumes its own
+# credentials when it starts, and cleanup never waits for a reviewer (D-73 proposed). Every job
+# fits in one role session (timeout <= 55 minutes, credentials 3600 s), except benchmark: its
+# credential refresh is a C2 requirement (docs/17-oidc-iam-roles.md, R4). Each job assumes
+# the role of its responsibility (modules/iam-guardrails/github.tf), which trusts only its own
+# environments and this workflow file on main. Tested by tests/test_campaign_template.py. Role
+# ARNs and the account ID come from environment and repository secrets, which GitHub masks in
+# logs (a variable would print the ARN in the step's input listing), never from this file.
+# F-13 (0.8-20): every job that assumes a role installs the AWS SDK first, hash-pinned
+# (tools/requirements-aws.txt, pip --require-hashes --no-deps): setup-python's interpreter has no
+# boto3, and campaign.py's `aws` backend imports it. preflight and report make no AWS call.
+# tools/lifecycle/campaign.py is the `aws` backend of the stages that tools/lifecycle/simulate.py
+# runs against the fake cloud (D-80, document 22; offline, never run against AWS). Every job
+# uploads its stage record as an artifact; export packages them, report merges them. The
+# deployment ID is the deploy job's output, written even when deploy fails, so destroy and audit
+# always know what to remove and check. The run role cannot list buckets: the state bucket name
+# comes from the secret PDR_STATE_BUCKET. The images file is written by publish.yml (0.8-07, not
+# yet built); deploy refuses images that are not pinned by digest.
 name: campaign
-run-name: A1b validation (${{ github.ref_name }})
+run-name: campaign ${{ inputs.campaign }} (${{ inputs.release }})
 
 on:
   workflow_dispatch:
     inputs:
-      confirm:
-        description: "Type A1b to run the A1b validation (the only thing this workflow can do)"
+      release:
+        description: "Release whose gate authorizes the campaign, or its experimental candidate (e.g. v0.8.0-rc.1)"
         required: true
+      campaign:
+        description: "Campaign of the cost model (C1-smoke, C2-benchmark, ...)"
+        required: true
+      execution:
+        description: "Planned execution of the campaign (a third is a retry: new authorization)"
+        type: choice
+        options: ["1", "2"]
+        default: "1"
+      previous_run_id:
+        description: "Execution 2: the run ID of execution 1, whose records the gate reads"
+        required: false
+        default: ""
+      previous_billed_usd:
+        description: "Execution 2: execution 1's billed amount, if known (never lowers the estimate)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -32,16 +62,18 @@ concurrency:
 
 env:
   AWS_REGION: us-east-1
-  CONFIRM: ${{ inputs.confirm }}
+  RELEASE: ${{ inputs.release }}
+  CAMPAIGN: ${{ inputs.campaign }}
 
 jobs:
-  plan:
-    name: plan
-    if: github.ref == 'refs/heads/main'
+  preflight:
+    name: preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
+    environment: aws-preflight  # holds the account ID secret only; no role trusts this environment
     permissions:
       contents: read
+      actions: read  # execution 2: the first execution's stage records (artifacts of an earlier run)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -49,32 +81,64 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - name: Confirmation, branch and workflow file (before anything else)
-        run: |
-          [ "$CONFIRM" = "A1b" ] || { echo "type A1b to confirm"; exit 2; }
-          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "main only"; exit 2; }
-          case "$GITHUB_WORKFLOW_REF" in */.github/workflows/campaign.yml@refs/heads/main) ;; *) echo "unexpected workflow file"; exit 2 ;; esac
-      - name: boto3 and its dependencies, hash-pinned (tools/requirements-aws.txt), before any credential
-        run: |
-          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
-      - name: A1b plan (token and keys; no AWS call)
-        run: python tools/validation/a1b_roles.py plan --out out/a1b/plan.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      - name: Execution 1's stage records (execution 2 only)
+        if: inputs.execution == '2' && inputs.previous_run_id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          name: a1b-plan
-          path: out/a1b/
+          pattern: campaign-stage-*
+          path: previous
+          merge-multiple: true
+          run-id: ${{ inputs.previous_run_id }}
+          github-token: ${{ github.token }}
+      - name: Execution 1's final record (execution 2 only)
+        if: inputs.execution == '2' && inputs.previous_run_id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: campaign-report
+          path: previous/report
+          run-id: ${{ inputs.previous_run_id }}
+          github-token: ${{ github.token }}
+      - name: Release gate check (D-40), or the candidate check (B3, D-89)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*$ ]]; then
+            python tools/release/candidate.py "$RELEASE" --campaign "$CAMPAIGN" --commit "$GITHUB_SHA" --images images/digests.json
+          else
+            python tools/release/gate.py "$RELEASE"
+          fi
+      - name: Preflight (controller spec, lease coverage, estimate, gate, account and region; execution 2 gate)
+        env:
+          ACCOUNT: ${{ secrets.PDR_ACCOUNT_ID }}
+          EXECUTION: ${{ inputs.execution }}
+          PREVIOUS_BILLED: ${{ inputs.previous_billed_usd }}
+        run: |
+          extra=()
+          if [ "$EXECUTION" = "2" ]; then extra+=(--previous-dir previous); fi
+          if [ -n "$PREVIOUS_BILLED" ]; then extra+=(--previous-billed-usd "$PREVIOUS_BILLED"); fi
+          python tools/lifecycle/campaign.py preflight --release "$RELEASE" --campaign "$CAMPAIGN" --account "$ACCOUNT" \
+            --execution "$EXECUTION" "${extra[@]}" --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-preflight
+          path: out/
           retention-days: 90
 
-  a1b-deploy:
-    name: a1b-deploy
-    needs: plan
-    if: github.ref == 'refs/heads/main'
+  deploy:
+    name: deploy
+    needs: preflight
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 55
     environment: aws-campaign
     permissions:
       contents: read
-      id-token: write  # OIDC token for pdr-github-deploy, which trusts only aws-campaign and this file on main
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
+    outputs:
+      deployment_id: ${{ steps.id.outputs.deployment_id }}
+      # A-77: the end of the campaign lease's window; the run jobs check it before every mutating step
+      lease_valid_until: ${{ steps.id.outputs.lease_valid_until }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -82,97 +146,46 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - name: boto3 and its dependencies, hash-pinned (tools/requirements-aws.txt), before any credential
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
         run: |
           python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: a1b-plan
-          path: out/a1b
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
           mask-aws-account-id: true
-          role-duration-seconds: 900
-          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
-          role-session-name: pdr-a1b-deploy-${{ github.run_id }}
-      - name: A1b, role deploy (the plan's keys only; stops at the first unexpected outcome)
+          role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
+          role-session-name: pdr-deploy-${{ github.run_id }}
+      - name: Toolchain (pinned, checksum-verified)
+        run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
+      - name: Lease, registry entry, checked plan, then apply under the lease
         env:
           PDR_ROLE_ARN: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
-        run: python tools/validation/a1b_roles.py role --role deploy --plan out/a1b/plan.json --out raw/a1b-deploy.json
-      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
+        run: python tools/lifecycle/campaign.py deploy --release "$RELEASE" --campaign "$CAMPAIGN" --images images/digests.json --out out
+      - name: Deployment ID (also when deploy failed, for destroy and audit)
+        id: id
         if: always()
         run: |
-          mkdir -p publish
-          cp raw/a1b-deploy.json publish/ 2>/dev/null || true
-          python tools/security/sanitize.py publish --report publish/sanitize.json
+          f=out/deploy/deployment.json
+          if [ -f "$f" ]; then echo "deployment_id=$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["deployment_id"])' "$f")" >> "$GITHUB_OUTPUT"; fi
+          if [ -f "$f" ]; then echo "lease_valid_until=$(python -c 'import json,sys;print(json.load(open(sys.argv[1])).get("lease_valid_until",""))' "$f")" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: a1b-deploy
-          path: publish/
+          name: campaign-stage-deploy
+          path: out/
           retention-days: 90
 
-  a1b-cleanup:
-    name: a1b-cleanup
-    needs: [plan, a1b-deploy]
-    if: github.ref == 'refs/heads/main'
+  smoke:
+    name: smoke
+    needs: deploy
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: aws-campaign-cleanup
-    permissions:
-      contents: read
-      id-token: write  # OIDC token for pdr-github-cleanup, which trusts only aws-campaign-cleanup and its files on main
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: "3.12"
-      - name: boto3 and its dependencies, hash-pinned (tools/requirements-aws.txt), before any credential
-        run: |
-          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: a1b-plan
-          path: out/a1b
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
-        with:
-          role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
-          aws-region: us-east-1
-          mask-aws-account-id: true
-          role-duration-seconds: 900
-          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
-          role-session-name: pdr-a1b-cleanup-${{ github.run_id }}
-      - name: A1b, role cleanup (the plan's keys only; stops at the first unexpected outcome)
-        env:
-          PDR_ROLE_ARN: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
-        run: python tools/validation/a1b_roles.py role --role cleanup --plan out/a1b/plan.json --out raw/a1b-cleanup.json
-      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
-        if: always()
-        run: |
-          mkdir -p publish
-          cp raw/a1b-cleanup.json publish/ 2>/dev/null || true
-          python tools/security/sanitize.py publish --report publish/sanitize.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
-        with:
-          name: a1b-cleanup
-          path: publish/
-          retention-days: 90
-
-  a1b-run:
-    name: a1b-run
-    needs: [plan, a1b-deploy, a1b-cleanup]
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 55
     environment: aws-campaign-run
     permissions:
       contents: read
-      id-token: write  # OIDC token for pdr-github-run, which trusts only aws-campaign-run and this file on main
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -180,49 +193,39 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - name: boto3 and its dependencies, hash-pinned (tools/requirements-aws.txt), before any credential
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
         run: |
           python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: a1b-plan
-          path: out/a1b
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
           aws-region: us-east-1
           mask-aws-account-id: true
-          role-duration-seconds: 900
-          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
-          role-session-name: pdr-a1b-run-${{ github.run_id }}
-      - name: A1b, role run (the plan's keys only; stops at the first unexpected outcome)
+          role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
+      - name: The campaign workload, under the cost guard
         env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          LEASE_VALID_UNTIL: ${{ needs.deploy.outputs.lease_valid_until }}
           PDR_ROLE_ARN: ${{ secrets.PDR_RUN_ROLE_ARN }}
           STATE_BUCKET: ${{ secrets.PDR_STATE_BUCKET }}
-        run: python tools/validation/a1b_roles.py role --role run --plan out/a1b/plan.json --out raw/a1b-run.json
-      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
-        if: always()
-        run: |
-          mkdir -p publish
-          cp raw/a1b-run.json publish/ 2>/dev/null || true
-          python tools/security/sanitize.py publish --report publish/sanitize.json
+        run: python tools/lifecycle/campaign.py smoke --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --lease-valid-until "$LEASE_VALID_UNTIL" --state-bucket "$STATE_BUCKET" --out out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: a1b-run
-          path: publish/
+          name: campaign-stage-smoke
+          path: out/
           retention-days: 90
 
-  a1b-audit:
-    name: a1b-audit
-    needs: [plan, a1b-deploy, a1b-cleanup, a1b-run]
-    if: github.ref == 'refs/heads/main'
+  benchmark:
+    name: benchmark
+    needs: [deploy, smoke]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: aws-audit
+    timeout-minutes: 600
+    environment: aws-campaign-run
     permissions:
       contents: read
-      id-token: write  # OIDC token for pdr-github-audit, which trusts only aws-audit and its files on main
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -230,34 +233,237 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - name: boto3 and its dependencies, hash-pinned (tools/requirements-aws.txt), before any credential
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
         run: |
           python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
+      - name: Benchmark (C1 has none; C2 needs A-80 and R4)
+        env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          PDR_ROLE_ARN: ${{ secrets.PDR_RUN_ROLE_ARN }}
+        run: python tools/lifecycle/campaign.py benchmark --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-benchmark
+          path: out/
+          retention-days: 90
+
+  export:
+    name: export
+    needs: [deploy, smoke, benchmark]
+    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: aws-campaign-run
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          name: a1b-plan
-          path: out/a1b
+          pattern: campaign-stage-*
+          path: out
+          merge-multiple: true
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
+      - name: Export, sanitize, seal, download and verify outside AWS
+        env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          LEASE_VALID_UNTIL: ${{ needs.deploy.outputs.lease_valid_until }}
+          PDR_ROLE_ARN: ${{ secrets.PDR_RUN_ROLE_ARN }}
+          STATE_BUCKET: ${{ secrets.PDR_STATE_BUCKET }}
+        run: python tools/lifecycle/campaign.py export --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --lease-valid-until "$LEASE_VALID_UNTIL" --state-bucket "$STATE_BUCKET" --dir out --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: campaign-evidence
+          path: out/export/evidence/
+          retention-days: 90
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-export
+          path: out/
+          retention-days: 90
+
+  destroy:
+    name: destroy
+    needs: [deploy, export]
+    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: aws-campaign-cleanup
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        if: needs.export.result == 'success'
+        with:
+          name: campaign-evidence
+          path: exported
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
+      - name: Toolchain (pinned, checksum-verified)
+        run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
+      - name: Adopt the lease; terraform destroy, the tag-scoped sweep, the registry status, the release
+        env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          PDR_ROLE_ARN: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          EXPORT_RESULT: ${{ needs.export.result }}
+        run: python tools/lifecycle/campaign.py destroy --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --export-result "$EXPORT_RESULT" --evidence-sums exported/SHA256SUMS --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-destroy
+          path: out/
+          retention-days: 90
+
+  audit:
+    name: audit
+    needs: [deploy, destroy]
+    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: aws-audit
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_AUDIT_ROLE_ARN }}
           aws-region: us-east-1
           mask-aws-account-id: true
-          role-duration-seconds: 900
-          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
-          role-session-name: pdr-a1b-audit-${{ github.run_id }}
-      - name: A1b, role audit (the plan's keys only; stops at the first unexpected outcome)
+          role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
+      - name: Residual audit (per service, by deployment tag), registry status and lease, read only
         env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
           PDR_ROLE_ARN: ${{ secrets.PDR_AUDIT_ROLE_ARN }}
-        run: python tools/validation/a1b_roles.py role --role audit --plan out/a1b/plan.json --out raw/a1b-audit.json
-      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
-        if: always()
-        run: |
-          mkdir -p publish
-          cp raw/a1b-audit.json publish/ 2>/dev/null || true
-          python tools/security/sanitize.py publish --report publish/sanitize.json
+        run: python tools/lifecycle/campaign.py audit --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --out out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: a1b-audit
-          path: publish/
+          name: campaign-stage-audit
+          path: out/
+          retention-days: 90
+
+  # A-78: when the independent audit did not confirm the destroy job's audited-clean (a residual,
+  # a disagreement, an error, or no audit at all), the registry entry is demoted to audit-failed, with
+  # its history kept, so the watchdog watches it again and cleanup.yml may act. The audit role is read
+  # only, so the cleanup role writes it. It removes nothing.
+  reconcile:
+    name: reconcile
+    needs: [deploy, audit]
+    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != '' && needs.audit.result != 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: aws-campaign-cleanup
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for the role of this job, which trusts only its environments and this workflow on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
+      - name: Demote an unconfirmed audited-clean (history kept)
+        env:
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
+          AUDIT_RESULT: ${{ needs.audit.result }}
+          PDR_ROLE_ARN: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+        run: python tools/lifecycle/campaign.py reconcile --campaign "$CAMPAIGN" --deployment-id "$DEPLOYMENT_ID" --audit-result "$AUDIT_RESULT" --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-stage-reconcile
+          path: out/
+          retention-days: 90
+
+  report:
+    name: report
+    needs: [deploy, audit, reconcile]
+    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Every stage record
+        if: always()
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: campaign-stage-*
+          path: out
+          merge-multiple: true
+      - name: Final record (clean only when destroy and audit agree and nothing was demoted)
+        if: always()
+        run: python tools/lifecycle/campaign.py report --campaign "$CAMPAIGN" --dir out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: campaign-report
+          path: out/report/
           retention-days: 90

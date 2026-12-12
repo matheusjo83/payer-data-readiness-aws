@@ -227,6 +227,9 @@ def a1b_exception(path: str) -> str:
 ACTIVATIONS = {
     ".github/workflows/cleanup.yml": ("infra/github/templates/cleanup.yml", "infra/github/templates/approved-cleanup.json"),
     ".github/workflows/publish.yml": ("infra/github/templates/publish.yml", "infra/github/templates/approved-publish.json"),
+    # O-3: the operational campaign workflow at the A1b path. The table is checked first, so the A1b
+    # exception no longer applies there: the A1b copy at that path is refused from now on.
+    ".github/workflows/campaign.yml": ("infra/github/templates/campaign.yml", "infra/github/templates/approved-campaign.json"),
 }
 
 
@@ -334,10 +337,10 @@ def check_guards(files: list[str]) -> list[str]:
         if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
             errors += environment_findings(f, (ROOT / f).read_text())
         if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
-            if f == A1B_ACTIVE:
-                why, kind = a1b_exception(f), "A1b"
-            elif f in ACTIVATIONS:
+            if f in ACTIVATIONS:
                 why, kind = activation_exception(f), "activation"
+            elif f == A1B_ACTIVE:  # retired at O-3: the path is in ACTIVATIONS (kept for its history)
+                why, kind = a1b_exception(f), "A1b"
             else:
                 why, kind = "not the A1b activation path", ""
             found = workflow_findings(f, (ROOT / f).read_text(), exempt=OIDC_LABELS if not why else ())

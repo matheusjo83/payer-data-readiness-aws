@@ -1,0 +1,8 @@
+{
+  "file": "infra/github/templates/campaign.yml",
+  "activate_as": ".github/workflows/campaign.yml",
+  "sha256": "dd38aa3c0ef75da6b8c9e094570891cad59cb59cea8e89a122ecd6d4c133b579",
+  "status": "proposed for block O-3; NOT approved: the owner reviews these bytes in this draft pull request, and merging it is the activation, part of the O-3 authorization. The workflow stays disabled (disabled_manually since A1b) until the owner enables it.",
+  "history": [],
+  "note": "The SHA-256 of the exact bytes the owner reviews. The active file is a byte-for-byte copy; check_repo.py refuses the OIDC rules' exception otherwise (B4). It replaces the A1b validation workflow at the same path; the A1b exception is retired."
+}
