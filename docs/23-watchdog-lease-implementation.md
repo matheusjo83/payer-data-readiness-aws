@@ -91,7 +91,7 @@ fetched 2026-12-11). For the five services it shows modification dates between 2
 |---|---|---|---|
 | `ecs:StopTask` | task | yes (also an action key) | — |
 | `rds:DeleteDBInstance` | db | yes | `rds:Vpc` listed (value format not verified: not used) |
-| `ec2:DeleteNatGateway` | natgateway | yes | `ec2:Vpc` yes |
+| `ec2:DeleteNatGateway` | natgateway | yes | recorded "yes" on 2026-12-11; **not listed** in the official reference (2026-12-12, F-12) |
 | `ec2:DeleteVpcEndpoints` | vpc-endpoint | yes | no |
 | `elasticloadbalancing:DeleteLoadBalancer` | loadbalancer (app, net, gwy) | yes (also an action key) | — |
 | `ec2:ReleaseAddress` | elastic-ip | yes | no |
@@ -107,6 +107,12 @@ fetched 2026-12-11). For the five services it shows modification dates between 2
 
 Endpoints and addresses have no `ec2:Vpc` key. The code keeps them out: `protected_reason` reads each
 endpoint's VPC.
+
+**Correction (F-12, 2026-12-12).** `DeleteNatGateway` has no `ec2:Vpc` key either (official
+reference; the M-pre simulation showed the deny had no effect, scenario W12). `DenyDefaultVpcContents`
+stays as a static layer with no effect shown. NAT gateways and endpoints are protected by six tag
+denies and by the code: a known VPC of the deployment, not a default VPC, and the registry's name
+prefix, fail closed ([record](evidence/v0.8.0/f12-nat-endpoint-protection.md)).
 
 **W2:**
 - `ActivityList` grants `states:ListStateMachines` on `Resource "*"`, because it has no resource type. Condition: region.

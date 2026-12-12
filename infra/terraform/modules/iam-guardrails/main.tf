@@ -65,9 +65,10 @@ locals {
   # Campaign resources are named pdr-<environment>-<experiment>-... (modules/context); the
   # environments are the validated set of modules/context. Guardrail resources never use these
   # prefixes (pdr-github-*, pdr-watchdog*, pdr-guardrails-*, pdr-tfstate-*, pdr-boundary).
-  campaign_prefixes  = [for e in ["local", "smoke", "standard", "benchmark", "ha"] : "pdr-${e}-"]
-  campaign_role_arns = [for c in local.campaign_prefixes : "arn:${local.p}:iam::${local.acct}:role/pdr/${c}*"]
-  campaign_buckets   = flatten([for c in local.campaign_prefixes : ["arn:${local.p}:s3:::${c}*", "arn:${local.p}:s3:::${c}*/*"]])
+  campaign_environments = ["local", "smoke", "standard", "benchmark", "ha"]
+  campaign_prefixes     = [for e in local.campaign_environments : "pdr-${e}-"]
+  campaign_role_arns    = [for c in local.campaign_prefixes : "arn:${local.p}:iam::${local.acct}:role/pdr/${c}*"]
+  campaign_buckets      = flatten([for c in local.campaign_prefixes : ["arn:${local.p}:s3:::${c}*", "arn:${local.p}:s3:::${c}*/*"]])
   run_buckets = flatten([for c in local.campaign_prefixes : [
     "arn:${local.p}:s3:::${c}*-in-*", "arn:${local.p}:s3:::${c}*-in-*/*",
     "arn:${local.p}:s3:::${c}*-ev-*", "arn:${local.p}:s3:::${c}*-ev-*/*",
@@ -92,6 +93,23 @@ locals {
   image_registry     = "arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-images/*"
   publish_role       = "arn:${local.p}:iam::${local.acct}:role/pdr/pdr-github-publish"
   image_push_actions = ["ecr:PutImage", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload"]
+
+  # F-12 (2026-12-12): ec2:DeleteNatGateway and ec2:DeleteVpcEndpoints have no ec2:Vpc key (Service
+  # Authorization Reference: aws:ResourceTag, ec2:ResourceTag and ec2:Region only), so the
+  # default-VPC deny cannot reach them; the M-pre simulation showed it (W12). Instead every
+  # mandatory identification is checked on its own, one Deny statement per condition: a missing
+  # or wrong project tag, a missing or malformed deployment ID, a missing or foreign Name. One
+  # statement holding several conditions would deny only when all of them hold (AND), so a
+  # resource failing a single check would pass. A negated operator (StringNotEquals,
+  # StringNotLike) is true when the key is absent, and the Null statements deny the absent key
+  # explicitly as well. IAM cannot compare two tags nor tell one deployment from another: that the
+  # resource belongs to the deployment being removed, sits in that deployment's VPC and outside a
+  # default VPC is checked by the code (cleanup.assess, watchdog.select), fail closed.
+  # The six statements live in nat-endpoint-protection.json, shared with
+  # tests/test_f12_nat_endpoint.py, which evaluates them against each scenario. Their deployment-ID
+  # and Name patterns follow tools/lifecycle/campaign.py new_deployment_id
+  # (<profile>-<MMDDHHMM>-<token>, Name <name prefix>-<role>) for the environments above.
+  f12_denies = jsondecode(file("${path.module}/nat-endpoint-protection.json"))
 
   read_only_actions = [
     "ec2:Describe*", "rds:Describe*", "rds:ListTagsForResource", "ecs:Describe*", "ecs:List*",
@@ -721,6 +739,7 @@ locals {
         Resource  = "*"
         Condition = local.watchdog_permanent
       },
+      ], local.f12_denies, [
       {
         # W2 (D-79): the Step Functions activity signal, read only. ListStateMachines has no
         # resource type and no condition key in the reference, so it needs Resource "*"; the
@@ -760,8 +779,10 @@ locals {
         Resource  = "*" # PutMetricData supports no resource; limited to the project namespace
         Condition = { StringEquals = { "cloudwatch:namespace" = "PDR/Watchdog" } }
       },
-      # W1, D1: nothing inside a default VPC. Of the six actions only DeleteNatGateway's resource
-      # has the ec2:Vpc key; endpoints and addresses are kept out by the code (protected_reason).
+      # W1, D1: nothing inside a default VPC. None of the six actions has the ec2:Vpc key in the
+      # Service Authorization Reference (F-12; DeleteNatGateway included, the simulator ignores the
+      # key for it). This statement is kept as a static layer whose effect AWS has not shown; the
+      # protection that holds is F-12's tag denies above and the code (protected_reason, select).
       ], slice([{
         Sid       = "DenyDefaultVpcContents"
         Effect    = "Deny"

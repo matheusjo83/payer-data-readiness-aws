@@ -862,3 +862,30 @@ Figures are measured unless marked as estimates.
   (estimate: STS, IAM simulation and plan reads have no list price).
 - **Not done:** the lifecycle-simulation scenario `watchdog` (test 20); a level-M simulation of
   W1 and W2; `publish.yml`; W4.
+
+## 2026-12-12 — Claude Code, guardrails plan from `0b7ca07`, M-pre and F-12 (D-82)
+
+- **Plan and M-pre (authorized, PR #34, merged).** After the consolidation merges: plan from
+  `0b7ca07`, 8 to add, 8 to change, 0 to destroy; M-pre 95 scenarios, 94 as expected. W12: the
+  default-VPC deny had no effect on `DeleteNatGateway`; probes showed the same for
+  `DeleteVpcEndpoints` (finding F-12). The SSO token had expired once; the owner renewed it.
+- **F-12, option 2 (D-82), offline, this change.**
+  - Official reference checked: neither action lists `ec2:Vpc`; both list `aws:ResourceTag`.
+    IAM operator semantics checked (a negated operator is true for an absent key; `Null`).
+  - Six single-condition denies in `nat-endpoint-protection.json`, loaded into the new managed
+    policy `pdr-github-network-guardrails` (the shared policy is at 5,718 of 6,144 characters) and
+    into the watchdog's policy. Nothing widened; the default-VPC denies kept.
+  - Code: `protected_reason` keeps a NAT gateway or endpoint whose VPC or whose default VPCs are
+    unknown; `watchdog.select` requires the deployment's own unprotected VPC and the registry's
+    name prefix.
+  - Tests: 20 new; the watchdog lease fixtures now carry a VPC and a name; `terraform test`
+    `f12_nat_endpoint_identification`; 12 IAM and 8 code mutations, all detected.
+- **Defects found during the work:** a surviving code mutation (the test did not isolate the VPC's
+  own protection); six watchdog tests failing on the fake cloud's names (the check was stricter
+  than the cleanup's); both fixed, with a test and a mutation each
+  ([record](../evidence/v0.8.0/f12-nat-endpoint-protection.md), section 5).
+- **Human interventions:** the owner merged the consolidation PRs and #34, renewed the SSO login
+  and chose option 2.
+- **AWS:** the plan and M-pre calls only, before this change; none in it. No list price.
+- **Not done:** the new plan and M-pre (after the merge), the real validation (proposal only),
+  the apply (not authorized).

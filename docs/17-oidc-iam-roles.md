@@ -436,6 +436,14 @@ the deploy role would share that environment, and their separation would rest on
 - **R8.** Environment rules depend on repository settings: administrator bypass, visibility.
 - **R9.** The policies have not been evaluated by IAM. C1 verifies them, then they are narrowed
   from CloudTrail.
+- **F-12 (D-82, 2026-12-12).** `ec2:DeleteNatGateway` and `ec2:DeleteVpcEndpoints` have no
+  `ec2:Vpc` key, so the default-VPC deny cannot reach them. A second managed policy,
+  `pdr-github-network-guardrails` (attached to the five GitHub roles, restated in the watchdog's
+  policy), denies both actions on any resource without the project tag, a well-formed deployment
+  ID and a campaign `Name`, one statement per condition. IAM cannot tell one deployment from
+  another nor see the VPC: the code checks both, fail closed. The default-VPC protection of these
+  two actions is not guaranteed by the tags alone
+  ([record](evidence/v0.8.0/f12-nat-endpoint-protection.md)).
 
 ## 16. Next approval gate
 

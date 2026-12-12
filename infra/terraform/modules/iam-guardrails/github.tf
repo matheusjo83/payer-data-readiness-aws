@@ -99,7 +99,7 @@ resource "aws_iam_role_policy" "github" {
 
   # The shared Deny statements are attached before an inline policy changes, so a role never runs
   # with its new Allow statements and without the denies.
-  depends_on = [aws_iam_role_policy_attachment.github_guardrails]
+  depends_on = [aws_iam_role_policy_attachment.github_guardrails, aws_iam_role_policy_attachment.github_network_guardrails]
 }
 
 # The Deny statements every GitHub role carries (guardrail_denies), as one managed policy: the
@@ -116,5 +116,20 @@ resource "aws_iam_role_policy_attachment" "github_guardrails" {
   for_each   = local.github_roles
   role       = aws_iam_role.github[each.key].name
   policy_arn = aws_iam_policy.github_guardrails.arn
+}
+
+# F-12: a second managed policy, because pdr-github-guardrails is close to the 6144-character
+# limit of a managed policy. The same denies are restated in the watchdog's own policy.
+resource "aws_iam_policy" "github_network_guardrails" {
+  name        = "pdr-github-network-guardrails"
+  path        = "/pdr/"
+  description = "NAT gateway and VPC endpoint removal only with every project identification (F-12)"
+  policy      = jsonencode({ Version = "2012-10-17", Statement = local.f12_denies })
+}
+
+resource "aws_iam_role_policy_attachment" "github_network_guardrails" {
+  for_each   = local.github_roles
+  role       = aws_iam_role.github[each.key].name
+  policy_arn = aws_iam_policy.github_network_guardrails.arn
 }
 

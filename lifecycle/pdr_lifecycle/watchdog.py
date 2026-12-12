@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 
 from . import inventory
 from . import lease as leases
-from .cleanup import protected_reason
+from .cleanup import VPC_BOUND, protected_reason
 from .tags import EXPIRES_KEY, Registry, parse_time
 
 logger = logging.getLogger()
@@ -118,16 +118,34 @@ class Plan:
         self.alerts.append({"deployment_id": deployment_id, "alert": kind, "detail": detail[:300]})
 
 
+def vpc_bound_reason(r: inventory.Resource, deployment_vpcs: set, name_prefix: str | None) -> str | None:
+    """F-12: a NAT gateway or VPC endpoint is acted on only inside a VPC of the deployment itself
+    (tagged for it, not a default VPC) and under the registry's name prefix. IAM cannot check
+    either (no ec2:Vpc key, no comparison between tags); anything unknown keeps the resource."""
+    if r.kind not in VPC_BOUND:
+        return None
+    if r.attrs.get("vpc_id") not in deployment_vpcs:
+        return "not inside a VPC of the deployment (F-12, fail closed)"
+    name = str(r.tags.get("Name", ""))
+    if not name_prefix or not (name == name_prefix or name.startswith(name_prefix + "-")):
+        return "Name does not start with the registry's prefix (F-12, fail closed)"
+    return None
+
+
 def select(resources: list[inventory.Resource], now: dt.datetime, plan: Plan, deployment_id: str,
-           state_bucket: str = "", default_vpcs: set | None = None) -> list:
+           state_bucket: str = "", default_vpcs: set | None = None, name_prefix: str | None = None) -> list:
+    """`default_vpcs` None (unknown) and `name_prefix` None keep every VPC-bound resource."""
     chosen = []
+    # the deployment's own VPCs (the inventory lists only resources tagged for it)
+    deployment_vpcs = {r.id for r in resources if r.kind == "vpc" and r.state != "deleted"
+                       and not protected_reason(r, state_bucket, default_vpcs)}
     for r in resources:
         if r.kind not in ACTIONS:
             plan.left_to_destroy += 1
             continue
         if r.state in SKIP_STATES:
             continue
-        why = protected_reason(r, state_bucket, default_vpcs or set())
+        why = protected_reason(r, state_bucket, default_vpcs) or vpc_bound_reason(r, deployment_vpcs, name_prefix)
         if why:
             plan.protected.append({**r.summary(), "deployment_id": deployment_id, "reason": why})
             continue
@@ -224,7 +242,7 @@ def assess(session, dep, now: dt.datetime, mode: str, *, state_bucket: str, wind
     if inv.errors:
         found.errors.update({f"{dep.deployment_id}/{k}": v for k, v in inv.errors.items()})
         return Assessment(blocked="read-failed: " + ", ".join(sorted(inv.errors)), findings=found)
-    chosen = select(inv.resources, now, found, dep.deployment_id, state_bucket, vpcs)
+    chosen = select(inv.resources, now, found, dep.deployment_id, state_bucket, vpcs, dep.name_prefix)
     if not chosen:
         return Assessment(findings=found)
     try:

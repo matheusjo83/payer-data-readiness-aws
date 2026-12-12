@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation runs for the G1, G2, A-70 and A-71 guardrails (D-76), offline only.
+"""Mutation runs for the G1, G2, A-70, A-71 and F-12 guardrails (D-76), offline only.
 
 Each mutation weakens one safeguard in a scratch copy of infra/terraform, then runs the module's
 `terraform test` with mocked providers. A mutation is *detected* when the tests fail. The run
@@ -164,6 +164,39 @@ MUTATIONS = [
              "[]", BUDGET),
 ]
 
+
+# F-12 (2026-12-12): NAT gateways and VPC endpoints, whose removals have no ec2:Vpc key.
+F12_JSON = f"{IAM}/nat-endpoint-protection.json"
+F12_LOAD = 'f12_denies = jsondecode(file("${path.module}/nat-endpoint-protection.json"))'
+MUTATIONS += [
+    Mutation("f12-project-tag-absence-allowed", F12_JSON,
+             '"aws:ResourceTag/pdr:project": "true"', '"aws:ResourceTag/pdr:project": "false"', IAM),
+    Mutation("f12-other-project-allowed", F12_JSON,
+             '"aws:ResourceTag/pdr:project": "payer-data-readiness"', '"aws:ResourceTag/pdr:project": "*"', IAM),
+    Mutation("f12-deployment-tag-absence-allowed", F12_JSON,
+             '"aws:ResourceTag/pdr:deployment-id": "true"', '"aws:ResourceTag/pdr:deployment-id": "false"', IAM),
+    Mutation("f12-any-deployment-id-accepted", F12_JSON, '"local-????????-*"', '"*"', IAM),
+    Mutation("f12-name-absence-allowed", F12_JSON,
+             '"aws:ResourceTag/Name": "true"', '"aws:ResourceTag/Name": "false"', IAM),
+    Mutation("f12-any-name-accepted", F12_JSON, '"pdr-local-????????-*"', '"*"', IAM),
+    Mutation("f12-conditions-combined", F12_JSON,
+             '"aws:ResourceTag/pdr:project": "payer-data-readiness"\n      }',
+             '"aws:ResourceTag/pdr:project": "payer-data-readiness"\n      },\n'
+             '      "Null": {\n        "aws:ResourceTag/pdr:deployment-id": "true"\n      }', IAM),
+    Mutation("f12-statement-dropped", f"{IAM}/main.tf", F12_LOAD,
+             'f12_denies = slice(jsondecode(file("${path.module}/nat-endpoint-protection.json")), 1, 6)', IAM),
+    Mutation("f12-endpoints-left-out", f"{IAM}/main.tf", F12_LOAD,
+             'f12_denies = [for s in jsondecode(file("${path.module}/nat-endpoint-protection.json")) : '
+             'merge(s, { Action = ["ec2:DeleteNatGateway"] })]', IAM),
+    Mutation("f12-watchdog-without-the-denies", f"{IAM}/main.tf",
+             "      ], local.f12_denies, [\n", "      ], [\n", IAM),
+    Mutation("f12-cleanup-role-not-attached", f"{IAM}/github.tf",
+             "resource \"aws_iam_role_policy_attachment\" \"github_network_guardrails\" {\n  for_each   = local.github_roles",
+             "resource \"aws_iam_role_policy_attachment\" \"github_network_guardrails\" {\n"
+             "  for_each   = { for k, v in local.github_roles : k => v if k != \"cleanup\" }", IAM),
+    Mutation("f12-watchdog-default-vpc-deny-dropped", f"{IAM}/main.tf",
+             "    }], 0, length(local.default_vpc_arns) == 0 ? 0 : 1))", "    }], 0, 0))", IAM),
+]
 
 def check_applicable(tf_root: Path = TF) -> list[str]:
     """Problems with the mutation list against the current files (each `old` exactly once)."""
