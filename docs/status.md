@@ -145,6 +145,11 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     the real F-12 validation is required before C1
     ([record](evidence/v0.8.0/guardrails-apply-e5183ae.md)). Next validations each need the
     owner's authorization.
+  - After the apply (2026-12-12): plan without changes (exit code 0, 12 s); level M on the
+    deployed roles: the 170 scenarios identical to the M-pre, V72 to V75 unchanged; A1 and F-12
+    protocols prepared, not run
+    ([record](evidence/v0.8.0/guardrails-post-apply-validation.md)). Next: A1, on the owner's
+    authorization.
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;

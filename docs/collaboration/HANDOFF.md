@@ -1,5 +1,17 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, after-apply plan and level M)
+
+- **State.** `main` at `d9ddf3f`. Plan after the apply: no changes (exit code 0). Level M on the
+  deployed roles: the 170 M-pre scenarios give identical decisions; V72 to V75 unchanged (D-83
+  stays limited to the apply). Branch `guardrails-post-apply-validation`: this record only.
+- **Prepared, not run:** the A1 protocol (A1a with the operator's session now; A1b with the
+  GitHub roles after the environments exist) and the F-12 dry-run protocol
+  ([record](../evidence/v0.8.0/guardrails-post-apply-validation.md), sections 5 and 6).
+- **Local:** evidence folders `700`; backend configuration file `600`; historical checksums
+  verified.
+- **Resume.** Wait for the owner's authorization of A1. Nothing else runs.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, guardrails apply D-83)
 
 - **State.** `main` at `e98dbce`. The `e5183ae` plan was **applied**: 14 added, 8 changed,

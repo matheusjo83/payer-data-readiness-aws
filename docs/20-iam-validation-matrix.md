@@ -177,4 +177,9 @@ evidence passes `tools/security/sanitize.py` before it is kept.
   Level "applied" reached for rows 1 to 14a; none is AWS-validated yet. Next: plan without
   changes, level M against the real roles, A1 (W4), A2, the F-12 dry run, each under its own
   authorization. V72 to V75 accepted for the apply only.
+- **After the apply (2026-12-12):** plan without changes (exit code 0); **level M reached** for
+  rows 1 to 14a on the deployed roles and the live bucket policy: the 170 M-pre scenarios give the
+  same decisions, V72 to V75 still differ (the limitation, now confirmed on deployed policies),
+  16 supplementary W4 scenarios per role match. Next: A1 (protocol prepared), A2, the F-12 dry run
+  ([evidence](evidence/v0.8.0/guardrails-post-apply-validation.md)).
 
