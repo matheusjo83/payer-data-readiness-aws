@@ -135,6 +135,11 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     `pdr-github-network-guardrails` and the watchdog's policy; fail-closed code checks of the VPC
     and name; [record](evidence/v0.8.0/f12-nat-endpoint-protection.md)). Next, after the owner's
     merge: a new plan and M-pre, then the apply proposal. The `0b7ca07` plan becomes obsolete.
+  - Plan from `e5183ae` (F-12 merged, 2026-12-12): 14 to add, 8 to change, 0 to destroy; M-pre
+    170 scenarios: the 95 earlier ones as expected, 71 of 75 F-12 ones; the four others are the
+    known default-VPC limitation (V72 to V75), kept apart. The `0b7ca07` plan is obsolete. Apply
+    proposal for the owner; **no apply**
+    ([record](evidence/v0.8.0/guardrails-plan-main-e5183ae.md)).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;

@@ -1,5 +1,18 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, plan and M-pre from `e5183ae`)
+
+- **State.** `main` at `e5183ae` (#35, F-12, merged by the owner; CI green). Branch
+  `guardrails-plan-e5183ae`: this record only, one pull request, not merged.
+- **Done:** plan 14 to add, 8 to change, 0 to destroy (the `0b7ca07` plan plus the F-12 policy
+  and its five attachments; watchdog policy and Lambda hash differ by F-12 only); M-pre 170
+  scenarios (95 earlier as expected; F-12 71 of 75; V72 to V75 the default-VPC limitation);
+  consolidated apply proposal ([record](../evidence/v0.8.0/guardrails-plan-main-e5183ae.md)).
+- **Not done and not authorized:** the apply (including the registry's creation), the F-12 dry
+  run, every item of D-82's list.
+- **Resume.** Wait for the owner's decision on the apply proposal. If anything changes on `main`
+  under `infra/terraform` or the packaged `lifecycle` files, or in the state, plan again.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, F-12 offline fix, D-82)
 
 - **State.** `main` at `662af66` (every consolidation PR merged, #18 and #20 to #34; CI green).
