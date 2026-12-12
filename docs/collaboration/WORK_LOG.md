@@ -923,3 +923,24 @@ Figures are measured unless marked as estimates.
   commit; the folder permissions. Limitations: V72 to V75; nothing AWS-validated yet.
 - **AWS:** STS, S3 reads, IAM, Lambda, Scheduler, ECR, ECS, RDS, EC2 and tagging reads; the apply.
   Cost estimate USD 0.31 a month; to be reconciled with the bill.
+
+## 2026-12-12 — Claude Code, plan after the apply and level M
+
+- **Sync:** #37 merged by the owner (`d9ddf3f`); CI green; no stash, no open pull request; other
+  worktrees hold untracked caches only. Thirteen historical checksums verified. The backend
+  configuration file was `644` inside a `700` folder: set to `600`.
+- **Plan after the apply, 12:15:18Z to 12:15:30Z (12 s):** exit code 0, no changes; nine drift
+  entries, all read-only mirrors of the apply, each compared with the applied document.
+- **Level M, 12:23:05Z to 12:24:38Z (93 s):** 186 scenarios (170 of the M-pre on the deployed
+  roles and the live bucket policy; 16 supplementary W4 per role). Decisions identical to the
+  M-pre; V72 to V75 unchanged. Waited for `main` CI before it.
+- **Prepared:** the A1 protocol (two phases: the GitHub roles need the environments) and the F-12
+  dry-run protocol. Found while preparing: the bucket's lifecycle rule expires noncurrent lease
+  versions after 30 days, so version protection holds against principals only; recorded.
+- **For the article (measured, not summed where they overlap):** apply attempt 1 at 11:06:24Z
+  failed on an expired SSO token; recovery (the owner's login and authorization, then the
+  repeated checks) until attempt 2 at 11:25:00Z: 18 min 36 s wall clock, mostly waiting for the
+  owner; apply 15 s; plan after the apply 12 s; M-pre 3 min 19 s (170 scenarios); level M 93 s
+  (186 scenarios). Human interventions in this step: the merge of #37 and the authorization.
+- **AWS:** STS, IAM reads and simulations, S3 reads, Lambda, Scheduler and ECS reads, the plan's
+  refresh. No change. Cost estimate under USD 0.001; to be reconciled with the bill.
