@@ -1,5 +1,21 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 23:35Z (Claude Code, O-1 executed)
+
+- **O-1 ([results](../evidence/v0.8.0/o1-results.md)).**
+  - `cleanup.yml` active.
+  - A2 passed (run 49036495112).
+  - Watchdog dry-run rehearsal passed.
+  - F-12, two runs:
+    - the first stopped on throttling, with nothing left;
+    - the second gave 13/15, with the NAT gateway 7/7 and two endpoint cases inconclusive by
+      throttling.
+  - Final audit clean. Cost about USD 0.057 of USD 0.10 (estimate).
+- **Open.**
+  - A third F-12 run (`--only endpoints`, no NAT gateway) needs the owner's decision.
+  - #49 (O-3 draft: the operational `campaign.yml`) is merged only under O-3.
+- **Not authorized:** O-2, O-3, C1.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, D-89: O-1 prepared; B2 and B3 done offline)
 
 - **Pull requests, owner merges in this order:**
