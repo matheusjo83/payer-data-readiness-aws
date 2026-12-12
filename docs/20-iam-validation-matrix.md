@@ -199,9 +199,12 @@ evidence passes `tools/security/sanitize.py` before it is kept.
     validation-only `campaign.yml` that can do nothing else. It is not active.
   - Each role has expected outcomes from level M (hypotheses).
   - Rehearsed against moto: 16 scenarios. A-80 stays deferred: the run role has no lease access.
-  - Activation (D-86, D-87). The registry was initialized: the run role's `PDR_STATE_BUCKET`
-    check needs it. Each job now makes one OIDC token request and one assume-role attempt. The
-    activation pull request is open; not run. The expected results per role
+  - **Level A for the four campaign roles: done (D-88).**
+    - Run 49024253617 passed 29/29: deploy 10, cleanup 12, run 4, audit 3.
+    - CloudTrail shows one assume-role per job.
+    - The results agree with the expectations of [the activation record](evidence/v0.8.0/a1b-activation.md),
+      section 9 ([results](evidence/v0.8.0/a1b-results.md)).
+    - Not covered: the publish role, the trusts' negative cases, and session policies (A2). The expected results per role
     distinguish OIDC authentication, assumed identity, positive and negative permissions, W4,
     the `PDR_STATE_BUCKET` check, isolation and logical release
     ([record](evidence/v0.8.0/a1b-activation.md), section 9).

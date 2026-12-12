@@ -79,6 +79,9 @@ jobs:
       - name: Plan key (job output only, never in an artifact or a log)
         id: salt
         run: python -c 'import secrets; print("salt=" + secrets.token_hex(32))' >> "$GITHUB_OUTPUT"
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
@@ -148,6 +151,9 @@ jobs:
         run: gh run download "$EVIDENCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name campaign-evidence --dir evidence-artifact
       - name: Toolchain (pinned, checksum-verified)
         run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
@@ -204,6 +210,9 @@ jobs:
         with:
           name: cleanup-execute-${{ inputs.deployment_id }}-${{ github.run_id }}
           path: in
+      - name: AWS SDK, hash-pinned (tools/requirements-aws.txt; F-13), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
         with:
           role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}

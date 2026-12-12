@@ -166,11 +166,14 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     (`infra/github/validation/`, structural lock, 31 mutations caught); not activated and not run
     ([design](evidence/v0.8.0/a1b-option-b.md)).
     - The operational template stays inactive and has no A1b mode.
-    - Activation (D-86, D-87).
-      - The registry was initialized empty by one conditional write, on 2026-12-12.
-      - The workflow was revised with `disable-retry` (new hash `741bc011…`, proposed).
-      - The activation pull request is open for review: not merged, not run
-        ([record](evidence/v0.8.0/a1b-activation.md)).
+    - **A1b complete (D-88).** Run 49024253617 passed 29/29 in the four roles. The workflow
+      was disabled after the run, and the operator's read-back agrees
+      ([results](evidence/v0.8.0/a1b-results.md)).
+    - **C1 readiness (D-88).** Five blockers were found:
+      - B1 (ECS workload settings) and B5 (the cleanup SDK) are fixed offline;
+      - B2 (data between tasks) and B3 (C1's release identity) wait for the owner's decisions;
+      - B4 (activating the operational workflows) is prepared with each activation.
+      - Details: [C1 readiness](evidence/v0.8.0/c1-readiness.md).
     - F-13 (the campaign jobs never installed boto3) is corrected offline in the template (0.8-20).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;

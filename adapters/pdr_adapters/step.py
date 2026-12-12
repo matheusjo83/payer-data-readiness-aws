@@ -198,6 +198,18 @@ def write_result(results: Path, step: str, record: dict) -> None:
     (results / f"{step}.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
 
 
+def plain_http_settings(plat: str, env) -> str:
+    """On AWS, refuse the emulator settings: they send the S3 credentials over plain HTTP
+    (patches 0001 and 0002, storage.s3_client). Returns the reason, or "" when none is set."""
+    if plat != "aws":
+        return ""
+    if env.get("LAKEHOUSE_S3_ENDPOINT"):
+        return "LAKEHOUSE_S3_ENDPOINT is for a local emulator (plain HTTP); never set on aws"
+    if env.get("DBT_TARGET") == "s3_emulator":
+        return "DBT_TARGET=s3_emulator uses plain HTTP; on aws the target is s3"
+    return ""
+
+
 def run(step: str, args: list[str]) -> int:
     upstream = Path(os.environ.get("PDR_UPSTREAM_DIR", ".")).resolve()
     results = Path(os.environ.get("PDR_RESULTS_DIR", "results")).resolve()
@@ -223,6 +235,9 @@ def run(step: str, args: list[str]) -> int:
         return finish(CONFIG_ERROR, error=str(exc))
     if not (upstream / "Makefile").is_file():
         return finish(CONFIG_ERROR, error=f"no upstream Makefile in {upstream} (PDR_UPSTREAM_DIR)")
+    insecure = plain_http_settings(plat, os.environ)
+    if insecure:
+        return finish(CONFIG_ERROR, error=insecure)
     if (plat, step) in UNAVAILABLE:
         return finish(CONFIG_ERROR, error=f"not available on {plat}: {UNAVAILABLE[(plat, step)]}")
     reason = precondition(step, upstream)

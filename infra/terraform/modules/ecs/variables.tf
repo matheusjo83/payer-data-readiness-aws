@@ -94,3 +94,32 @@ variable "test_profile" {
   type        = bool
   default     = false
 }
+
+variable "workload" {
+  description = <<-EOT
+    The workload settings of the families that run upstream steps (pdr-step): plain environment
+    values (database hosts and names, the lakehouse data path, the dbt target) and secrets taken
+    from Secrets Manager by the execution role (name => valueFrom, such as the RDS-managed master
+    secret's "<arn>:username::"). Applied to the families in `families_with_workload` only; a
+    secret value never appears in the task definition, only its reference.
+  EOT
+  type = object({
+    environment = optional(map(string), {})
+    secrets     = optional(map(string), {})
+  })
+  default = {}
+  validation {
+    condition     = length(setintersection(keys(var.workload.environment), keys(var.workload.secrets))) == 0
+    error_message = "A workload name is either a plain value or a secret, never both."
+  }
+  validation {
+    condition     = !contains(keys(var.workload.environment), "LAKEHOUSE_S3_ENDPOINT") && try(var.workload.environment["DBT_TARGET"], "s3") != "s3_emulator"
+    error_message = "On AWS the lakehouse never uses the emulator endpoint (plain HTTP with credentials)."
+  }
+}
+
+variable "families_with_workload" {
+  description = "Families that receive the workload settings (the pipeline image's upstream steps)."
+  type        = set(string)
+  default     = ["pipeline"]
+}

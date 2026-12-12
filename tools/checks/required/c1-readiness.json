@@ -1,0 +1,17 @@
+{
+  "group": "c1-readiness",
+  "decision": "D-88 (2026-12-12): C1 blockers B1 (ECS workload settings, emulator settings refused) and B5 (the cleanup jobs install the hash-pinned SDK), and the plain-HTTP guard of pdr-step on AWS",
+  "registered_at": "C1 readiness pull request",
+  "required": {
+    "unittest": [
+      "tests.test_cleanup_template.TemplateStructureTest.test_f13_every_role_job_installs_the_hash_pinned_sdk_before_credentials",
+      "tests.test_step_plain_http.PlainHttpTest.test_reasons",
+      "tests.test_step_plain_http.PlainHttpTest.test_run_refuses_before_any_work"
+    ],
+    "terraform_test": [
+      "infra/terraform/modules/ecs/tests/ecs.tftest.hcl::workload_settings_reach_the_pipeline_only",
+      "infra/terraform/modules/ecs/tests/ecs.tftest.hcl::emulator_endpoint_refused",
+      "infra/terraform/modules/ecs/tests/ecs.tftest.hcl::emulator_target_refused"
+    ]
+  }
+}

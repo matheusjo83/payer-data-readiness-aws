@@ -1,0 +1,72 @@
+{
+ "role": "audit",
+ "started": "2026-12-12T20:49:41.098+00:00",
+ "steps": [
+  {
+   "step": 13,
+   "name": "audit: GetObject on a lease (read only)",
+   "status": 200,
+   "code": "",
+   "class": "ok",
+   "attribution": "",
+   "etag": "\"cf97907f290ff8b62f7c4dd3cdf420f1\"",
+   "version": "ARNnyDR8t4Rcrn.6VbE664wpZyumJjvJ",
+   "ms": 200.2,
+   "expected": "200 ok",
+   "pass": true,
+   "at": "2026-12-12T20:49:41.761+00:00"
+  },
+  {
+   "step": 13,
+   "name": "audit: write with If-Match on the current ETag",
+   "status": 403,
+   "code": "AccessDenied",
+   "class": "authorization",
+   "attribution": "explicit deny in an identity-based policy",
+   "etag": null,
+   "version": null,
+   "ms": 71.0,
+   "expected": "403 authorization",
+   "pass": true,
+   "at": "2026-12-12T20:49:41.832+00:00"
+  },
+  {
+   "step": 13,
+   "name": "audit: DeleteObject on a lease",
+   "status": 403,
+   "code": "AccessDenied",
+   "class": "authorization",
+   "attribution": "explicit deny in a resource-based policy",
+   "etag": null,
+   "version": null,
+   "ms": 171.4,
+   "expected": "403 authorization",
+   "pass": true,
+   "at": "2026-12-12T20:49:42.003+00:00",
+   "shows": "refused; W4 shown (S3 names a resource-based policy deny)"
+  }
+ ],
+ "final": {
+  "leases/a1b-validation-20261212-4280398f-deploy.json": {
+   "state": "released",
+   "etag": "\"cf97907f290ff8b62f7c4dd3cdf420f1\""
+  }
+ },
+ "token": "4280398f",
+ "date": "20261212",
+ "identity": {
+  "role": "pdr-github-audit",
+  "account_matches_role_arn": true
+ },
+ "state_bucket": "found by listing: exactly one in the caller's account",
+ "stopped": null,
+ "critical": false,
+ "finished": "2026-12-12T20:49:42.003+00:00",
+ "operations": {
+  "sts:GetCallerIdentity": 1,
+  "list_buckets": 1,
+  "get_object": 1,
+  "put_object": 1,
+  "delete_object": 1
+ }
+}
