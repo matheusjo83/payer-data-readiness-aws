@@ -67,6 +67,18 @@ MUTATIONS = {
     "the publish role": ("role-to-assume: ${{ secrets.PDR_AUDIT_ROLE_ARN }}", "role-to-assume: ${{ secrets.PDR_PUBLISH_ROLE_ARN }}"),
 }
 
+# D-87 (2026-12-12): one token request and one assume-role attempt per job. Kept apart from the 31
+# mutations of D-85 so that both sets are reported individually.
+RETRY_MUTATIONS = {
+    "disable-retry removed from the run job": ("          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)\n", "", 2),
+    "disable-retry false in the deploy job": ("disable-retry: true", "disable-retry: false", 0),
+    "disable-retry as a string": ("disable-retry: true", "disable-retry: 'yes'", 3),
+    "retry-max-attempts added": ("          disable-retry: true", "          retry-max-attempts: 12\n          disable-retry: true", 1),
+    "special-characters-workaround (re-enables retries)": ("          disable-retry: true", "          special-characters-workaround: true\n          disable-retry: true", 1),
+    "existing credentials reused": ("          disable-retry: true", "          use-existing-credentials: true\n          disable-retry: true", 0),
+    "another STS endpoint": ("          disable-retry: true", "          sts-endpoint: https://example.invalid\n          disable-retry: true", 3),
+}
+
 
 def mutate(text: str, old: str, new: str, nth: int | None = None) -> str:
     if nth is None:
@@ -92,6 +104,25 @@ class ValidationOnlyWorkflowTest(unittest.TestCase):
                 mutated = mutate(self.text, old, new, nth[0] if nth else None)
                 self.assertTrue(mutated != self.text, f"{name}: the mutation changed nothing")
                 self.assertTrue(W.findings(mutated), name)
+
+    def test_every_retry_mutation_is_caught(self):
+        for name, (old, new, *nth) in RETRY_MUTATIONS.items():
+            with self.subTest(name):
+                mutated = mutate(self.text, old, new, nth[0] if nth else None)
+                self.assertTrue(mutated != self.text, f"{name}: the mutation changed nothing")
+                self.assertTrue(W.findings(mutated), name)
+        stripped = self.text.replace("          disable-retry: true  # one AssumeRoleWithWebIdentity attempt "
+                                     "(the action retries 12 times by default)\n", "")
+        self.assertEqual(len([f for f in W.findings(stripped) if "disable-retry: true (one token" in f]), 4,
+                         "each of the four jobs")
+
+    def test_disable_retry_in_each_credentials_step(self):
+        doc = yaml.safe_load(self.text)
+        steps = [s for j in W.JOBS for s in doc["jobs"][j]["steps"] if "configure-aws-credentials" in s.get("uses", "")]
+        self.assertEqual(len(steps), 4)
+        for s in steps:
+            self.assertIs(s["with"]["disable-retry"], True)
+            self.assertEqual(set(s["with"]), W.CRED_INPUTS)
 
     def test_no_operational_mode_can_be_selected(self):
         doc = yaml.safe_load(self.text)

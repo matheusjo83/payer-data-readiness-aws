@@ -9,9 +9,10 @@
 # checks every property below, and tests/test_a1b_workflow.py checks that it catches each mutation.
 #
 # Four serial jobs, each in the environment its role trusts, each with its own short OIDC session
-# (900 s, the minimum), each on dedicated leases/a1b-validation-* keys only. Nothing crosses jobs
-# except the plan artifact (token and keys: no account, ARN or bucket name). Reports are sanitized
-# by the script and again by tools/security/sanitize.py before upload.
+# (900 s, the minimum; one token request and one assume-role attempt: disable-retry), each on
+# dedicated leases/a1b-validation-* keys only. Nothing crosses jobs except the plan artifact
+# (token and keys: no account, ARN or bucket name). Reports are sanitized by the script and
+# again by tools/security/sanitize.py before upload.
 name: campaign
 run-name: A1b validation (${{ github.ref_name }})
 
@@ -94,6 +95,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 900
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
           role-session-name: pdr-a1b-deploy-${{ github.run_id }}
       - name: A1b, role deploy (the plan's keys only; stops at the first unexpected outcome)
         env:
@@ -142,6 +144,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 900
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
           role-session-name: pdr-a1b-cleanup-${{ github.run_id }}
       - name: A1b, role cleanup (the plan's keys only; stops at the first unexpected outcome)
         env:
@@ -190,6 +193,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 900
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
           role-session-name: pdr-a1b-run-${{ github.run_id }}
       - name: A1b, role run (the plan's keys only; stops at the first unexpected outcome)
         env:
@@ -239,6 +243,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 900
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
           role-session-name: pdr-a1b-audit-${{ github.run_id }}
       - name: A1b, role audit (the plan's keys only; stops at the first unexpected outcome)
         env:
