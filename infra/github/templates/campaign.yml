@@ -22,6 +22,12 @@
 # always know what to remove and check. The run role cannot list buckets: the state bucket name
 # comes from the secret PDR_STATE_BUCKET. The images file is written by publish.yml (0.8-07, not
 # yet built); deploy refuses images that are not pinned by digest.
+#
+# Mode `a1b-validation` (option B, D-85): no deployment. The campaign jobs are skipped; four
+# validation jobs, one per role and each in the environment its role trusts, run
+# tools/validation/a1b_roles.py against the state bucket on dedicated `leases/a1b-validation-*`
+# keys (W4 and the lease protocol with the GitHub roles: A1b). The roles' trust is unchanged: it
+# already names this file on main. The campaign input must be `A1b` as a typed confirmation.
 name: campaign
 run-name: campaign ${{ inputs.campaign }} (${{ inputs.release }})
 
@@ -47,6 +53,11 @@ on:
         description: "Execution 2: execution 1's billed amount, if known (never lowers the estimate)"
         required: false
         default: ""
+      mode:
+        description: "campaign, or a1b-validation (no deployment: the GitHub roles on the state bucket, D-85)"
+        type: choice
+        options: [campaign, a1b-validation]
+        default: campaign
 
 permissions:
   contents: read
@@ -59,6 +70,7 @@ env:
   AWS_REGION: us-east-1
   RELEASE: ${{ inputs.release }}
   CAMPAIGN: ${{ inputs.campaign }}
+  MODE: ${{ inputs.mode }}
 
 jobs:
   preflight:
@@ -69,6 +81,8 @@ jobs:
     permissions:
       contents: read
       actions: read  # execution 2: the first execution's stage records (artifacts of an earlier run)
+    outputs:
+      account_sha256: ${{ steps.a1b-plan.outputs.account_sha256 }}  # a1b-validation only; job output, never an artifact
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -76,8 +90,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
+      - name: Mode guard (before anything else)
+        run: |
+          case "$MODE" in
+            campaign) ;;
+            a1b-validation) [ "$CAMPAIGN" = "A1b" ] || { echo "a1b-validation needs campaign = A1b (typed confirmation)"; exit 2; } ;;
+            *) echo "unknown mode"; exit 2 ;;
+          esac
       - name: Execution 1's stage records (execution 2 only)
-        if: inputs.execution == '2' && inputs.previous_run_id != ''
+        if: inputs.mode == 'campaign' && inputs.execution == '2' && inputs.previous_run_id != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           pattern: campaign-stage-*
@@ -86,7 +107,7 @@ jobs:
           run-id: ${{ inputs.previous_run_id }}
           github-token: ${{ github.token }}
       - name: Execution 1's final record (execution 2 only)
-        if: inputs.execution == '2' && inputs.previous_run_id != ''
+        if: inputs.mode == 'campaign' && inputs.execution == '2' && inputs.previous_run_id != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: campaign-report
@@ -94,10 +115,12 @@ jobs:
           run-id: ${{ inputs.previous_run_id }}
           github-token: ${{ github.token }}
       - name: Release gate check (D-40)
+        if: inputs.mode == 'campaign'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python tools/release/gate.py "$RELEASE"
       - name: Preflight (controller spec, lease coverage, estimate, gate, account and region; execution 2 gate)
+        if: inputs.mode == 'campaign'
         env:
           ACCOUNT: ${{ secrets.PDR_ACCOUNT_ID }}
           EXECUTION: ${{ inputs.execution }}
@@ -108,6 +131,12 @@ jobs:
           if [ -n "$PREVIOUS_BILLED" ]; then extra+=(--previous-billed-usd "$PREVIOUS_BILLED"); fi
           python tools/lifecycle/campaign.py preflight --release "$RELEASE" --campaign "$CAMPAIGN" --account "$ACCOUNT" \
             --execution "$EXECUTION" "${extra[@]}" --out out
+      - name: A1b plan (token and keys in the artifact; the account hash as a job output only; no AWS call)
+        id: a1b-plan
+        if: inputs.mode == 'a1b-validation'
+        env:
+          ACCOUNT: ${{ secrets.PDR_ACCOUNT_ID }}
+        run: python tools/validation/a1b_roles.py plan --out out/a1b/plan.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
@@ -118,6 +147,7 @@ jobs:
   deploy:
     name: deploy
     needs: preflight
+    if: inputs.mode == 'campaign'
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     environment: aws-campaign
@@ -165,6 +195,7 @@ jobs:
   smoke:
     name: smoke
     needs: deploy
+    if: inputs.mode == 'campaign'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: aws-campaign-run
@@ -201,6 +232,7 @@ jobs:
   benchmark:
     name: benchmark
     needs: [deploy, smoke]
+    if: inputs.mode == 'campaign'
     runs-on: ubuntu-24.04
     timeout-minutes: 600
     environment: aws-campaign-run
@@ -235,7 +267,7 @@ jobs:
   export:
     name: export
     needs: [deploy, smoke, benchmark]
-    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
+    if: always() && inputs.mode == 'campaign' && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     environment: aws-campaign-run
@@ -282,7 +314,7 @@ jobs:
   destroy:
     name: destroy
     needs: [deploy, export]
-    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
+    if: always() && inputs.mode == 'campaign' && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     environment: aws-campaign-cleanup
@@ -325,7 +357,7 @@ jobs:
   audit:
     name: audit
     needs: [deploy, destroy]
-    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
+    if: always() && inputs.mode == 'campaign' && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: aws-audit
@@ -364,7 +396,7 @@ jobs:
   reconcile:
     name: reconcile
     needs: [deploy, audit]
-    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != '' && needs.audit.result != 'success'
+    if: always() && inputs.mode == 'campaign' && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != '' && needs.audit.result != 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: aws-campaign-cleanup
@@ -400,7 +432,7 @@ jobs:
   report:
     name: report
     needs: [deploy, audit, reconcile]
-    if: always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
+    if: always() && inputs.mode == 'campaign' && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployment_id != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -427,4 +459,211 @@ jobs:
         with:
           name: campaign-report
           path: out/report/
+          retention-days: 90
+
+  a1b-deploy:
+    name: a1b-deploy
+    needs: preflight
+    if: inputs.mode == 'a1b-validation' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: aws-campaign
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-deploy, which trusts only its environments and this workflow on main
+    outputs:
+      salt: ${{ steps.salt.outputs.salt }}
+      bucket_hmac: ${{ steps.a1b.outputs.bucket_hmac }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: boto3 (pinned as in tools/requirements-dev.txt), before any credential
+        run: python -m pip install --disable-pip-version-check "$(grep '^boto3==' tools/requirements-dev.txt)"
+      - name: The A1b plan of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: campaign-stage-preflight
+          path: out
+      - name: Per-run salt for run's bucket check (job output only, never in an artifact or a log)
+        id: salt
+        run: python -c 'import secrets; print("salt=" + secrets.token_hex(32))' >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          role-session-name: pdr-a1b-deploy-${{ github.run_id }}
+      - name: A1b, role deploy (the plan's keys only; stops at the first unexpected outcome)
+        id: a1b
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
+          ACCOUNT_SHA256: ${{ needs.preflight.outputs.account_sha256 }}
+          SALT: ${{ steps.salt.outputs.salt }}
+        run: python tools/validation/a1b_roles.py role --role deploy --plan out/a1b/plan.json --out raw/a1b-deploy.json --salt "$SALT"
+      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
+        if: always()
+        run: |
+          mkdir -p publish
+          cp raw/a1b-deploy.json publish/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: a1b-deploy
+          path: publish/
+          retention-days: 90
+
+  a1b-cleanup:
+    name: a1b-cleanup
+    needs: [preflight, a1b-deploy]
+    if: inputs.mode == 'a1b-validation' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: aws-campaign-cleanup
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-cleanup, which trusts only its environments and this workflow on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: boto3 (pinned as in tools/requirements-dev.txt), before any credential
+        run: python -m pip install --disable-pip-version-check "$(grep '^boto3==' tools/requirements-dev.txt)"
+      - name: The A1b plan of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: campaign-stage-preflight
+          path: out
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          role-session-name: pdr-a1b-cleanup-${{ github.run_id }}
+      - name: A1b, role cleanup (the plan's keys only; stops at the first unexpected outcome)
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          ACCOUNT_SHA256: ${{ needs.preflight.outputs.account_sha256 }}
+        run: python tools/validation/a1b_roles.py role --role cleanup --plan out/a1b/plan.json --out raw/a1b-cleanup.json
+      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
+        if: always()
+        run: |
+          mkdir -p publish
+          cp raw/a1b-cleanup.json publish/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: a1b-cleanup
+          path: publish/
+          retention-days: 90
+
+  a1b-run:
+    name: a1b-run
+    needs: [preflight, a1b-deploy, a1b-cleanup]
+    if: inputs.mode == 'a1b-validation' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: aws-campaign-run
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-run, which trusts only its environments and this workflow on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: boto3 (pinned as in tools/requirements-dev.txt), before any credential
+        run: python -m pip install --disable-pip-version-check "$(grep '^boto3==' tools/requirements-dev.txt)"
+      - name: The A1b plan of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: campaign-stage-preflight
+          path: out
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          role-session-name: pdr-a1b-run-${{ github.run_id }}
+      - name: A1b, role run (the plan's keys only; stops at the first unexpected outcome)
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_RUN_ROLE_ARN }}
+          ACCOUNT_SHA256: ${{ needs.preflight.outputs.account_sha256 }}
+          STATE_BUCKET: ${{ secrets.PDR_STATE_BUCKET }}
+          SALT: ${{ needs.a1b-deploy.outputs.salt }}
+          BUCKET_HMAC: ${{ needs.a1b-deploy.outputs.bucket_hmac }}
+        run: python tools/validation/a1b_roles.py role --role run --plan out/a1b/plan.json --out raw/a1b-run.json --salt "$SALT" --bucket-hmac "$BUCKET_HMAC"
+      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
+        if: always()
+        run: |
+          mkdir -p publish
+          cp raw/a1b-run.json publish/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: a1b-run
+          path: publish/
+          retention-days: 90
+
+  a1b-audit:
+    name: a1b-audit
+    needs: [preflight, a1b-deploy, a1b-cleanup, a1b-run]
+    if: inputs.mode == 'a1b-validation' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: aws-audit
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-audit, which trusts only its environments and this workflow on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: boto3 (pinned as in tools/requirements-dev.txt), before any credential
+        run: python -m pip install --disable-pip-version-check "$(grep '^boto3==' tools/requirements-dev.txt)"
+      - name: The A1b plan of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: campaign-stage-preflight
+          path: out
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_AUDIT_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+          role-session-name: pdr-a1b-audit-${{ github.run_id }}
+      - name: A1b, role audit (the plan's keys only; stops at the first unexpected outcome)
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_AUDIT_ROLE_ARN }}
+          ACCOUNT_SHA256: ${{ needs.preflight.outputs.account_sha256 }}
+        run: python tools/validation/a1b_roles.py role --role audit --plan out/a1b/plan.json --out raw/a1b-audit.json
+      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
+        if: always()
+        run: |
+          mkdir -p publish
+          cp raw/a1b-audit.json publish/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: a1b-audit
+          path: publish/
           retention-days: 90

@@ -1,0 +1,17 @@
+{
+  "group": "a1b-option-b",
+  "decision": "D-85, option B approved by the owner on 2026-12-12 for offline preparation: A1b as a mode of campaign.yml (the roles' trust already names it), no IAM change; not activated",
+  "registered_at": "A1b option B pull request",
+  "required": {
+    "unittest": [
+      "tests.test_a1b_roles.A1bPlanTest.test_bucket_hmac_needs_the_salt_and_matches_only_the_same_name",
+      "tests.test_a1b_roles.A1bPlanTest.test_guard_refuses_everything_outside_the_plan",
+      "tests.test_a1b_roles.A1bPlanTest.test_identity_needs_the_preflight_hash",
+      "tests.test_a1b_roles.A1bPlanTest.test_keys_are_never_deployment_leases",
+      "tests.test_a1b_roles.A1bPlanTest.test_plan_has_no_account_and_no_account_hash",
+      "tests.test_a1b_roles.A1bPlanTest.test_plan_refuses_bad_inputs",
+      "tests.test_campaign_template.TemplateStructureTest.test_d85_modes_never_mix",
+      "tests.test_campaign_template.TemplateStructureTest.test_d85_preflight_in_a1b_mode"
+    ]
+  }
+}

@@ -1,5 +1,32 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, environments reconciled; A1b option B prepared offline)
+
+- **State.** `main` is at `d065417` (merge of #40). The branch `a1b-option-b` holds:
+  - the `campaign.yml` mode `a1b-validation`;
+  - `tools/validation/a1b_roles.py`, its moto rehearsal (12 scenarios) and its tests;
+  - the records and the corrections.
+- **GitHub (read only, 18:44Z).** Five environments, six secrets, six rules.
+  - `aws-preflight` is configured with `PDR_ACCOUNT_ID`, and `PDR_STATE_BUCKET` is set.
+  - The bucket equals the Terraform output `state_bucket`: the only `pdr-tfstate-*` bucket, in
+    us-east-1.
+  - The trusts are compatible.
+  - `aws-publish` is absent, as planned.
+- **Corrections recorded.**
+  - The A1b environment names in the post-apply record were wrong.
+  - The A1a rehearsal rerun after the placeholder change had lost the attribution; it is fixed,
+    and the attribution is now checked.
+- **Found.** F-13: the campaign jobs never install boto3 (0.8-20, before C1).
+- **Waiting for the owner.**
+  - The merge of this preparation.
+  - Then, each with its own authorization:
+    - activating `campaign.yml`: the `check_repo.py` exception, the move, and whether to block
+      `mode: campaign` until C1;
+    - the A1b run;
+    - the operator's read-back.
+  - Still open: A2 and the F-12 dry run.
+- **Not authorized.** IAM, Terraform apply, workflows, the A1b run.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, A1a resumed and complete with limitations)
 
 - **State.** `main` is at `9412ee4` (the merge of #39). The branch `a1a-resume` holds the revised

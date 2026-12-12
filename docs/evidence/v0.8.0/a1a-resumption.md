@@ -68,8 +68,15 @@ no AWS access. moto does not evaluate bucket policies, so the W4 refusals and ev
 injected at the HTTP layer; the script runs unmodified. **18 scenarios, all as expected**
 before the real run (summary SHA-256 `117d776a…`). After the run, the rehearsal's fake account,
 ARN and credentials were replaced by the project's placeholders so the repository check passes.
-It was rerun with the same 18 outcomes (summary `869fac2f…`). The validated script did not
-change.
+It was rerun (summary `869fac2f…`) and the validated script did not change.
+
+**Correction, 2026-12-12:** that rerun was **not** equivalent. Its placeholder messages contained
+angle brackets, which made the injected XML error bodies invalid. botocore then lost the error
+code and the message, so scenario 2 (403 with a resource-policy deny) showed "attribution not
+shown". It was still counted as passing, because the rehearsal did not check the attribution.
+The rehearsal before the real run (`117d776a…`) was correct. The rehearsal now uses plain words
+and checks the attribution of step 7 and of the deletions. Rerun: 18 of 18, with the
+attributions as designed. This does not affect the real run, which read S3's own messages.
 
 | Scenario | Outcome |
 |---|---|

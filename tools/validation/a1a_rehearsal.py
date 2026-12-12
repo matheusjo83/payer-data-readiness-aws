@@ -43,7 +43,9 @@ L = A.L
 BUCKET, TOKEN = "rehearsal-state", "4a559e8d"
 DEP = f"a1-validation-{A.DATE}-{TOKEN}"
 KEY, RACE = L.key_for(DEP), L.key_for(DEP + "-race")
-DENY = ("User: <principal> is not authorized to perform: s3:PutObject on resource: <object> "
+# Plain words, no angle brackets: the message goes into an XML error body, which must stay valid
+# for botocore to read the error code and message.
+DENY = ("User: PRINCIPAL is not authorized to perform: s3:PutObject on resource: OBJECT "
         "with an explicit deny in a resource-based policy")
 # moto evaluates some bucket-policy denies itself; the rehearsal policy denies an unrelated action so
 # that every W4 refusal comes from the injection below (its hash is still checked by the script)
@@ -251,7 +253,11 @@ def main() -> int:
                 and r["main_versions"] == 3 and r["race_versions"] == 20 and r["main_markers"] == 0 \
                 and rep["versions"][KEY]["delete_markers"] == []
             s7 = next(s for s in rep["steps"] if s.get("step") == 7)
-            ok = ok and s7["pass"] is True
+            want7 = {"501": "refused by S3 (501)", "403": "W4 shown",
+                     "403-unattributed": "W4 attribution not shown"}[sc["step7"]]
+            ok = ok and s7["pass"] is True and want7 in s7["shows"]
+            # the deletions: W4 named in S3's message (the injected deny is attributed)
+            ok = ok and all("W4 shown" in s.get("shows", "") for s in rep["steps"] if s.get("step") == 10)
         rows.append({"scenario": name, "rc": r["rc"], "stopped": stop, "critical": rep.get("critical"),
                      "rounds": len(rep["rounds"]), "main_versions": r["main_versions"],
                      "race_versions": r["race_versions"], "delete_markers": r["main_markers"],

@@ -159,6 +159,12 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     - W4's two wildcard statements and plain HTTP are shown only in the simulator. Plain HTTP is
       to be reviewed before C1.
     - The GitHub roles are not covered (A1b, A2).
+  - GitHub environments reconciled (2026-12-12): five environments, six secrets, six rules.
+    `PDR_STATE_BUCKET` was checked against the Terraform output without showing it
+    ([record](evidence/v0.8.0/github-environments.md)).
+  - A1b, option B (D-85): prepared offline as a mode of `campaign.yml`; not activated and not run
+    ([design](evidence/v0.8.0/a1b-option-b.md)). Found while preparing: F-13, the campaign jobs never
+    install boto3 (0.8-20).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;
