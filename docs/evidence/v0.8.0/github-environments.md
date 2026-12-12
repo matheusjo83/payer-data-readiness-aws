@@ -105,11 +105,14 @@ displaying the name:
 - it is reachable with the expected owner.
 
 The owner stored the name of that only bucket, so the secret matches the output **by the owner's
-statement**. The API cannot show the value. A1b checks it at run time: the run job compares an
-HMAC of the secret with the HMAC of the bucket that deploy finds by listing
-([A1b, option B](a1b-option-b.md)).
+statement**. The API cannot show the value. A1b checks it at run time without sharing the name
+between jobs. The run job reads the registry in `PDR_STATE_BUCKET`, with the caller's account as
+expected owner. Deploy finds exactly one `pdr-tfstate-*` bucket by listing
+([A1b, option B](a1b-option-b.md), section 3).
 
 **Still unverifiable before a run.** Each role ARN secret holds the intended role, and
-`PDR_ACCOUNT_ID` holds the account. A1b's jobs check both at run time: each job's assumed role
-name, and the caller's account hash against the preflight's hash of `PDR_ACCOUNT_ID`.
+`PDR_ACCOUNT_ID` holds the account.
+- A1b's jobs check the first at run time: the assumed role's name, and the caller's account
+  against the account in the job's own role ARN.
+- A1b does not use `PDR_ACCOUNT_ID`; the campaign preflight checks it.
 

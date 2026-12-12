@@ -123,6 +123,14 @@ class ValidationOnlyWorkflowTest(unittest.TestCase):
         self.assertFalse((ROOT / ".github/workflows/campaign.yml").exists())
         self.assertNotIn("a1b", TEMPLATE.read_text())
 
+    def test_inactive_today_check_repo_refuses_it_in_place(self):
+        """Activation needs the owner's authorization and a check_repo.py exception (not made)."""
+        import check_repo
+        found = check_repo.workflow_findings(".github/workflows/campaign.yml", self.text)
+        self.assertTrue(any("OIDC token permission" in f for f in found))
+        self.assertTrue(any("AWS credentials action" in f for f in found))
+        self.assertFalse(list((ROOT / ".github/workflows").glob("*a1b*")))
+
     def test_a80_stays_deferred(self):
         """The run role's policy grants nothing on leases/ (A-80 deferred), so run cannot write a lease."""
         text = (ROOT / "infra/terraform/modules/iam-guardrails/main.tf").read_text()

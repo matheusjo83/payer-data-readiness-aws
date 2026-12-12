@@ -301,8 +301,9 @@ policy refuses what it should, including for an administrator.
     `aws-campaign-run`, `aws-audit` or `aws-publish`. It also accepts only the workflow files it
     names on `main`: `campaign.yml`, plus `cleanup.yml` for cleanup, `reconcile.yml` for audit and
     `publish.yml` for publish.
-  - A separate validation workflow would be refused by STS. The owner chose option B (D-85): A1b
-    as a mode of `campaign.yml` ([A1b, option B](a1b-option-b.md)).
+  - A workflow file with any other name would be refused by STS. The owner chose option B
+    (D-85): A1b runs from a validation-only file named `campaign.yml`
+    ([A1b, option B](a1b-option-b.md)).
 
 **Resources and isolation.** The state bucket only; keys
 `leases/a1-validation-20261212-<token>.json` and, for concurrency,

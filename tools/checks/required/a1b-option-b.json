@@ -16,6 +16,7 @@
       "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_approved_hash_is_recorded",
       "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_environments_and_roles",
       "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_every_mutation_is_caught",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_inactive_today_check_repo_refuses_it_in_place",
       "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_no_operational_mode_can_be_selected",
       "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_the_file_is_clean",
       "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_the_operational_template_stays_a_template",

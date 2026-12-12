@@ -76,7 +76,10 @@ code and the message, so scenario 2 (403 with a resource-policy deny) showed "at
 shown". It was still counted as passing, because the rehearsal did not check the attribution.
 The rehearsal before the real run (`117d776a…`) was correct. The rehearsal now uses plain words
 and checks the attribution of step 7 and of the deletions. Rerun: 18 of 18, with the
-attributions as designed. This does not affect the real run, which read S3's own messages.
+attributions as designed, and summary `117d776a…`, **identical to the rehearsal before the real
+run**. `tests/test_rehearsal_attribution.py` now catches the defect: it parses every injected
+message through botocore, and a mutation with angle brackets shows the loss. This does not affect
+the real run, which read S3's own messages. No A1a operation was repeated.
 
 | Scenario | Outcome |
 |---|---|

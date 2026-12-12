@@ -195,9 +195,9 @@ evidence passes `tools/security/sanitize.py` before it is kept.
   - Evidence: [first run](evidence/v0.8.0/a1a-lease-validation.md),
     [resumption](evidence/v0.8.0/a1a-resumption.md).
 - **A1b (the GitHub roles): prepared offline (D-85, option B), not run.**
-  - The roles' trusts accept only their workflow files on `main`, so A1b is a mode of
-    `campaign.yml`.
+  - The roles' trusts accept only their workflow files on `main`, so A1b runs from a
+    validation-only `campaign.yml` that can do nothing else. It is not active.
   - Each role has expected outcomes from level M (hypotheses).
-  - Rehearsed against moto: 12 scenarios.
+  - Rehearsed against moto: 16 scenarios. A-80 stays deferred: the run role has no lease access.
   - [Design](evidence/v0.8.0/a1b-option-b.md).
 

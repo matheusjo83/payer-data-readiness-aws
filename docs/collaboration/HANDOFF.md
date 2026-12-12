@@ -1,31 +1,33 @@
 # Development handoff
 
-## Verified checkpoint — 2026-12-12 (Claude Code, environments reconciled; A1b option B prepared offline)
+## Verified checkpoint — 2026-12-12 (Claude Code, A1b validation-only workflow; F-13 corrected offline)
 
-- **State.** `main` is at `d065417` (merge of #40). The branch `a1b-option-b` holds:
-  - the `campaign.yml` mode `a1b-validation`;
-  - `tools/validation/a1b_roles.py`, its moto rehearsal (12 scenarios) and its tests;
-  - the records and the corrections.
-- **GitHub (read only, 18:44Z).** Five environments, six secrets, six rules.
-  - `aws-preflight` is configured with `PDR_ACCOUNT_ID`, and `PDR_STATE_BUCKET` is set.
-  - The bucket equals the Terraform output `state_bucket`: the only `pdr-tfstate-*` bucket, in
-    us-east-1.
-  - The trusts are compatible.
-  - `aws-publish` is absent, as planned.
-- **Corrections recorded.**
-  - The A1b environment names in the post-apply record were wrong.
-  - The A1a rehearsal rerun after the placeholder change had lost the attribution; it is fixed,
-    and the attribution is now checked.
-- **Found.** F-13: the campaign jobs never install boto3 (0.8-20, before C1).
-- **Waiting for the owner.**
-  - The merge of this preparation.
-  - Then, each with its own authorization:
-    - activating `campaign.yml`: the `check_repo.py` exception, the move, and whether to block
-      `mode: campaign` until C1;
-    - the A1b run;
-    - the operator's read-back.
-  - Still open: A2 and the F-12 dry run.
-- **Not authorized.** IAM, Terraform apply, workflows, the A1b run.
+- **State.** `main` is at `d065417`. The branch `a1b-option-b` holds:
+  - `f9488c4`: the first preparation, kept in the history;
+  - the restructure into a validation-only `campaign.yml`;
+  - F-13, in its own commit;
+  - the records.
+- **Done.**
+  - **Structural lock.** A1b runs only from `infra/github/validation/campaign.yml`: one free-text
+    input, five fixed jobs, and allow-listed commands and actions. `tools/checks/a1b_workflow.py`
+    checks it, and 31 mutations are caught. Its SHA-256 is in `approved.json`. The operational
+    template has no A1b mode.
+  - **Identifiers.** Nothing crosses jobs. No hash or HMAC of an identifier is used. The run job
+    proves the bucket through the registry, with an expected owner.
+  - **F-13.** The template's seven role jobs install `tools/requirements-aws.txt`, hash-pinned,
+    before their credentials; checked in a fresh environment.
+  - **A1a rehearsal.** The regression test was added, and the corrected rehearsal equals the
+    pre-run one (`117d776a…`).
+- **Waiting for the owner.** The review and merge of the pull request. Then, each with its own
+  authorization:
+  - the activation: the path- and hash-bound `check_repo.py` exception and the copy of the file;
+  - the A1b run;
+  - the operator's read-back;
+  - deactivation after the run.
+
+  Still open: A2 and the F-12 dry run.
+- **Not authorized.** The move or activation of `campaign.yml`, IAM, apply, A1b, AWS writes,
+  C1 to C3.
 
 ## Verified checkpoint — 2026-12-12 (Claude Code, A1a resumed and complete with limitations)
 

@@ -57,10 +57,10 @@ jobs:
         run: ruff check --output-format github .
       - name: ShellCheck
         run: git ls-files -z '*.sh' adapters/bin | xargs -0 grep -lZ '^#!.*\(ba\)\?sh' | xargs -0 shellcheck
-      - name: actionlint (workflows and the non-runnable campaign template)
-        run: actionlint && actionlint infra/github/templates/campaign.yml
+      - name: actionlint (workflows, the non-runnable campaign template and the inactive A1b workflow)
+        run: actionlint && actionlint infra/github/templates/campaign.yml infra/github/validation/campaign.yml
       - name: zizmor (offline audits)
-        run: zizmor --offline --persona=auditor .github/workflows infra/github/templates/campaign.yml
+        run: zizmor --offline --persona=auditor .github/workflows infra/github/templates/campaign.yml infra/github/validation/campaign.yml
 
   security:
     name: security
