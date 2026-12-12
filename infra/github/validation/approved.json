@@ -1,0 +1,7 @@
+{
+  "file": "infra/github/validation/campaign.yml",
+  "activate_as": ".github/workflows/campaign.yml",
+  "sha256": "888b3cd71f4c2952dff5682b6ebd259bc2f242ed38e5de173e68dddc1c25556e",
+  "status": "prepared offline under D-85; activation not authorized",
+  "note": "The SHA-256 of the exact bytes the owner reviews. Activation copies this file unchanged; tests/test_a1b_workflow.py fails when the file and this hash differ, so any change needs a new review and a new hash."
+}

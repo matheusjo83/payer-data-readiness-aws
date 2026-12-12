@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline rehearsal of A1b (`a1b_roles.py`, campaign.yml mode `a1b-validation`) against moto.
+"""Offline rehearsal of A1b (`a1b_roles.py`, the validation-only campaign.yml) against moto.
 
 Usage: a1b_rehearsal.py --out DIR
 
@@ -9,17 +9,20 @@ identity check sees `assumed-role/pdr-github-<role>/...`. moto evaluates neither
 bucket policy, so each role's decisions on `leases/*` (from the deployed policies, level M) and
 S3's 501 for the wildcard forms (A1a) are injected at the HTTP layer; an injected answer also
 points the request at a missing bucket, so moto never applies it. The workflow is replayed in
-order: preflight plan, deploy (HMAC as a job output), cleanup, run, audit.
+order: plan, deploy, cleanup, run, audit, with the job environment GitHub would give (ref,
+workflow ref, the role ARN secret). Nothing crosses jobs but the plan file. Every report, the plan
+and everything printed are checked for the account, the bucket name and the role ARNs.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import sys
-import tempfile
 from pathlib import Path
 
 ACCOUNT = "1" * 12  # the documented placeholder (as in tools/lifecycle/simulate.py)
@@ -83,6 +86,10 @@ class Policies:
         im = im.decode() if isinstance(im, bytes) else im
         inm = inm.decode() if isinstance(inm, bytes) else inm
         f = self.fault.get(role, {})
+        if m == "PUT":
+            self.puts = getattr(self, "puts", 0) + 1
+            if f.get("server_error_at_put") == self.puts:
+                return resp(500, "InternalError", "internal error")
         if m in ("GET", "HEAD"):
             if role == "run" and not f.get("run_can_read"):
                 return resp(403, "AccessDenied", NO_ALLOW)
@@ -103,11 +110,15 @@ class Policies:
 def run(sc: dict, out: Path, name: str) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     pol = Policies(sc.get("fault", {}))
-    results, gh_out = {}, {}
-    with mock_aws():
+    results = {}
+    printed = io.StringIO()
+    arns = []
+    with mock_aws(), contextlib.redirect_stdout(printed):
         admin = boto3.client("s3", region_name="us-east-1")
         admin.create_bucket(Bucket=BUCKET)
         admin.put_bucket_versioning(Bucket=BUCKET, VersioningConfiguration={"Status": "Enabled"})
+        if not sc.get("no_registry"):
+            admin.put_object(Bucket=BUCKET, Key=B.REGISTRY_KEY, Body=b'{"deployments": []}')
         if sc.get("second_state_bucket"):
             admin.create_bucket(Bucket="pdr-tfstate-other")
         if sc.get("key_exists"):
@@ -115,7 +126,7 @@ def run(sc: dict, out: Path, name: str) -> dict:
         iam = boto3.client("iam", region_name="us-east-1")
         trust = json.dumps({"Version": "2012-10-17", "Statement": []})
         for r in ROLES:
-            iam.create_role(RoleName=f"pdr-github-{r}", Path="/pdr/", AssumeRolePolicyDocument=trust)
+            arns.append(iam.create_role(RoleName=f"pdr-github-{r}", Path="/pdr/", AssumeRolePolicyDocument=trust)["Role"]["Arn"])
         orig = A.Guarded.client
 
         def client(self):
@@ -125,55 +136,47 @@ def run(sc: dict, out: Path, name: str) -> dict:
 
         A.Guarded.client = client
         try:
-            # preflight: the plan (no AWS)
             plan_path = out / "plan.json"
-            pre_out = Path(tempfile.mkstemp(dir=out)[1])
-            os.environ.update(ACCOUNT=sc.get("plan_account", ACCOUNT), GITHUB_OUTPUT=str(pre_out))
-            sys.argv = ["a1b_roles.py", "plan", "--out", str(plan_path), "--token", sc["token"]]
-            rc = B.main()
+            sys.argv = ["a1b_roles.py", "plan", "--out", str(plan_path), "--token", sc.get("plan_token", sc["token"])]
+            rc = B.main({})
             results["plan"] = rc
             if rc != 0:
-                return {"results": results, "objects": {}, "plan_has_hash": None, "leaks": 0}
+                return {"results": results, "objects": {}, "leaks": 0}
             plan = json.loads(plan_path.read_text())
             plan["date"] = sc["date"]
             plan["keys"] = B.keys_for(sc["date"], sc["token"])
             if sc.get("tamper_plan"):
                 plan["keys"]["deploy"] = "leases/other.json"
             plan_path.write_text(json.dumps(plan))
-            outputs = dict(line.split("=", 1) for line in pre_out.read_text().split())
-            account_hash = sc.get("account_hash", outputs["account_sha256"])
-            salt = os.urandom(32).hex()
             sts = boto3.client("sts", region_name="us-east-1")
             for r in ROLES:
                 A.OPS.clear()
                 A.LOG.clear()
-                pol.role = r
+                pol.role, pol.puts = r, 0
                 creds_role = sc.get("assume", {}).get(r, r)
                 role_arn = iam.get_role(RoleName=f"pdr-github-{creds_role}")["Role"]["Arn"]
                 c = sts.assume_role(RoleArn=role_arn, RoleSessionName=f"a1b-{r}")["Credentials"]
-                env = {"AWS_ACCESS_KEY_ID": c["AccessKeyId"], "AWS_SECRET_ACCESS_KEY": c["SecretAccessKey"],
-                       "AWS_SESSION_TOKEN": c["SessionToken"], "ACCOUNT_SHA256": account_hash}
-                job_out = Path(tempfile.mkstemp(dir=out)[1])
-                env["GITHUB_OUTPUT"] = str(job_out)
-                argv = ["a1b_roles.py", "role", "--role", r, "--plan", str(plan_path), "--out", str(out / f"a1b-{r}.json")]
-                if r == "deploy":
-                    argv += ["--salt", salt]
+                secret_arn = iam.get_role(RoleName=f"pdr-github-{r}")["Role"]["Arn"]
+                if sc.get("secret_account"):
+                    secret_arn = secret_arn.replace(ACCOUNT, sc["secret_account"])
+                env = {"GITHUB_REF": sc.get("ref", "refs/heads/main"),
+                       "GITHUB_WORKFLOW_REF": sc.get("workflow_ref", "owner/repo/.github/workflows/campaign.yml@refs/heads/main"),
+                       "PDR_ROLE_ARN": secret_arn}
                 if r == "run":
                     env["STATE_BUCKET"] = sc.get("state_bucket_secret", BUCKET)
-                    argv += ["--salt", salt, "--bucket-hmac", gh_out.get("bucket_hmac", "")]
-                saved = {k: os.environ.get(k) for k in env}
-                os.environ.update(env)
-                sys.argv = argv
+                creds = {"AWS_ACCESS_KEY_ID": c["AccessKeyId"], "AWS_SECRET_ACCESS_KEY": c["SecretAccessKey"],
+                         "AWS_SESSION_TOKEN": c["SessionToken"]}
+                saved = {k: os.environ.get(k) for k in creds}
+                os.environ.update(creds)
+                sys.argv = ["a1b_roles.py", "role", "--role", r, "--plan", str(plan_path), "--out", str(out / f"a1b-{r}.json")]
                 try:
-                    rc = B.main()
+                    rc = B.main(env)
                 finally:
                     for k, v in saved.items():
                         if v is None:
                             os.environ.pop(k, None)
                         else:
                             os.environ[k] = v
-                if r == "deploy" and job_out.read_text():
-                    gh_out.update(line.split("=", 1) for line in job_out.read_text().split())
                 rep = json.loads((out / f"a1b-{r}.json").read_text())
                 results[r] = {"rc": rc, "stopped": rep.get("stopped"), "critical": rep.get("critical"),
                               "steps": sum(1 for s in rep["steps"] if "step" in s), "operations": rep.get("operations")}
@@ -182,30 +185,36 @@ def run(sc: dict, out: Path, name: str) -> dict:
         finally:
             A.Guarded.client = orig
         objects = {}
-        for k in sorted(o["Key"] for o in admin.list_objects_v2(Bucket=BUCKET).get("Contents", [])):
+        for k in sorted(o["Key"] for o in admin.list_objects_v2(Bucket=BUCKET, Prefix="leases/").get("Contents", [])):
             v = admin.list_object_versions(Bucket=BUCKET, Prefix=k)
             body = json.loads(admin.get_object(Bucket=BUCKET, Key=k)["Body"].read() or b"{}")
             objects[k] = {"versions": len(v.get("Versions", [])), "markers": len(v.get("DeleteMarkers", [])),
                           "status": body.get("status"), "generation": body.get("generation"),
                           "owner": (body.get("holder") or {}).get("owner_id")}
-    texts = [p.read_text() for p in out.glob("a1b-*.json")] + [plan_path.read_text()]
-    leaks = [t for t in texts if BUCKET in t or ACCOUNT in t]
-    return {"results": results, "objects": objects, "leaks": len(leaks),
-            "plan_has_hash": "account_sha256" in plan_path.read_text()}
+    sys.stdout.write(printed.getvalue())
+    texts = [p.read_text() for p in out.glob("a1b-*.json")] + [plan_path.read_text(), printed.getvalue()]
+    secrets_ = [BUCKET, ACCOUNT, *arns, sc.get("state_bucket_secret", BUCKET)]
+    leaks = [t for t in texts if any(x in t for x in secrets_)]
+    return {"results": results, "objects": objects, "leaks": len(leaks)}
 
 
 BASE = {"token": "0a1b2c3d", "date": "20261213"}
 SCENARIOS = [
     ("all four roles as the deployed policies say", {}, "all"),
-    ("PDR_ACCOUNT_ID is not 12 digits", {"plan_account": "12345"}, "plan"),
-    ("the account hash does not match the caller", {"account_hash": "0" * 64}, "deploy"),
+    ("the plan token is not 8 hex characters", {"plan_token": "xyz"}, "plan"),
+    ("dispatched from another branch", {"ref": "refs/heads/feature"}, "deploy"),
+    ("run from another workflow file", {"workflow_ref": "owner/repo/.github/workflows/other.yml@refs/heads/main"},
+     "deploy"),
+    ("the role ARN secret names another account", {"secret_account": "2" * 12}, "deploy"),
     ("deploy's job holds the cleanup role", {"assume": {"deploy": "cleanup"}}, "deploy"),
     ("the plan names a key outside the scope", {"tamper_plan": True}, "deploy"),
     ("two state buckets", {"second_state_bucket": True}, "deploy"),
     ("the deploy key already exists", {"key_exists": True}, "deploy"),
     ("deploy: unconditional write accepted", {"fault": {"deploy": {"unconditional_accepted": True}}}, "deploy!"),
     ("cleanup: deletion accepted", {"fault": {"cleanup": {"delete_accepted": True}}}, "cleanup!"),
+    ("deploy: an unexpected 500 at the second create", {"fault": {"deploy": {"server_error_at_put": 2}}}, "deploy"),
     ("run: PDR_STATE_BUCKET names another bucket", {"state_bucket_secret": "pdr-tfstate-wrong"}, "run"),
+    ("run: the registry is absent (bucket not shown)", {"no_registry": True}, "run"),
     ("run: a lease read is allowed (A-80 not granted)", {"fault": {"run": {"run_can_read": True}}}, "run!"),
     ("audit: a lease write is accepted", {"fault": {"audit": {"may_write": True}}}, "audit!"),
 ]
@@ -235,7 +244,7 @@ def main() -> int:
             stopped = res.get(where, {})
             later = ROLES[ROLES.index(where) + 1:]
             ok = stopped.get("rc") == 1 and bool(stopped.get("critical")) == critical and not any(x in res for x in later)
-        ok = ok and r["leaks"] == 0 and r["plan_has_hash"] in (False, None)
+        ok = ok and r["leaks"] == 0
         bad += not ok
         rows.append({"scenario": name, "expected": expect, "ok": ok, "results": res, "objects": r["objects"],
                      "leaks": r["leaks"]})

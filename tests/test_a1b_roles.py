@@ -1,13 +1,12 @@
-"""A1b script (D-85, option B): the plan, the key guard and the identity hashes, offline. The full
+"""A1b script (D-85, option B): the plan, the key guard, where it may run, the identity checks and
+the scrubbing, offline. The full
 flows run against moto in tools/validation/a1b_rehearsal.py. Needs boto3 (the `adapters` CI job)."""
 
 from __future__ import annotations
 
 import datetime as dt
 import importlib.util
-import os
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -38,19 +37,16 @@ class A1bPlanTest(unittest.TestCase):
             self.assertRegex(k, self.B.KEY_RE)
             self.assertTrue(k.startswith("leases/a1b-validation-"))
 
-    def test_plan_has_no_account_and_no_account_hash(self):
-        account = "1" * 12
-        plan = self.B.make_plan("0a1b2c3d", account, dt.date(2026, 12, 13))
-        text = str(plan)
-        self.assertNotIn(account, text)
-        self.assertNotIn(self.B.account_sha256(account), text)
+    def test_plan_holds_only_a_token_and_keys(self):
+        plan = self.B.make_plan("0a1b2c3d", dt.date(2026, 12, 13))
+        self.assertEqual(set(plan), {"schema", "date", "token", "keys"})
         self.assertEqual(self.B.check_plan(plan), plan["keys"])
 
     def test_plan_refuses_bad_inputs(self):
-        for token, account in (("0a1b2c3", "1" * 12), ("0a1b2c3d", "12345"), ("0a1b2c3d", "")):
+        for token in ("0a1b2c3", "0A1B2C3D", "", "0a1b2c3d0"):
             with self.assertRaises(self.B.A.Stop):
-                self.B.make_plan(token, account, dt.date(2026, 12, 13))
-        plan = self.B.make_plan("0a1b2c3d", "1" * 12, dt.date(2026, 12, 13))
+                self.B.make_plan(token, dt.date(2026, 12, 13))
+        plan = self.B.make_plan("0a1b2c3d", dt.date(2026, 12, 13))
         plan["keys"]["deploy"] = "leases/other.json"
         with self.assertRaises(self.B.A.Stop):
             self.B.check_plan(plan)
@@ -67,29 +63,51 @@ class A1bPlanTest(unittest.TestCase):
         for k in keys:
             self.assertEqual(g.guard(k), k)
 
-    def test_identity_needs_the_preflight_hash(self):
-        with self.assertRaises(self.B.A.Stop):
-            self.B.check_identity(None, "deploy", "")
+    def test_main_and_the_workflow_file_only(self):
+        good = {"GITHUB_REF": "refs/heads/main",
+                "GITHUB_WORKFLOW_REF": "owner/repo/.github/workflows/campaign.yml@refs/heads/main"}
+        self.B.check_where(good)
+        for bad in ({**good, "GITHUB_REF": "refs/heads/a1b-option-b"}, {**good, "GITHUB_REF": "refs/tags/v0.8.0"},
+                    {**good, "GITHUB_WORKFLOW_REF": "owner/repo/.github/workflows/other.yml@refs/heads/main"},
+                    {**good, "GITHUB_WORKFLOW_REF": "owner/repo/.github/workflows/campaign.yml@refs/heads/x"}, {}):
+            with self.assertRaises(self.B.A.Stop):
+                self.B.check_where(bad)
 
-    def test_bucket_hmac_needs_the_salt_and_matches_only_the_same_name(self):
-        salt = "ab" * 32
-        self.assertEqual(self.B.bucket_hmac(salt, "pdr-tfstate-x"), self.B.bucket_hmac(salt, "pdr-tfstate-x"))
-        self.assertNotEqual(self.B.bucket_hmac(salt, "pdr-tfstate-x"), self.B.bucket_hmac(salt, "pdr-tfstate-y"))
-        self.assertNotEqual(self.B.bucket_hmac(salt, "pdr-tfstate-x"), self.B.bucket_hmac("cd" * 32, "pdr-tfstate-x"))
-        with tempfile.NamedTemporaryFile("r") as f:
-            old = os.environ.get("GITHUB_OUTPUT")
-            os.environ["GITHUB_OUTPUT"] = f.name
-            try:
-                with self.assertRaises(self.B.A.Stop):
-                    self.B.publish_bucket_hmac("short", "pdr-tfstate-x")
-                self.B.publish_bucket_hmac(salt, "pdr-tfstate-x")
-                self.assertEqual(f.read().strip(), "bucket_hmac=" + self.B.bucket_hmac(salt, "pdr-tfstate-x"))
-            finally:
-                if old is None:
-                    os.environ.pop("GITHUB_OUTPUT")
-                else:
-                    os.environ["GITHUB_OUTPUT"] = old
+    def test_identity_needs_the_role_arn_of_its_own_role(self):
+        for arn in ("", "arn:aws:iam::111111111111:role/pdr-github-deploy", "arn:aws:iam::111111111111:role/pdr/pdr-github-run",
+                    "arn:aws:iam::111111111111:role/pdr/pdr-github-publish"):
+            with self.assertRaises(self.B.A.Stop):
+                self.B.check_identity(None, "deploy", arn)  # refused before any AWS call
 
+    def test_nothing_identifying_leaves_the_script(self):
+        acct, bucket = "1" * 12, "pdr-tfstate-example-1"
+        arn = "arn:aws:iam::111111111111:role/pdr/pdr-github-run"
+        text = self.B.safe(f"x {acct} {arn} {bucket} s3://{bucket}/leases/a AKIA" + "A" * 16 + " secret-value",
+                           "secret-value")
+        for v in (acct, arn, bucket, "AKIA", "secret-value"):
+            self.assertNotIn(v, text)
+        self.assertFalse(hasattr(self.B, "account_sha256") or hasattr(self.B, "bucket_hmac"),
+                         "no hash of an identifier is computed")
+
+    def test_run_proves_the_bucket_only_with_a_200_on_the_registry(self):
+        keys = self.B.keys_for("20261213", "0a1b2c3d")
+
+        class G:
+            def __init__(self, status):
+                self.status, self.calls = status, []
+
+            def head_registry(self):
+                return {"status": self.status, "code": str(self.status)}
+
+            def call(self, op, key, **kw):  # pragma: no cover - must not be reached
+                self.calls.append(op)
+                raise AssertionError("a lease call before the bucket was shown")
+
+        for status in (403, 404, 301, None):
+            g = G(status)
+            with self.assertRaises(self.B.A.Stop):
+                self.B.run_has_no_lease_access(g, keys, {"final": {}})
+            self.assertEqual(g.calls, [])
 
 if __name__ == "__main__":
     unittest.main()
