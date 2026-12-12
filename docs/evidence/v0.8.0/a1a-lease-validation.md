@@ -1,5 +1,9 @@
 # A1a: the lease protocol and W4 on the real state bucket (stopped at step 6)
 
+> **Later (D-84):** the owner chose option 1 of section 6. A1a was resumed from step 7 on the same
+> keys and ended with both leases `released`; see the [resumption and consolidated
+> result](a1a-resumption.md). This record of the first run is unchanged below.
+
 Recorded 2026-12-12. Authorized by the owner after #38: the A1a protocol of the
 [post-apply record](guardrails-post-apply-validation.md), section 5, with the operator's
 administrator session, limited to two keys. **Result: steps 1 to 5 passed; step 6 did not return

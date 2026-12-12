@@ -182,10 +182,16 @@ evidence passes `tools/security/sanitize.py` before it is kept.
   same decisions, V72 to V75 still differ (the limitation, now confirmed on deployed policies),
   16 supplementary W4 scenarios per role match. Next: A1 (protocol prepared), A2, the F-12 dry run
   ([evidence](evidence/v0.8.0/guardrails-post-apply-validation.md)).
-- **A1a (2026-12-12), stopped at step 6:** on the real bucket, with the operator's session,
-  conditional create and renewal, the refusals of an existing key and a stale ETag (412), and
-  W4's refusal of an unconditional write (403) are shown. `If-Match: *` was refused by S3 itself
-  (501 `NotImplemented`), so W4's statement for it is **not shown**. Concurrency, deletions,
-  versions and plain HTTP not run. Waiting for the owner's decision
-  ([evidence](evidence/v0.8.0/a1a-lease-validation.md)).
+- **A1a (2026-12-12), complete with limitations.** Run on the real bucket with the operator's
+  session. The first run stopped at step 6; it was resumed from step 7 under D-84.
+  - **Shown:** conditional create and renewal, with 412 for an existing key and for a stale ETag;
+    one winner in each of ten contests; the lease code's acquire, renew, adopt and release.
+  - **W4 shown on a real request:** the unconditional write was refused (403). Both deletions were
+    refused (403), with S3 naming a resource-based policy deny.
+  - **Refused by S3 itself (501), so W4 not shown:** `If-Match: *` and `If-None-Match` other than
+    `*`. These two stay simulator-only (B5, B3).
+  - **Plain HTTP:** simulator only (B8), by decision; to review before C1.
+  - **Not in A1a:** the GitHub roles (A1b) and the session policies (A2).
+  - Evidence: [first run](evidence/v0.8.0/a1a-lease-validation.md),
+    [resumption](evidence/v0.8.0/a1a-resumption.md).
 

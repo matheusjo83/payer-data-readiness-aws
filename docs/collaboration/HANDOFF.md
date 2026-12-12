@@ -1,5 +1,24 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, A1a resumed and complete with limitations)
+
+- **State.** `main` is at `9412ee4` (the merge of #39). The branch `a1a-resume` holds the revised
+  script, the offline rehearsal and the records.
+- **Done.** Under D-84 the run resumed from step 7 at 18:23Z (20.4 s, exit code 0).
+  - Step 7 was refused by S3 (501).
+  - Ten contests had one winner each.
+  - Both test leases were released through conditional writes.
+  - Both deletions were refused by W4 (403).
+- **AWS now.** The two test objects under `leases/` are `released`, with 3 and 20 versions and no
+  delete marker. The bucket policy and lifecycle are unchanged. Nothing else was touched.
+- **Limitations.**
+  - W4's two wildcard statements and plain HTTP are shown only in the simulator. Plain HTTP is to
+    be reviewed before C1.
+  - The run used the administrator session. A1b and A2 are still required.
+- **Waiting for the owner.** The merge of the A1a resumption pull request; then A1b (needs the
+  GitHub environments), A2, and the F-12 dry run, each with its own authorization.
+- **Not authorized.** Everything listed in D-84.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, A1a stopped at step 6)
 
 - **State.** `main` at `287627e`. A1a ran 12:49Z on the real state bucket with the operator's
