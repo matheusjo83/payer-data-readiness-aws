@@ -127,6 +127,10 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       USD 3; a retry does not), updated critical path
       ([section 5](evidence/v0.8.0/next-steps-review.md));
     - open decisions A-77 to A-81 ([05-approvals.md](05-approvals.md)).
+  - New guardrails plan from `0b7ca07` (2026-12-12, after the consolidation merges;
+    [evidence](evidence/v0.8.0/guardrails-plan-main-0b7ca07.md)): 8 to add, 8 to change,
+    0 to destroy; M-pre 95 scenarios, 94 as expected, finding F-12 (the default-VPC deny and
+    `DeleteNatGateway`/`DeleteVpcEndpoints`) for the owner. The `6334336` plan is obsolete. No apply.
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;
