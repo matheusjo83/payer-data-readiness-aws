@@ -149,7 +149,10 @@ not confirmed** in the Service Authorization Reference and is left as hardening 
 protocol assumes (412 on an existing key and on a stale ETag). S3 refused `If-Match: *` on
 PutObject with `501 NotImplemented`; the documentation states only that `If-Match` expects an ETag
 and `If-None-Match` expects `*`. The lease code never sends either form
-([record](evidence/v0.8.0/a1a-lease-validation.md)).
+([record](evidence/v0.8.0/a1a-lease-validation.md)). Resumed under D-84: S3 also refused
+`If-None-Match: <ETag>` with 501. Each of ten two-participant contests had one winner, and the
+loser got 412, never 409. `Lease.adopt` and `release` worked against real S3, and the deletions
+were refused by W4 ([record](evidence/v0.8.0/a1a-resumption.md)).
 
 ## 7. IAM: is the applied policy enough? (A-74)
 

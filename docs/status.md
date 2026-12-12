@@ -149,10 +149,16 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     deployed roles: the 170 scenarios identical to the M-pre, V72 to V75 unchanged; A1 and F-12
     protocols prepared, not run
     ([record](evidence/v0.8.0/guardrails-post-apply-validation.md)).
-  - A1a (2026-12-12): steps 1 to 5 passed on the real bucket (conditional writes; W4 refuses an
-    unconditional write); **stopped at step 6**: S3 answered `If-Match: *` with 501, not W4's
-    403. No forbidden write accepted. One test lease left `held`. Waiting for the owner
-    ([record](evidence/v0.8.0/a1a-lease-validation.md)).
+  - A1a (2026-12-12): **complete with limitations**
+    ([first run](evidence/v0.8.0/a1a-lease-validation.md),
+    [resumption](evidence/v0.8.0/a1a-resumption.md)).
+    - The first run stopped at step 6: S3 answered `If-Match: *` with 501.
+    - Under D-84 the run resumed from step 7. Step 7 was also refused by S3 (501).
+    - Ten contests had one winner each. Both deletions were refused by W4 (403).
+    - Both test leases are `released`.
+    - W4's two wildcard statements and plain HTTP are shown only in the simulator. Plain HTTP is
+      to be reviewed before C1.
+    - The GitHub roles are not covered (A1b, A2).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;

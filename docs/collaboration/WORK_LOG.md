@@ -960,3 +960,32 @@ Figures are measured unless marked as estimates.
 - **For the article:** preparation from the merge of #38 (12:40Z, GitHub) to the run at 12:49Z (script, rehearsals, checks, CI wait); the
   run 6.4 s; 6 of 12 steps run, 5 passed; one defect in the expectation (S3, not W4, answers
   `If-Match: *`); limitation: an administrator session, no plain-HTTP check.
+
+## 2026-12-12 — Claude Code, A1a resumed from step 7 (D-84), complete with limitations
+
+- **Preparation.** #39 was merged by the owner at 13:14:49Z (`9412ee4`), and the branch was taken
+  from it.
+  - The script was revised: resume mode, proof of the first run's object, the D-84 criterion,
+    independent rounds, and one release write.
+  - `a1a_rehearsal.py` was written. 18 offline scenarios against moto behaved as expected.
+  - The first rehearsal found two defects of the rehearsal itself, not of the script. moto still
+    ran the injected requests, and its own policy evaluation answered one scenario. The script
+    stopped correctly in both cases.
+  - The script was committed at 18:22:46Z (`3deeb5a`, SHA-256 `f74a46a1…`).
+  - The read-only pre-checks ran at 18:23:00Z.
+- **Run, 18:23:14Z to 18:23:34Z (20.4 s), exit code 0.**
+  - Step 7 was refused by S3 (501).
+  - All 10 rounds had one winner (200) and one 412. `p0` won every round.
+  - Both leases were released.
+  - Both deletions were refused with 403, with S3 naming a resource-based policy deny.
+  - Requests: 32 PUT (21 accepted), 35 GET, 6 LIST and 2 DELETE (refused).
+  - About 4.6 KB was stored. The estimate is about USD 0.0002.
+- **For the article (measured; overlapping times not summed).**
+  - From the merge of #39 to the owner's authorization: not measured.
+  - From the authorization to the script commit: not measured.
+  - From the commit to the run: 28 s. The run took 20.4 s.
+  - 10 of 10 contests had exactly one winner.
+  - One rehearsal defect was found and fixed before AWS was touched.
+  - Limitations: the administrator session; W4's wildcard statements and plain HTTP are shown
+    only in the simulator.
+

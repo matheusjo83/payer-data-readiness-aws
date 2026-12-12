@@ -21,8 +21,11 @@ import os
 import sys
 from pathlib import Path
 
-os.environ.update(AWS_ACCESS_KEY_ID="testing", AWS_SECRET_ACCESS_KEY="testing", AWS_SESSION_TOKEN="testing",
-                  AWS_DEFAULT_REGION="us-east-1", AWS_CONFIG_FILE="/dev/null", AWS_SHARED_CREDENTIALS_FILE="/dev/null")
+ACCOUNT = "1" * 12  # the documented placeholder (as in tools/lifecycle/simulate.py)
+for _name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
+    os.environ[_name] = "testing"  # moto's fake credentials
+os.environ.update(AWS_DEFAULT_REGION="us-east-1", AWS_CONFIG_FILE="/dev/null", AWS_SHARED_CREDENTIALS_FILE="/dev/null",
+                  MOTO_ACCOUNT_ID=ACCOUNT)
 os.environ.pop("AWS_PROFILE", None)
 os.environ.pop("AWS_ENDPOINT_URL", None)
 
@@ -37,11 +40,11 @@ A = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(A)
 L = A.L
 
-BUCKET, ACCOUNT, TOKEN = "rehearsal-state", "123456789012", "4a559e8d"
+BUCKET, TOKEN = "rehearsal-state", "4a559e8d"
 DEP = f"a1-validation-{A.DATE}-{TOKEN}"
 KEY, RACE = L.key_for(DEP), L.key_for(DEP + "-race")
-DENY = ("User: arn:aws:sts::123456789012:assumed-role/x/y is not authorized to perform: s3:PutObject on resource: "
-        "\"arn:aws:s3:::b/k\" with an explicit deny in a resource-based policy")
+DENY = ("User: <principal> is not authorized to perform: s3:PutObject on resource: <object> "
+        "with an explicit deny in a resource-based policy")
 # moto evaluates some bucket-policy denies itself; the rehearsal policy denies an unrelated action so
 # that every W4 refusal comes from the injection below (its hash is still checked by the script)
 POLICY = {"Version": "2012-10-17", "Statement": [{"Sid": "Unrelated", "Effect": "Deny", "Principal": "*",
@@ -163,7 +166,7 @@ SCENARIOS = [
     ("token outside the authorized resumption", {"token": "deadbeef"}, 1, "not the authorized first run", False),
     ("prior report naming another key", {"prior_keys": ["leases/other.json", RACE]}, 1,
      "not the authorized first run", False),
-    ("wrong account", {"account": "210987654321"}, 1, "account", False),
+    ("wrong account", {"account": "2" * 12}, 1, "account", False),
     ("race attempt refused with 403", {"race_fault": {"nth": 5, "kind": "403"}}, 1, "outside the protocol", False),
     ("race attempt connectivity failure", {"race_fault": {"nth": 4, "kind": "connectivity"}}, 1,
      "outside the protocol", False),
