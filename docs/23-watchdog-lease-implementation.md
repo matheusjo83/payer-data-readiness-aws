@@ -176,7 +176,7 @@ fake cloud (moto), offline. The test is
 `lifecycle` workflow offers it as a choice.
 
 The setup:
-- The campaign holds a lease with the controller's parameters (TTL 7,200 s, safety 600 s, maximum
+- The campaign holds a lease with the controller's parameters (TTL 8,700 s since B2, D-89, 7,200 s before; safety 600 s, maximum
   runtime of 24 h + 900 s).
 - Its benchmark fails, and its destroy never runs.
 - Its resources expire 24 h after deployment.

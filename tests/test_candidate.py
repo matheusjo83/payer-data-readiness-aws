@@ -1,0 +1,180 @@
+"""B3 (D-89): the experimental candidate vX.Y.Z-rc.N. Never a release (gate.py refuses it); admitted
+only for its listed campaigns, authorized with its own approval row, at its pinned commit, under a
+spend cap within those campaigns' allocations, with the security and operational CI gates green."""
+
+from __future__ import annotations
+
+import copy
+import json
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from tools.lifecycle import image_digests as D
+from tools.lifecycle import preflight
+from tools.release import candidate as C
+from tools.release import gate
+
+UP = {"version": "v3.9.0", "commit": "7" * 40}
+LOCK = json.dumps({"pinned": {"tag": "v3.9.0", "commit": "7" * 40}})
+PIN = "c" * 40
+CAND = {"version": "v0.8.0-rc.1", "release": "v0.8.0", "kind": "experimental", "status": "authorized",
+        "campaigns": ["C1-smoke"], "commit": PIN, "required_tests": ["ci-green", "security-scans"],
+        "max_authorized_aws_spend_usd": 3, "recorded_aws_spend_usd": 0,
+        "cloud_deployment_permitted": "only_with_explicit_authorization", "human_approval_required": True}
+GATES = {"releases": [
+    {"version": "v0.7.0", "status": "released"},
+    {"version": "v0.8.0", "status": "blocked", "required_upstream": UP, "required_previous_release": "v0.7.0",
+     "required_tests": ["smoke-test"], "required_evidence": ["cleanup audit"],
+     "max_authorized_aws_spend_usd": None, "cloud_deployment_permitted": "only_with_explicit_authorization",
+     "human_approval_required": True}], "candidates": [CAND]}
+REQ = {"v0.8.0-rc.1": {"tests": {"ci-green": ["ci/checks"], "security-scans": ["ci/security"]}, "evidence": {}}}
+APPROVED = "| D-99 | Candidate v0.8.0-rc.1 for C1-smoke | Approved by the owner, 2026-12-13 |\n"
+MODEL = {"budget": {"allocations_usd": {"smoke_test": 3, "main_benchmark": 12}},
+         "campaigns": [{"id": "C1-smoke", "allocation": "smoke_test"}, {"id": "C2-benchmark", "allocation": "main_benchmark"}]}
+
+
+class FakeGitHub:
+    def __init__(self, conclusion="success"):
+        self.conclusion = conclusion
+
+    def latest_run(self, workflow):
+        return {"id": 1, "head_sha": PIN, "workflow": workflow}
+
+    def jobs(self, run):
+        return [{"name": n, "conclusion": self.conclusion} for n in ("checks", "security")]
+
+
+def gates_with(**change) -> dict:
+    g = copy.deepcopy(GATES)
+    g["candidates"][0].update(change)
+    return g
+
+
+def run(gates=None, commit=PIN, campaign="C1-smoke", approvals=APPROVED, gh=None, images=None, tag=None):
+    with mock.patch.object(gate, "file_at", lambda c, p: LOCK if p == "upstream.lock" else None):
+        return C.check("v0.8.0-rc.1", commit, campaign, gh or FakeGitHub(), gates or GATES, REQ, approvals,
+                       {"v0.7.0"}, images=images, model=MODEL, tag_of=lambda t: tag)
+
+
+def failed(out) -> dict:
+    return {r["condition"]: r["detail"] for r in out["results"] if not r["ok"]}
+
+
+class NeverAReleaseTest(unittest.TestCase):
+    def test_gate_refuses_every_candidate_version(self):
+        for v in ("v0.8.0-rc.1", "v0.8.0-rc.9", "v0.8.0-beta", "v0.8.0+x"):
+            out = gate.check(v, PIN, None, GATES, {}, APPROVED, {"v0.7.0"})
+            self.assertFalse(out["ok"], v)
+            self.assertIn("final release version", failed(out))
+
+    def test_the_final_release_still_needs_its_evidence(self):
+        # an authorized candidate changes nothing for v0.8.0 itself
+        with mock.patch.object(gate, "file_at", lambda c, p: LOCK if p == "upstream.lock" else None):
+            out = gate.check("v0.8.0", PIN, None, GATES, {}, APPROVED, {"v0.7.0"})
+        self.assertFalse(out["ok"])
+        self.assertIn("release not blocked", failed(out))
+        self.assertIn("human approval recorded", failed(out))
+
+    def test_repository_candidates_are_apart_from_releases(self):
+        g = json.loads((ROOT / "release-gates.json").read_text())
+        versions = [c["version"] for c in g["candidates"]]
+        self.assertEqual(len(versions), len(set(versions)))
+        self.assertFalse(set(versions) & {r["version"] for r in g["releases"]})
+        self.assertEqual(next(r for r in g["releases"] if r["version"] == "v0.8.0")["status"], "blocked")
+        for c in g["candidates"]:
+            _cand, problems = C.structure(g, c["version"])
+            self.assertEqual(problems, [], c["version"])
+            self.assertEqual(C.spend_problems(c), [], c["version"])
+            self.assertTrue(c["required_tests"], "a candidate keeps the CI gates")
+
+    def test_repository_rc1_is_not_admitted_until_authorized(self):
+        g = json.loads((ROOT / "release-gates.json").read_text())
+        rc1 = next(c for c in g["candidates"] if c["version"] == "v0.8.0-rc.1")
+        self.assertEqual((rc1["status"], rc1["commit"], rc1["campaigns"]), ("proposed", None, ["C1-smoke"]))
+        ok, msg = preflight.gate_condition(g, "v0.8.0-rc.1", "aws", "C1-smoke")
+        self.assertFalse(ok)
+        self.assertIn("only an authorized candidate", msg)
+
+
+class AdmissionTest(unittest.TestCase):
+    def test_authorized_candidate_admitted_for_its_campaign_only(self):
+        self.assertTrue(C.admission(GATES, "v0.8.0-rc.1", "C1-smoke", MODEL)[0])
+        ok, msg = C.admission(GATES, "v0.8.0-rc.1", "C2-benchmark", MODEL)
+        self.assertFalse(ok)
+        self.assertIn("not a campaign", msg)
+
+    def test_refusals(self):
+        cases = {
+            "proposed": {"status": "proposed"}, "consumed": {"status": "consumed"}, "retired": {"status": "retired"},
+            "no cloud": {"cloud_deployment_permitted": False}, "cap over allocation": {"max_authorized_aws_spend_usd": 3.5},
+            "no cap": {"max_authorized_aws_spend_usd": None}, "spent over cap": {"recorded_aws_spend_usd": 3.1},
+            "not experimental": {"kind": "release"}, "wrong release": {"release": "v0.9.0"},
+        }
+        for name, change in cases.items():
+            with self.subTest(name):
+                self.assertFalse(C.admission(gates_with(**change), "v0.8.0-rc.1", "C1-smoke", MODEL)[0])
+
+    def test_defined_twice_or_badly_named(self):
+        g = copy.deepcopy(GATES)
+        g["candidates"].append(copy.deepcopy(CAND))
+        self.assertFalse(C.admission(g, "v0.8.0-rc.1", "C1-smoke", MODEL)[0])
+        for v in ("v0.8.0", "v0.8.0-rc.0", "v0.8.0-rc1", "0.8.0-rc.1"):
+            self.assertFalse(C.admission(GATES, v, "C1-smoke", MODEL)[0], v)
+
+    def test_preflight_routes_candidates_and_keeps_releases(self):
+        self.assertTrue(preflight.gate_condition(gates_with(), "v0.8.0-rc.1", "aws", "C1-smoke")[0])
+        self.assertFalse(preflight.gate_condition(gates_with(), "v0.8.0-rc.1", "aws")[0])
+        self.assertFalse(preflight.gate_condition(GATES, "v0.8.0", "aws", "C1-smoke")[0])  # still blocked
+
+
+class FullCheckTest(unittest.TestCase):
+    def test_all_conditions_hold(self):
+        out = run()
+        self.assertTrue(out["ok"], failed(out))
+
+    def test_each_condition_refuses_on_its_own(self):
+        self.assertIn("authorized", failed(run(approvals="")))
+        self.assertIn("commit pinned", failed(run(commit="d" * 40)))
+        self.assertIn("commit pinned", failed(run(tag="e" * 40)))  # the tag moved: not the pinned commit
+        self.assertIn("commit pinned", failed(run(gates=gates_with(commit=None))))
+        self.assertIn("campaign listed", failed(run(campaign="C2-benchmark")))
+        self.assertIn("test ci-green", failed(run(gh=FakeGitHub("failure"))))
+        self.assertIn("required tests", failed(run(gates=gates_with(required_tests=[]))))
+        g = copy.deepcopy(GATES)
+        g["releases"][1]["status"] = "released"
+        self.assertIn("release not yet released", failed(run(gates=g)))
+
+    def test_images_are_tied_to_the_candidate_and_its_commit(self):
+        rec = {"schema": D.SCHEMA, "release": "v0.8.0-rc.1", "commit": PIN, "images": {"pipeline": {
+            "repository": "pdr-images/pipeline", "digest": "sha256:" + "a" * 64, "tag": "v0.8.0-rc.1",
+            "scan": {"status": "COMPLETE", "critical": 0}, "sbom_sha256": "b" * 64, "provenance": "attested"}}}
+        self.assertTrue(run(images=rec)["ok"])
+        for change in ({"commit": "d" * 40}, {"release": "v0.8.0-rc.2"}, {"release": "v0.8.0"}):
+            bad = dict(copy.deepcopy(rec), **change)
+            self.assertIn("image digests", failed(run(images=bad)), change)
+
+
+class WorkflowTest(unittest.TestCase):
+    def test_publish_and_campaign_route_candidates_to_their_check(self):
+        pub = (ROOT / "infra/github/templates/publish.yml").read_text()
+        self.assertIn("(-rc\\.[1-9][0-9]*)?$", pub)
+        self.assertIn("C.ADMISSIBLE", pub)
+        camp = (ROOT / "infra/github/templates/campaign.yml").read_text()
+        self.assertIn("tools/release/candidate.py \"$RELEASE\" --campaign \"$CAMPAIGN\" --commit \"$GITHUB_SHA\" --images images/digests.json", camp)
+        self.assertIn('python tools/release/gate.py "$RELEASE"', camp)
+
+    def test_release_workflow_never_releases_a_candidate(self):
+        rel = (ROOT / ".github/workflows/release.yml").read_text()
+        self.assertIn("never a release", rel)
+        steps = rel.split("\njobs:", 1)[1]
+        self.assertNotIn("gh release", steps)
+        self.assertNotIn("contents: write", rel)
+
+
+if __name__ == "__main__":
+    unittest.main()

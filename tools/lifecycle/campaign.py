@@ -74,14 +74,16 @@ ROLES = {"deploy": "pdr-github-deploy", "smoke": "pdr-github-run", "benchmark": 
          "reconcile": "pdr-github-cleanup"}
 # Job timeouts of campaign.yml (the platform bounds); no new operation starts after the internal
 # deadline, which leaves time to interrupt Terraform and to record what happened.
-JOB_TIMEOUT_S = {"deploy": 55 * 60, "smoke": 30 * 60, "benchmark": 600 * 60, "export": 55 * 60,
+JOB_TIMEOUT_S = {"deploy": 55 * 60, "smoke": 55 * 60, "benchmark": 600 * 60, "export": 55 * 60,
                  "destroy": 55 * 60, "audit": 30 * 60, "reconcile": 10 * 60}
 DEADLINE_MARGIN_S = 10 * 60
 # The campaign lease (A-77): it must outlive the run jobs, which cannot renew it. Its expiry plus
 # the run's terminal state is what lets the emergency cleanup take over if the run dies.
 RUN_JOBS_WITHOUT_LEASE = ("smoke", "export")  # benchmark adds 600 min: refused without A-80
 QUEUE_MARGIN_S = 35 * 60
-LEASE_TTL_S = sum(JOB_TIMEOUT_S[j] for j in RUN_JOBS_WITHOUT_LEASE) + QUEUE_MARGIN_S  # 2 h
+# smoke: 55 min since B2 (D-89): prepare (4 tasks) then lakehouse-full-refresh (7 tasks), each a new
+# Fargate task (estimate 25 to 40 min at 1x); still inside one 3600 s role session.
+LEASE_TTL_S = sum(JOB_TIMEOUT_S[j] for j in RUN_JOBS_WITHOUT_LEASE) + QUEUE_MARGIN_S  # 2 h 25 min
 LEASE_SAFETY_S, HEARTBEAT_S, MIN_VALIDITY_S = 600, 300, 300
 MAX_RUNTIME_MARGIN_S = 900  # holder max_runtime = seconds to the registry expiry plus this
 AUTH_ERRORS = {"ExpiredToken", "ExpiredTokenException", "InvalidClientTokenId", "UnrecognizedClientException",
@@ -101,8 +103,11 @@ class Spec:
     images: tuple = ("pipeline",)  # images pulled from the persistent registry (A-81); never k6 before C3
 
 
-# The C1 workload is a hypothesis until A-79 is decided (document 22): one full lakehouse refresh.
-SPECS = {"C1-smoke": Spec("C1-smoke", "smoke", (("lakehouse-full-refresh", {}),), False)}
+# The C1 workload (A-79, D-81; B2, D-89): prepare (seed, pbm, synthea), one full lakehouse refresh
+# on the data it published to the deployment's artifacts, then the SMART key writer (it reads the
+# lakehouse).
+SPECS = {"C1-smoke": Spec("C1-smoke", "smoke", (("prepare", {}), ("lakehouse-full-refresh", {}),
+                                               ("smart-key-writer", {})), False)}
 
 
 class Refused(RuntimeError):
@@ -375,7 +380,7 @@ def stage_preflight(ctx: Context) -> str:
     ctx.guard("estimate within allocation", costs["estimate_usd"] <= costs["allocation_usd"],
               f"USD {costs['estimate_usd']:.2f} over USD {costs['allocation_usd']:.2f}")
     gates = json.loads((ROOT / "release-gates.json").read_text())
-    for name, (ok, msg) in (("release gate", preflight.gate_condition(gates, a.release, "aws")),
+    for name, (ok, msg) in (("release gate", preflight.gate_condition(gates, a.release, "aws", a.campaign)),
                             ("account and region", preflight.account_condition(a.account, REGION, "aws", REGION))):
         ctx.guard(name, ok, msg)
     ctx.record["costs"] = costs
@@ -465,6 +470,12 @@ def stage_deploy(ctx: Context) -> str:
     problems = D.validate(record, spec.images) if persistent else check_images(record)
     if persistent and record.get("release") != a.release:
         problems.append(f"digest record is for {record.get('release')}, not {a.release}")
+    if persistent and preflight.CANDIDATE.match(a.release):
+        # B3 (D-89): a candidate's images are those built at the commit it pins
+        gates = json.loads((ROOT / "release-gates.json").read_text())
+        cand = next((c for c in gates.get("candidates", []) if c.get("version") == a.release), {})
+        if not cand.get("commit") or record.get("commit") != cand.get("commit"):
+            problems.append(f"digest record commit is not the commit pinned by candidate {a.release}")
     ctx.guard("images pinned by digest", not problems, "; ".join(problems))
     costs = campaign_costs(a.campaign)
     ctx.guard("estimate within allocation", costs["estimate_usd"] <= costs["allocation_usd"],

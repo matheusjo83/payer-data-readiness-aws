@@ -174,6 +174,13 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       - B2 (data between tasks) and B3 (C1's release identity) wait for the owner's decisions;
       - B4 (activating the operational workflows) is prepared with each activation.
       - Details: [C1 readiness](evidence/v0.8.0/c1-readiness.md).
+    - **D-89 (owner, 2026-12-12):** B2 option (b), B3 option (a), B1 and B5, the TLS approach.
+      - O-1 prepared offline (#44): B4 activation table, F-12 DryRun script, custom endpoints
+        refused ([O-1 preparation](evidence/v0.8.0/o1-preparation.md)); #45 activates
+        `cleanup.yml`, merged only under the O-1 authorization.
+      - B2 and B3 done offline, with O-2 and O-3 prepared ([C1 path](evidence/v0.8.0/c1-path.md)):
+        C1 runs `prepare`, `lakehouse-full-refresh` and `smart-key-writer`; candidate
+        `v0.8.0-rc.1` is `proposed` (never a release). C1 estimate USD 2.48 of USD 3.
     - F-13 (the campaign jobs never installed boto3) is corrected offline in the template (0.8-20).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
@@ -184,7 +191,7 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     - explicit C1 authorization;
     - the campaign side of the lease in `campaign.py` (owner, 2026-12-11).
   - Benchmark credential refresh is mandatory before C2 (backlog 0.8-06).
-  - C1 estimate: USD 2.26 of USD 3. The global budget stays USD 50.
+  - C1 estimate: USD 2.48 of USD 3 since B2 (D-89; 2.16 before, 2.26 with the Cost Explorer cap). The global budget stays USD 50.
   - Open finding: the equivalence run on tag `v0.7.0` failed matched x86_64 on FHIR validation
     steps on both sides. It is recorded as NOT SHOWN EQUIVALENT
     ([record](evidence/v0.7.0/tag-run-48678520244/README.md), backlog 0.8-09); full x86_64

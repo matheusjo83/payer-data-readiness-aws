@@ -132,7 +132,7 @@ def deploy(session, region: str, deployment_id: str, prefix: str, expires_at: dt
     out["state_machines"] = [sfn.create_state_machine(
         name=f"{prefix}-{m}", roleArn=role, tags=_kvl(tags),
         definition=json.dumps({"StartAt": "Done", "States": {"Done": {"Type": "Succeed"}}}))["stateMachineArn"]
-        for m in ("legacy-cdc-refresh", "lakehouse-full-refresh")]
+        for m in ("prepare", "legacy-cdc-refresh", "lakehouse-full-refresh", "smart-key-writer")]
 
     if with_alb:
         elb = c("elbv2")

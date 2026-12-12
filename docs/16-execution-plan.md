@@ -30,13 +30,13 @@ requires separate authorization for v0.8.0 or later.
 
 | Campaign | Workload and control | Recorded estimate with contingency | Planning allocation |
 |---|---|---:|---:|
-| C1 smoke | [Smoke profile](../infra/terraform/profiles/smoke.tfvars.json), synthetic 1×. Pipeline workload and the SMART key writer; live permissions; first cleanup and independent audit (A-79) | USD 2.16 | USD 3 |
+| C1 smoke | [Smoke profile](../infra/terraform/profiles/smoke.tfvars.json), synthetic 1×. Pipeline workload and the SMART key writer; live permissions; first cleanup and independent audit (A-79) | USD 2.48 | USD 3 |
 | C2 benchmark | [Benchmark profile](../infra/terraform/profiles/benchmark.tfvars.json), 1×, 10× and 30×, three runs each on x86 On-Demand; three 1× PostgreSQL sidecar controls | USD 9.83 | USD 12 |
 | C3 reliability and load | API workloads at 1×, authorization, **HAPI restart persistence for Patient Access and Provider Access (mandatory, moved from C1 by A-79)**, failure/recovery and k6; separate authorization and validated fixed k6 digest required | USD 8.70 | USD 10 |
 | C4 optimization | ARM64 and Spot, one factor changed at a time after the baseline is accepted, under its own authorization | USD 8.85 | USD 10 |
 
 The [cost estimate](02-cost-estimate.md) records a gross us-east-1 planning
-total of USD 29.54, with a USD 15 reserve. These figures are estimates under the
+total of USD 29.86 (29.54 before B2, D-89, added the C1 data preparation), with a USD 15 reserve. These figures are estimates under the
 snapshot inputs. Record the actual campaign window, measured usage and billed
 cost separately. Apply the approved per-campaign limit and the earlier of its
 approved deadline or 24 hours after deployment. The separate task-storage

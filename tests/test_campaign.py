@@ -382,13 +382,13 @@ class StageTest(unittest.TestCase):
                 time.sleep(0.05)
         threading.Thread(target=wait, daemon=True).start()
 
-    def deploy(self, plan=None, token="ab12"):
+    def deploy(self, plan=None, token="ab12", release="v0.8.0"):
         dep = self.dep(token)
         prefix = f"pdr-{dep}"
         p = self.dir / "plan.json"
         p.write_text(json.dumps(plan or plan_doc(dep, prefix)))
         os.environ["FAKE_PLAN"] = str(p)
-        code, rec, _ = self.stage("deploy", "--release", "v0.8.0", "--images", str(self.images), "--token", token,
+        code, rec, _ = self.stage("deploy", "--release", release, "--images", str(self.images), "--token", token,
                                   clock=self.clock)
         return code, rec
 
@@ -435,6 +435,19 @@ class StageTest(unittest.TestCase):
             _code, rec = self.deploy()
             self.assertEqual(rec["outcome"], "refused")
             self.assertEqual(self.tf_calls(), [])
+
+    def test_b3_deploy_refuses_candidate_images_not_built_at_its_pinned_commit(self):
+        # The repository's v0.8.0-rc.1 pins no commit yet (proposed): no digest record matches it.
+        from tools.lifecycle import image_digests as D
+        doc = {"schema": D.SCHEMA, "release": "v0.8.0-rc.1", "commit": "c" * 40, "images": {"pipeline": {
+            "repository": "pdr-images/pipeline", "digest": "sha256:" + "a" * 64, "tag": "v0.8.0-rc.1",
+            "scan": {"status": "COMPLETE", "critical": 0}, "sbom_sha256": "b" * 64, "provenance": "attested"}}}
+        self.assertEqual(D.validate(doc), [])
+        self.images.write_text(json.dumps(doc))
+        _code, rec = self.deploy(release="v0.8.0-rc.1")
+        self.assertEqual(rec["outcome"], "refused")
+        self.assertIn("pinned by candidate", rec["reason"])
+        self.assertEqual(self.tf_calls(), [])
 
     def test_deploy_refuses_while_another_deployment_is_active(self):
         self.s3.put_object(Bucket=STATE_BUCKET, Key="registry/deployments.json", Body=json.dumps({"deployments": [
@@ -587,10 +600,10 @@ class StageTest(unittest.TestCase):
         self.assertEqual(out["outcome"], "refused")
         boto3.client("stepfunctions", region_name=REGION).delete_state_machine(
             stateMachineArn=next(m["stateMachineArn"] for m in boto3.client("stepfunctions", region_name=REGION)
-                                 .list_state_machines()["stateMachines"] if m["name"].endswith("lakehouse-full-refresh")))
+                                 .list_state_machines()["stateMachines"] if m["name"].endswith("-prepare")))
         _code, out, _ = self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET)
         self.assertEqual(out["outcome"], "refused")
-        self.assertIn("lakehouse-full-refresh", out["reason"])
+        self.assertIn("prepare", out["reason"])
 
     def test_smoke_cancelled_stops_its_execution(self):
         dep, _prefix, _ = self.deployed()
@@ -631,8 +644,11 @@ class StageTest(unittest.TestCase):
             _code, out, _ = self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET,
                                        "--lease-valid-until", self.window)
         self.assertEqual(out["outcome"], "success", out.get("reason"))
-        self.assertEqual(executions(), 1)
-        self.assertGreater(out["lease_window"][0]["seconds_left"], K.MIN_VALIDITY_S)
+        # C1 since B2 (D-89): prepare, lakehouse-full-refresh, smart-key-writer; the window is
+        # checked before each one starts.
+        self.assertEqual(executions(), len(K.SPECS["C1-smoke"].workload))
+        self.assertEqual(len(out["lease_window"]), len(K.SPECS["C1-smoke"].workload))
+        self.assertTrue(all(w["seconds_left"] > K.MIN_VALIDITY_S for w in out["lease_window"]))
 
     def test_a77_export_refuses_outside_the_window(self):
         dep, _prefix, _ = self.deployed()

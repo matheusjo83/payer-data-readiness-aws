@@ -26,7 +26,24 @@ ROOT = Path(__file__).resolve().parents[2]
 PLACEHOLDER_ACCOUNTS = {"1" * 12, "2" * 12}
 
 
-def gate_condition(gates: dict, version: str, backend: str) -> tuple[bool, str]:
+CANDIDATE = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$")
+
+
+def _candidate():
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from tools.release import candidate
+    return candidate
+
+
+def gate_condition(gates: dict, version: str, backend: str, campaign: str | None = None) -> tuple[bool, str]:
+    if CANDIDATE.match(version or ""):
+        # B3 (D-89): an experimental candidate, admitted only for its listed campaigns
+        if backend == "fake":
+            return True, f"fake backend: nothing is deployed to a cloud (candidate {version})"
+        if campaign is None:
+            return False, f"candidate {version}: the campaign is needed to admit it"
+        return _candidate().admission(gates, version, campaign)
     rel = next((r for r in gates["releases"] if r["version"] == version), None)
     if rel is None:
         return False, f"{version} is not in release-gates.json"
@@ -59,7 +76,7 @@ def estimate_condition(estimate: dict, campaign: str, gates: dict, version: str,
     if alloc is None or total > alloc:
         return False, f"{campaign} estimate USD {total:.2f} exceeds its allocation USD {alloc}"
     if backend == "aws":
-        rel = next((r for r in gates["releases"] if r["version"] == version), {})
+        rel = next((r for r in gates["releases"] + gates.get("candidates", []) if r["version"] == version), {})
         authorized = rel.get("max_authorized_aws_spend_usd")
         if authorized is None:
             return False, f"{version} has no recorded AWS spend authorization"
@@ -103,7 +120,7 @@ def run(version: str, backend: str, account: str, region: str, campaign: str, in
     gates = gates or json.loads((ROOT / "release-gates.json").read_text())
     price_region = json.loads((ROOT / "cost/prices.us-east-1.json").read_text())["region"]
     checks = {
-        "release gate": gate_condition(gates, version, backend),
+        "release gate": gate_condition(gates, version, backend, campaign),
         "account and region": account_condition(account, region, backend, price_region),
         "estimate within authorization": estimate_condition(estimate or estimate_now(), campaign, gates, version, backend),
         "inputs verified": inputs_condition(inputs_dir, lock),

@@ -10,7 +10,7 @@ the account it deploys to, after its own identity check. Deploy refuses:
 - an image the campaign needs but the record lacks, or one it does not use (C1 and C2 use only
   pipeline);
 - k6 (its own security gate, C3 only: D-65);
-- a release tag other than a version;
+- a release tag other than a version or an experimental candidate (vX.Y.Z-rc.N, B3);
 - a scan with unwaived Critical findings, or a missing SBOM hash or provenance attestation.
 
 Standard library only.
@@ -24,7 +24,7 @@ SCHEMA = "pdr-image-digests/1"
 REGION = "us-east-1"
 KNOWN = ("pipeline", "api")  # images the persistent registry may hold (modules/image-registry)
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
-TAG = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+$")
+TAG = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?$")  # a release or an experimental candidate (B3)
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 ACCOUNT = re.compile(r"^[0-9]{12}$")
@@ -38,7 +38,7 @@ def validate(doc: object, needed: tuple[str, ...] = ("pipeline",)) -> list[str]:
     if doc.get("schema") != SCHEMA:
         problems.append(f"digest record: schema must be {SCHEMA}")
     if not TAG.match(str(doc.get("release", ""))):
-        problems.append("digest record: release must be a version tag (vX.Y.Z)")
+        problems.append("digest record: release must be a version tag (vX.Y.Z or a candidate vX.Y.Z-rc.N)")
     if not COMMIT.match(str(doc.get("commit", ""))):
         problems.append("digest record: commit must be a full commit hash")
     images = doc.get("images")

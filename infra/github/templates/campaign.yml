@@ -32,7 +32,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: "Release whose gate authorizes the campaign (e.g. v0.8.0)"
+        description: "Release whose gate authorizes the campaign, or its experimental candidate (e.g. v0.8.0-rc.1)"
         required: true
       campaign:
         description: "Campaign of the cost model (C1-smoke, C2-benchmark, ...)"
@@ -96,10 +96,16 @@ jobs:
           path: previous/report
           run-id: ${{ inputs.previous_run_id }}
           github-token: ${{ github.token }}
-      - name: Release gate check (D-40)
+      - name: Release gate check (D-40), or the candidate check (B3, D-89)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tools/release/gate.py "$RELEASE"
+        run: |
+          set -euo pipefail
+          if [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*$ ]]; then
+            python tools/release/candidate.py "$RELEASE" --campaign "$CAMPAIGN" --commit "$GITHUB_SHA" --images images/digests.json
+          else
+            python tools/release/gate.py "$RELEASE"
+          fi
       - name: Preflight (controller spec, lease coverage, estimate, gate, account and region; execution 2 gate)
         env:
           ACCOUNT: ${{ secrets.PDR_ACCOUNT_ID }}
@@ -172,7 +178,7 @@ jobs:
     name: smoke
     needs: deploy
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 55
     environment: aws-campaign-run
     permissions:
       contents: read
