@@ -35,12 +35,12 @@ authorization (AWS v0.8.0 onward).
 
 | Campaign | Release | Infra hours | Subtotal | +30% contingency | Total | Allocation | Within allocation |
 |---|---|---:|---:|---:|---:|---:|---|
-| C1-smoke: Minimal smoke test and cleanup validation | v0.8.0 | 6 | 1.66 | 0.50 | **2.16** | 3.00 | yes |
+| C1-smoke: Minimal smoke test and cleanup validation | v0.8.0 | 6 | 1.91 | 0.57 | **2.48** | 3.00 | yes |
 | C2-benchmark: Consolidated benchmark: 1x, 10x, 30x, three runs each (x86, On-Demand) | v0.8.0 | 11 | 7.56 | 2.27 | **9.83** | 12.00 | yes |
 | C2-benchmark-v350-timings: Sensitivity: the same benchmark if the integrated upstream keeps v3.5.0 performance | v0.8.0 | 15 | 10.99 | 3.30 | **14.29** | 12.00 | **NO** |
 | C3-reliability: Pipeline, FHIR APIs, authorization, reliability and load at 1x | v0.8.0/v0.9.0 | 10 | 6.69 | 2.01 | **8.70** | 10.00 | yes |
 | C4-optimization: ARM64 and Spot experiments | v0.9.0 | 10 | 6.81 | 2.04 | **8.85** | 10.00 | yes |
-| Planned campaigns (sensitivity lines excluded) | | | | | **29.54** | 35.00 + 15.00 reserve | |
+| Planned campaigns (sensitivity lines excluded) | | | | | **29.86** | 35.00 + 15.00 reserve | |
 
 Findings:
 

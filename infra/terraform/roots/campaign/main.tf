@@ -137,11 +137,17 @@ module "ecs" {
   task_role_arns      = module.iam.role_arns
   log_group_names     = module.observability.log_group_names
   enable_spot         = var.enable_spot
+  # The SMART key writer runs an upstream step too (fhir-clients reads the lakehouse); it uses the
+  # shared execution role, which already reads the database secrets (no IAM change).
+  families_with_workload = ["pipeline", "smart-clients"]
   # The upstream steps' settings on AWS (docs/06, environment.py builds the DSNs from the parts;
   # TLS is required, sslmode=require: no CA bundle in the image yet, backlog 0.8-23).
   workload = {
     environment = {
-      PDR_DEPLOYMENT_ID         = var.deployment_id
+      PDR_DEPLOYMENT_ID = var.deployment_id
+      # B2 (D-89): what one task generates for another (data/pbm, data/synthea), per deployment,
+      # with a SHA-256 manifest; destroyed with the lakehouse bucket (force_destroy).
+      PDR_ARTIFACTS             = "s3://${module.s3.bucket_names["lakehouse"]}/prepared/${var.deployment_id}/"
       DBT_TARGET                = "s3"
       LAKEHOUSE_DATA_PATH       = "s3://${module.s3.bucket_names["lakehouse"]}/lakehouse"
       LEGACY_PG_HOST            = module.rds.endpoints["legacy"]
@@ -170,9 +176,11 @@ module "step_functions" {
     for name in var.state_machines : name => templatefile("${path.module}/../../../state-machines/${name}.asl.json", {
       cluster                  = module.ecs.cluster_arn
       pipeline_task_definition = try(module.ecs.task_definition_arns["pipeline"], "")
-      task_subnet_id           = module.network.public_subnet_id
-      tasks_security_group_id  = module.security_groups.tasks_security_group_id
-      slot_check_function      = "${module.context.name_prefix}-slot-check"
+      # The SMART writer family (A-58, A-79), run by smart-key-writer.
+      smart_clients_task_definition = try(module.ecs.task_definition_arns["smart-clients"], "")
+      task_subnet_id                = module.network.public_subnet_id
+      tasks_security_group_id       = module.security_groups.tasks_security_group_id
+      slot_check_function           = "${module.context.name_prefix}-slot-check"
     })
   }
 }

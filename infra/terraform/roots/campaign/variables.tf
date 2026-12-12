@@ -129,10 +129,10 @@ variable "state_machines" {
     cdc-slot-monitor waits for its Lambda, whose database connection is open decision A-27.
   EOT
   type        = set(string)
-  default     = ["legacy-cdc-refresh", "lakehouse-full-refresh", "scale-benchmark"]
+  default     = ["prepare", "legacy-cdc-refresh", "lakehouse-full-refresh", "smart-key-writer", "scale-benchmark"]
   validation {
-    condition     = alltrue([for n in var.state_machines : contains(["legacy-cdc-refresh", "lakehouse-full-refresh", "scale-benchmark"], n)])
-    error_message = "state_machines: one of legacy-cdc-refresh, lakehouse-full-refresh, scale-benchmark (cdc-slot-monitor after decision A-27)."
+    condition     = alltrue([for n in var.state_machines : contains(["prepare", "legacy-cdc-refresh", "lakehouse-full-refresh", "smart-key-writer", "scale-benchmark"], n)])
+    error_message = "state_machines: one of prepare, legacy-cdc-refresh, lakehouse-full-refresh, smart-key-writer, scale-benchmark (cdc-slot-monitor after decision A-27)."
   }
 }
 

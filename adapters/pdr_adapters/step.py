@@ -35,7 +35,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import environment, inputs, memory, sampling, smart_keys
+from . import artifacts, environment, inputs, memory, reset, sampling, smart_keys
 from .common import CONFIG_ERROR, FAILURE, OK, PRECONDITION, TIMEOUT, ConfigError
 from .lock import DbtBuildLock, LockBusy
 
@@ -243,6 +243,18 @@ def run(step: str, args: list[str]) -> int:
         return finish(CONFIG_ERROR, error=insecure)
     if (plat, step) in UNAVAILABLE:
         return finish(CONFIG_ERROR, error=f"not available on {plat}: {UNAVAILABLE[(plat, step)]}")
+    # B2 (D-89): what an earlier task generated, restored and checked before this step.
+    try:
+        artifact_location = artifacts.location()
+        restored = artifacts.restore(step, upstream, artifact_location)
+    except artifacts.MissingArtifact as exc:
+        return finish(PRECONDITION, error=str(exc))
+    except ConfigError as exc:
+        return finish(CONFIG_ERROR, error=str(exc))
+    except Exception as exc:  # noqa: BLE001 - the storage service's message is not echoed (it may name resources)
+        return finish(FAILURE, error=f"artifacts not restored: {type(exc).__name__}")
+    if restored:
+        record["artifacts_restored"] = restored
     reason = precondition(step, upstream)
     if reason:
         return finish(PRECONDITION, error=reason)
@@ -267,6 +279,16 @@ def run(step: str, args: list[str]) -> int:
         return finish(CONFIG_ERROR, error=f"incomplete database settings: {exc}")
     if built:
         record["dsn_from_parts"] = built
+    if plat == "aws" and step == "seed":
+        # B2: an RDS database starts empty; upstream's init scripts create the legacy schema, as
+        # the database container does locally on first start (reset.ensure_legacy_schema).
+        if not env.get("LEGACY_PG_DSN"):
+            return finish(CONFIG_ERROR, error="seed on aws needs the legacy database settings")
+        try:
+            reset.wait_ready(env["LEGACY_PG_DSN"])
+            record["legacy_schema_created"] = reset.ensure_legacy_schema(env["LEGACY_PG_DSN"])
+        except (reset.ResetError, ConfigError) as exc:
+            return finish(FAILURE, error=f"legacy schema: {exc}")
     env["PATH"] = f"{BIN}{os.pathsep}{env.get('PATH', '')}"
     env["PDR_UPSTREAM_DIR"] = str(upstream)
     # Upstream's evidence packages (v3.6.0, scripts/evidence.py) take the commit from git; the
@@ -294,6 +316,8 @@ def run(step: str, args: list[str]) -> int:
                                           "(the keys would be lost with the task)")
     if step == "fhir-clients" and os.environ.get("PDR_SMART_SECRETS"):
         finish = store_keys_after(finish, upstream / "data" / "fhir_auth")
+    if step in artifacts.PRODUCES and artifact_location:
+        finish = publish_after(finish, step, upstream, artifact_location, ident["commit"] or "")
     if step in TASKS:
         cmd = ["sh", "-c", TASKS[step]]
     if uses_slot_drill_adapter(step, plat):
@@ -315,6 +339,21 @@ def run(step: str, args: list[str]) -> int:
     finally:
         if lock:
             lock.__exit__(None, None, None)
+
+
+def publish_after(finish, step: str, upstream: Path, location: str, commit: str):
+    """B2: after a successful producing step, its files and manifest to the deployment's artifacts."""
+    def wrapped(code: int, **extra) -> int:
+        if code != OK:
+            return finish(code, **extra)
+        try:
+            extra["artifacts_published"] = artifacts.publish(step, upstream, location, commit)
+        except ConfigError as exc:
+            return finish(FAILURE, error=f"artifacts not published: {exc}", **extra)
+        except Exception as exc:  # noqa: BLE001 - the storage service's message is not echoed
+            return finish(FAILURE, error=f"artifacts not published: {type(exc).__name__}", **extra)
+        return finish(code, **extra)
+    return wrapped
 
 
 def store_keys_after(finish, root: Path):

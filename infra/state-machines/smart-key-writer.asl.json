@@ -1,0 +1,51 @@
+{
+  "Comment": "C1 SMART key writer (A-79, D-81; A-58): fhir-clients in its own task family after lakehouse-full-refresh (it reads the members and providers from the lakehouse), then its keys stored in Secrets Manager by pdr-step's post-step. Retries 2 (ADR 0003).",
+  "StartAt": "FhirClients",
+  "TimeoutSeconds": 2700,
+  "States": {
+    "FhirClients": {
+      "Type": "Task",
+      "Comment": "pdr-step fhir-clients in the SMART writer family: keys generated, then stored in Secrets Manager (A-58, A-79 b)",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${smart_clients_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "smart-clients",
+              "Command": [
+                "fhir-clients"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 1800,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "End": true
+    }
+  }
+}

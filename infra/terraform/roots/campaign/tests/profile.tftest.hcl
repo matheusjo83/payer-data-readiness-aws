@@ -83,3 +83,18 @@ run "profile_plans" {
     error_message = "one secret per SMART client key (A-58)"
   }
 }
+
+run "b2_c1_workload_machines" {
+  command = plan
+
+  assert {
+    condition = alltrue([for m in ["prepare", "lakehouse-full-refresh", "smart-key-writer"] : contains(keys(module.step_functions.definitions), m)]) && [
+      for s in values(jsondecode(module.step_functions.definitions["prepare"]).States) : s.Parameters.Overrides.ContainerOverrides[0].Command[0]
+    ] == ["pbm", "seed", "synthea"]
+    error_message = "C1's machines are deployed by default; prepare runs seed, pbm and synthea (B2, D-89)"
+  }
+  assert {
+    condition     = jsondecode(module.step_functions.definitions["smart-key-writer"]).States.FhirClients.Parameters.TaskDefinition == try(module.ecs.task_definition_arns["smart-clients"], "")
+    error_message = "the key writer runs the SMART writer family's task definition (A-58, A-79)"
+  }
+}

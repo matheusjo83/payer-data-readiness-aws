@@ -1165,3 +1165,17 @@ Figures are measured unless marked as estimates.
   Intervals overlap; they are not summed.
 - **Cost (estimate, not billed):** A1b under USD 0.0005, the reads under USD 0.0001.
 
+## 2026-12-12 — Claude Code — D-89: B2, B3, O-2 and O-3 preparation (branch `c1-path`)
+
+- B2: `prepare` and `smart-key-writer` state machines; `pdr_adapters.artifacts` (SHA-256
+  manifests per deployment, restore before consumers); seed creates the legacy schema on AWS; C1
+  spec runs the three machines; smoke job 55 min, lease TTL 8,700 s.
+- B3: `candidates` in `release-gates.json` (rc.1 `proposed`), `tools/release/candidate.py`,
+  `gate.py` refuses non-final versions, preflight, deploy, publish and release paths.
+- Cost: C1 USD 2.16 → 2.48 (estimate); all campaigns USD 29.86.
+- Times (D-88 methodology; approximate, from commit and command times): application development
+  (B2) about 21:33Z to 22:10Z; release and security mechanisms (B3) about 22:10Z to 22:35Z;
+  tests interleaved; documentation about 22:35Z to 22:55Z. Rework: the key writer first placed in
+  `prepare`, moved to its own machine after reading upstream (it reads the lakehouse); three
+  controller tests adapted to the three-machine workload. Real execution: none. Human wait: none.
+
