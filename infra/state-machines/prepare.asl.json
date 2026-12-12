@@ -1,0 +1,139 @@
+{
+  "Comment": "C1 data preparation before lakehouse-full-refresh (B2, D-89): seed the legacy database (schema first on AWS, when empty), then the PBM feed from the legacy members (pbm needs seed), then the Synthea FHIR data. pbm and synthea publish their output to the deployment's prefix of the lakehouse bucket with a SHA-256 manifest (PDR_ARTIFACTS), restored by load-pbm and load-fhir. Sequential: the harness implements no Parallel, and synthea dominates (measured 92 s of 95 s locally at 1x). Every step is idempotent; retries 2 (ADR 0003).",
+  "StartAt": "Seed",
+  "TimeoutSeconds": 5400,
+  "States": {
+    "Seed": {
+      "Type": "Task",
+      "Comment": "pdr-step seed: legacy schema if the database is empty (AWS), then upstream's synthetic legacy data",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "seed"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 1800,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "Next": "Pbm"
+    },
+    "Pbm": {
+      "Type": "Task",
+      "Comment": "pdr-step pbm: the PBM feed from the legacy members; data/pbm published with its manifest",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "pbm"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 1800,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "Next": "Synthea"
+    },
+    "Synthea": {
+      "Type": "Task",
+      "Comment": "pdr-step synthea: FHIR NDJSON (pinned Synthea); data/synthea published with its manifest",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "Cluster": "${cluster}",
+        "TaskDefinition": "${pipeline_task_definition}",
+        "PropagateTags": "TASK_DEFINITION",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "${task_subnet_id}"
+            ],
+            "SecurityGroups": [
+              "${tasks_security_group_id}"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "pipeline",
+              "Command": [
+                "synthea"
+              ]
+            }
+          ]
+        }
+      },
+      "TimeoutSeconds": 3600,
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 60,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.0
+        }
+      ],
+      "End": true
+    }
+  }
+}

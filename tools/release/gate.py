@@ -12,6 +12,9 @@ message:
      not permitted) for every release before v0.8.0;
   5. every required test maps to CI jobs whose latest run for the code at COMMIT succeeded;
   6. every required evidence item exists (file at COMMIT, artifact or job log of a CI run).
+Only a final version (vX.Y.Z) can be released: an experimental candidate (vX.Y.Z-rc.N, B3, D-89)
+is refused here, whatever release-gates.json says; tools/release/candidate.py admits it, for its
+campaigns only, and never as a release.
 
 Exit 0 when every condition holds, 1 otherwise; --json writes the full result (evidence of
 v0.4.0). GitHub is read through `gh api` (read-only); --offline skips conditions 5 and 6.
@@ -30,6 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLOUD_FROM = (0, 8, 0)  # first release that may spend (release plan): v0.8.0
+FINAL = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+$")
 
 
 def version_tuple(v: str) -> tuple[int, ...]:
@@ -135,6 +139,10 @@ def check(version: str, commit: str, gh=None, gates=None, requirements=None, app
     def add(name, ok, detail):
         results.append({"condition": name, "ok": bool(ok), "detail": detail})
 
+    if not FINAL.match(version):
+        add("final release version", False, f"{version} is not vX.Y.Z: a candidate is never released "
+            "(tools/release/candidate.py admits it for its campaigns only)")
+        return {"version": version, "commit": commit, "ok": False, "results": results}
     releases = {r["version"]: r for r in gates.get("releases", [])}
     rel = releases.get(version)
     if rel is None:

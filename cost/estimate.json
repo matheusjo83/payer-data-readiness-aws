@@ -95,11 +95,11 @@
           "price": "fargate.x86.vcpu_hour",
           "qty": "pipeline_task_hours * task_vcpu + utility_task_hours * utility_vcpu",
           "basis": "",
-          "quantity": 5.0,
+          "quantity": 9.0,
           "unit": "hours",
           "unit_price_usd": 0.04048,
           "sku": "8CESGAFWKAJ98PME",
-          "cost_usd": 0.2024
+          "cost_usd": 0.3643
         },
         {
           "category": "compute",
@@ -108,11 +108,11 @@
           "price": "fargate.x86.gb_hour",
           "qty": "pipeline_task_hours * task_gb + utility_task_hours * utility_gb",
           "basis": "",
-          "quantity": 18.0,
+          "quantity": 34.0,
           "unit": "hours",
           "unit_price_usd": 0.004445,
           "sku": "PBZNQUSEXZUC34C9",
-          "cost_usd": 0.08
+          "cost_usd": 0.1511
         },
         {
           "category": "storage",
@@ -121,11 +121,11 @@
           "price": "fargate.ephemeral_storage.gb_hour",
           "qty": "(task_ephemeral_gb - 20) * (pipeline_task_hours)",
           "basis": "above the 20 GB included; DuckDB spill",
-          "quantity": 40.0,
+          "quantity": 80.0,
           "unit": "GB-Hours",
           "unit_price_usd": 0.000111,
           "sku": "7KPDPTDSCT4J3Z64",
-          "cost_usd": 0.0044
+          "cost_usd": 0.0089
         },
         {
           "category": "network",
@@ -134,11 +134,11 @@
           "price": "vpc.public_ipv4.in_use.hour",
           "qty": "(pipeline_task_hours) + utility_task_hours",
           "basis": "one per running task: public subnet, no inbound rule, no NAT (ADR 0004)",
-          "quantity": 2.0,
+          "quantity": 3.0,
           "unit": "Hrs",
           "unit_price_usd": 0.005,
           "sku": "4GQUNXTFWVSGPUZK",
-          "cost_usd": 0.01
+          "cost_usd": 0.015
         },
         {
           "category": "storage",
@@ -251,11 +251,11 @@
           "price": "sfn.standard.state_transition",
           "qty": "sfn_transitions",
           "basis": "",
-          "quantity": 600.0,
+          "quantity": 800.0,
           "unit": "StateTransitions",
           "unit_price_usd": 2.5e-05,
           "sku": "5NX6NBD43SV57CH3",
-          "cost_usd": 0.015
+          "cost_usd": 0.02
         },
         {
           "category": "orchestration",
@@ -311,24 +311,24 @@
         }
       ],
       "by_category": {
-        "compute": 0.2824,
+        "compute": 0.5155,
         "database": 0.864,
-        "network": 0.028,
+        "network": 0.033,
         "observability": 0.15,
-        "orchestration": 0.0557,
+        "orchestration": 0.0607,
         "security": 0.0522,
-        "storage": 0.2265
+        "storage": 0.231
       },
       "by_class": {
         "fixed": 0.4202,
-        "network": 0.028,
+        "network": 0.033,
         "observability": 0.15,
         "storage": 0.0421,
-        "variable": 1.0186
+        "variable": 1.261
       },
-      "subtotal_usd": 1.6588,
-      "contingency_usd": 0.4976,
-      "total_with_contingency_usd": 2.1565,
+      "subtotal_usd": 1.9063,
+      "contingency_usd": 0.5719,
+      "total_with_contingency_usd": 2.4782,
       "release": "v0.8.0",
       "sensitivity": false,
       "allocation": "smoke_test",

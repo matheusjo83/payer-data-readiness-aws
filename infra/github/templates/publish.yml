@@ -36,7 +36,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: "Release tag on the checked-out commit of main (vX.Y.Z)"
+        description: "Release tag on the checked-out commit of main (vX.Y.Z), or an authorized candidate's (vX.Y.Z-rc.N)"
         required: true
       image:
         description: "Image to publish (C1 and C2 need only pipeline; api for C3)"
@@ -75,9 +75,13 @@ jobs:
       - name: Input guard (before any build)
         run: |
           set -euo pipefail
-          [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "release must be vX.Y.Z"; exit 2; }
+          [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?$ ]] || { echo "release must be vX.Y.Z or vX.Y.Z-rc.N"; exit 2; }
           [[ "$IMAGE" == pipeline || "$IMAGE" == api ]] || { echo "only pipeline or api (never k6: D-65)"; exit 2; }
           git tag --points-at HEAD | grep -qx -- "$RELEASE" || { echo "the release tag must point at this commit"; exit 2; }
+          if [[ "$RELEASE" == *-rc.* ]]; then
+            # B3 (D-89): only an authorized candidate, at the commit it pins, for its own campaigns
+            python3 -c 'import json,sys; sys.path.insert(0,"."); from tools.release import candidate as C; g=json.load(open("release-gates.json")); c,p=C.structure(g,sys.argv[1]); ok=c is not None and not p and c["status"]==C.ADMISSIBLE and c.get("commit")==sys.argv[2]; print("candidate", sys.argv[1], "authorized at this commit" if ok else "refused: not an authorized candidate pinned to this commit"); sys.exit(0 if ok else 2)' "$RELEASE" "$GITHUB_SHA"
+          fi
       - name: Fetch pinned upstream
         run: tools/upstream/fetch.sh
       - name: Build (bases pinned by digest)

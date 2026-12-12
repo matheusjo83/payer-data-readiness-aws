@@ -1,5 +1,17 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, D-89: O-1 prepared; B2 and B3 done offline)
+
+- **Pull requests, owner merges in this order:**
+  - #44 `o1-prep`: B4 activation table, F-12 DryRun script, custom AWS endpoints refused.
+  - #45 `activate-cleanup` (draft, stacked on #44): merge only under the O-1 authorization.
+  - `c1-path` (stacked on #44): B2 `prepare` and `smart-key-writer`, B3 candidate, O-2 and O-3
+    preparation ([C1 path](../evidence/v0.8.0/c1-path.md)).
+- **Nothing ran on AWS.** No write, no IAM change, no tag, no publication, no activation.
+  Read-only: the workflow states (`campaign` is `disabled_manually`).
+- **Waiting for the owner:** the merges; then O-1 (A2 and F-12), O-2 (`aws-publish`, rc.1
+  authorization, tag and ruleset, publication) and O-3 (operational `campaign.yml`, go/no-go, C1).
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, A1b complete; C1 readiness, D-88)
 
 - **A1b:** run 49024253617, 29/29 in the four roles. The workflow `campaign` was disabled after

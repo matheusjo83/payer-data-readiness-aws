@@ -17,7 +17,8 @@ sys.modules["asl_harness_t"] = H
 spec.loader.exec_module(H)
 
 VALUES = {"cluster": "local", "pipeline_task_definition": "pipeline", "task_subnet_id": "subnet-local",
-          "tasks_security_group_id": "sg-local", "slot_check_function": "slot-check"}
+          "tasks_security_group_id": "sg-local", "slot_check_function": "slot-check",
+          "smart_clients_task_definition": "smart-clients"}
 
 
 def load(name: str) -> dict:
@@ -43,7 +44,8 @@ class DefinitionsTest(unittest.TestCase):
     def test_all_definitions_inside_the_subset_with_known_placeholders(self):
         files = sorted(DEFS.glob("*.asl.json"))
         self.assertEqual([f.name for f in files], ["cdc-slot-monitor.asl.json", "lakehouse-full-refresh.asl.json",
-                                                   "legacy-cdc-refresh.asl.json", "scale-benchmark.asl.json"])
+                                                   "legacy-cdc-refresh.asl.json", "prepare.asl.json",
+                                                   "scale-benchmark.asl.json", "smart-key-writer.asl.json"])
         for f in files:
             self.assertEqual(H.subset_findings(H.load(f, VALUES)), [], f.name)
 
@@ -75,6 +77,30 @@ class RefreshTest(unittest.TestCase):
         self.assertEqual(ex.status, "SUCCEEDED")
         self.assertEqual([c[0][0] for c in r.calls], ["cdc-sync", "load-fhir", "load-pbm", "load-terminology",
                                                       "views-check", "dbt-build", "dbt-coverage"])
+
+    def test_prepare_respects_the_upstream_dependencies(self):
+        # B2 (D-89): seed before pbm (pbm reads the legacy members); synthea is independent.
+        r = Recorder()
+        ex = H.Harness(r.backends()).start("prepare", load("prepare"))
+        self.assertEqual(ex.status, "SUCCEEDED")
+        self.assertEqual(r.calls, [(["seed"], 1800), (["pbm"], 1800), (["synthea"], 3600)])
+        d = load("prepare")
+        self.assertEqual({s["Parameters"]["TaskDefinition"] for s in d["States"].values()}, {"pipeline"})
+
+    def test_prepare_stops_at_a_failed_seed_and_never_runs_pbm(self):
+        r = Recorder({"seed": [1, 1, 1]})
+        ex = H.Harness(r.backends()).start("prepare", load("prepare"))
+        self.assertEqual(ex.status, "FAILED")
+        self.assertEqual([c[0][0] for c in r.calls], ["seed"] * 3)
+
+    def test_smart_key_writer_runs_in_its_own_family(self):
+        r = Recorder()
+        ex = H.Harness(r.backends()).start("smart-key-writer", load("smart-key-writer"))
+        self.assertEqual(ex.status, "SUCCEEDED")
+        self.assertEqual(r.calls, [(["fhir-clients"], 1800)])
+        params = load("smart-key-writer")["States"]["FhirClients"]["Parameters"]
+        self.assertEqual(params["TaskDefinition"], "smart-clients")
+        self.assertEqual(params["Overrides"]["ContainerOverrides"][0]["Name"], "smart-clients")
 
     def test_two_retries_one_minute_apart_like_airflow(self):
         r = Recorder({"cdc-sync": [1, 3]})  # fails, lock busy (exit 3), then succeeds
