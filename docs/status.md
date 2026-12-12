@@ -138,8 +138,13 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
   - Plan from `e5183ae` (F-12 merged, 2026-12-12): 14 to add, 8 to change, 0 to destroy; M-pre
     170 scenarios: the 95 earlier ones as expected, 71 of 75 F-12 ones; the four others are the
     known default-VPC limitation (V72 to V75), kept apart. The `0b7ca07` plan is obsolete. Apply
-    proposal for the owner; **no apply**
-    ([record](evidence/v0.8.0/guardrails-plan-main-e5183ae.md)).
+    proposal for the owner ([record](evidence/v0.8.0/guardrails-plan-main-e5183ae.md)).
+  - **Applied 2026-12-12 (D-83):** 14 added, 8 changed, 0 destroyed, in 15 s (a first attempt
+    failed before any change on an expired SSO token). The registry `pdr-images/pipeline` exists,
+    empty; the watchdog stays disabled and in dry-run. V72 to V75 accepted for this apply only;
+    the real F-12 validation is required before C1
+    ([record](evidence/v0.8.0/guardrails-apply-e5183ae.md)). Next validations each need the
+    owner's authorization.
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;
     - cleanup passing offline;

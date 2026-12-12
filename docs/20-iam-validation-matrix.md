@@ -172,5 +172,9 @@ evidence passes `tools/security/sanitize.py` before it is kept.
 - **Plan and M-pre from `e5183ae` (2026-12-12):** 170 scenarios; the 95 earlier ones as
   expected; F-12: 71 of 75, the four others (V72 to V75) the default-VPC limitation, which the
   simulator does not cover for these two actions
-  ([evidence](evidence/v0.8.0/guardrails-plan-main-e5183ae.md)). No apply.
+  ([evidence](evidence/v0.8.0/guardrails-plan-main-e5183ae.md)).
+- **Applied 2026-12-12 (D-83)** ([evidence](evidence/v0.8.0/guardrails-apply-e5183ae.md)).
+  Level "applied" reached for rows 1 to 14a; none is AWS-validated yet. Next: plan without
+  changes, level M against the real roles, A1 (W4), A2, the F-12 dry run, each under its own
+  authorization. V72 to V75 accepted for the apply only.
 

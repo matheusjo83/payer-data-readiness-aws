@@ -1,5 +1,19 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, guardrails apply D-83)
+
+- **State.** `main` at `e98dbce`. The `e5183ae` plan was **applied**: 14 added, 8 changed,
+  0 destroyed (11:25Z, 15 s). Branch `guardrails-apply-e5183ae`: this record only.
+- **AWS now:** both managed guardrail policies attached to the five GitHub roles; the watchdog's
+  policy with F-12; the W4 bucket policy; the Lambda's new code, **dry-run, schedule
+  `DISABLED`**; the registry `pdr-images/pipeline`, empty. No campaign infrastructure.
+- **Accepted for this apply only:** V72 to V75 (D-83). The real F-12 validation is required
+  before C1.
+- **Not authorized:** every validation (plan after apply, M, A1, A2, F-12 dry run),
+  environments, secrets, image publication, the watchdog, workflows, deploy, C1 to C3, A-80.
+- **Resume.** Wait for the owner. The sequence of the next validations is in the
+  [apply record](../evidence/v0.8.0/guardrails-apply-e5183ae.md), section 7.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, plan and M-pre from `e5183ae`)
 
 - **State.** `main` at `e5183ae` (#35, F-12, merged by the owner; CI green). Branch
