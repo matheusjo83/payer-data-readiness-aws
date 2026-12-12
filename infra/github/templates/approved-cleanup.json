@@ -1,0 +1,8 @@
+{
+  "file": "infra/github/templates/cleanup.yml",
+  "activate_as": ".github/workflows/cleanup.yml",
+  "sha256": "5aef9a67815998f114234c97d6ef8a47067bcd0c153feb7b455e1b0e2828584f",
+  "status": "proposed for block O-1 (D-89); NOT approved: the owner reviews these bytes in this draft pull request, and merging it is the activation, part of the O-1 authorization",
+  "history": [],
+  "note": "The SHA-256 of the exact bytes the owner reviews. The active file is a byte-for-byte copy; check_repo.py refuses the OIDC rules' exception otherwise (B4)."
+}

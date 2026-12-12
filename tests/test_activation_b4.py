@@ -72,8 +72,12 @@ class ActivationB4Test(unittest.TestCase):
                 self.assertTrue(divergent and all("SHA-256 differs" in e for e in divergent), divergent)
 
     def test_no_manifest_in_the_repository_yet(self):
-        for _s, man in CR.ACTIVATIONS.values():
-            self.assertFalse((ROOT / man).exists(), f"{man}: created only by its activation pull request")
+        """Only activated workflows have a manifest: cleanup.yml since O-1; publish.yml not yet."""
+        for path, (_s, man) in CR.ACTIVATIONS.items():
+            active = (ROOT / path).exists()
+            self.assertEqual((ROOT / man).exists(), active, f"{man}: exists exactly when {path} is active")
+            if active:
+                self.assertEqual(CR.activation_exception(path), "")
 
 
 if __name__ == "__main__":

@@ -38,8 +38,14 @@ class TemplateGuardTest(unittest.TestCase):
         self.text = TEMPLATE.read_text()
 
     def test_not_in_a_workflow_directory(self):
+        """The source stays a template. Since its activation (O-1, D-89) the only workflow copy is
+        .github/workflows/cleanup.yml, byte for byte, accepted by check_repo's B4 exception."""
         self.assertNotIn(".github", TEMPLATE.parts)
-        self.assertFalse(list((ROOT / ".github/workflows").glob("cleanup*")))
+        copies = sorted(p.name for p in (ROOT / ".github/workflows").glob("cleanup*"))
+        self.assertIn(copies, ([], ["cleanup.yml"]))
+        if copies:
+            self.assertEqual((ROOT / ".github/workflows/cleanup.yml").read_bytes(), TEMPLATE.read_bytes())
+            self.assertEqual(check_repo.activation_exception(".github/workflows/cleanup.yml"), "")
 
     def test_repository_check_would_refuse_it_in_place(self):
         found = check_repo.workflow_findings(".github/workflows/cleanup.yml", self.text)

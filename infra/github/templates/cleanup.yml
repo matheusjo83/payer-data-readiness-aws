@@ -1,7 +1,7 @@
-# TEMPLATE: NOT RUNNABLE (D-38). GitHub loads workflows only from .github/workflows/, so this
-# file can never run from here. Moving it there needs the owner's explicit authorization (D-78);
-# until then tools/checks/check_repo.py refuses OIDC tokens and AWS credential actions in
-# .github/workflows/.
+# Reviewed source: infra/github/templates/cleanup.yml. It runs only as its byte-for-byte copy
+# .github/workflows/cleanup.yml, whose SHA-256 is in infra/github/templates/approved-cleanup.json;
+# tools/checks/check_repo.py lifts the OIDC rules for that path only then (B4, D-89). Activating
+# it is the owner's decision (D-78), and so is every change to these bytes.
 #
 # Emergency cleanup of one registered deployment (backlog 0.8-04, document 19, D-76 to D-78).
 # Manual only, from main, in the reviewer-free environment `aws-campaign-cleanup` with the
