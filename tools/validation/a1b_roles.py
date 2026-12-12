@@ -52,6 +52,7 @@ import sys
 from pathlib import Path
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 HERE = Path(__file__).resolve().parent
@@ -65,6 +66,7 @@ KEY_RE = re.compile(r"^leases/a1b-validation-(\d{8})-([0-9a-f]{8})-(deploy|clean
 STATE_PREFIX = "pdr-tfstate-"
 MAIN = "refs/heads/main"
 WORKFLOW_SUFFIX = "/.github/workflows/campaign.yml@refs/heads/main"
+NO_RETRY = Config(retries={"total_max_attempts": 1})  # every client: one attempt, no SDK retry
 REGISTRY_KEY = "registry/deployments.json"  # read only, by the run role's bucket check
 ROLE_ARN = re.compile("^arn:aws:iam::" + r"(\d{12}):role/pdr/(pdr-github-(?:deploy|cleanup|run|audit))$")
 SCRUB = (re.compile(r"arn:aws[\w-]*:[^\s\"',)]*"), re.compile(r"\b\d{12}\b"),
@@ -130,7 +132,7 @@ def check_identity(session, role: str, role_arn: str) -> str:
     if not m or m.group(2) != f"pdr-github-{role}":
         raise A.Stop(f"PDR_ROLE_ARN is not the ARN of pdr-github-{role} under /pdr/")
     A.OPS["sts:GetCallerIdentity"] += 1
-    ident = session.client("sts", region_name="us-east-1").get_caller_identity()
+    ident = session.client("sts", region_name="us-east-1", config=NO_RETRY).get_caller_identity()
     assumed = ident["Arn"].split(":assumed-role/")
     if len(assumed) != 2 or assumed[1].split("/")[0] != f"pdr-github-{role}":
         raise A.Stop(f"the caller is not the role pdr-github-{role}")
@@ -141,7 +143,7 @@ def check_identity(session, role: str, role_arn: str) -> str:
 
 def find_bucket(session) -> str:
     A.OPS["list_buckets"] += 1
-    names = [b["Name"] for b in session.client("s3").list_buckets().get("Buckets", [])
+    names = [b["Name"] for b in session.client("s3", config=NO_RETRY).list_buckets().get("Buckets", [])
              if b["Name"].startswith(STATE_PREFIX)]
     if len(names) != 1:
         raise A.Stop(f"expected exactly one {STATE_PREFIX}* bucket, found {len(names)}")

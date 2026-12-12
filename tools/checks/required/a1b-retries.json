@@ -1,0 +1,12 @@
+{
+  "group": "a1b-retries",
+  "decision": "D-87, owner's approval of 2026-12-12: disable-retry: true on the four credentials steps of the validation-only workflow (one token request, one assume-role attempt), the exact credentials inputs, and one-attempt AWS clients on the A1b path",
+  "registered_at": "A1b activation pull request",
+  "required": {
+    "unittest": [
+      "tests.test_a1b_roles.A1bPlanTest.test_every_aws_client_of_the_scripts_has_no_retry",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_disable_retry_in_each_credentials_step",
+      "tests.test_a1b_workflow.ValidationOnlyWorkflowTest.test_every_retry_mutation_is_caught"
+    ]
+  }
+}

@@ -1,0 +1,263 @@
+# VALIDATION-ONLY WORKFLOW (D-85, option B): A1b, the GitHub roles on the state bucket.
+#
+# NOT ACTIVE. This file is the only content that may first become .github/workflows/campaign.yml.
+# The roles' trust names that path on main (job_workflow_ref), so A1b runs from it with no IAM
+# change. It contains no deployment, Terraform, campaign, cleanup, publication or watchdog path,
+# and no input that selects one: the operational controller stays the inactive template
+# infra/github/templates/campaign.yml, and replacing this file by it is a separate, later
+# authorization (docs/evidence/v0.8.0/a1b-option-b.md, section 7). tools/checks/a1b_workflow.py
+# checks every property below, and tests/test_a1b_workflow.py checks that it catches each mutation.
+#
+# Four serial jobs, each in the environment its role trusts, each with its own short OIDC session
+# (900 s, the minimum; one token request and one assume-role attempt: disable-retry), each on
+# dedicated leases/a1b-validation-* keys only. Nothing crosses jobs except the plan artifact
+# (token and keys: no account, ARN or bucket name). Reports are sanitized by the script and
+# again by tools/security/sanitize.py before upload.
+name: campaign
+run-name: A1b validation (${{ github.ref_name }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type A1b to run the A1b validation (the only thing this workflow can do)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campaign
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  CONFIRM: ${{ inputs.confirm }}
+
+jobs:
+  plan:
+    name: plan
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Confirmation, branch and workflow file (before anything else)
+        run: |
+          [ "$CONFIRM" = "A1b" ] || { echo "type A1b to confirm"; exit 2; }
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "main only"; exit 2; }
+          case "$GITHUB_WORKFLOW_REF" in */.github/workflows/campaign.yml@refs/heads/main) ;; *) echo "unexpected workflow file"; exit 2 ;; esac
+      - name: boto3 and its dependencies, hash-pinned (tools/requirements-aws.txt), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
+      - name: A1b plan (token and keys; no AWS call)
+        run: python tools/validation/a1b_roles.py plan --out out/a1b/plan.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: a1b-plan
+          path: out/a1b/
+          retention-days: 90
+
+  a1b-deploy:
+    name: a1b-deploy
+    needs: plan
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: aws-campaign
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-deploy, which trusts only aws-campaign and this file on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: boto3 and its dependencies, hash-pinned (tools/requirements-aws.txt), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: a1b-plan
+          path: out/a1b
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 900
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
+          role-session-name: pdr-a1b-deploy-${{ github.run_id }}
+      - name: A1b, role deploy (the plan's keys only; stops at the first unexpected outcome)
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
+        run: python tools/validation/a1b_roles.py role --role deploy --plan out/a1b/plan.json --out raw/a1b-deploy.json
+      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
+        if: always()
+        run: |
+          mkdir -p publish
+          cp raw/a1b-deploy.json publish/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: a1b-deploy
+          path: publish/
+          retention-days: 90
+
+  a1b-cleanup:
+    name: a1b-cleanup
+    needs: [plan, a1b-deploy]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: aws-campaign-cleanup
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-cleanup, which trusts only aws-campaign-cleanup and its files on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: boto3 and its dependencies, hash-pinned (tools/requirements-aws.txt), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: a1b-plan
+          path: out/a1b
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 900
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
+          role-session-name: pdr-a1b-cleanup-${{ github.run_id }}
+      - name: A1b, role cleanup (the plan's keys only; stops at the first unexpected outcome)
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_CLEANUP_ROLE_ARN }}
+        run: python tools/validation/a1b_roles.py role --role cleanup --plan out/a1b/plan.json --out raw/a1b-cleanup.json
+      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
+        if: always()
+        run: |
+          mkdir -p publish
+          cp raw/a1b-cleanup.json publish/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: a1b-cleanup
+          path: publish/
+          retention-days: 90
+
+  a1b-run:
+    name: a1b-run
+    needs: [plan, a1b-deploy, a1b-cleanup]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: aws-campaign-run
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-run, which trusts only aws-campaign-run and this file on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: boto3 and its dependencies, hash-pinned (tools/requirements-aws.txt), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: a1b-plan
+          path: out/a1b
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_RUN_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 900
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
+          role-session-name: pdr-a1b-run-${{ github.run_id }}
+      - name: A1b, role run (the plan's keys only; stops at the first unexpected outcome)
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_RUN_ROLE_ARN }}
+          STATE_BUCKET: ${{ secrets.PDR_STATE_BUCKET }}
+        run: python tools/validation/a1b_roles.py role --role run --plan out/a1b/plan.json --out raw/a1b-run.json
+      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
+        if: always()
+        run: |
+          mkdir -p publish
+          cp raw/a1b-run.json publish/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: a1b-run
+          path: publish/
+          retention-days: 90
+
+  a1b-audit:
+    name: a1b-audit
+    needs: [plan, a1b-deploy, a1b-cleanup, a1b-run]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: aws-audit
+    permissions:
+      contents: read
+      id-token: write  # OIDC token for pdr-github-audit, which trusts only aws-audit and its files on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: boto3 and its dependencies, hash-pinned (tools/requirements-aws.txt), before any credential
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps -r tools/requirements-aws.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: a1b-plan
+          path: out/a1b
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.PDR_AUDIT_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 900
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (the action retries 12 times by default)
+          role-session-name: pdr-a1b-audit-${{ github.run_id }}
+      - name: A1b, role audit (the plan's keys only; stops at the first unexpected outcome)
+        env:
+          PDR_ROLE_ARN: ${{ secrets.PDR_AUDIT_ROLE_ARN }}
+        run: python tools/validation/a1b_roles.py role --role audit --plan out/a1b/plan.json --out raw/a1b-audit.json
+      - name: Sanitize the report (no account, ARN or bucket name leaves the job)
+        if: always()
+        run: |
+          mkdir -p publish
+          cp raw/a1b-audit.json publish/ 2>/dev/null || true
+          python tools/security/sanitize.py publish --report publish/sanitize.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: a1b-audit
+          path: publish/
+          retention-days: 90

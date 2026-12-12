@@ -5,6 +5,7 @@ role ARN from a secret; export, destroy and audit run whatever happened. Structu
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import unittest
@@ -43,13 +44,24 @@ JOB_ROLES = {
 
 class TemplateGuardTest(unittest.TestCase):
     def test_not_in_a_workflow_directory(self):
+        """The operational template is never active. Since D-86 the active campaign.yml may exist,
+        but only as the byte-for-byte copy of the A1b validation-only workflow."""
         self.assertNotIn(".github", TEMPLATE.parts)
-        self.assertFalse(list((ROOT / ".github/workflows").glob("campaign*")))
+        active = sorted(p.name for p in (ROOT / ".github/workflows").glob("campaign*"))
+        self.assertIn(active, ([], ["campaign.yml"]))
+        if active:
+            data = (ROOT / ".github/workflows/campaign.yml").read_bytes()
+            self.assertNotEqual(data, TEMPLATE.read_bytes())
+            self.assertEqual(data, (ROOT / "infra/github/validation/campaign.yml").read_bytes())
 
     def test_repository_check_would_refuse_it_in_place(self):
         found = check_repo.workflow_findings(".github/workflows/campaign.yml", TEMPLATE.read_text())
         labels = {f.rsplit(": ", 1)[1] for f in found}
         self.assertEqual(labels, {"OIDC token permission", "AWS credentials action"})
+        manifest = json.loads((ROOT / "infra/github/validation/approved.json").read_text())
+        source = (ROOT / "infra/github/validation/campaign.yml").read_bytes()
+        self.assertTrue(check_repo.a1b_activation_refusal(".github/workflows/campaign.yml", TEMPLATE.read_bytes(),
+                                                          manifest, source), "the A1b exception never covers it")
 
     def test_no_literal_role_or_account(self):
         text = TEMPLATE.read_text()

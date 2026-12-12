@@ -1,5 +1,23 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-12 (Claude Code, registry initialized; A1b activation pull request open, D-86/D-87)
+
+- **AWS.** `registry/deployments.json` was created empty at 19:58Z, by one conditional write,
+  after the checks. The read-back is identical, and only that version was added. The watchdog is
+  `DISABLED` and in dry-run.
+- **Branch `a1b-activation`.**
+  - `3eb6019`: the activation preparation. It was made before the registry check, an order
+    deviation that is recorded.
+  - Then D-87: `disable-retry` in the four credentials steps, exact credentials inputs, and
+    one-attempt clients.
+  - The hash went from `888b3cd7…` (#41) to `741bc011…`, **proposed for the owner's review**.
+  - 7 retry mutations; 51 tests on Python 3.12 with PyYAML, with none skipped.
+- **Waiting for the owner.**
+  - The review of the new hash and the merge of the activation pull request.
+  - Then, each with its own authorization: the A1b run, disabling the workflow, the operator's
+    read-back.
+- **Not authorized.** Running A1b, other AWS writes, IAM, apply, C1 to C3.
+
 ## Verified checkpoint — 2026-12-12 (Claude Code, A1b validation-only workflow; F-13 corrected offline)
 
 - **State.** `main` is at `d065417`. The branch `a1b-option-b` holds:

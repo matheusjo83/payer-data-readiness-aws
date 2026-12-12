@@ -166,6 +166,11 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
     (`infra/github/validation/`, structural lock, 31 mutations caught); not activated and not run
     ([design](evidence/v0.8.0/a1b-option-b.md)).
     - The operational template stays inactive and has no A1b mode.
+    - Activation (D-86, D-87).
+      - The registry was initialized empty by one conditional write, on 2026-12-12.
+      - The workflow was revised with `disable-retry` (new hash `741bc011…`, proposed).
+      - The activation pull request is open for review: not merged, not run
+        ([record](evidence/v0.8.0/a1b-activation.md)).
     - F-13 (the campaign jobs never installed boto3) is corrected offline in the template (0.8-20).
   - Gates before C1 (D-76):
     - G1 and G2 applied and validated;

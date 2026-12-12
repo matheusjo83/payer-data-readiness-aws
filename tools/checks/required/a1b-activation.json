@@ -1,0 +1,22 @@
+{
+  "group": "a1b-activation",
+  "decision": "D-86, owner's authorization of 2026-12-12 to prepare the A1b activation pull request: .github/workflows/campaign.yml is the byte-for-byte copy of the reviewed validation-only workflow; check_repo.py lifts only the two OIDC rules, only for that path, hash and structure; running A1b needs its own authorization",
+  "registered_at": "A1b activation pull request",
+  "required": {
+    "unittest": [
+      "tests.test_a1b_activation.ActivationExceptionTest.test_additional_workflow_and_unauthorized_paths",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_coherent_operational_changes_are_refused_by_the_structure",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_copy_differs_from_the_reviewed_source",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_end_to_end_a_modified_active_file_fails_the_check",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_every_other_workflow_keeps_every_rule",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_hash_divergent",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_limits_recorded_what_only_the_review_catches",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_only_the_two_oidc_rules_are_lifted",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_the_active_file_passes_the_structural_check",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_the_manifest_cannot_move_the_exception",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_the_reviewed_copy_is_accepted_and_the_repository_is_clean",
+      "tests.test_a1b_activation.ActivationExceptionTest.test_workflow_modified",
+      "tests.test_a1b_roles.A1bPlanTest.test_no_client_retries"
+    ]
+  }
+}

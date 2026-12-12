@@ -15,9 +15,9 @@ the input an operator chooses:
   without failing it;
 - a deny list on top, for the operational words (ALWAYS_FORBIDDEN), outside comments;
 - each role job: its role's environment and secret (from the module's `github_environments`),
-  `--role` equal to its own role, `id-token: write` only there, 900-second sessions, masked
-  account, dependencies installed before credentials, reports sanitized before upload, `main`
-  only;
+  `--role` equal to its own role, `id-token: write` only there, 900-second sessions with
+  `disable-retry: true` and no other credentials input, masked account, dependencies installed
+  before credentials, reports sanitized before upload, `main` only;
 - nothing crosses jobs except the plan artifact: no job outputs, no `needs.*.outputs`, no
   `PDR_ACCOUNT_ID`;
 - the run role is the only job with `PDR_STATE_BUCKET`.
@@ -43,6 +43,10 @@ JOBS = {  # job -> (responsibility in github_environments, secret, --role)
     "a1b-run": ("run", "PDR_RUN_ROLE_ARN", "run"),
     "a1b-audit": ("audit", "PDR_AUDIT_ROLE_ARN", "audit"),
 }
+# The credentials step's inputs, exactly: nothing that re-enables retries (retry-max-attempts,
+# special-characters-workaround), reuses credentials, skips OIDC or changes the endpoint.
+CRED_INPUTS = {"role-to-assume", "aws-region", "mask-aws-account-id", "role-duration-seconds", "disable-retry",
+               "role-session-name"}
 ORDER = ["plan", "a1b-deploy", "a1b-cleanup", "a1b-run", "a1b-audit"]
 MAIN_ONLY = "github.ref == 'refs/heads/main'"
 INSTALL = ("python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: --no-deps "
@@ -158,6 +162,10 @@ def findings(text: str) -> list[str]:
             out.append(f"{name}: role-to-assume must be secrets.{secret}")
         if w.get("role-duration-seconds") != 900 or w.get("mask-aws-account-id") is not True:
             out.append(f"{name}: 900-second session with the account masked")
+        if w.get("disable-retry") is not True:
+            out.append(f"{name}: disable-retry: true (one token request, one assume-role attempt)")
+        if set(w) != CRED_INPUTS:
+            out.append(f"{name}: credentials inputs must be exactly {sorted(CRED_INPUTS)} (found {sorted(w)})")
         if w.get("aws-region") != "us-east-1":
             out.append(f"{name}: us-east-1 only")
         install = [i for i, s in enumerate(steps) if INSTALL in run_lines(s)]

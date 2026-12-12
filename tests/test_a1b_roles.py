@@ -109,5 +109,48 @@ class A1bPlanTest(unittest.TestCase):
                 self.B.run_has_no_lease_access(g, keys, {"final": {}})
             self.assertEqual(g.calls, [])
 
+    def test_no_client_retries(self):
+        """Identity and listing clients make one attempt (the lease client already does, a1a_lease)."""
+        seen = []
+
+        class Session:
+            def client(self, name, **kw):
+                seen.append((name, kw.get("config")))
+                raise self.Done
+
+            class Done(Exception):
+                pass
+
+        sess = Session()
+        for call in (lambda: self.B.check_identity(sess, "deploy", "arn:aws:iam::111111111111:role/pdr/pdr-github-deploy"),
+                     lambda: self.B.find_bucket(sess)):
+            with self.assertRaises(Session.Done):
+                call()
+        self.assertEqual([n for n, _ in seen], ["sts", "s3"])
+        for _, cfg in seen:
+            self.assertEqual(cfg.retries, {"total_max_attempts": 1})
+
+    def test_every_aws_client_of_the_scripts_has_no_retry(self):
+        """Static: every client the A1b path creates passes a one-attempt config (a1b_roles.py in full;
+        from a1a_lease.py only Guarded.client, the S3 client A1b uses; A1a's own identity call is not
+        on the A1b path and stays as recorded). A mutation that drops the config is caught."""
+        import inspect
+        import re as _re
+        rx = _re.compile(r"session\.client\(([^()]*(?:\([^()]*\))?[^()]*)\)")
+
+        def missing(text):
+            return [m.group(0) for m in rx.finditer(text) if "config=" not in m.group(1)]
+
+        for name, text in (("a1b_roles.py", (ROOT / "tools/validation/a1b_roles.py").read_text()),
+                           ("a1a_lease.Guarded.client", inspect.getsource(self.B.A.Guarded.client))):
+            self.assertTrue(rx.search(text), name)
+            self.assertEqual(missing(text), [], name)
+        self.assertIs(self.B.Guarded.client, self.B.A.Guarded.client, "A1b's guard keeps the one-attempt client")
+        roles = (ROOT / "tools/validation/a1b_roles.py").read_text()
+        self.assertTrue(missing(roles.replace(", config=NO_RETRY)", ")", 1)), "mutation: a client without config")
+        self.assertIn('NO_RETRY = Config(retries={"total_max_attempts": 1})', roles)
+        lease = (ROOT / "tools/validation/a1a_lease.py").read_text()
+        self.assertIn('Config(retries={"total_max_attempts": 1}', lease)
+
 if __name__ == "__main__":
     unittest.main()

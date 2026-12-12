@@ -1,7 +1,14 @@
 {
   "file": "infra/github/validation/campaign.yml",
   "activate_as": ".github/workflows/campaign.yml",
-  "sha256": "888b3cd71f4c2952dff5682b6ebd259bc2f242ed38e5de173e68dddc1c25556e",
-  "status": "prepared offline under D-85; activation not authorized",
+  "sha256": "741bc01170f7338de915cef6ff7b97ce18032002e7b8cbeff026b502253e7544",
+  "status": "proposed under D-87 (disable-retry on the four credentials steps); NOT yet approved: the owner reviews it in the activation pull request; activation and running A1b need their own authorizations",
+  "history": [
+    {
+      "sha256": "888b3cd71f4c2952dff5682b6ebd259bc2f242ed38e5de173e68dddc1c25556e",
+      "status": "approved by the owner with PR #41 (D-85, merged as 428bf97)",
+      "superseded_by": "D-87: disable-retry: true, approved as a change by the owner on 2026-12-12; the new bytes await review"
+    }
+  ],
   "note": "The SHA-256 of the exact bytes the owner reviews. Activation copies this file unchanged; tests/test_a1b_workflow.py fails when the file and this hash differ, so any change needs a new review and a new hash."
 }
