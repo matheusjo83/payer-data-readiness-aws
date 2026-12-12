@@ -1,0 +1,14 @@
+{
+  "group": "f13-aws-sdk",
+  "decision": "F-13 (0.8-20), offline correction authorized by the owner on 2026-12-12: every credentialed job of the inactive operational template installs the AWS SDK from tools/requirements-aws.txt, hash-pinned, before its credentials; the template stays inactive",
+  "registered_at": "A1b option B pull request",
+  "required": {
+    "unittest": [
+      "tests.test_campaign_template.TemplateStructureTest.test_f13_every_role_job_installs_the_hash_pinned_sdk_before_credentials",
+      "tests.test_requirements_aws.RequirementsAwsTest.test_boto3_matches_the_development_environment",
+      "tests.test_requirements_aws.RequirementsAwsTest.test_every_package_is_pinned_with_a_hash",
+      "tests.test_requirements_aws.RequirementsAwsTest.test_mutation_an_unhashed_line_is_refused",
+      "tests.test_requirements_aws.RequirementsAwsTest.test_the_dependency_scan_covers_it"
+    ]
+  }
+}
