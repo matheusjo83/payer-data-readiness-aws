@@ -105,7 +105,7 @@ class F12DryRunTest(unittest.TestCase):
         self.moto.stop()
         self.env.stop()
 
-    def run_f12(self, permissive=False, fail=None, max_nat_s=1800, cls=None):
+    def run_f12(self, permissive=False, fail=None, max_nat_s=1800, cls=None, only="all"):
         ec2 = self.ec2
 
         class T(cls or F.Run):
@@ -132,7 +132,7 @@ class F12DryRunTest(unittest.TestCase):
                     raise RuntimeError("injected: cases")
                 super().run_cases(role)
 
-        run = T(self.op, "0a1b2c3d", "12122300", clock=Clock(), max_nat_s=max_nat_s, poll_s=1)
+        run = T(self.op, "0a1b2c3d", "12122300", clock=Clock(), max_nat_s=max_nat_s, poll_s=1, only=only)
         return run.execute(), run
 
     def assert_clean(self, run):
@@ -221,6 +221,44 @@ class F12DryRunTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(state["calls"], 1)
         self.assertNotIn("throttle_retries", run.report)
+        self.assert_clean(run)
+
+    def test_endpoints_only_scope_creates_no_nat_gateway(self):
+        # Third F-12 run, if authorized: the two inconclusive endpoint cases, without NAT cost.
+        code, run = self.run_f12(only="endpoints")
+        self.assertEqual(code, 0, run.report)
+        self.assertEqual([c["resource"] for c in run.report["cases"]], ["vpc-endpoint"] * 8)
+        self.assertTrue(all(c["pass"] for c in run.report["cases"]))
+        self.assertIsNone(run.ledger.nat)
+        self.assertEqual(self.ec2.describe_nat_gateways()["NatGateways"], [])
+        self.assert_clean(run)
+
+    def test_dryrun_calls_are_spaced_and_never_retried(self):
+        from botocore.exceptions import ClientError
+        calls = []
+
+        class Once(RoleEc2):
+            def delete_vpc_endpoints(self, **kw):
+                if kw.get("DryRun"):
+                    calls.append(kw["VpcEndpointIds"][0])
+                    if len(calls) == 2:
+                        raise ClientError({"Error": {"Code": "RequestLimitExceeded", "Message": "rate"}}, "DeleteVpcEndpoints")
+                return super().delete_vpc_endpoints(**kw)
+
+        class T(F.Run):
+            def client(self, svc, session=None):
+                return Once(self_ec2, False) if session == "role-session" else super().client(svc, session)
+
+            def assume(self):
+                return "role-session"
+        self_ec2 = self.ec2
+        clock = Clock()
+        run = T(self.op, "0a1b2c3d", "12122300", clock=clock, poll_s=1, only="endpoints")
+        code = run.execute()
+        self.assertEqual(code, 2)
+        self.assertEqual(len(calls), 7, "one DryRun per case: a throttled DryRun is not retried")
+        self.assertEqual(sum(c["decision"] == "error" for c in run.report["cases"]), 1)
+        self.assertGreaterEqual(clock.t, 7 * F.DRYRUN_PACE_S)
         self.assert_clean(run)
 
     def test_nat_lifetime_limit_stops_and_tears_down(self):

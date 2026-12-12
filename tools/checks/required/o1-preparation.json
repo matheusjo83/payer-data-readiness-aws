@@ -16,7 +16,9 @@
       "tests.test_step_plain_http.EndpointsModuleTest.test_refusal_and_campaign_refuses_before_any_session",
       "tests.test_f12_dryrun.F12DryRunTest.test_o1_throttled_creation_is_retried_with_backoff_and_completes",
       "tests.test_f12_dryrun.F12DryRunTest.test_persistent_throttling_stops_after_the_bounded_attempts_and_tears_down",
-      "tests.test_f12_dryrun.F12DryRunTest.test_other_errors_are_never_retried"
+      "tests.test_f12_dryrun.F12DryRunTest.test_other_errors_are_never_retried",
+      "tests.test_f12_dryrun.F12DryRunTest.test_endpoints_only_scope_creates_no_nat_gateway",
+      "tests.test_f12_dryrun.F12DryRunTest.test_dryrun_calls_are_spaced_and_never_retried"
     ],
     "terraform_test": [
       "infra/terraform/modules/ecs/tests/ecs.tftest.hcl::aws_endpoint_override_refused"

@@ -1,4 +1,4 @@
-# Block O-1: results (first pass, 2026-12-12)
+# Block O-1: results (2026-12-12)
 
 Authorized by the owner on 2026-12-12, in the message approving the #47 correction: "O bloco O-1
 já está autorizado". D-89 had said "Não executar O-1 ainda", so that message is the O-1
@@ -78,14 +78,108 @@ All figures are measured unless they are marked as estimates.
     resource.
   - Destructive, DryRun and every other call keep one attempt, and so does every other error.
   - Three tests were added.
-- **Re-run.** The re-run of F-12 follows the merge of this correction, under the same protocol
-  and ceiling.
+- **Re-run.** Authorized by the owner after the merge of #48 (`0c14f76`, `main` CI green).
 
-## Cost so far (estimate)
+## F-12 DryRun, second run: 13/15, two endpoint cases inconclusive (throttled), nothing left
+
+- **Preconditions.** Checked read only:
+  - no residue of the first run (one VPC, the default; no subnet, endpoint, NAT gateway, ENI or
+    `/pdr-f12/` role);
+  - budgets at an actual USD 0.00.
+- **Run.** Token `a4ce5257`, from 23:20:25Z to 23:23:48Z, run from `main` at `0c14f76`; exit 2,
+  not critical.
+- **Creation.**
+  - One `CreateVpcEndpoint` was throttled and retried once (`throttle_retries: 1`).
+  - The ClientToken kept it to one endpoint per case.
+  - The private NAT gateway lived from 23:20:44Z to 23:22:54Z.
+
+| Resource | Case | Expected | Decision |
+|---|---|---|---|
+| NAT gateway | legitimate | allow | allow, twice |
+| NAT gateway | project tag absent, project tag wrong, deployment tag absent, deployment malformed, Name absent, Name foreign | deny | deny, twice each; explicit deny matched |
+| VPC endpoint | legitimate; legitimate, real delete | allow | allow; the real delete by the temporary role succeeded |
+| VPC endpoint | project tag absent, project tag wrong, deployment tag absent, Name absent | deny | deny; explicit deny matched |
+| VPC endpoint | deployment malformed, Name foreign | deny | **inconclusive**: the DryRun call itself was throttled (`RequestLimitExceeded`). DryRun calls keep one attempt by protocol, so they were not retried. |
+
+- **No decision contradicts the policies.** There was no unexpected allow.
+- **Coverage.** The two missing endpoint cases are the same tag conditions that were shown
+  denying on the NAT gateway in this run. Offline, they are covered by the simulation and the
+  static tests. In AWS they stay **not shown for `DeleteVpcEndpoints`**.
+- **CloudTrail.**
+  - The temporary role made 8 `DeleteVpcEndpoints`: 4 `UnauthorizedOperation`, 2
+    `RequestLimitExceeded`, 1 `DryRunOperation` and 1 real delete.
+  - It made 14 `DeleteNatGateway`: 12 `UnauthorizedOperation` and 2 `DryRunOperation`.
+  - No GitHub role wrote anything.
+  - The IAM events of the role's removal had not arrived yet at the time of the audit (global
+    events lag); IAM itself shows no `/pdr-f12/` role.
+
+## Final audit (independent, read only, about 23:27Z)
+
+- **Resources.**
+  - One VPC, the default, untouched.
+  - No subnet, endpoint, NAT gateway (the run's NAT gateway is `deleted`), network interface, or
+    `/pdr-f12/` role.
+- **State.** The state bucket's versions and delete markers, and the registry, are identical to
+  the baseline.
+- **Watchdog.** `Active`, still in dry-run, schedule `DISABLED`.
+- **Tagging API.** It still listed three endpoints of the first run that EC2 reports as
+  `NotFound`. That listing lags behind deletions; the EC2 reads are authoritative.
+
+## O-1 status
+
+| Part | Result |
+|---|---|
+| Activation of `cleanup.yml` | done |
+| A2 | **passed** |
+| Watchdog dry-run rehearsal | **passed** |
+| F-12 | **partial**: NAT gateway 7/7; endpoints 5/7, with 2 inconclusive by throttling; teardown and audit clean |
+| Final audit | **clean** |
+
+- A third run is not authorized; it needs the owner's decision.
+- Prepared offline in this change:
+  - `--only endpoints`, which runs the seven endpoint cases and the real delete without a NAT
+    gateway (no hourly charge);
+  - DryRun calls spaced 3 s apart, still one attempt each;
+  - two tests.
+
+## Evidence for the multicloud comparison
+
+These are observations of this experiment. They do not rank providers.
+
+- EC2's request rate limit stopped the first run, at the fifth `CreateVpcEndpoint` in about one
+  second.
+- It then made two DryRun authorization reads inconclusive in the second run.
+- The rework this caused:
+  - one fix pull request (#48), with one review and merge cycle and one CI cycle on `main`;
+  - one more run;
+  - this follow-up for spacing.
+- The governance choice of one attempt per call, which keeps every call observable and avoids
+  hidden retries, is what turned throttling into stops instead of silent retries. That cost is
+  attributed to the governance, not to AWS.
+
+## Times (D-88 methodology; UTC, from the commands and runs)
+
+| Category | Interval | Measured |
+|---|---|---|
+| Human wait: merge of #45 after its CI | to 22:48:30Z | merge time yes, start approximate |
+| Real execution: A2 | 22:49:03Z to 22:49:21Z | yes |
+| Real execution: watchdog | 22:50:38Z to 22:50:41Z | yes |
+| Real execution: F-12, first run | 22:50:26Z to 22:50:40Z | yes |
+| Rework: fix, tests, pull request #48 | about 22:52Z to 23:02Z | approximate |
+| CI: #48 and `main` | about 23:02Z to 23:20Z | from the runs |
+| Human wait: merge of #48 | to 23:10:47Z | merge time yes |
+| Real execution: F-12, second run | 23:20:25Z to 23:23:48Z | yes |
+| Audit and records | about 23:24Z to 23:35Z | approximate |
+
+## Cost (estimate, list prices; not billed)
 
 | Item | Cost |
 |---|---|
 | A2 | under USD 0.001 |
 | Watchdog | under USD 0.0001 |
 | F-12, first run | about USD 0.00 |
-| **O-1 so far** | **under USD 0.002 of the USD 0.10 ceiling** |
+| F-12, second run: the private NAT gateway, about 2 minutes, billed as one hour | about USD 0.045 |
+| Cost Explorer query (pre-run check) | USD 0.01 |
+| Requests (EC2, IAM, STS, S3, CloudTrail lookups) | under USD 0.001 |
+| **O-1 total** | **about USD 0.057 of the USD 0.10 ceiling** |
+| A third run with `--only endpoints` (no NAT gateway) | about USD 0.00 |

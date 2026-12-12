@@ -49,6 +49,10 @@ REGION = "us-east-1"
 PROJECT = "payer-data-readiness"
 THROTTLED = ("RequestLimitExceeded", "Throttling", "ThrottlingException")
 THROTTLE_ATTEMPTS, THROTTLE_BACKOFF_S, CREATE_PACE_S = 4, 2.0, 1.0  # first run (O-1) stopped on RequestLimitExceeded
+# Second run (O-1): two endpoint DryRun calls were throttled (inconclusive). DryRun calls keep one
+# attempt; they are spaced instead, as the NAT gateway's two reads already were.
+DRYRUN_PACE_S = 3.0
+SCOPES = ("all", "endpoints")  # endpoints: the seven endpoint cases and the real delete, no NAT gateway
 VPC_CIDR, SUBNET_CIDR = "10.254.0.0/24", "10.254.0.0/28"
 S3_SERVICE = f"com.amazonaws.{REGION}.s3"
 CLEANUP_ROLE = "pdr-github-cleanup"
@@ -122,7 +126,11 @@ def _code(exc) -> str:
 
 
 class Run:
-    def __init__(self, operator, token: str, stamp: str, clock=time, max_nat_s: int = 1800, poll_s: float = 5.0):
+    def __init__(self, operator, token: str, stamp: str, clock=time, max_nat_s: int = 1800, poll_s: float = 5.0,
+                 only: str = "all"):
+        if only not in SCOPES:
+            raise ValueError(f"only: one of {SCOPES}")
+        self.only = only
         self.op = operator  # boto3.Session of the operator
         self.token, self.i = token, ids(token, stamp)
         self.clock, self.max_nat_s, self.poll_s = clock, max_nat_s, poll_s
@@ -195,6 +203,10 @@ class Run:
                                   TagSpecifications=[{"ResourceType": "vpc-endpoint", "Tags": tag_list(tags)}])
             self.ledger.endpoints[name] = ep["VpcEndpoint"]["VpcEndpointId"]
             self.clock.sleep(CREATE_PACE_S)  # EC2's mutating-call rate: pace the seven creations
+        if self.only == "endpoints":
+            self.step("create", vpc=True, subnet=True, endpoints=len(self.ledger.endpoints), nat=None)
+            self.role_create()
+            return
         nat = self.create_call(ec2.create_nat_gateway, SubnetId=self.ledger.subnet, ConnectivityType="private",
                                ClientToken=f"pdr-f12-{self.token}-nat",
                                TagSpecifications=[{"ResourceType": "natgateway", "Tags": tag_list(legit_tags(self.i, "nat"))}])
@@ -274,8 +286,12 @@ class Run:
         for name, (_tags, exp) in cases(self.i, "s3").items():
             eid = self.ledger.endpoints[name]
             self.guard.check("endpoint", eid, self.ledger.vpc)
+            self.clock.sleep(DRYRUN_PACE_S)
             d = self.decide(lambda e=eid: ec2_role.delete_vpc_endpoints(VpcEndpointIds=[e], DryRun=True))
             self.report["cases"].append({"resource": "vpc-endpoint", "case": name, "expected": exp, **d, "pass": d["decision"] == exp})
+        if self.only == "endpoints":
+            self.real_delete(ec2_role)
+            return
         self.wait("NAT gateway available", lambda: self.nat_state() in ("available", "failed"), min(600, self.max_nat_s))
         for name, (tags, exp) in cases(self.i, "nat").items():
             self.nat_check()
@@ -289,6 +305,9 @@ class Run:
                                          "second": second["decision"], "consistent": agree,
                                          "pass": agree and first["decision"] == exp})
         self.retag_nat(ec2, legit_tags(self.i, "nat"))
+        self.real_delete(ec2_role)
+
+    def real_delete(self, ec2_role):
         # One real removal by the temporary role: the legitimate endpoint, inside this run's VPC.
         eid = self.ledger.endpoints["legitimate"]
         self.guard.check("endpoint", eid, self.ledger.vpc)
@@ -395,7 +414,7 @@ class Run:
             self.teardown()
         if self.report["critical"]:
             return 3
-        expected = len(cases(self.i, "s3")) * 2 + 1
+        expected = len(cases(self.i, "s3")) * (1 if self.only == "endpoints" else 2) + 1
         if self.report["stopped"] or len(self.report["cases"]) != expected or not all(c["pass"] for c in self.report["cases"]):
             return 2
         return 0
@@ -408,6 +427,8 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--token", default=secrets.token_hex(4))
     ap.add_argument("--max-nat-minutes", type=int, default=30)
+    ap.add_argument("--only", choices=SCOPES, default="all",
+                    help="endpoints: the seven endpoint cases and the real delete, without a NAT gateway")
     a = ap.parse_args(argv)
     if a.confirm != "F12" or not TOKEN_RE.match(a.token) or not 5 <= a.max_nat_minutes <= 30:
         print("refused: --confirm F12, an 8-hex token and 5 to 30 NAT minutes are required", file=sys.stderr)
@@ -417,7 +438,7 @@ def main(argv=None) -> int:
         return 4
     import boto3
     run = Run(boto3.Session(profile_name=a.profile, region_name=REGION), a.token, datetime.now(UTC).strftime("%m%d%H%M"),
-              max_nat_s=a.max_nat_minutes * 60)
+              max_nat_s=a.max_nat_minutes * 60, only=a.only)
     code = run.execute()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

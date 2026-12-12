@@ -1179,3 +1179,16 @@ Figures are measured unless marked as estimates.
   `prepare`, moved to its own machine after reading upstream (it reads the lakehouse); three
   controller tests adapted to the three-machine workload. Real execution: none. Human wait: none.
 
+## 2026-12-12 — Claude Code — O-1 executed (A2, F-12 twice, watchdog, audit)
+
+- A2 and the watchdog rehearsal passed.
+- F-12:
+  - run 1 stopped on `RequestLimitExceeded` during creation; fixed in #48;
+  - run 2 gave 13/15, with two endpoint DryRun calls throttled;
+  - `--only endpoints` and DryRun spacing prepared offline.
+- The audit is clean. Times and cost are in `docs/evidence/v0.8.0/o1-results.md`.
+- Rework attributed to throttling under the one-attempt policy:
+  - one fix pull request and its CI;
+  - one extra run;
+  - the spacing follow-up.
+
