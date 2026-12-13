@@ -72,6 +72,18 @@ class Handoff(unittest.TestCase):
         self.assertNotIn("111111111111", str(h))
         self.assertNotIn("task-definition", str(h))
 
+    def test_a_public_salt_does_not_reveal_the_account(self):
+        """0.8-53: the salt is printed in the public step logs. With it, an attacker can test
+        guesses against the published hashes; the account ID must not be one of them."""
+        h = C.handoff(plan(assessment([TD]).keys()), SALT)
+        guesses = {acct: C.handoff(plan(assessment([TD.replace("111111111111", acct)]).keys()), SALT)["hashes"]
+                   for acct in ("111111111111", "222222222222", "9" * 12)}
+        self.assertEqual(len({tuple(v) for v in guesses.values()}), 1)
+        self.assertEqual(guesses["222222222222"], h["hashes"])
+        # the deployment's own names still count: another task definition is not in the plan
+        other = TD.replace("pipeline:1", "pipeline:2")
+        self.assertEqual(C.compare_with_plan(h, assessment([other]), SALT), [f"not in the plan: ecs:task-definition:{other}"])
+
 
 if __name__ == "__main__":
     unittest.main()

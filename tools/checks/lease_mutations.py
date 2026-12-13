@@ -416,6 +416,8 @@ MUTATIONS += [
     Mutation("cleanup-keyed-path-end-to-end", CLEANUP,
              "keys = a.keys()\n    return {k for k in keys if salt", "return {k for k in a if salt",
              ("tests.test_cleanup.CleanupTest.test_03a_keyed_handoff_as_in_cleanup_yml",), moto=True),
+    Mutation("cleanup-handoff-hash-keeps-the-account", CLEANUP,
+             'return _keyed(salt, ACCOUNT_IN_KEY.sub("<account>", key))', "return _keyed(salt, key)", ("tests.test_cleanup_handoff",)),
     Mutation("adr0014-allocation-reset-per-candidate", "tools/release/candidate.py",
              "if round(cap + prior, 2) > ceiling:", "if False:", ("tests.test_candidate", "tests.test_prepin")),
 ]

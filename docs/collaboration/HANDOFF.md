@@ -9,7 +9,8 @@
   Assessment (would raise on any non-empty plan). Lease released by verify (outcome
   `inconsistent`); registry `active`; nothing deleted.
 - **This pull request:** both fixed; `tests/test_cleanup_handoff.py` and two fake-cloud runs of
-  the keyed path; 5 mutations detected. 0.8-53 (salt in step logs) is recorded only.
+  the keyed path; account ID removed from keys before hashing (0.8-53, salt is public in logs);
+  6 mutations detected.
 - **Next (owner):** merge; cleanup plan; execute; then the independent audit.
 
 ## Verified checkpoint — 2026-12-13 (Claude Code, guardrails applied; guardrails topic in the inventory, 0.8-51)

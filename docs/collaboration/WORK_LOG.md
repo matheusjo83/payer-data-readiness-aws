@@ -1371,5 +1371,5 @@ Figures are measured unless marked as estimates.
 
 - Cleanup plan `clean` after #63; the owner-authorized execute stopped before any action on two
   pre-existing defects of the keyed handoff (A-71). Fixed with the first tests of that path; the
-  salt's visibility in step logs is recorded as 0.8-53. Lease released by verify, registry
+  salt is public in step logs, so keys are hashed without the account ID (0.8-53). Lease released by verify, registry
   `active`. See [record](../evidence/v0.8.0/rc2-authenticated-validation.md#6-recovery-cleanup-plan-clean-first-execute-refused-2026-12-13-after-63).

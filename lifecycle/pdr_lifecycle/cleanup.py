@@ -361,6 +361,16 @@ def plan_document(entry: Entry, a: Assessment, now: dt.datetime, hourly_usd: flo
             "inconsistencies": list(a.inconsistencies), "hourly_cost_usd_estimate": hourly_usd}
 
 
+ACCOUNT_IN_KEY = re.compile(r"(?<![0-9])[0-9]{12}(?![0-9])")
+
+
+def _key_hash(salt: str, key: str) -> str:
+    """A key's keyed hash, with the account ID replaced first (0.8-53). GitHub prints each step's
+    environment, so the salt is in the public run logs: the hash then confirms only what is public
+    already (names derived from the deployment ID), never the account ID."""
+    return _keyed(salt, ACCOUNT_IN_KEY.sub("<account>", key))
+
+
 def _keyed(salt: str, key: str) -> str:
     return hmac.new(bytes.fromhex(salt), key.encode(), hashlib.sha256).hexdigest()
 
@@ -372,7 +382,7 @@ def handoff(plan: dict, salt: str) -> dict:
     if not re.fullmatch(r"[0-9a-f]{64}", salt or ""):
         raise ValueError("salt must be 32 random bytes in hex")
     return {"deployment_id": plan["deployment_id"], "generated_at": plan["generated_at"],
-            "eligible_count": len(plan["eligible"]), "hashes": sorted(_keyed(salt, k) for k in plan["eligible"]),
+            "eligible_count": len(plan["eligible"]), "hashes": sorted(_key_hash(salt, k) for k in plan["eligible"]),
             "check": _keyed(salt, plan["digest"])}
 
 
@@ -394,7 +404,7 @@ def compare_with_plan(plan: dict, a: Assessment, salt: str | None = None) -> lis
     if not plan["hashes"] and plan.get("check") != _keyed(salt, hashlib.sha256(b"").hexdigest()):
         return ["the plan handoff was not made with this salt"]
     allowed = set(plan["hashes"])
-    return [f"not in the plan: {k}" for k in keys if _keyed(salt, k) not in allowed]
+    return [f"not in the plan: {k}" for k in keys if _key_hash(salt, k) not in allowed]
 
 
 def allowed_keys(plan: dict, a: Assessment, salt: str | None = None) -> set:
@@ -404,7 +414,7 @@ def allowed_keys(plan: dict, a: Assessment, salt: str | None = None) -> set:
     # TypeError for any non-empty plan until the empty-plan recovery exercised it (run 49171278579).
     # A named list, because Ruff's SIM118 reads `in a.keys()` as a dict and would drop `.keys()`.
     keys = a.keys()
-    return {k for k in keys if salt and _keyed(salt, k) in set(plan.get("hashes", []))}
+    return {k for k in keys if salt and _key_hash(salt, k) in set(plan.get("hashes", []))}
 
 
 # --- Terraform lock (5.5) -------------------------------------------------------------------------

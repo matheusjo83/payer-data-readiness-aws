@@ -126,17 +126,24 @@ iterates the keys. New tests: `tests/test_cleanup_handoff.py` (7) and two fake-c
 `cleanup.yml` path (`test_03a`, `test_03b`), each failing without the correction. Five code
 mutations, all detected.
 
-**Finding, not fixed here (0.8-53).** The handoff's docstring says the salt never appears in a
-log, but GitHub prints each step's environment, so the plan and execute logs show it. With the
-salt and the published hashes, eligible keys could be tested against guesses. Masking the value
-would drop it from the job outputs. A fix needs a separate decision.
+**Salt visible in the public step logs (0.8-53), assessed and fixed in the same pull request.**
+The handoff's docstring says the salt never appears in a log, but GitHub prints each step's
+environment and the repository is public, so the salt (log) and the hashes (artifact) are both
+readable. Masking would drop the value from the job outputs. Risk: the only non-public part of
+an eligible key is the account ID (inside ARN-shaped keys such as task definitions), and 10^12
+guesses can be tested offline. Exposure so far: none (every keyed handoff published had an empty
+hash list; the non-empty path raised before this fix). Fix: the account ID is replaced in each key
+before it is hashed, so a public salt confirms only names already derived from the public
+deployment ID. No secret, workflow or IAM change. Test:
+`test_a_public_salt_does_not_reveal_the_account`; one more mutation, detected.
 
 **My error.** Before the execute, I described what verify writes on success but not that a
 failed execute still ends with verify releasing the lease. The release is the designed path
 (not a forced release, not `audited-clean`), and nothing was deleted. Next time the owner sees
 both outcomes before authorizing.
 
-**EEF.** Defects found by the authenticated recovery: 2 (both pre-existing), plus 1 finding.
+**EEF.** Defects found by the authenticated recovery: 2 (both pre-existing), plus 1 design gap
+(0.8-53), all fixed in one pull request.
 Owner interventions: 3 more (merge, two dispatches). Cost (estimate): no charge.
 
 **Next (each under authorization):** merge of the correction; cleanup plan; cleanup execute
