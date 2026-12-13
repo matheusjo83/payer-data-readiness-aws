@@ -209,3 +209,11 @@ Proposed on 2026-12-11 with the offline work of D-80. None is implied approved.
 | L-03 | DuckDB memory/thread variants and optional 100x scale (both outside the USD 50 plan) | v0.9.0 |
 | L-04 | Athena publication of gold tables (ADR 0005, optional) | v0.9.0 |
 | L-05 | High-availability experiment (alternative D) | v0.9.0 |
+
+## Candidate authorizations (append-only, ADR 0011)
+
+Rows are only appended here: the candidate's record-only delta refuses any other change to this file.
+
+| Decision | Item | Approval |
+|---|---|---|
+| D-93 | Candidate v0.8.0-rc.1 for C1-smoke: code identity commit da0b69f58f15cb726181a02082862d65e997e622 (the merge commit of #57; it includes #53 to #57, EEF conformance K1-K9 and CI green; the pre-pin simulation of the O-2, digest and O-3 records kept the whole suite green), reached through the tag v0.8.0-rc.1 (protected by the protect-release-tags ruleset); spend cap USD 3; O-2 scope (D-91): publish.yml activated (byte-for-byte copy of its template at the pinned commit), publication of the pipeline image only, then the images/digests.json record; stop criteria of D-91; no automatic retry, the tag is never moved or deleted. The execution of O-2 is suspended until the owner resumes it explicitly (2026-12-13) | Approved by Matheus Julio de Oliveira, 2026-12-13 |

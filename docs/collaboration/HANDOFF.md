@@ -1,5 +1,20 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 close (Claude Code, O-2 authorization, D-93)
+
+**Start here:** [session close](../evidence/v0.8.0/session-close-2026-12-13.md). It has the
+state, AWS safety, costs, articles index, risks and the resumption script.
+
+- **X:** `da0b69f58f15cb726181a02082862d65e997e622`, the merge of #57. CI is green and EEF K1–K9
+  passes. There is no tag. The pre-pin simulation kept the suite green.
+- **Open:** the O-2 pull request, records only (rc.1 `authorized` at X, D-93 appended, the
+  `publish.yml` copy and its manifest, narrative records). It waits for the owner's merge.
+  - **O-2 execution suspended by the owner:** no tag, no dispatch, no publication until the
+    owner resumes it explicitly.
+- **AWS (verified at close):** no temporary resource. Watchdog schedule DISABLED. Leases
+  released. Registry empty. ECR repository with 0 images. Budget month-to-date USD 0.00.
+- **After the O-2 merge, only ADR 0011 records may change.** Anything else needs rc.2.
+
 ## Verified checkpoint — 2026-12-13 (Claude Code, pre-pin check, 0.8-43; after #56)
 
 - **Not pinned.** X was not pinned at `64399a7`: six tests asserted the pre-activation state and

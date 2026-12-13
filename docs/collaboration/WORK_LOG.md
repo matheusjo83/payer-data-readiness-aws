@@ -1272,3 +1272,16 @@ Figures are measured unless marked as estimates.
   green in the current state and with all the later records applied.
 - **New X.** X becomes this fix's merge commit. rc.1 was never pinned or tagged.
 
+## 2026-12-13 — Claude Code — session close (D-93)
+
+- **X confirmed.** #57 merged (`da0b69f`); its six CI jobs on `main` passed. EEF K1–K9 and the
+  kit integrity pass at X. The tag is absent.
+- **O-2 pull request.** It was rebuilt at X with D-93, because #56 took D-92. The first
+  preparation, at `64399a7`, is kept on a local branch and was never pushed.
+- **Read-only AWS checks at close.** No temporary resources. The watchdog is DISABLED. Leases
+  are released and the registry is empty. ECR holds 0 images. Budgets show USD 0.00 actual and a
+  USD 0.304 forecast; no Cost Explorer query was made.
+- **Tag-index observation.** The tag index lists 12 stale VPC-endpoint entries, while `describe`
+  returns none. Recorded as an observation.
+- **O-2 execution suspended** by the owner.
+
