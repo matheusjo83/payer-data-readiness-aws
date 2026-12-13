@@ -1,0 +1,12 @@
+{
+  "file": "infra/github/templates/campaign.yml",
+  "activate_as": ".github/workflows/campaign.yml",
+  "sha256": "58e8a688c4f08e3d815b427dec9620a58a876eb1c09e3cea588a8142fd419783",
+  "status": "approved for block O-3 (D-94): the owner authorized the activation of the operational campaign workflow for v0.8.0-rc.1; merging this pull request is the activation. Enabling the workflow is the owner's step, and a C1 dispatch needs its own authorization",
+  "candidate": {
+    "version": "v0.8.0-rc.1",
+    "commit": "da0b69f58f15cb726181a02082862d65e997e622"
+  },
+  "history": [],
+  "note": "The SHA-256 of the template at the candidate's commit. The active file is a byte-for-byte copy; check_repo.py refuses the activation exception otherwise (B4), and candidate.py refuses the candidate otherwise (ADR 0011). It replaces the A1b validation-only copy at the same path."
+}

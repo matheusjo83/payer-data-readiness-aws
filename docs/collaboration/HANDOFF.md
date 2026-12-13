@@ -1,5 +1,16 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, O-2 complete; O-3 pull request, D-94)
+
+- **O-2 complete:** #59 merged (`1611508`). `candidate.py --from-tag --images` admits rc.1 for
+  C1-smoke online. `lifecycle-at-x` was deleted, and its runs are still recognized.
+- **Provenance:** the signature, the certificate identity and the Rekor inclusion were verified
+  locally. The anchoring to the Sigstore trust root is pending ([O-2 record](../evidence/v0.8.0/o2-publication.md) §10).
+- **O-3 (D-94):** #49 is closed (its code is already in X). The new records-only pull request
+  carries the `campaign.yml` copy and `approved-campaign.json` ([O-3 record](../evidence/v0.8.0/o3-activation.md)).
+- **Next:** the owner merges the O-3 pull request; the agent reads the workflow state; the owner
+  enables it; the agent runs the read-only C1 go/no-go. A C1 dispatch needs its own authorization.
+
 ## Verified checkpoint — 2026-12-13 (Claude Code, O-2 published; digest pull request open)
 
 **Start here:** [O-2 record](../evidence/v0.8.0/o2-publication.md) §5–§8.
