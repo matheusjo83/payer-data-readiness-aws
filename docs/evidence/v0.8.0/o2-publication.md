@@ -172,3 +172,64 @@ renew the dispatched lifecycle runs on the commit, before pinning a candidate. B
 | Financial room | USD 50 total, USD 15 reserve: O-2 estimate USD 0.00 to 0.01 and the C1 cap of USD 3 fit |
 
 **Pre-publication result: GO.** The tag and the dispatch are the owner's.
+
+## 6. First publish run: stopped at the registry scan wait (2026-12-13)
+
+Run [49128327489](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/49128327489),
+dispatched by the owner at 15:32:30Z on `main` (`9274e46`), inputs `v0.8.0-rc.1` and `pipeline`.
+The owner created the annotated tag `v0.8.0-rc.1` on X beforehand.
+
+### 6.1 Job `build` (15:32:35Z → 15:38:50Z): passed (measured)
+
+| Step | Result |
+|---|---|
+| Candidate identity (online, `--from-tag`) | **admitted**: tag on X, executing commit `9274e46`, records-only delta, the four lifecycle runs of §5.3 recognized |
+| Build (bases pinned by digest) | 15:32:51Z → 15:35:00Z (2 min 9 s) |
+| Smoke test, offline | 24 of 24 `ok` |
+| Rebuild without cache | 15:35:09Z → 15:36:40Z (1 min 31 s). Image ID `sha256:9b85d8700fcba67fa4698e5180624996eba7f7742210bcd23ee2d7557666b62f` and manifest `sha256:4c63e42a…7da83` on both builds: **reproducible on the runner** |
+| SBOM (syft v1.33.0, pinned by digest) | SHA-256 `2f4f7005682d49d353952a98814d37d14edc9b80d139bbbe5c7ec55896624a79` |
+| Grype | PASS: Critical 0, High 104, Medium 101, Low 19, Negligible 77; blocking 0, waived 0 |
+| Archive | SHA-256 `e249201cec58b75bfc6d8e6e0c68ddd69966545ae0e35925620ce523f1668293` |
+
+### 6.2 Job `publish` (owner approval; 16:07:18Z → 16:08:36Z): stopped
+
+| Step | Result |
+|---|---|
+| Integrity (archive hash and image ID, before any credential) | passed |
+| OIDC credentials (publish role) | passed |
+| Push | pushed at 16:08:29Z under the tag `c-da0b69f58f15-49128327489`. Digest `sha256:15c1a61b92554aad7e02839913c0b2201a9fe9e3f83c22c86bef0f0d5385b32f` (16 layers, 358,493,134 bytes) |
+| Registry image = build | passed: the manifest's config digest is the build's image ID |
+| `aws ecr wait image-scan-complete` | **failed at 16:08:31Z**, 2 s after the push: `ScanNotFoundException`. The waiter ends on that error instead of polling |
+| Scan gate, release tag `v0.8.0-rc.1` in ECR | not reached: the release tag was **not** added |
+| Provenance attestation | skipped: no attestation |
+| Evidence | the digest record was written incomplete and refused by `image_digests.validate`, as designed (empty digest, no scan, provenance missing). The partial artifact is kept (run artifacts, 90 days) |
+
+### 6.3 Diagnosis (read only, after the run)
+
+- The registry's basic scan on push **completed at 16:08:47Z**, 18 s after the push:
+  Critical 0, High 17, Medium 11, Low 3.
+- The registry holds one image, the digest above, with only the candidate tag. The manifest's
+  SHA-256 equals the digest, and its config is the build's image ID.
+- **Cause:** a race in `publish.yml`. The waiter ran before the scan existed, and
+  `ImageScanComplete` fails on `ScanNotFoundException`. The image, its scan and its identity are
+  sound.
+- **No D-91 stop criterion was met:**
+  - the identity was admitted;
+  - the rebuild matched;
+  - no Critical finding, in Grype or in the registry;
+  - no digest divergence;
+  - the provenance was not attempted, so it did not fail;
+  - the budget held;
+  - the scope did not change.
+  The run stopped on a workflow defect. Following the instruction, nothing was retried.
+
+**Kept:** the tag `v0.8.0-rc.1` (not moved), the pushed image and its candidate tag (not
+deleted), the logs and the partial artifacts.
+
+**Cost (estimate):** ECR storage of 0.36 GB, about USD 0.04 a month at the USD 0.10 per GB-month
+list price; the push is free inbound data transfer. Within the O-2 envelope and far from the
+budget.
+
+**Workflow defect, for a later candidate (code fixed at X):** wait for the scan to exist before
+the waiter, or poll `describe-image-scan-findings` and treat `ScanNotFoundException` as pending.
+Backlog 0.8-45.
