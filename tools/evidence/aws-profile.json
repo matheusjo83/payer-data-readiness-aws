@@ -1,12 +1,13 @@
 {
   "contract": "pdr-aws-evidence-profile",
-  "version": "2.0.0",
+  "version": "2.0.1",
+  "revision": "2.0.1 (2026-12-13, ADR 0013): the EEF lock is the kit's eef.lock, for the published kit 1.0.0; indicators, tiers and rules unchanged from 2.0.0.",
   "role": "AWS collection profile of the Experimental Evidence Framework (EEF). It lists what the AWS Evidence Collector collects for each campaign and how; the exchanged document is the EEF common contract pdr.cec/1.0, produced from these records by eef/providers/aws (ADR 0012). It is not a separate evidence specification.",
   "supersedes": "pdr-evidence-contract 1.0.0 (2026-12-13, never used in a cloud run): renamed as a profile; a required indicator may no longer be satisfied by not_applicable unless the indicator declares not_applicable_when, and every not_available, not_applicable or inconclusive record must give its reason.",
   "eef": {
     "contract": "pdr.cec/1.0",
     "kit": "1.0.0",
-    "lock": "eef.lock.json",
+    "lock": "eef.lock",
     "classification_to_status": {
       "measured": "observed",
       "estimated": "estimated",

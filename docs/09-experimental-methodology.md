@@ -67,7 +67,7 @@ architecture stay specific to each cloud:
   stages with their existing permissions.
 - **The adapter:** `eef/providers/aws/` writes the common document into every evidence package
   (`results/eef/`).
-- **The kit:** vendored unchanged (`eef.lock.json`).
+- **The kit:** the published kit, vendored unchanged (`eef.lock`, ADR 0013).
 - **Conformance:** runs in CI.
 
 Comparability between clouds comes from definitions, conditions and method, not from equivalent
