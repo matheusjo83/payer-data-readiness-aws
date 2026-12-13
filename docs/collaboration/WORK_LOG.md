@@ -1285,3 +1285,26 @@ Figures are measured unless marked as estimates.
   returns none. Recorded as an observation.
 - **O-2 execution suspended** by the owner.
 
+## 2026-12-13 — Claude Code — O-2 publication (D-93)
+
+- **#58 merged** by the owner (`9274e46`); six CI jobs passed on `main`.
+- **Pre-publication check.** The online `candidate.py` found no lifecycle run within 200 commits
+  of X (the newest was 243 commits back). The offline pre-pin simulation had skipped that
+  condition. With the owner's approval, the four scenarios were dispatched on the temporary branch
+  `lifecycle-at-x` at X (runs 49127101291, 49127104009, 49127106536, 49127109372; `verify`
+  passed in all). No code changed (0.8-44).
+- **Read-only AWS checks.** Leases released, registry empty, watchdog DISABLED, ECR empty, no
+  temporary resource, budgets USD 0.00. Result: GO.
+- **Publish run 49128327489 (owner).** Build, identity, reproducibility, SBOM and Grype passed. The
+  push succeeded, but the ECR scan waiter failed 2 s after the push with `ScanNotFoundException`
+  (a race; 0.8-45). There was no release tag and no attestation. Nothing was retried, and the tag
+  and image were kept.
+- **Publish run 49132773691.** One owner-authorized re-dispatch. It succeeded with the same digest,
+  `sha256:15c1a61b…5385b32f`. The release tag was added, and the provenance attested (Rekor
+  4378850790).
+- **Records:** `o2-publication.md` §1, §4–§8, `images/digests.json`, backlog 0.8-44 and 0.8-45,
+  status, handoff. Checks: `check_repo` 0 findings; `candidate.py --images` admits C1-smoke
+  (offline view).
+- **Pending:** the owner's merge of the digest pull request; the O-3 authorization; deleting
+  `lifecycle-at-x` after O-2.
+

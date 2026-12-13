@@ -11,7 +11,7 @@ stays pending with its reason and is never written as zero.
 | Code | commit `da0b69f58f15cb726181a02082862d65e997e622`, the merge commit of #57, through the tag `v0.8.0-rc.1` | `release-gates.json`, the tag (created by the owner) |
 | Authorization | the merge commit of the O-2 pull request; approval row D-93 | `docs/05-approvals.md` at HEAD |
 | Workflow | `.github/workflows/publish.yml`, a byte-for-byte copy of its template at X (`approved-publish.json`) | publish run: `identity.json` |
-| Image | pending: the pipeline digest from the publish run | `images/digests.json` (digest pull request) |
+| Image | `sha256:15c1a61b92554aad7e02839913c0b2201a9fe9e3f83c22c86bef0f0d5385b32f` (pipeline), tag `v0.8.0-rc.1` in the registry | `images/digests.json` (digest pull request), from run 49132773691 |
 | Execution | not applicable to a publication; a campaign's | — |
 
 **Checks before pinning X** (2026-12-13, read only or offline):
@@ -54,22 +54,22 @@ The owner does each of these. The agent never does them.
 3. In GitHub, open Actions → **publish** → Run workflow. Choose branch `main`, release
    `v0.8.0-rc.1` and image `pipeline`, then approve the `aws-publish` job.
 
-## 4. Publication results (pending)
+## 4. Publication results
 
 | Item | Value | Level |
 |---|---|---|
-| Workflow run | pending | — |
-| Build duration | pending | — |
-| Rebuild duration and same image ID (runner reproducibility) | pending | — |
-| SBOM (SHA-256) | pending | — |
-| Grype (Critical, High) | pending | — |
-| Registry scan (Critical, High) | pending | — |
-| Provenance attestation | pending | — |
-| Digest, and the registry's digest | pending | — |
-| Publication time | pending | — |
-| Cost | USD 0.00 to 0.01; storage of the image already in the persistent stack's USD 0.31 a month | estimate |
-| Human interventions | O-2 pull request merge, tag, dispatch, job approval, digest pull request merge | — |
-| Failures and limitations | pending | — |
+| Workflow run | first run 49128327489, stopped (§6); second run [49132773691](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/49132773691), succeeded (§7) | measured |
+| Build duration | 2 min 9 s (first run); 1 min 51 s (second run) | measured |
+| Rebuild duration and same image ID (runner reproducibility) | 1 min 31 s (first run) and 1 min 16 s (second run); image ID `sha256:9b85d870…7666b62f` on all four builds of the two runs | measured |
+| SBOM (SHA-256) | `84ba3e8e…8c4577` (second run); differs from the first run only in the document namespace and creation time (§7.2) | measured |
+| Grype (Critical, High) | 0, 104 (both runs; blocking 0, waived 0) | measured |
+| Registry scan (Critical, High) | 0, 17 (Medium 11, Low 3); basic scan on push, one scan for the digest | measured |
+| Provenance attestation | attested: SLSA provenance v1, Sigstore public-good certificate, Rekor log index 4378850790 (§7.3) | measured |
+| Digest, and the registry's digest | `sha256:15c1a61b92554aad7e02839913c0b2201a9fe9e3f83c22c86bef0f0d5385b32f` in both runs; equal to the SHA-256 of the registry's manifest | measured |
+| Publication time | release tag added during the second run's `publish` job (16:20:29Z → 16:21:35Z); end to end 15:32:30Z → 16:21:40Z, including the stop and the diagnosis | measured |
+| Cost | incurred during O-2: about USD 0.00 (no compute in AWS; inbound transfer free). Recurring: ECR storage of one image, 0.33 GiB, about USD 0.03 a month at USD 0.10 per GB-month (§8) | estimate |
+| Human interventions | #58 merge; approval of the lifecycle resolution; SSO renewal; tag; first dispatch and approval; approval of one re-dispatch; second dispatch and approval; digest pull request merge (pending) | measured |
+| Failures and limitations | lifecycle window (§5.2, 0.8-44); scan waiter race (§6, 0.8-45); one re-dispatch; attestation checked through the GitHub API and the certificate, not with a full local Sigstore verification (§7.3) | measured |
 
 **Stop criteria (D-91):**
 - the candidate identity diverges;
@@ -185,7 +185,7 @@ The owner created the annotated tag `v0.8.0-rc.1` on X beforehand.
 |---|---|
 | Candidate identity (online, `--from-tag`) | **admitted**: tag on X, executing commit `9274e46`, records-only delta, the four lifecycle runs of §5.3 recognized |
 | Build (bases pinned by digest) | 15:32:51Z → 15:35:00Z (2 min 9 s) |
-| Smoke test, offline | 24 of 24 `ok` |
+| Smoke test, offline | 21 of 21 `ok` |
 | Rebuild without cache | 15:35:09Z → 15:36:40Z (1 min 31 s). Image ID `sha256:9b85d8700fcba67fa4698e5180624996eba7f7742210bcd23ee2d7557666b62f` and manifest `sha256:4c63e42a…7da83` on both builds: **reproducible on the runner** |
 | SBOM (syft v1.33.0, pinned by digest) | SHA-256 `2f4f7005682d49d353952a98814d37d14edc9b80d139bbbe5c7ec55896624a79` |
 | Grype | PASS: Critical 0, High 104, Medium 101, Low 19, Negligible 77; blocking 0, waived 0 |
@@ -233,3 +233,109 @@ budget.
 **Workflow defect, for a later candidate (code fixed at X):** wait for the scan to exist before
 the waiter, or poll `describe-image-scan-findings` and treat `ScanNotFoundException` as pending.
 Backlog 0.8-45.
+
+## 7. Second run: one owner-authorized re-dispatch (2026-12-13)
+
+The owner approved one controlled re-dispatch, with the candidate kept: an explicit exception, not
+an automatic retry. A third attempt, a manual release tag in the registry, a hand-made
+attestation and any gate bypass were excluded.
+
+### 7.1 Checks before the re-dispatch (read only)
+
+- X, the tag `v0.8.0-rc.1` (annotated object `7ac38156…`, on X), D-93 and the candidate entry
+  (`authorized`, X) were unchanged on `main` at `9274e46`.
+- `publish.yml` still had the template's SHA-256 (`c06622f5…88d9`).
+- The registry held one image, the digest of §6, with only the candidate tag, and the scan
+  `COMPLETE` with no Critical finding. No `v0.8.0-rc.1` tag existed in the registry.
+- No workflow run was in progress. The four leases were released, the watchdog `DISABLED`, the
+  budgets at USD 0.00 actual.
+- **Idempotence:** with no release tag, the workflow pushes again under a new, unique candidate
+  tag, so an immutable tag cannot collide. The equality of the digest was not presumed: an equal
+  image ID does not imply an equal manifest digest.
+
+### 7.2 Run 49132773691 (dispatched by the owner at 16:14:42Z; `main` at `9274e46`)
+
+| Step | Result (measured) |
+|---|---|
+| Candidate identity (online, `--from-tag`) | **admitted**; same conditions as the first run |
+| Build | 16:14:59Z → 16:16:50Z (1 min 51 s), image ID `sha256:9b85d870…7666b62f`, manifest `sha256:4c63e42a…7da83` |
+| Smoke test, offline | 21 of 21 `ok` |
+| Rebuild without cache | 16:16:57Z → 16:18:13Z (1 min 16 s), same image ID and manifest: reproducible |
+| SBOM | SHA-256 `84ba3e8ed26bb92ccf3f87cfd8a3a2d876aacdbef9e3b0c746a9b046ce8c4577` |
+| Grype | PASS: Critical 0, High 104, Medium 101, Low 19, Negligible 77; blocking 0 |
+| Archive | SHA-256 `7b96561da0c91395b78c63031ca4a387fcb509f944f3aa1ac1d57980d92e412b` |
+| `publish` job (owner approval) | 16:20:29Z → 16:21:35Z |
+| Integrity, then OIDC credentials | passed |
+| Push | under `c-da0b69f58f15-49132773691`. Digest `sha256:15c1a61b92554aad7e02839913c0b2201a9fe9e3f83c22c86bef0f0d5385b32f`, **the same as the first run** |
+| Registry image = build | passed (config digest = image ID) |
+| Scan wait and gate | passed: the digest's scan already existed (completed 16:08:47Z, during the first run). Critical 0, High 17 |
+| Release tag `v0.8.0-rc.1` | added on the digest, and checked |
+| Provenance | attested (§7.3) |
+| Evidence | digest record complete, `image_digests.validate` passed; sanitizer: no replacement needed |
+
+**Why the SBOM and archive hashes differ between the runs (measured, not a divergence).**
+- The two SBOMs differ only in `documentNamespace` (a random UUID) and `creationInfo.created`
+  (a timestamp). The rest is equal, 195 packages in each.
+- The two archives (`docker save`) have the same members, the same blobs, and identical
+  `manifest.json` and `index.json`. Only the modification time of the `blobs/sha256/` directory
+  entry differs, which is the export time.
+- The image ID, the build manifest and the registry digest are identical across the runs.
+
+**Registry after the run:** one image, the digest above, with three tags:
+`c-da0b69f58f15-49128327489`, `c-da0b69f58f15-49132773691` and `v0.8.0-rc.1`. No image was deleted.
+
+### 7.3 Provenance (read through the GitHub API)
+
+- **Attestation:** one, of type `application/vnd.in-toto+json` with SLSA provenance v1. Subject
+  `pdr-images/pipeline` at the digest above.
+- **Workflow:** `.github/workflows/publish.yml` at `refs/heads/main`. The resolved dependency is
+  the executing commit `9274e46`, and the invocation is run 49132773691, attempt 1.
+- **Signing certificate:** issued by `sigstore-intermediate`, valid 16:21:30Z to 16:31:30Z, SAN
+  `…/.github/workflows/publish.yml@refs/heads/main`.
+- **Transparency log:** a Rekor DSSE entry, log index 4378850790.
+- **Code identity:** the provenance names the executing commit (the workflow identity, ADR 0011).
+  The code's commit, X, comes from the tag and is recorded in `images/digests.json` (`commit`)
+  and in the run's `identity.json`.
+- **Limitation:** the local GitHub CLI has no `attestation` command. The signature chain was not
+  verified locally end to end: the bundle, statement, certificate and log entry were inspected.
+  A full verification (`gh attestation verify` or `cosign verify-attestation`) remains possible
+  at any time.
+
+### 7.4 The two runs, side by side
+
+| | Run 49128327489 | Run 49132773691 |
+|---|---|---|
+| Result | failure, at the scan wait | success |
+| Push → scan query | 2 s; `ScanNotFoundException` | scan already present |
+| Scan completed | 16:08:47Z, 18 s after the push | the same scan |
+| Image ID | `sha256:9b85d870…7666b62f` | the same |
+| Registry digest | `sha256:15c1a61b…5385b32f` | the same |
+| Grype / registry Critical | 0 / 0 | 0 / 0 |
+| Release tag, provenance | not reached | added, attested |
+| Run duration | 15:32:30Z → 16:08:51Z, including about 28 min of approval wait | 16:14:42Z → 16:21:40Z, including about 1 min of approval wait |
+
+**Rework:** one extra full run, about 7 minutes, and two owner interventions: the re-dispatch
+approval and the dispatch with its environment approval. Without the race, the first run would
+have succeeded: everything the gates check was equal in the two runs.
+
+## 8. O-2 result and costs
+
+**Result:** the candidate `v0.8.0-rc.1` (code X) is published as `pdr-images/pipeline` at
+`sha256:15c1a61b92554aad7e02839913c0b2201a9fe9e3f83c22c86bef0f0d5385b32f`. The image is
+reproducible, scanned with no Critical finding (Grype and the registry), and attested.
+`images/digests.json` records it, for this candidate and commit. **O-2 is complete when the
+digest pull request merges.** The five identities (ADR 0011):
+
+- **code:** X through the tag;
+- **authorization:** `9274e46`, D-93;
+- **workflow:** run 49132773691 of `publish.yml` at `9274e46`;
+- **image:** the digest;
+- **execution:** not applicable to a publication.
+
+| Cost | Value | Level |
+|---|---|---|
+| Incurred in AWS during O-2 | about USD 0.00: no AWS compute (builds run on GitHub runners); ECR push inbound transfer is free; API calls of the publish role and the read-only checks are not billed | estimate |
+| Recurring | ECR storage of one image, 358,493,134 bytes (0.33 GiB): about USD 0.03 a month at USD 0.10 per GB-month. The two pushes share one digest, so there is no second copy | estimate |
+| GitHub Actions | 0 billable minutes (public repository) | measured |
+| Budgets, month to date | USD 0.00 actual, USD 0.304 forecast (before this storage appears) | measured |
+| Envelope | total USD 50, reserve USD 15, C1 cap USD 3 (estimate USD 2.48 for two lifecycles), guardrails about USD 0.31 a month: unchanged | decision |

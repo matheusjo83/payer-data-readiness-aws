@@ -1,5 +1,22 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, O-2 published; digest pull request open)
+
+**Start here:** [O-2 record](../evidence/v0.8.0/o2-publication.md) §5–§8.
+
+- **Published:** `v0.8.0-rc.1` (code X `da0b69f`, tag on X) as `pdr-images/pipeline` at
+  `sha256:15c1a61b92554aad7e02839913c0b2201a9fe9e3f83c22c86bef0f0d5385b32f`. Release tag in the
+  registry, scan Critical 0, Grype Critical 0, SLSA provenance attested. `images/digests.json` is
+  in the digest pull request, which waits for the owner's merge. O-2 completes on that merge.
+- **Two runs, both recorded:**
+  - 49128327489 stopped at the ECR scan waiter (`ScanNotFoundException`, a race; 0.8-45).
+  - 49132773691 succeeded after one owner-authorized re-dispatch. The digest was the same in both.
+- **Lifecycle window:** the lifecycle runs on X were renewed on the temporary branch
+  `lifecycle-at-x` (0.8-44). Keep the branch until O-2 completes.
+- **AWS:** no temporary resource. Watchdog DISABLED. Leases released. Registry 0 entries. ECR: one
+  image. Budgets USD 0.00 actual. Recurring ECR storage about USD 0.03 a month (estimate).
+- **Next:** merge the digest pull request; then the O-3 authorization (#49 stays a draft until then).
+
 ## Verified checkpoint — 2026-12-13 close (Claude Code, O-2 authorization, D-93)
 
 **Start here:** [session close](../evidence/v0.8.0/session-close-2026-12-13.md). It has the

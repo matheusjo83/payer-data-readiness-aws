@@ -181,6 +181,10 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       - B2 and B3 done offline, with O-2 and O-3 prepared ([C1 path](evidence/v0.8.0/c1-path.md)):
         C1 runs `prepare`, `lakehouse-full-refresh` and `smart-key-writer`; candidate
         `v0.8.0-rc.1` is `proposed` (never a release). C1 estimate USD 2.48 of USD 3.
+      - **2026-12-13 O-2 published:** #58 merged (`9274e46`). The tag `v0.8.0-rc.1` is on X. Publish run 49132773691
+        published `pdr-images/pipeline` at `sha256:15c1a61b…5385b32f`: reproducible, Critical 0, provenance attested.
+        The first run, 49128327489, stopped at an ECR scan-wait race (0.8-45). The digest record is in the digest pull
+        request; O-2 completes on its merge ([O-2 record](evidence/v0.8.0/o2-publication.md)).
       - **2026-12-13 close (D-93):** X = `da0b69f58f15cb726181a02082862d65e997e622` (merge of #57); the
         candidate authorization pull request (records only) awaits the owner's merge; O-2 execution suspended by
         the owner; no temporary AWS resource ([session close](evidence/v0.8.0/session-close-2026-12-13.md)).
