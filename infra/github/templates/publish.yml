@@ -5,7 +5,11 @@
 # yet and are created only by the owner, under a separate authorization.
 #
 # Publication of one image to the persistent registry pdr-images (A-81, document 26). Manual only,
-# from main, for a release tag on the checked-out commit. Two jobs:
+# from main. A final release's tag must be on the checked-out commit. A candidate (vX.Y.Z-rc.N,
+# ADR 0011) is checked on main's HEAD, where its authorization is (tools/release/candidate.py
+# --publish --from-tag --head): its tag must point at its pinned commit, an ancestor of HEAD with
+# only records changed since; the build then checks out that tag, so the image is built from the
+# candidate's code. The digest record names the code's commit and, apart, the executing run. Two jobs:
 #   build    no cloud credentials, no OIDC token: build at the release commit (bases pinned by
 #            digest in upstream.lock), rebuild without cache and require the same image ID
 #            (reproducibility), smoke test offline, SBOM (syft pinned by digest), Grype gate, and
@@ -64,24 +68,35 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
+      actions: read  # the candidate check reads the CI results of the candidate's commit (ADR 0011)
     outputs:
       image_id: ${{ steps.archive.outputs.image_id }}
       archive_sha256: ${{ steps.archive.outputs.archive_sha256 }}
+      code_commit: ${{ steps.guard.outputs.code_commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Input guard (before any build)
+      - name: Input guard and the candidate's identity (before any build)
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?$ ]] || { echo "release must be vX.Y.Z or vX.Y.Z-rc.N"; exit 2; }
           [[ "$IMAGE" == pipeline || "$IMAGE" == api ]] || { echo "only pipeline or api (never k6: D-65)"; exit 2; }
-          git tag --points-at HEAD | grep -qx -- "$RELEASE" || { echo "the release tag must point at this commit"; exit 2; }
+          mkdir -p out
           if [[ "$RELEASE" == *-rc.* ]]; then
-            # B3 (D-89): only an authorized candidate, at the commit it pins, for its own campaigns
-            python3 -c 'import json,sys; sys.path.insert(0,"."); from tools.release import candidate as C; g=json.load(open("release-gates.json")); c,p=C.structure(g,sys.argv[1]); ok=c is not None and not p and c["status"]==C.ADMISSIBLE and c.get("commit")==sys.argv[2]; print("candidate", sys.argv[1], "authorized at this commit" if ok else "refused: not an authorized candidate pinned to this commit"); sys.exit(0 if ok else 2)' "$RELEASE" "$GITHUB_SHA"
+            # ADR 0011: authorized on HEAD; the code is the tag's commit, an ancestor with records-only changes since
+            python3 tools/release/candidate.py "$RELEASE" --publish --from-tag --head "$GITHUB_SHA" --json out/identity.json
+            code="$(git rev-parse --verify "refs/tags/$RELEASE^{commit}")"
+            git checkout --quiet --detach "$code"  # build the candidate's code, not HEAD's
+          else
+            git tag --points-at HEAD | grep -qx -- "$RELEASE" || { echo "the release tag must point at this commit"; exit 2; }
+            code="$GITHUB_SHA"
           fi
+          echo "code_commit=$code" >> "$GITHUB_OUTPUT"
       - name: Fetch pinned upstream
         run: tools/upstream/fetch.sh
       - name: Build (bases pinned by digest)
@@ -93,7 +108,7 @@ jobs:
           set -euo pipefail
           first="$(docker image inspect --format '{{.Id}}' "pdr-$IMAGE:local")"
           docker image rm "pdr-$IMAGE:local"
-          docker builder prune --all --force
+          docker buildx prune --builder pdr-build --all --force  # the reproducible builder (images/build.sh)
           images/build.sh "$IMAGE"
           second="$(docker image inspect --format '{{.Id}}' "pdr-$IMAGE:local")"
           [[ "$first" == "$second" ]] || { echo "not reproducible: $first then $second"; exit 1; }
@@ -163,6 +178,7 @@ jobs:
         id: push
         env:
           WANT_ID: ${{ needs.build.outputs.image_id }}
+          CODE_COMMIT: ${{ needs.build.outputs.code_commit }}
         run: |
           set -euo pipefail
           account="$(aws sts get-caller-identity --query Account --output text)"
@@ -177,7 +193,7 @@ jobs:
           if [[ "$digest" =~ ^sha256: ]]; then
             state=already-published
           else
-            candidate="c-${GITHUB_SHA:0:12}-$GITHUB_RUN_ID"
+            candidate="c-${CODE_COMMIT:0:12}-$GITHUB_RUN_ID"
             aws ecr get-login-password | docker login --username AWS --password-stdin "$host"
             docker tag "pdr-$IMAGE:local" "$host/$repo:$candidate"
             docker push "$host/$repo:$candidate"
@@ -216,6 +232,7 @@ jobs:
           DIGEST: ${{ steps.push.outputs.digest }}
           STATE: ${{ steps.push.outputs.state }}
           ATTESTED: ${{ steps.attest.outcome }}
+          CODE_COMMIT: ${{ needs.build.outputs.code_commit }}
         run: |
           set -euo pipefail
           mkdir -p publish
@@ -225,8 +242,11 @@ jobs:
           scan = json.loads((out / "ecr-scan.json").read_text()) if (out / "ecr-scan.json").exists() else {}
           counts = scan.get("counts") or {}
           image = os.environ["IMAGE"]
-          record = {"schema": "pdr-image-digests/1", "release": os.environ["RELEASE"], "commit": os.environ["GITHUB_SHA"],
-                    "run_id": os.environ["GITHUB_RUN_ID"], "state": os.environ.get("STATE", ""), "images": {image: {
+          # ADR 0011: the code's commit (the candidate's tag), and the executing run apart
+          record = {"schema": "pdr-image-digests/1", "release": os.environ["RELEASE"], "commit": os.environ["CODE_COMMIT"],
+                    "run_id": os.environ["GITHUB_RUN_ID"], "state": os.environ.get("STATE", ""),
+                    "executor": {"commit": os.environ["GITHUB_SHA"], "workflow_ref": os.environ.get("GITHUB_WORKFLOW_REF", ""),
+                                 "workflow_sha": os.environ.get("GITHUB_WORKFLOW_SHA", "")}, "images": {image: {
                         "repository": f"pdr-images/{image}", "digest": os.environ.get("DIGEST", ""), "tag": os.environ["RELEASE"],
                         "scan": {"status": scan.get("status", ""), "critical": counts.get("CRITICAL", 0) if scan else None,
                                  "high": counts.get("HIGH", 0)},
@@ -237,6 +257,7 @@ jobs:
           PY
           cp out/pdr-*.spdx.json publish/ && cp -r out/scan publish/ 2>/dev/null || true
           cp out/ecr-scan.json publish/ 2>/dev/null || true
+          cp out/identity.json publish/ 2>/dev/null || true  # the candidate's five identities (ADR 0011)
           python tools/security/sanitize.py publish --report publish/sanitize.json
           python3 -c 'import json,sys; sys.path.insert(0,"."); from tools.lifecycle import image_digests as D; p=D.validate(json.load(open("publish/digests.json")), (sys.argv[1],)); print(*p, sep="\n"); sys.exit(1 if p else 0)' "$IMAGE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
