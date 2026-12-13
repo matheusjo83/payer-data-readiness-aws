@@ -1373,3 +1373,9 @@ Figures are measured unless marked as estimates.
   pre-existing defects of the keyed handoff (A-71). Fixed with the first tests of that path; the
   salt is public in step logs, so keys are hashed without the account ID (0.8-53). Lease released by verify, registry
   `active`. See [record](../evidence/v0.8.0/rc2-authenticated-validation.md#6-recovery-cleanup-plan-clean-first-execute-refused-2026-12-13-after-63).
+
+## 2026-12-13 — Claude Code (recovery of smoke-12131709-1158 complete, 0.8-50)
+
+- After #64: cleanup plan `clean`, execute `clean` (0 actions), verify `audited-clean`, lease
+  released; independent administrator inventory 0 resources. Recorded in
+  [rc.2 authenticated validation §7](../evidence/v0.8.0/rc2-authenticated-validation.md#7-recovery-completed-2026-12-13-after-64).

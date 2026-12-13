@@ -149,3 +149,29 @@ Owner interventions: 3 more (merge, two dispatches). Cost (estimate): no charge.
 **Next (each under authorization):** merge of the correction; cleanup plan; cleanup execute
 again (expected, hypothesis: execute `clean` with 0 actions; verify `clean`, registry
 `audited-clean`, lease released); the independent audit.
+
+## 7. Recovery completed (2026-12-13, after #64)
+
+| Time (UTC) | Step | Result |
+|---|---|---|
+| — | the owner merges #64 (`ce48b6a`) | — |
+| 22:45 | cleanup plan, run 49174396399 | `clean`; 0 eligible; handoff `eligible_count` 0, `hashes` [] |
+| 22:47:11 to 22:47:42 | cleanup execute, run 49174478987 (owner-authorized) | execute `clean`, 0 actions (lease acquired after release, generation 3); verify `clean`, 0 residual, registry `active` → **`audited-clean`**, lease **released** with outcome `clean` |
+
+Read only, afterwards (owner's profile): registry entry `audited-clean` (history `active` →
+`audited-clean` at 22:47:42Z); lease `released`, generation 3, outcome `clean`. **Independent
+inventory** (the owner's administrator profile, `inventory.collect` from `main`): 0 resources of
+the deployment, no listing error in the 13 services, the watchdog and the guardrails topic under
+`protected`, 1 bucket outside the campaign space (the state bucket). The tagging API returns 0
+resources tagged with the deployment ID. All three artifacts sanitized with nothing to replace.
+
+The recovery of `smoke-12131709-1158` (path B, D-95; 0.8-50) is complete. The lease's expiry was
+never used as proof. No break-glass, no forced release, no direct registry write.
+
+**EEF (recovery as a whole, 0.8-50).** Cleanup runs: 5 plans, 2 executes. Defects found on the
+way: 3 (D2 guardrails topic tag read; keyed handoff empty plan; keyed execute), plus 1 design gap
+(0.8-53). Correction pull requests: #63, #64. Owner interventions in the recovery: disable, 3
+merges, 7 dispatches, 1 apply authorization. Cost (estimate): no charge for the cleanup and IAM
+steps (read-only calls, IAM, Lambda code update); the attempt-1 floor stays on record as in the
+implementation record. NOT SHOWN EQUIVALENT is kept; the experiment is not classified as a
+success; the second cycle stays NO-GO.

@@ -200,6 +200,9 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         raise), both since A-71; verify released the lease (outcome `inconsistent`), registry still `active`. Corrected
         with the first tests of the `cleanup.yml` path (0.8-52); the keyed hashes no longer carry the account ID, so the
         salt printed in the public step logs reveals nothing (0.8-53).
+      - **2026-12-13 recovery of `smoke-12131709-1158` complete** (0.8-50): after #64, cleanup plan and execute `clean`
+        (0 actions), registry `audited-clean`, lease released; independent inventory: 0 resources. Next: rc.2 records
+        and the pre-pin check at X2, each under the owner's authorization.
       - **2026-12-13 O-2 complete; O-3 (D-94):** #59 merged (`1611508`); rc.1 admitted for C1-smoke with its digest. The O-3
         records pull request (the `campaign.yml` copy and its manifest) replaces #49, which is closed
         ([O-3 record](evidence/v0.8.0/o3-activation.md)). The C1 dispatch is not authorized yet.

@@ -1,5 +1,14 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, recovery complete, 0.8-50)
+
+**Start here:** [rc.2 authenticated validation](../evidence/v0.8.0/rc2-authenticated-validation.md) §7.
+
+- `smoke-12131709-1158`: registry `audited-clean`, lease released (outcome `clean`), independent
+  inventory 0 resources. `campaign.yml` stays disabled.
+- **Next (each under the owner's authorization):** the rc.2 pre-pin check at X2 (`prepin.py`,
+  full validation), the rc.2 records pull request, tag, publication, O-3, C1. Second cycle NO-GO.
+
 ## Verified checkpoint — 2026-12-13 (Claude Code, keyed cleanup handoff, 0.8-52)
 
 **Start here:** [rc.2 authenticated validation](../evidence/v0.8.0/rc2-authenticated-validation.md) §6.
