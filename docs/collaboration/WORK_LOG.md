@@ -1308,3 +1308,17 @@ Figures are measured unless marked as estimates.
 - **Pending:** the owner's merge of the digest pull request; the O-3 authorization; deleting
   `lifecycle-at-x` after O-2.
 
+## 2026-12-13 — Claude Code — O-2 closure and O-3 records (D-94)
+
+- **O-2 closed.** #59 merged (`1611508`). The online `candidate.py --from-tag --images` admits rc.1
+  for C1-smoke. The registry tag is on the digest, and EEF K1–K9 passes. `lifecycle-at-x` was
+  deleted, and its four runs are still recognized.
+- **Provenance verified locally** (OpenSSL, the Python standard library): the DSSE signature, the
+  certificate identity, and the Rekor entry and its Merkle inclusion. Downloading a Sigstore
+  verifier was not done; the trust anchoring stays pending (O-2 record §10).
+- **O-3:** #49 closed (its template, test and `check_repo` changes are in X). New branch
+  `o3-activation`: the `campaign.yml` copy (SHA-256 `58e8a688…`), `approved-campaign.json`, D-94,
+  the O-3 record, status, handoff.
+- **Costs:** the ECR storage of the published image (0.36 GB, about USD 0.04 a month) sits inside
+  the guardrail estimate's `registry_gb = 2` line, so it is not counted twice.
+

@@ -339,3 +339,56 @@ digest pull request merges.** The five identities (ADR 0011):
 | GitHub Actions | 0 billable minutes (public repository) | measured |
 | Budgets, month to date | USD 0.00 actual, USD 0.304 forecast (before this storage appears) | measured |
 | Envelope | total USD 50, reserve USD 15, C1 cap USD 3 (estimate USD 2.48 for two lifecycles), guardrails about USD 0.31 a month: unchanged | decision |
+
+## 9. O-2 closure (2026-12-13)
+
+The digest pull request #59 merged at 16:38:38Z (merge commit
+`1611508e377d30e1d1911cd1e8e4207a933bf086`). Checks at that commit (measured):
+
+- `main`, locally and on the remote, at `1611508`.
+- `candidate.py v0.8.0-rc.1 --campaign C1-smoke --from-tag --head 1611508 --images images/digests.json`,
+  online: **admitted**. Every condition passes, the image digest included. The records-only delta
+  since X holds.
+- The registry's `v0.8.0-rc.1` tag is on `sha256:15c1a61b…5385b32f`, and the SHA-256 of the
+  registry's manifest equals the digest.
+- EEF conformance K1–K9 passes.
+- §5 to §8 keep the evidence of both runs.
+
+**Limitations kept:**
+- The SBOM and the archive are not byte-identical across runs: a namespace UUID and a timestamp
+  in the SBOM, and one directory time in the archive.
+- Grype (104 High, on the SBOM) and the registry's basic scan (17 High) are different scanners
+  with different databases. Their counts are recorded apart, never added or compared.
+
+**Temporary branch:** `lifecycle-at-x` was deleted after the closure. It pointed at X and had no
+commit of its own. The four lifecycle runs stay attached to X by their head commit, and
+`candidate.py` still recognizes them after the deletion. No tag was affected.
+
+**O-2 is complete.**
+
+## 10. Provenance: complementary verification (2026-12-13)
+
+The attestation for the digest (GitHub attestation 80602380) was checked locally, offline after
+download, with OpenSSL and the Python standard library. The image, the attestation and the
+workflow were not modified.
+
+| Check | Result |
+|---|---|
+| Bundle | Sigstore bundle v0.3, a DSSE envelope with an in-toto statement and SLSA provenance v1 |
+| Signature | the DSSE signature over the PAE encoding verifies with the certificate's public key: **Verified OK** |
+| Subject and digest | `pdr-images/pipeline`, SHA-256 `15c1a61b92554aad7e02839913c0b2201a9fe9e3f83c22c86bef0f0d5385b32f` |
+| Certificate | issued by `sigstore-intermediate` (O=sigstore.dev), valid 16:21:30Z to 16:31:30Z |
+| Certificate identity (Fulcio extensions) | issuer `token.actions.githubusercontent.com`. Repository `matheusjo83/payer-data-readiness-aws`, ref `refs/heads/main`, commit `9274e46`. Build signer `publish.yml@refs/heads/main`, trigger `workflow_dispatch`. Run 49132773691 attempt 1, environment `aws-publish`, GitHub-hosted runner, public repository |
+| Rekor entry | kind `dsse` 0.0.1, log index 4378850790. Its payload hash, signature and verifier certificate match the bundle |
+| Inclusion | the RFC 6962 Merkle path from the entry leads to the proof's root hash, which equals the checkpoint's root (tree size 31,786,036) |
+| Candidate identity | the certificate names the executing commit `9274e46` (the authorization). The code's commit, X, comes from the tag and is recorded in `images/digests.json` and `identity.json` (ADR 0011) |
+
+**Not verified (limitation):**
+- the certificate chain up to the Fulcio root;
+- the checkpoint's and the inclusion promise's signatures under the Rekor public key;
+- the signed timestamp.
+
+These need the Sigstore trust root and a verifier, such as `gh attestation verify` or
+`cosign verify-attestation`. The installed GitHub CLI has no `attestation` command, and
+downloading a verifier was not done in this session. The trust anchoring stays **pending**: it
+is not presumed, and it is carried into the C1 go/no-go.
