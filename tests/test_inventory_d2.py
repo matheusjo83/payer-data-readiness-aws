@@ -168,7 +168,7 @@ class Sns(unittest.TestCase):
     """The authenticated cleanup plan (run 49165544900) failed on "listing error in messaging": the
     guardrails topic is the account's only topic and `DenyAlertTopicChanges` refuses its tag read."""
 
-    GUARD = f"arn:aws:sns:us-east-1:111111111111:pdr-guardrails-alerts"
+    GUARD = "arn:aws:sns:us-east-1:111111111111:pdr-guardrails-alerts"
     OWN = f"arn:aws:sns:us-east-1:111111111111:{PFX}-alerts"
 
     def collect(self, topics):
@@ -195,10 +195,10 @@ class Sns(unittest.TestCase):
         self.assertEqual((inv.errors, inv.resources), ({}, []))
 
     def test_impostors_in_the_name_space_are_errors(self):
-        for arn in (f"arn:aws:sns:us-east-1:111111111111:pdr-guardrails-alerts-copy",   # not the known name
-                    f"arn:aws:sns:us-east-1:111111111111:pdr-guardrails-monthly",       # another name in the space
-                    f"arn:aws:sns:us-west-2:111111111111:pdr-guardrails-alerts",        # not the listed region
-                    f"arn:aws:sqs:us-east-1:111111111111:pdr-guardrails-alerts",        # not a topic
+        for arn in ("arn:aws:sns:us-east-1:111111111111:pdr-guardrails-alerts-copy",   # not the known name
+                    "arn:aws:sns:us-east-1:111111111111:pdr-guardrails-monthly",       # another name in the space
+                    "arn:aws:sns:us-west-2:111111111111:pdr-guardrails-alerts",        # not the listed region
+                    "arn:aws:sqs:us-east-1:111111111111:pdr-guardrails-alerts",        # not a topic
                     "pdr-guardrails-alerts"):                                      # not an ARN
             with self.subTest(arn=arn):
                 inv, _ = self.collect([arn, self.OWN])
