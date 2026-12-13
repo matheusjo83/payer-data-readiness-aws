@@ -1,5 +1,24 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 00:05Z (Claude Code, O-1 concluded)
+
+- **F-12 third run** (`--only endpoints`, `main` at `4834ad6`): 8/8. F-12 concluded, 15/15.
+- Audit clean; O-1 about USD 0.057 of USD 0.10 (estimate).
+- **Next: O-2.** The authorization block is in `docs/evidence/v0.8.0/o1-results.md` and the
+  pull request.
+- **Real blocker for O-2:** the image build is not reproducible until the A-81 fix is applied, and
+  `publish.yml` requires a rebuild with the same image ID.
+
+## Verified checkpoint — 2026-12-12 (Claude Code, D-90: Experimental Evidence Framework registered)
+
+- Registered only: the Experimental Evidence Framework (EEF-01 to EEF-07) in the
+  [release plan](../04-release-plan.md#planned-initiative--experimental-evidence-framework-eef),
+  with its dependencies and position (after guardrails, lease, cleanup and watchdog are stable;
+  before C1). D-90 in [approvals](../05-approvals.md).
+- No implementation, no resource, no authenticated call; work in progress and the campaign
+  authorization criteria unchanged. A detailed brief from the owner comes next.
+- The O-1 checkpoints (above and below) are the current operational state.
+
 ## Verified checkpoint — 2026-12-12 23:35Z (Claude Code, O-1 executed)
 
 - **O-1 ([results](../evidence/v0.8.0/o1-results.md)).**

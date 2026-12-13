@@ -1192,3 +1192,18 @@ Figures are measured unless marked as estimates.
   - one extra run;
   - the spacing follow-up.
 
+## 2026-12-12 — Claude Code — D-90: Experimental Evidence Framework registered (branch `eef-backlog`)
+
+- Files: `docs/04-release-plan.md` (new section, items EEF-01 to EEF-07), `docs/05-approvals.md`
+  (D-90), the handoff and this log.
+- Documentation only. No code, no AWS call, no resource; the campaign authorization criteria and
+  the work in progress are unchanged.
+- Tests: `tools/checks/check_repo.py`.
+- Pending: the owner's detailed brief, then EEF-01 (design and ADR).
+
+## 2026-12-13 — Claude Code — F-12 third run, O-1 concluded
+
+- Endpoints only, no NAT gateway, DryRun calls spaced 3 s apart: 8/8, no throttling.
+- The two cases left inconclusive by the second run are shown.
+- The audit is clean.
+
