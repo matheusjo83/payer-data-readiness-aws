@@ -180,6 +180,12 @@ two differ, this section holds. Evidence: [rc.2 implementation record](../eviden
 | C1 allocation | cumulative | enforced: a candidate's cap plus the spend recorded by earlier candidates of the same campaign stays within the allocation (`candidate.py`) |
 | Authenticated validation | `reconcile.yml` under the audit role | there is no `reconcile.yml`. The campaign's `reconcile` stage runs under the **cleanup** role and **writes the registry** (it demotes an unconfirmed `audited-clean` to `audit-failed`). It is not a read-only check. The audit role's inventory is validated by `iam:SimulatePrincipalPolicy` only |
 
+## Amendment after the first authenticated cleanup plan (2026-12-13)
+
+| Topic | As approved | As amended |
+|---|---|---|
+| Guardrails alert topic in the inventory | the inventory read the tags of every listed topic; `DenyAlertTopicChanges` unchanged | the real cleanup role's plan (run 49165544900) failed on `listing error in messaging`: the deny refuses `sns:ListTagsForResource` on the account's only topic, the guardrails one. As for the watchdog, the deny stays and the code identifies the topic: the exact name `pdr-guardrails-alerts` in the listed account and region, recorded under `protected`, tags never read. Anything else in `pdr-guardrails-*` raises (fail closed). A weaker identity than the watchdog's (no role to compare); recorded. [Evidence](../evidence/v0.8.0/rc2-authenticated-validation.md) |
+
 ## Alternatives rejected
 
 - **Relax `DenyWatchdogChanges` to writes only:** it weakens a guardrail to make a read pass.

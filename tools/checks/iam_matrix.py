@@ -69,6 +69,7 @@ ARN = {
     "tg": f"arn:aws:elasticloadbalancing:{R}:{A}:targetgroup/{PFX}-api/0123456789abcdef",
     "listener": f"arn:aws:elasticloadbalancing:{R}:{A}:listener/app/{PFX}/0123456789abcdef/0123456789abcdef",
     "function": f"arn:aws:lambda:{R}:{A}:function:{PFX}-step", "watchdog": f"arn:aws:lambda:{R}:{A}:function:pdr-watchdog",
+    "watchdog_logs": f"arn:aws:logs:{R}:{A}:log-group:/aws/lambda/pdr-watchdog",
     "key": f"arn:aws:kms:{R}:{A}:key/0a1b2c3d-1111-2222-3333-4444abcdef00",
     "queue": f"arn:aws:sqs:{R}:{A}:{PFX}-work",
     "registry": f"arn:aws:s3:::pdr-tfstate-{A}/registry/deployments.json",
@@ -293,7 +294,23 @@ def code_rows() -> list[Row]:
     rows += [Row("no SQS write", "sqs", "create_queue", "sqs:CreateQueue", role, "queue", ctx_plain(), "least privilege", "deny")
              for role in ("deploy", "cleanup", "audit", "run", "publish")]
     rows += [Row("guardrails topic stays protected", "sns", op, act, role, "guard_topic", ctx_plain(), "DenyAlertTopicChanges", "deny")
-             for role in ("deploy", "cleanup") for op, act in (("delete_topic", "sns:DeleteTopic"), ("set_topic_attributes", "sns:SetTopicAttributes"))]
+             for role in ("deploy", "cleanup", "audit", "run", "publish")
+             for op, act in (("delete_topic", "sns:DeleteTopic"), ("set_topic_attributes", "sns:SetTopicAttributes"),
+                             ("subscribe", "sns:Subscribe"), ("tag_resource", "sns:TagResource"),
+                             ("untag_resource", "sns:UntagResource"), ("add_permission", "sns:AddPermission"))]
+    # The listings return every resource in the account, permanent ones included, and the inventory
+    # reads each one's tags unless the code identifies the resource first. A Deny on a read the code
+    # makes leaves the eligible set untrusted (cleanup plan, run 49165544900: "listing error in
+    # messaging", the guardrails topic). The watchdog function (above) and the guardrails topic are
+    # identified instead; their Denies stay.
+    rows += [Row("inventory reads the tags of permanent resources", svc, op, act, role, res, ctx_plain(),
+                 "the listing returns them; their tags show they are permanent", "allow")
+             for role in ("cleanup", "audit")
+             for svc, op, act, res in (("ecr", "list_tags_for_resource", "ecr:ListTagsForResource", "image_repo"),
+                                       ("logs", "list_tags_for_resource", "logs:ListTagsForResource", "watchdog_logs"))]
+    rows += [Row("inventory skips the guardrails topic's tags", "sns", "list_tags_for_resource", "sns:ListTagsForResource",
+                 role, "guard_topic", ctx_plain(), "DenyAlertTopicChanges (kept): the code identifies it instead", "deny")
+             for role in ("cleanup", "audit")]
     rows += [Row("untagged topic not removable", "sns", "delete_topic", "sns:DeleteTopic", role, "topic", ctx_plain(),
                  "G1: removals need the project tags", "deny") for role in ("deploy", "cleanup")]
     rows += [Row("topic created only with the project tags", "sns", op, act, "deploy", "topic", ctx_plain(),

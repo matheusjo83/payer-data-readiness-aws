@@ -1356,3 +1356,13 @@ Figures are measured unless marked as estimates.
   before the attempt (not evidence for it). No Cost Explorer.
 - **Correction:** the campaign's `reconcile` stage writes the registry; there is no `reconcile.yml`.
 
+
+## 2026-12-13 — Claude Code (guardrails applied; guardrails topic in the inventory, 0.8-51)
+
+- With the owner's authorization: guardrails plan from `5dd0b22` (2 to add, 5 to change, 0 to
+  destroy; the fifth is the watchdog Lambda code hash), apply of the saved plan, post-apply plan
+  clean. Cleanup plans 49163578314 and 49165544900 stayed `inconsistent`; the second only on
+  `messaging`. `iam:SimulatePrincipalPolicy` showed `DenyAlertTopicChanges` refusing the tag read
+  of the guardrails topic. The inventory now identifies that topic by exact name; the deny is kept.
+  An IAM-level alternative was drafted and dropped (the ADR rejects weakening a guardrail for a
+  read). See [record](../evidence/v0.8.0/rc2-authenticated-validation.md).

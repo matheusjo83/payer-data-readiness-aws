@@ -1,5 +1,20 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, guardrails applied; guardrails topic in the inventory, 0.8-51)
+
+**Start here:** [rc.2 authenticated validation](../evidence/v0.8.0/rc2-authenticated-validation.md).
+
+- **Done with the owner's authorization:** `campaign.yml` disabled; #62 merged (`5dd0b22`);
+  guardrails plan and apply of the saved plan (2 added, 5 changed, 0 destroyed; post-apply plan
+  `No changes`; watchdog `DISABLED`, dry run). Two cleanup plans: `inconsistent` (KMS and
+  messaging), then `inconsistent` (messaging only).
+- **Cause, measured with `iam:SimulatePrincipalPolicy`:** `DenyAlertTopicChanges` refuses
+  `sns:ListTagsForResource` on the guardrails topic, the account's only topic.
+- **This pull request:** the inventory identifies the topic by exact name in the listed account and
+  region; the deny is kept; no IAM change. 4 code mutations, all detected.
+- **Next (owner):** merge, then dispatch the cleanup plan again. Execute, verify, audit and
+  registry reconciliation each need their own authorization. The second cycle is NO-GO.
+
 ## Verified checkpoint — 2026-12-13 (Claude Code, ADR 0014 accepted (D-95); rc.2 implementation pull request)
 
 **Start here:** [rc.2 implementation record](../evidence/v0.8.0/rc2-implementation.md) §8–§9.

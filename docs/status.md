@@ -190,6 +190,11 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         states; an IAM matrix of 420 rows (0 mismatches; 24 on `main`'s policies) also found missing service-linked
         roles and destroy permissions before X2 ([record](evidence/v0.8.0/rc2-implementation.md)). Nothing applied;
         the guardrails apply, the recovery steps, the rc.2 tag and C1 each need the owner's authorization.
+      - **2026-12-13 #62 merged; guardrails applied from `5dd0b22`** (2 added, 5 changed, 0 destroyed; post-apply plan
+        clean; watchdog disabled, dry run); `campaign.yml` disabled. The authenticated cleanup plan for
+        `smoke-12131709-1158` now reads KMS but stays `inconsistent` on `messaging`: the guardrails topic's deny refuses its
+        tag read. The inventory now identifies that topic by exact name (0.8-51, ADR 0014 amendment), deny kept, no IAM
+        change ([record](evidence/v0.8.0/rc2-authenticated-validation.md)).
       - **2026-12-13 O-2 complete; O-3 (D-94):** #59 merged (`1611508`); rc.1 admitted for C1-smoke with its digest. The O-3
         records pull request (the `campaign.yml` copy and its manifest) replaces #49, which is closed
         ([O-3 record](evidence/v0.8.0/o3-activation.md)). The C1 dispatch is not authorized yet.
