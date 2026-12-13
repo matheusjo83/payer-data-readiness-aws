@@ -159,10 +159,12 @@ OPS = {
     ("rds", "describe_db_instance_automated_backups"): ("rds:DescribeDBInstanceAutomatedBackups", "db_backup", "plain"),
     ("ecs", "list_clusters"): ("ecs:ListClusters", "*", "plain"),
     ("ecs", "describe_clusters"): ("ecs:DescribeClusters", "cluster", "tagged"),
-    ("ecs", "list_tasks"): ("ecs:ListTasks", "cluster", "plain"),
+    # ListTasks and ListServices are not scoped to the cluster ARN in IAM: the policy grants them on
+    # "*" and IAM's simulator denies them on a cluster ARN (run on 2d31add).
+    ("ecs", "list_tasks"): ("ecs:ListTasks", "*", "plain"),
     ("ecs", "describe_tasks"): ("ecs:DescribeTasks", "task", "tagged"),
     ("ecs", "describe_task_definition"): ("ecs:DescribeTaskDefinition", "*", "plain"),
-    ("ecs", "list_services"): ("ecs:ListServices", "cluster", "plain"),
+    ("ecs", "list_services"): ("ecs:ListServices", "*", "plain"),
     ("ecs", "describe_services"): ("ecs:DescribeServices", "service", "tagged"),
     ("ecr", "describe_repositories"): ("ecr:DescribeRepositories", "repo", "tagged"),
     ("ecr", "list_tags_for_resource"): ("ecr:ListTagsForResource", "repo", "tagged"),
