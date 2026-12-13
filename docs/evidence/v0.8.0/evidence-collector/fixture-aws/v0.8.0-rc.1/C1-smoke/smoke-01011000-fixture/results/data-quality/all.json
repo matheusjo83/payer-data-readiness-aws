@@ -1,0 +1,63 @@
+{
+  "steps": [
+    {
+      "step": "seed",
+      "exit_code": 0,
+      "seconds": 185.0,
+      "cgroup_memory_peak_mb": 900.0,
+      "mean_cpu_pct": 60.0,
+      "artifacts_published": {
+        "files": 10,
+        "bytes": 1048576
+      }
+    },
+    {
+      "step": "pbm",
+      "exit_code": 0,
+      "seconds": 185.0,
+      "cgroup_memory_peak_mb": 900.0,
+      "mean_cpu_pct": 60.0,
+      "artifacts_published": {
+        "files": 10,
+        "bytes": 1048576
+      }
+    },
+    {
+      "step": "synthea",
+      "exit_code": 0,
+      "seconds": 185.0,
+      "cgroup_memory_peak_mb": 900.0,
+      "mean_cpu_pct": 60.0,
+      "artifacts_published": {
+        "files": 10,
+        "bytes": 1048576
+      }
+    },
+    {
+      "step": "lakehouse",
+      "exit_code": 0,
+      "seconds": 185.0,
+      "cgroup_memory_peak_mb": 900.0,
+      "mean_cpu_pct": 60.0,
+      "artifacts_published": null
+    },
+    {
+      "step": "fhir-clients",
+      "exit_code": 0,
+      "seconds": 185.0,
+      "cgroup_memory_peak_mb": 900.0,
+      "mean_cpu_pct": 60.0,
+      "artifacts_published": null
+    }
+  ],
+  "dbt": [
+    {
+      "pass": 120,
+      "warn": 0,
+      "error": 0,
+      "skip": 0,
+      "no_op": null,
+      "total": 120
+    }
+  ]
+}

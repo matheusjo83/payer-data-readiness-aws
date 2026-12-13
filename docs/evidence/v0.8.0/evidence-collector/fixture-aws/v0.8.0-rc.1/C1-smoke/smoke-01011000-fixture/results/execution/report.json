@@ -1,0 +1,10 @@
+{
+  "stage": "report",
+  "outcome": "success",
+  "clean": true,
+  "finished_at": "2026-01-01T10:59:00Z",
+  "execution_cost": {
+    "infrastructure_hours": 0.75,
+    "estimate_usd": 1.2
+  }
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "category": "execution",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "stage records",
+    "name": "campaign.stage_outcomes",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "stage records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "outcomes",
+    "value": {
+      "audit": "success",
+      "benchmark": "not run",
+      "deploy": "success",
+      "destroy": "success",
+      "export": "success",
+      "preflight": "success",
+      "reconcile": "not run",
+      "report": "success",
+      "smoke": "success"
+    },
+    "window": null
+  }
+]

@@ -1,0 +1,336 @@
+[
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "Step Functions execution history (run role)",
+    "name": "orchestration.executions",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "list",
+    "value": [
+      {
+        "machine": "lakehouse-full-refresh",
+        "seconds": 240.0,
+        "started_at": "2026-01-01T10:28:00Z",
+        "status": "SUCCEEDED",
+        "stopped_at": "2026-01-01T10:32:00Z"
+      },
+      {
+        "machine": "prepare",
+        "seconds": 720.0,
+        "started_at": "2026-01-01T10:16:00Z",
+        "status": "SUCCEEDED",
+        "stopped_at": "2026-01-01T10:28:00Z"
+      },
+      {
+        "machine": "smart-key-writer",
+        "seconds": 240.0,
+        "started_at": "2026-01-01T10:32:00Z",
+        "status": "SUCCEEDED",
+        "stopped_at": "2026-01-01T10:36:00Z"
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "Step Functions execution history",
+    "name": "orchestration.states",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "list",
+    "value": [
+      {
+        "entered_at": "2026-01-01T10:28:00Z",
+        "exited_at": "2026-01-01T10:32:00Z",
+        "machine": "lakehouse-full-refresh",
+        "name": "lakehouse",
+        "seconds": 240.0
+      },
+      {
+        "entered_at": "2026-01-01T10:16:00Z",
+        "exited_at": "2026-01-01T10:20:00Z",
+        "machine": "prepare",
+        "name": "seed",
+        "seconds": 240.0
+      },
+      {
+        "entered_at": "2026-01-01T10:20:00Z",
+        "exited_at": "2026-01-01T10:24:00Z",
+        "machine": "prepare",
+        "name": "pbm",
+        "seconds": 240.0
+      },
+      {
+        "entered_at": "2026-01-01T10:24:00Z",
+        "exited_at": "2026-01-01T10:28:00Z",
+        "machine": "prepare",
+        "name": "synthea",
+        "seconds": 240.0
+      },
+      {
+        "entered_at": "2026-01-01T10:32:00Z",
+        "exited_at": "2026-01-01T10:36:00Z",
+        "machine": "smart-key-writer",
+        "name": "fhir-clients",
+        "seconds": 240.0
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "task description in the history (runTask.sync)",
+    "name": "orchestration.task_exit_codes",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "exit codes",
+    "value": [
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "fixture-lakehouse"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "fixture-seed"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "fixture-pbm"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "fixture-synthea"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "fixture-fhir-clients"
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "task description timestamps",
+    "name": "orchestration.task_startup_seconds",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": [
+      {
+        "family": "fixture-lakehouse",
+        "pull_seconds": 30.0,
+        "seconds": 45.0
+      },
+      {
+        "family": "fixture-seed",
+        "pull_seconds": 30.0,
+        "seconds": 45.0
+      },
+      {
+        "family": "fixture-pbm",
+        "pull_seconds": 30.0,
+        "seconds": 45.0
+      },
+      {
+        "family": "fixture-synthea",
+        "pull_seconds": 30.0,
+        "seconds": 45.0
+      },
+      {
+        "family": "fixture-fhir-clients",
+        "pull_seconds": 30.0,
+        "seconds": 45.0
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "task description timestamps",
+    "name": "orchestration.task_run_seconds",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": [
+      {
+        "family": "fixture-lakehouse",
+        "seconds": 190.0
+      },
+      {
+        "family": "fixture-seed",
+        "seconds": 190.0
+      },
+      {
+        "family": "fixture-pbm",
+        "seconds": 190.0
+      },
+      {
+        "family": "fixture-synthea",
+        "seconds": 190.0
+      },
+      {
+        "family": "fixture-fhir-clients",
+        "seconds": 190.0
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "execution history",
+    "name": "orchestration.failures",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "execution history (a state scheduled again)",
+    "name": "orchestration.retries",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "execution history",
+    "name": "orchestration.throttling",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "execution history",
+    "name": "orchestration.timeouts",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "execution history and stage records",
+    "name": "orchestration.cancellations",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "execution history",
+    "name": "campaign.workload_seconds",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": 1200.0,
+    "window": null
+  }
+]

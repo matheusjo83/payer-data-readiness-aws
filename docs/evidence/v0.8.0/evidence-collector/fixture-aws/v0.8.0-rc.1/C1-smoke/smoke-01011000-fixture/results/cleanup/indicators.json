@@ -1,0 +1,59 @@
+[
+  {
+    "category": "cleanup",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "stage record timestamps",
+    "name": "cleanup.seconds",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "destroy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": 1080.0,
+    "window": null
+  },
+  {
+    "category": "cleanup",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "destroy record",
+    "name": "cleanup.outcome",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "destroy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "outcome",
+    "value": {
+      "outcome": "success",
+      "registry": "audited-clean"
+    },
+    "window": null
+  },
+  {
+    "category": "cleanup",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "destroy record",
+    "name": "cleanup.evidence_bucket",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "aws",
+    "source": "destroy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "verified",
+    "window": null
+  }
+]

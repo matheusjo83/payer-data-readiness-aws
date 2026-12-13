@@ -1,0 +1,146 @@
+[
+  {
+    "category": "data-quality",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "pdr-step summary line in the task logs",
+    "name": "steps.results",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "task logs (run role)",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "list",
+    "value": [
+      {
+        "artifacts_published": {
+          "bytes": 1048576,
+          "files": 10
+        },
+        "cgroup_memory_peak_mb": 900.0,
+        "exit_code": 0,
+        "mean_cpu_pct": 60.0,
+        "seconds": 185.0,
+        "step": "seed"
+      },
+      {
+        "artifacts_published": {
+          "bytes": 1048576,
+          "files": 10
+        },
+        "cgroup_memory_peak_mb": 900.0,
+        "exit_code": 0,
+        "mean_cpu_pct": 60.0,
+        "seconds": 185.0,
+        "step": "pbm"
+      },
+      {
+        "artifacts_published": {
+          "bytes": 1048576,
+          "files": 10
+        },
+        "cgroup_memory_peak_mb": 900.0,
+        "exit_code": 0,
+        "mean_cpu_pct": 60.0,
+        "seconds": 185.0,
+        "step": "synthea"
+      },
+      {
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": 900.0,
+        "exit_code": 0,
+        "mean_cpu_pct": 60.0,
+        "seconds": 185.0,
+        "step": "lakehouse"
+      },
+      {
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": 900.0,
+        "exit_code": 0,
+        "mean_cpu_pct": 60.0,
+        "seconds": 185.0,
+        "step": "fhir-clients"
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "data-quality",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "executions and steps",
+    "name": "quality.functional",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "boolean",
+    "value": true,
+    "window": null
+  },
+  {
+    "category": "data-quality",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "pdr-step summary (artifacts_published)",
+    "name": "data.artifacts_published",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "files and bytes per step",
+    "value": {
+      "pbm": {
+        "bytes": 1048576,
+        "files": 10
+      },
+      "seed": {
+        "bytes": 1048576,
+        "files": 10
+      },
+      "synthea": {
+        "bytes": 1048576,
+        "files": 10
+      }
+    },
+    "window": null
+  },
+  {
+    "category": "data-quality",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "dbt's final line in the task logs",
+    "name": "quality.dbt_summary",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "tests",
+    "value": [
+      {
+        "error": 0,
+        "no_op": null,
+        "pass": 120,
+        "skip": 0,
+        "total": 120,
+        "warn": 0
+      }
+    ],
+    "window": null
+  }
+]

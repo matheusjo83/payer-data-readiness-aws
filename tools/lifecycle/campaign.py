@@ -64,6 +64,7 @@ from pdr_lifecycle import inventory, teardown
 from pdr_lifecycle import lease as L
 from pdr_lifecycle.tags import PROJECT
 
+from tools.evidence import collector
 from tools.lifecycle import evidence, preflight
 from tools.lifecycle import image_digests as D
 from tools.lifecycle import supervise as S
@@ -448,6 +449,8 @@ def second_execution_gate(prev: Path | None, allocation_usd: float, billed_usd: 
          and audit.get("agreement") == "consistent", f"audit {audit.get('outcome')}, agreement {audit.get('agreement')}"),
         ("no residual", residual == [] and not (audit.get("audit") or {}).get("listing_errors")
          and not stages["reconcile"].get("registry"), "a residual, a listing error or an audit-failed registry entry"),
+        ("required evidence preserved", (report.get("evidence") or {}).get("complete") is True,
+         f"evidence gaps: {', '.join((report.get('evidence') or {}).get('gaps', [])) or 'no evidence record'}"),
         ("at most 5 infrastructure hours", hours is not None and hours <= MAX_FIRST_EXECUTION_HOURS,
          f"{'unknown' if hours is None else f'{hours:.2f}'} h"),
         ("projection within the allocation", projection is not None and projection <= allocation_usd,
@@ -521,25 +524,53 @@ def stage_deploy(ctx: Context) -> str:
         vf.write_text(json.dumps(tfvars))
         ctx.check_cancel("terraform plan")
         lease.ensure(MIN_VALIDITY_S)
+        t_plan = ctx.monotonic()
         plan = tf(ctx, "plan", "-input=false", "-no-color", "-lock-timeout=5m", f"-var-file={vf}",
                   f"-out={plan_file}", log="plan.log")
         if plan.returncode != 0:
             raise Recovery("terraform plan failed")
+        ctx.record.setdefault("timings", {})["plan_seconds"] = round(ctx.monotonic() - t_plan, 3)
         shown = tf(ctx, "show", "-json", str(plan_file), log="plan-show.log")
         problems = check_plan(json.loads(shown.stdout), dep, prefix) if shown.returncode == 0 else ["show failed"]
+        if shown.returncode == 0:
+            evidence_write(ctx, "infrastructure-planned.json", lambda: collector.planned_infrastructure(json.loads(shown.stdout)))
         ctx.record["plan_problems"] = problems
         if problems:
             raise Recovery("the plan failed its checks; nothing was applied")
         ctx.check_cancel("terraform apply")
         lease.intent("terraform apply", MIN_VALIDITY_S)
+        t_apply = ctx.monotonic()
         result = supervised(ctx, lease, ["apply", "-input=false", "-no-color", "-lock-timeout=5m", str(plan_file)],
                             "apply.log")
+        ctx.record["timings"]["apply_seconds"] = round(ctx.monotonic() - t_apply, 3)
     if result["interrupted"] or result["exit"] != 0:
         raise Recovery(f"terraform apply {'interrupted: ' + result['interrupted'] if result['interrupted'] else 'failed'}")
     handoff = lease_handoff(lease.renew())  # the TTL now covers the run jobs (A-77)
     ctx.record["lease_handoff"] = handoff
     ctx.write("deployment.json", {"deployment_id": dep, "lease_valid_until": handoff["valid_until"]})
     return "success"
+
+
+def evidence_write(ctx: Context, rel: str, make) -> None:
+    """Evidence Collector: write one evidence file into the stage's records. A collection failure is
+    recorded and never changes the stage's outcome (the cleanup is never held back by evidence)."""
+    try:
+        doc = make()
+        p = ctx.out / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(doc, indent=2, default=str) + "\n")
+    except Exception as exc:  # noqa: BLE001  recorded; the gap shows in the evidence completeness
+        ctx.record.setdefault("evidence_errors", []).append(f"{rel}: {error_code(exc) or type(exc).__name__}")
+
+
+def collect_execution(ctx: Context, sfn, name: str, arn: str, prefix: str, started_ms: int) -> None:
+    """During the run, right after each execution: its history and its steps' final log lines."""
+    evidence_write(ctx, f"orchestration/{name}.json",
+                   lambda: collector.summarize_history(collector.fetch_history(sfn, arn), name))
+    logs = ctx.session.client("logs", region_name=REGION)
+    end_ms = int(ctx.clock().timestamp() * 1000) + 60_000
+    evidence_write(ctx, f"steps/{name}.json",
+                   lambda: collector.parse_step_lines(collector.fetch_step_lines(logs, prefix, started_ms, end_ms)))
 
 
 def lease_handoff(rec: dict) -> dict:
@@ -620,11 +651,13 @@ def stage_smoke(ctx: Context) -> str:
             ctx.record.setdefault("cost", []).append(guard)
             ctx.guard("projected spend under 90 % of the allocation", guard["state"] == "ok",
                       f"USD {guard['projected_usd']:.2f} of USD {guard['allocation_usd']:.2f}")
+            started_ms = int(ctx.clock().timestamp() * 1000)
             ex = sfn.start_execution(stateMachineArn=arn, name=f"{a.stage}-{name}-{run_id()}"[:80],
                                      input=json.dumps(payload))["executionArn"]
             started.append(ex)
             status = wait_execution(ctx, sfn, ex)
             ctx.record["actions"].append({"action": "StartExecution", "state_machine": name, "status": status})
+            collect_execution(ctx, sfn, name, ex, entry.name_prefix, started_ms)
             if status != "SUCCEEDED":
                 return "failure"
         return "success"
@@ -674,20 +707,10 @@ def stage_export(ctx: Context) -> str:
     entry = C.registry_entry(doc or {}, a.deployment_id)
     ev = evidence_bucket(ctx, entry.name_prefix)
     pkg = ctx.out / "evidence"
-    records = {}
-    for stage in ("preflight", "deploy", "smoke", "benchmark"):
-        p = Path(a.dir) / stage / f"{stage}.json"
-        records[f"{stage}.json"] = p.read_text() if p.exists() else json.dumps(
-            {"stage": stage, "outcome": "not recorded"}) + "\n"
-    pin = json.loads((ROOT / "upstream.lock").read_text())["pinned"]
-    facts = {"aws.region": evidence.fact(REGION, "recorded"),
-             "aws.deployment_id": evidence.fact(a.deployment_id, "recorded"),
-             "upstream.pinned": evidence.fact({"version": pin["version"], "commit": pin["commit"][:7]},
-                                              "derived_from_commit", "upstream.lock")}
-    _, problems = evidence.package(pkg, facts, records, {}, nested={}, reproduce="tools/lifecycle/campaign.py",
-                                   limitations=[
-        "Figures from the cost guard are estimates at list prices, not billed amounts.",
-        "The run role reads ECS, Step Functions and tags only; the full inventory is in the destroy and audit records."])
+    # Evidence Collector, pre-cleanup phase: every record so far, indicators against the contract
+    # (cleanup and audit indicators follow in the report's final package)
+    _, comp, problems = collector.build(Path(a.dir), ctx.out, "pre-cleanup", pkg_dir=pkg)
+    ctx.record["evidence"] = {k: comp[k] for k in ("phase", "required", "satisfied", "gaps")}
     ctx.guard("package", not problems, "; ".join(problems))
     for p in sorted(pkg.rglob("*")):
         if p.is_file():
@@ -739,6 +762,7 @@ def stage_destroy(ctx: Context) -> str:
     inv = inventory.collect(ctx.session, REGION, entry.deployment_id, entry.name_prefix)
     asm = C.assess(entry, inv, state, account, cli.default_vpcs(ctx.session), bucket, cli.probe_factory(ctx.session),
                    cli.task_definition_describer(ctx.session))
+    evidence_write(ctx, "infrastructure-observed.json", lambda: collector.observed_infrastructure(inv.resources))
     if asm.inconsistencies:
         ctx.record["inconsistencies"] = asm.inconsistencies
         raise Recovery("the deployment is not in a consistent state; nothing was removed")
@@ -887,7 +911,19 @@ def stage_report(ctx: Context) -> str:
     ctx.record.update(stages={n: s.get("outcome") for n, s in stages.items()}, clean=clean,
                       recovery_needed=bool(recovery) and not clean, recovery_stages=recovery,
                       cost="reconciliation pending: billed cost from Cost Explorer (0.8-05) after the campaign")
-    return "success" if clean else "failure"
+    # Evidence Collector, final phase: cleanup and audit included; never a full success without
+    # every required C1 indicator (the cleanup already ran; this never holds it back)
+    ctx.write("report.json", {**ctx.record, "outcome": "success" if clean else "failure"})
+    try:
+        _, comp, problems = collector.build(d, ctx.out, "final", pkg_dir=ctx.out / "evidence")
+        ctx.record["evidence"] = {k: comp[k] for k in ("phase", "required", "satisfied", "gaps", "complete")}
+        ctx.record["evidence"]["problems"] = problems
+    except Exception as exc:  # noqa: BLE001  recorded: the evidence is then incomplete
+        ctx.record["evidence"] = {"complete": False, "error": error_code(exc) or type(exc).__name__}
+    complete = ctx.record["evidence"].get("complete") is True and not ctx.record["evidence"].get("problems")
+    if clean and not complete:
+        ctx.record["reason"] = "clean, but the required C1 evidence is incomplete: not a full success"
+    return "success" if clean and complete else "failure"
 
 
 STAGES = {"preflight": stage_preflight, "deploy": stage_deploy, "smoke": stage_smoke, "benchmark": stage_benchmark,

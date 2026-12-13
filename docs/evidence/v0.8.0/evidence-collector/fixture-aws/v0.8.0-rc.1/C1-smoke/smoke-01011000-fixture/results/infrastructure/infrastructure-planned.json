@@ -1,0 +1,42 @@
+{
+  "resource_count": 4,
+  "by_type": {
+    "aws_cloudwatch_log_group": 1,
+    "aws_db_instance": 1,
+    "aws_ecs_task_definition": 1,
+    "aws_sfn_state_machine": 1
+  },
+  "compute": [
+    {
+      "family": "fixture-pipeline",
+      "cpu": "1024",
+      "memory": "4096",
+      "requires_compatibilities": null,
+      "network_mode": null,
+      "cpu_architecture": "ARM64"
+    }
+  ],
+  "database": [
+    {
+      "instance_class": "db.t4g.micro",
+      "allocated_storage": 20,
+      "engine": "postgres",
+      "engine_version": null,
+      "multi_az": false,
+      "storage_type": null
+    }
+  ],
+  "orchestration": [
+    {
+      "name": "fixture-prepare",
+      "type": null
+    }
+  ],
+  "logs": [
+    {
+      "name": "/pdr/fixture/pipeline",
+      "retention_in_days": 3
+    }
+  ],
+  "network": []
+}

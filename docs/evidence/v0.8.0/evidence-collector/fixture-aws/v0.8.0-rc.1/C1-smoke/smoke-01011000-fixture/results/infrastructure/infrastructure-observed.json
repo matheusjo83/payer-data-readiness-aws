@@ -1,0 +1,10 @@
+{
+  "resource_count": 4,
+  "by_kind": {
+    "db-instance": 1,
+    "log-group": 1,
+    "state-machine": 1,
+    "task-definition": 1
+  },
+  "resources": []
+}

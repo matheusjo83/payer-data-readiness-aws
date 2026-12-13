@@ -1,0 +1,47 @@
+{
+  "digests": {
+    "commit": "0000000000000000000000000000000000000000",
+    "images": {
+      "pipeline": {
+        "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "provenance": "attested",
+        "repository": "pdr-images/pipeline",
+        "sbom_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "scan": {
+          "critical": 0,
+          "high": 0,
+          "status": "COMPLETE"
+        },
+        "tag": "v0.8.0-rc.1"
+      }
+    },
+    "release": "v0.8.0-rc.1",
+    "schema": "pdr-image-digests/1"
+  },
+  "identities": {
+    "identities": {
+      "authorization": {
+        "approval_row": "D-00",
+        "commit": "1111111111111111111111111111111111111111"
+      },
+      "code": {
+        "commit": "0000000000000000000000000000000000000000",
+        "tag": "v0.8.0-rc.1",
+        "tag_commit": "0000000000000000000000000000000000000000"
+      },
+      "workflow": {
+        "ref": "OWNER/REPO/.github/workflows/campaign.yml@refs/heads/main",
+        "run_id": "1"
+      }
+    }
+  },
+  "repository": {
+    "dbt": null,
+    "providers": {
+      "hashicorp/aws": "6.75.0"
+    },
+    "python": "3.12-slim",
+    "terraform": "~> 1.17.0",
+    "upstream": "v3.9.0 (7920c4d)"
+  }
+}
