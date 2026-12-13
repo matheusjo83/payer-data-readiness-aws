@@ -110,6 +110,11 @@ class Repo:
     def is_ancestor(self, older: str, newer: str) -> bool:
         return self._run("merge-base", "--is-ancestor", older, newer).returncode == 0
 
+    def touched(self, older: str, newer: str, prefix: str) -> list[tuple[str, str]]:
+        """Every change of every commit between the two under a prefix (not only the net change)."""
+        out = self._run("log", "--format=", "--name-status", "--no-renames", f"{older}..{newer}", "--", prefix).stdout.decode()
+        return [tuple(line.split("\t", 1)) for line in out.splitlines() if line]
+
     def changed(self, older: str, newer: str) -> list[tuple[str, str]]:
         out = self._run("diff", "--name-status", "--no-renames", older, newer).stdout.decode()
         return [tuple(line.split("\t", 1)) for line in out.splitlines() if line]
@@ -163,7 +168,8 @@ def append_only(old: bytes | None, new: bytes | None, path: str) -> list[str]:
 def delta_problems(repo: Repo, version: str, pinned: str, head: str) -> list[str]:
     """Condition 11: every path changed between the pinned commit and HEAD is a record, and each
     record's change keeps its meaning."""
-    problems = []
+    problems = [f"{path}: {status} in a commit after the pin (a campaign's evidence is only added, never changed)"
+                for status, path in repo.touched(pinned, head, CAMPAIGN_EVIDENCE) if status != "A"]
     for status, path in repo.changed(pinned, head):
         if path.startswith(CAMPAIGN_EVIDENCE) and ".." not in path:
             if status != "A":
