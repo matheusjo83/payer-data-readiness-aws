@@ -26,11 +26,14 @@ variable "deployment_id" {
 }
 
 variable "release" {
-  description = "Release of this repository being deployed (for example v0.2.0)."
+  description = "Release of this repository being deployed: vX.Y.Z or an ADR 0011 candidate vX.Y.Z-rc.N (N >= 1)."
   type        = string
   validation {
-    condition     = can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$", var.release))
-    error_message = "release must look like v0.2.0."
+    # ADR 0014 D1: the "release_or_candidate" pattern of tools/release/versions.json, byte for byte
+    # (tests/test_versions.py). A literal, so a copy of infra/ alone still validates. The pattern
+    # only checks the form; tools/release/gate.py and candidate.py decide whether it may deploy.
+    condition     = can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+(-rc\\.[1-9][0-9]*)?$", var.release))
+    error_message = "release must be vX.Y.Z or vX.Y.Z-rc.N with N >= 1 (tools/release/versions.json)."
   }
 }
 

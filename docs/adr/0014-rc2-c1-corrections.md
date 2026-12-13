@@ -1,7 +1,8 @@
 # ADR 0014: Corrections for candidate v0.8.0-rc.2 after the first C1 attempt
 
-Status: **proposed** (2026-12-13). Offline design only. Its implementation, the guardrails apply,
-the rc.2 tag, the publication and a new C1 each need the owner's authorization.
+Status: **accepted** (2026-12-13, D-95), with the amendments below. The owner approved it and
+authorized one offline implementation pull request. The guardrails apply, the rc.2 tag, the
+publication and a new C1 each still need the owner's authorization.
 
 ## Context
 
@@ -159,6 +160,25 @@ decisions.
   Its digest may equal rc.1's (the pipeline image does not change). That is shown, not presumed,
   and recorded without merging the two candidates' records.
 - **C1's budget is cumulative:** rc.1's attempt stays in the C1 history (about USD 0.00).
+
+## Amendments at approval (D-95, 2026-12-13)
+
+The owner's conditions and the cross-cutting review changed parts of the design above. Where the
+two differ, this section holds. Evidence: [rc.2 implementation record](../evidence/v0.8.0/rc2-implementation.md).
+
+| Topic | Design above | As approved and implemented |
+|---|---|---|
+| D1 in Terraform | `jsondecode(file(...))` of `versions.json` | A literal pattern in `modules/context`, byte-equal to `versions.json`. A test holds them equal; so does the reconciliation schema and the workflow patterns. `tools/checks/iam_mutations.py` copies only `infra/`, so a file outside it cannot be read there. The bash ERE engine is checked against Python by running it |
+| KMS and SQS reads | `read_only_actions`, all GitHub roles | **cleanup and audit only**, the roles that run the inventory. `kms:ListKeys` and `sqs:ListQueues` on `"*"` (the only form IAM accepts) with the region condition; `kms:DescribeKey`, `kms:ListResourceTags` and `sqs:ListQueueTags` on this account's and region's key and queue ARNs. No KMS or SQS write anywhere |
+| Watchdog | skip by the deny's name patterns | identified by **trusted identity**: the exact name `pdr-watchdog` and its execution role `pdr/pdr-watchdog` in the function's own account. Any other function in the `pdr-watchdog*` space raises (fail closed). Its tags are never read |
+| S3 | campaign bucket pattern | the **project name space**: every bucket named `pdr-*` except the permanent guardrails buckets (`pdr-tfstate-`, `pdr-guardrails-`). `AccessDenied` is never read as "no tags" or "no bucket": only `NoSuchTagSet` means untagged. An untagged bucket named `<prefix>-*` is reported as a resource of the deployment (a partial apply). Buckets outside the name space are counted, not read |
+| SNS topic | one deploy statement | `AlertTopicCreate` (`sns:CreateTopic`, `sns:TagResource`, only with the project tags in the request) and `AlertTopicChange` (`sns:SetTopicAttributes`, `sns:TagResource`, `sns:DeleteTopic`, only on a topic carrying them), on `pdr-<env>-*-alerts`. The cleanup deletes it under the G1 tag condition. `sns:DeleteTopic` joins `DenyPermanentRemoval`. `DenyAlertTopicChanges` is unchanged |
+| Found by the matrix (before X2) | not in the design | (1) the ECS and RDS **service-linked roles** do not exist in the account (measured read-only) and no GitHub role may create them: the guardrails root creates them; (2) `CreateDBInstance` with a managed master password needs the caller's `kms:DescribeKey`: deploy statement `DatabaseSecretKey`; (3) the cleanup role's `terraform destroy` needs `ecs:PutClusterCapacityProviders` and the S3 configuration removals (`s3:PutBucketPublicAccessBlock`, `s3:PutBucketOwnershipControls`, `s3:PutEncryptionConfiguration`, `s3:PutLifecycleConfiguration`, `s3:PutBucketVersioning`) on campaign buckets |
+| D3 | `complete with Critical` among the script's cases | the script only waits; the existing Critical gate of `publish.yml` stays after it, unchanged. Backoff 5, 10, 20, 30 s, then 30 s, for `ScanNotFoundException`, `ThrottlingException`, `PENDING` and `IN_PROGRESS` only; deadline 300 s |
+| D4 | `candidate.py --publish` online | `tools/release/prepin.py`: the candidate defined at X2, proposed and unpinned; every required job passed on X2 or an ancestor within the same 200 commits (`gate.GitHub`); the four lifecycle scenarios passed on X2 itself; the cumulative cap |
+| D5 | export reads the deploy record | the deploy records its phase and `apply_started`, written to the job output **before** `terraform apply` runs. States: applied, failed before apply, apply interrupted, partial provisioning possible, unknown. Only agreeing records (stage record, job output, a pre-apply phase, no apply log) give "failed before apply"; the export then packages the records locally and uploads nothing. Every other state refuses as before. Destroy, audit, lease and registry are unchanged |
+| C1 allocation | cumulative | enforced: a candidate's cap plus the spend recorded by earlier candidates of the same campaign stays within the allocation (`candidate.py`) |
+| Authenticated validation | `reconcile.yml` under the audit role | there is no `reconcile.yml`. The campaign's `reconcile` stage runs under the **cleanup** role and **writes the registry** (it demotes an unconfirmed `audited-clean` to `audit-failed`). It is not a read-only check. The audit role's inventory is validated by `iam:SimulatePrincipalPolicy` only |
 
 ## Alternatives rejected
 

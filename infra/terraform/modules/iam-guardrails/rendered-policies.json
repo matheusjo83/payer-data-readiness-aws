@@ -1,0 +1,2082 @@
+{
+ "account": "111111111111",
+ "boundary": {
+  "Statement": [
+   {
+    "Action": [
+     "s3:GetObject",
+     "s3:PutObject",
+     "s3:DeleteObject",
+     "s3:ListBucket",
+     "s3:AbortMultipartUpload",
+     "ecr:GetAuthorizationToken",
+     "ecr:BatchGetImage",
+     "ecr:GetDownloadUrlForLayer",
+     "ecr:BatchCheckLayerAvailability",
+     "logs:CreateLogStream",
+     "logs:PutLogEvents",
+     "logs:CreateLogDelivery",
+     "logs:GetLogDelivery",
+     "logs:UpdateLogDelivery",
+     "logs:DeleteLogDelivery",
+     "logs:ListLogDeliveries",
+     "logs:PutResourcePolicy",
+     "logs:DescribeResourcePolicies",
+     "logs:DescribeLogGroups",
+     "secretsmanager:GetSecretValue",
+     "secretsmanager:DescribeSecret",
+     "secretsmanager:PutSecretValue",
+     "secretsmanager:UpdateSecretVersionStage",
+     "ecs:RunTask",
+     "ecs:StopTask",
+     "ecs:DescribeTasks",
+     "iam:PassRole",
+     "events:PutTargets",
+     "events:PutRule",
+     "events:DescribeRule",
+     "lambda:InvokeFunction",
+     "states:StartExecution",
+     "ec2:CreateNetworkInterface",
+     "ec2:DescribeNetworkInterfaces",
+     "ec2:DeleteNetworkInterface",
+     "ec2:AssignPrivateIpAddresses",
+     "ec2:UnassignPrivateIpAddresses",
+     "sns:Publish",
+     "cloudwatch:PutMetricData"
+    ],
+    "Effect": "Allow",
+    "Resource": "*",
+    "Sid": "WorkloadCeiling"
+   },
+   {
+    "Condition": {
+     "StringNotEquals": {
+      "aws:RequestedRegion": "us-east-1"
+     }
+    },
+    "Effect": "Deny",
+    "NotAction": [
+     "iam:PassRole"
+    ],
+    "Resource": "*",
+    "Sid": "DenyOtherRegions"
+   },
+   {
+    "Action": [
+     "iam:PassRole"
+    ],
+    "Effect": "Deny",
+    "NotResource": [
+     "arn:aws:iam::111111111111:role/pdr/pdr-local-*",
+     "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
+     "arn:aws:iam::111111111111:role/pdr/pdr-standard-*",
+     "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
+     "arn:aws:iam::111111111111:role/pdr/pdr-ha-*"
+    ],
+    "Sid": "DenyPassingOtherRoles"
+   },
+   {
+    "Action": [
+     "s3:AbortMultipartUpload",
+     "s3:DeleteObject",
+     "s3:GetObject",
+     "s3:ListBucket",
+     "s3:PutObject"
+    ],
+    "Effect": "Deny",
+    "NotResource": [
+     "arn:aws:s3:::pdr-local-*",
+     "arn:aws:s3:::pdr-local-*/*",
+     "arn:aws:s3:::pdr-smoke-*",
+     "arn:aws:s3:::pdr-smoke-*/*",
+     "arn:aws:s3:::pdr-standard-*",
+     "arn:aws:s3:::pdr-standard-*/*",
+     "arn:aws:s3:::pdr-benchmark-*",
+     "arn:aws:s3:::pdr-benchmark-*/*",
+     "arn:aws:s3:::pdr-ha-*",
+     "arn:aws:s3:::pdr-ha-*/*"
+    ],
+    "Sid": "DenyDataOutsideCampaign"
+   },
+   {
+    "Action": [
+     "secretsmanager:DescribeSecret",
+     "secretsmanager:GetSecretValue",
+     "secretsmanager:PutSecretValue",
+     "secretsmanager:UpdateSecretVersionStage"
+    ],
+    "Effect": "Deny",
+    "NotResource": [
+     "arn:aws:secretsmanager:us-east-1:111111111111:secret:rds!*",
+     "arn:aws:secretsmanager:us-east-1:111111111111:secret:pdr-*"
+    ],
+    "Sid": "DenySecretsOutsideCampaign"
+   },
+   {
+    "Action": [
+     "ecr:BatchCheckLayerAvailability",
+     "ecr:BatchGetImage",
+     "ecr:GetDownloadUrlForLayer"
+    ],
+    "Effect": "Deny",
+    "NotResource": [
+     "arn:aws:ecr:us-east-1:111111111111:repository/pdr-*"
+    ],
+    "Sid": "DenyImagesOutsideCampaign"
+   },
+   {
+    "Action": [
+     "ecs:RunTask",
+     "lambda:InvokeFunction",
+     "states:StartExecution"
+    ],
+    "Effect": "Deny",
+    "NotResource": [
+     "arn:aws:ecs:us-east-1:111111111111:task-definition/pdr-local-*",
+     "arn:aws:ecs:us-east-1:111111111111:task-definition/pdr-smoke-*",
+     "arn:aws:ecs:us-east-1:111111111111:task-definition/pdr-standard-*",
+     "arn:aws:ecs:us-east-1:111111111111:task-definition/pdr-benchmark-*",
+     "arn:aws:ecs:us-east-1:111111111111:task-definition/pdr-ha-*",
+     "arn:aws:lambda:us-east-1:111111111111:function:pdr-local-*",
+     "arn:aws:lambda:us-east-1:111111111111:function:pdr-smoke-*",
+     "arn:aws:lambda:us-east-1:111111111111:function:pdr-standard-*",
+     "arn:aws:lambda:us-east-1:111111111111:function:pdr-benchmark-*",
+     "arn:aws:lambda:us-east-1:111111111111:function:pdr-ha-*",
+     "arn:aws:states:us-east-1:111111111111:stateMachine:pdr-local-*",
+     "arn:aws:states:us-east-1:111111111111:stateMachine:pdr-smoke-*",
+     "arn:aws:states:us-east-1:111111111111:stateMachine:pdr-standard-*",
+     "arn:aws:states:us-east-1:111111111111:stateMachine:pdr-benchmark-*",
+     "arn:aws:states:us-east-1:111111111111:stateMachine:pdr-ha-*"
+    ],
+    "Sid": "DenyWorkOutsideCampaign"
+   },
+   {
+    "Action": [
+     "s3:DeleteObject",
+     "s3:PutObject",
+     "lambda:InvokeFunction"
+    ],
+    "Effect": "Deny",
+    "Resource": [
+     "arn:aws:s3:::pdr-tfstate-*/*",
+     "arn:aws:lambda:*:111111111111:function:pdr-watchdog*"
+    ],
+    "Sid": "DenyGuardrails"
+   }
+  ],
+  "Version": "2012-10-17"
+ },
+ "note": "Rendered offline by tools/checks/iam_render.py with the placeholder account; do not edit.",
+ "roles": {
+  "audit": {
+   "Statement": [
+    {
+     "Action": [
+      "ec2:Describe*",
+      "rds:Describe*",
+      "rds:ListTagsForResource",
+      "ecs:Describe*",
+      "ecs:List*",
+      "logs:Describe*",
+      "logs:ListTagsForResource",
+      "states:Describe*",
+      "states:List*",
+      "scheduler:Get*",
+      "scheduler:List*",
+      "lambda:Get*",
+      "lambda:List*",
+      "ecr:Describe*",
+      "ecr:List*",
+      "ecr:GetLifecyclePolicy",
+      "ecr:GetRepositoryPolicy",
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:ListSecrets",
+      "elasticloadbalancing:Describe*",
+      "cloudwatch:Describe*",
+      "cloudwatch:List*",
+      "sns:Get*",
+      "sns:List*",
+      "tag:GetResources",
+      "sts:GetCallerIdentity",
+      "s3:ListAllMyBuckets",
+      "budgets:ViewBudget",
+      "iam:GetRole",
+      "iam:ListRoles",
+      "iam:ListRoleTags"
+     ],
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "ReadOnly"
+    },
+    {
+     "Action": [
+      "ce:GetCostAndUsage"
+     ],
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "CostAndUsage"
+    },
+    {
+     "Action": [
+      "s3:GetObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/registry/deployments.json",
+      "arn:aws:s3:::pdr-tfstate-*/leases/*"
+     ],
+     "Sid": "RegistryRead"
+    },
+    {
+     "Action": [
+      "s3:GetBucketTagging",
+      "s3:ListBucketVersions"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-local-*",
+      "arn:aws:s3:::pdr-smoke-*",
+      "arn:aws:s3:::pdr-standard-*",
+      "arn:aws:s3:::pdr-benchmark-*",
+      "arn:aws:s3:::pdr-ha-*"
+     ],
+     "Sid": "CampaignBucketReads"
+    },
+    {
+     "Action": [
+      "kms:ListKeys",
+      "sqs:ListQueues"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "InventoryListings"
+    },
+    {
+     "Action": [
+      "kms:DescribeKey",
+      "kms:ListResourceTags",
+      "sqs:ListQueueTags"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:kms:us-east-1:111111111111:key/*",
+      "arn:aws:sqs:us-east-1:111111111111:*"
+     ],
+     "Sid": "InventoryTagReads"
+    },
+    {
+     "Action": [
+      "s3:DeleteObject",
+      "s3:PutObject"
+     ],
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/*"
+     ],
+     "Sid": "DenyStateAndRegistryWrites"
+    },
+    {
+     "Action": [
+      "ec2:CreateTags",
+      "rds:AddTagsToResource",
+      "ecs:TagResource",
+      "logs:TagResource",
+      "logs:TagLogGroup",
+      "states:TagResource",
+      "scheduler:TagResource",
+      "lambda:TagResource",
+      "ecr:TagResource",
+      "secretsmanager:TagResource",
+      "iam:TagRole",
+      "elasticloadbalancing:AddTags",
+      "sns:TagResource",
+      "s3:PutBucketTagging",
+      "s3:PutObjectTagging"
+     ],
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyTagWrites"
+    }
+   ],
+   "Version": "2012-10-17"
+  },
+  "cleanup": {
+   "Statement": [
+    {
+     "Action": [
+      "ec2:Describe*",
+      "rds:Describe*",
+      "rds:ListTagsForResource",
+      "ecs:Describe*",
+      "ecs:List*",
+      "logs:Describe*",
+      "logs:ListTagsForResource",
+      "states:Describe*",
+      "states:List*",
+      "scheduler:Get*",
+      "scheduler:List*",
+      "lambda:Get*",
+      "lambda:List*",
+      "ecr:Describe*",
+      "ecr:List*",
+      "ecr:GetLifecyclePolicy",
+      "ecr:GetRepositoryPolicy",
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:ListSecrets",
+      "elasticloadbalancing:Describe*",
+      "cloudwatch:Describe*",
+      "cloudwatch:List*",
+      "sns:Get*",
+      "sns:List*",
+      "tag:GetResources",
+      "sts:GetCallerIdentity",
+      "s3:ListAllMyBuckets",
+      "budgets:ViewBudget"
+     ],
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "ReadOnly"
+    },
+    {
+     "Action": [
+      "ec2:DeleteVpc",
+      "ec2:DeleteSubnet",
+      "ec2:DeleteInternetGateway",
+      "ec2:DetachInternetGateway",
+      "ec2:DeleteRouteTable",
+      "ec2:DeleteRoute",
+      "ec2:DisassociateRouteTable",
+      "ec2:DeleteSecurityGroup",
+      "ec2:RevokeSecurityGroupIngress",
+      "ec2:RevokeSecurityGroupEgress",
+      "ec2:DeleteVpcEndpoints",
+      "ec2:ReleaseAddress",
+      "ec2:DeleteNatGateway"
+     ],
+     "Condition": {
+      "Null": {
+       "aws:ResourceTag/pdr:deployment-id": "false"
+      },
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1",
+       "aws:ResourceTag/pdr:project": "payer-data-readiness"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "NetworkRemove"
+    },
+    {
+     "Action": [
+      "ecs:PutClusterCapacityProviders",
+      "sns:DeleteTopic",
+      "rds:DeleteDBInstance",
+      "rds:DeleteDBSubnetGroup",
+      "rds:DeleteDBParameterGroup",
+      "ecs:DeleteCluster",
+      "ecs:DeleteTaskDefinitions",
+      "logs:DeleteLogGroup",
+      "states:DeleteStateMachine",
+      "lambda:DeleteFunction",
+      "ecr:DeleteRepository",
+      "ecr:DeleteLifecyclePolicy",
+      "secretsmanager:DeleteSecret",
+      "iam:DeleteRole",
+      "iam:DeleteRolePolicy",
+      "iam:DetachRolePolicy"
+     ],
+     "Condition": {
+      "Null": {
+       "aws:ResourceTag/pdr:deployment-id": "false"
+      },
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1",
+       "aws:ResourceTag/pdr:project": "payer-data-readiness"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:rds:us-east-1:111111111111:db:pdr-*",
+      "arn:aws:rds:us-east-1:111111111111:subgrp:pdr-*",
+      "arn:aws:rds:us-east-1:111111111111:pg:pdr-*",
+      "arn:aws:ecs:us-east-1:111111111111:cluster/pdr-*",
+      "arn:aws:ecs:us-east-1:111111111111:task-definition/pdr-*",
+      "arn:aws:logs:us-east-1:111111111111:log-group:/pdr/*",
+      "arn:aws:logs:us-east-1:111111111111:log-group:/aws/lambda/pdr-*",
+      "arn:aws:states:us-east-1:111111111111:stateMachine:pdr-*",
+      "arn:aws:lambda:us-east-1:111111111111:function:pdr-*",
+      "arn:aws:ecr:us-east-1:111111111111:repository/pdr-*",
+      "arn:aws:secretsmanager:us-east-1:111111111111:secret:pdr-*/smart/*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-local-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-standard-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-ha-*",
+      "arn:aws:sns:us-east-1:111111111111:pdr-local-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-smoke-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-standard-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-benchmark-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-ha-*-alerts"
+     ],
+     "Sid": "RemoveTagged"
+    },
+    {
+     "Action": [
+      "secretsmanager:GetResourcePolicy"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:secretsmanager:us-east-1:111111111111:secret:pdr-*/smart/*",
+      "arn:aws:secretsmanager:us-east-1:111111111111:secret:rds!*"
+     ],
+     "Sid": "SecretReads"
+    },
+    {
+     "Action": [
+      "iam:GetRole",
+      "iam:GetRolePolicy",
+      "iam:ListRolePolicies",
+      "iam:ListAttachedRolePolicies",
+      "iam:ListInstanceProfilesForRole"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:iam::111111111111:role/pdr/pdr-local-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-standard-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-ha-*"
+     ],
+     "Sid": "CampaignRoleReads"
+    },
+    {
+     "Action": [
+      "scheduler:DeleteSchedule",
+      "secretsmanager:DeleteSecret"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:scheduler:us-east-1:111111111111:schedule/*/pdr-*",
+      "arn:aws:secretsmanager:us-east-1:111111111111:secret:rds!*"
+     ],
+     "Sid": "RemoveByName"
+    },
+    {
+     "Action": [
+      "s3:DeleteBucket",
+      "s3:DeleteBucketPolicy",
+      "s3:DeleteObject",
+      "s3:DeleteObjectVersion",
+      "s3:GetBucket*",
+      "s3:GetObject",
+      "s3:GetLifecycleConfiguration",
+      "s3:GetEncryptionConfiguration",
+      "s3:GetAccelerateConfiguration",
+      "s3:GetReplicationConfiguration",
+      "s3:ListBucket",
+      "s3:ListBucketVersions"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-local-*",
+      "arn:aws:s3:::pdr-local-*/*",
+      "arn:aws:s3:::pdr-smoke-*",
+      "arn:aws:s3:::pdr-smoke-*/*",
+      "arn:aws:s3:::pdr-standard-*",
+      "arn:aws:s3:::pdr-standard-*/*",
+      "arn:aws:s3:::pdr-benchmark-*",
+      "arn:aws:s3:::pdr-benchmark-*/*",
+      "arn:aws:s3:::pdr-ha-*",
+      "arn:aws:s3:::pdr-ha-*/*"
+     ],
+     "Sid": "Buckets"
+    },
+    {
+     "Action": [
+      "s3:PutBucketPublicAccessBlock",
+      "s3:PutBucketOwnershipControls",
+      "s3:PutEncryptionConfiguration",
+      "s3:PutLifecycleConfiguration",
+      "s3:PutBucketVersioning"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-local-*",
+      "arn:aws:s3:::pdr-smoke-*",
+      "arn:aws:s3:::pdr-standard-*",
+      "arn:aws:s3:::pdr-benchmark-*",
+      "arn:aws:s3:::pdr-ha-*"
+     ],
+     "Sid": "BucketConfigurationRemoval"
+    },
+    {
+     "Action": [
+      "ecs:DeregisterTaskDefinition"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "TaskDefinitionRevisions"
+    },
+    {
+     "Action": [
+      "s3:ListBucket",
+      "s3:GetBucketVersioning"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*"
+     ],
+     "Sid": "StateBucketList"
+    },
+    {
+     "Action": [
+      "s3:DeleteObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/campaigns/*.tflock"
+     ],
+     "Sid": "CampaignStateLocks"
+    },
+    {
+     "Action": [
+      "s3:GetObject",
+      "s3:PutObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/campaigns/*",
+      "arn:aws:s3:::pdr-tfstate-*/registry/deployments.json"
+     ],
+     "Sid": "CampaignStateAndRegistry"
+    },
+    {
+     "Action": [
+      "s3:GetObject",
+      "s3:PutObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/leases/*"
+     ],
+     "Sid": "Leases"
+    },
+    {
+     "Action": [
+      "ecs:StopTask",
+      "states:StopExecution"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:ecs:us-east-1:111111111111:task/pdr-*/*",
+      "arn:aws:states:us-east-1:111111111111:execution:pdr-*:*"
+     ],
+     "Sid": "StopRunningWork"
+    },
+    {
+     "Action": [
+      "kms:ListKeys",
+      "sqs:ListQueues"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "InventoryListings"
+    },
+    {
+     "Action": [
+      "kms:DescribeKey",
+      "kms:ListResourceTags",
+      "sqs:ListQueueTags"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:kms:us-east-1:111111111111:key/*",
+      "arn:aws:sqs:us-east-1:111111111111:*"
+     ],
+     "Sid": "InventoryTagReads"
+    },
+    {
+     "Action": [
+      "ec2:CreateTags",
+      "rds:AddTagsToResource",
+      "ecs:TagResource",
+      "logs:TagResource",
+      "logs:TagLogGroup",
+      "states:TagResource",
+      "scheduler:TagResource",
+      "lambda:TagResource",
+      "ecr:TagResource",
+      "secretsmanager:TagResource",
+      "iam:TagRole",
+      "elasticloadbalancing:AddTags",
+      "sns:TagResource",
+      "s3:PutBucketTagging",
+      "s3:PutObjectTagging"
+     ],
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyTagWrites"
+    }
+   ],
+   "Version": "2012-10-17"
+  },
+  "deploy": {
+   "Statement": [
+    {
+     "Action": [
+      "ec2:Describe*",
+      "rds:Describe*",
+      "rds:ListTagsForResource",
+      "ecs:Describe*",
+      "ecs:List*",
+      "logs:Describe*",
+      "logs:ListTagsForResource",
+      "states:Describe*",
+      "states:List*",
+      "scheduler:Get*",
+      "scheduler:List*",
+      "lambda:Get*",
+      "lambda:List*",
+      "ecr:Describe*",
+      "ecr:List*",
+      "ecr:GetLifecyclePolicy",
+      "ecr:GetRepositoryPolicy",
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:ListSecrets",
+      "elasticloadbalancing:Describe*",
+      "cloudwatch:Describe*",
+      "cloudwatch:List*",
+      "sns:Get*",
+      "sns:List*",
+      "tag:GetResources",
+      "sts:GetCallerIdentity",
+      "s3:ListAllMyBuckets",
+      "budgets:ViewBudget"
+     ],
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "ReadOnly"
+    },
+    {
+     "Action": [
+      "ec2:CreateVpc",
+      "ec2:ModifyVpcAttribute",
+      "ec2:CreateSubnet",
+      "ec2:ModifySubnetAttribute",
+      "ec2:CreateInternetGateway",
+      "ec2:AttachInternetGateway",
+      "ec2:CreateRouteTable",
+      "ec2:CreateRoute",
+      "ec2:AssociateRouteTable",
+      "ec2:CreateSecurityGroup",
+      "ec2:AuthorizeSecurityGroupIngress",
+      "ec2:AuthorizeSecurityGroupEgress",
+      "ec2:RevokeSecurityGroupIngress",
+      "ec2:RevokeSecurityGroupEgress",
+      "ec2:ModifySecurityGroupRules",
+      "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
+      "ec2:UpdateSecurityGroupRuleDescriptionsIngress",
+      "ec2:CreateVpcEndpoint",
+      "ec2:ModifyVpcEndpoint",
+      "ec2:AllocateAddress",
+      "ec2:CreateNatGateway"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "Network"
+    },
+    {
+     "Action": [
+      "ec2:CreateTags"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1",
+       "ec2:CreateAction": [
+        "CreateVpc",
+        "CreateSubnet",
+        "CreateInternetGateway",
+        "CreateRouteTable",
+        "CreateSecurityGroup",
+        "AuthorizeSecurityGroupIngress",
+        "AuthorizeSecurityGroupEgress",
+        "CreateVpcEndpoint",
+        "AllocateAddress",
+        "CreateNatGateway"
+       ]
+      }
+     },
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "TagOnCreate"
+    },
+    {
+     "Action": [
+      "ec2:DeleteVpc",
+      "ec2:DeleteSubnet",
+      "ec2:DeleteInternetGateway",
+      "ec2:DetachInternetGateway",
+      "ec2:DeleteRouteTable",
+      "ec2:DeleteRoute",
+      "ec2:DisassociateRouteTable",
+      "ec2:DeleteSecurityGroup",
+      "ec2:RevokeSecurityGroupIngress",
+      "ec2:RevokeSecurityGroupEgress",
+      "ec2:DeleteVpcEndpoints",
+      "ec2:ReleaseAddress",
+      "ec2:DeleteNatGateway"
+     ],
+     "Condition": {
+      "Null": {
+       "aws:ResourceTag/pdr:deployment-id": "false"
+      },
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1",
+       "aws:ResourceTag/pdr:project": "payer-data-readiness"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "NetworkRemove"
+    },
+    {
+     "Action": [
+      "s3:CreateBucket",
+      "s3:DeleteBucket",
+      "s3:PutBucket*",
+      "s3:GetBucket*",
+      "s3:DeleteBucketPolicy",
+      "s3:PutLifecycleConfiguration",
+      "s3:GetLifecycleConfiguration",
+      "s3:PutEncryptionConfiguration",
+      "s3:GetEncryptionConfiguration",
+      "s3:GetAccelerateConfiguration",
+      "s3:GetReplicationConfiguration",
+      "s3:ListBucket",
+      "s3:ListBucketVersions",
+      "s3:DeleteObject",
+      "s3:DeleteObjectVersion",
+      "s3:GetObject",
+      "s3:PutObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-local-*",
+      "arn:aws:s3:::pdr-local-*/*",
+      "arn:aws:s3:::pdr-smoke-*",
+      "arn:aws:s3:::pdr-smoke-*/*",
+      "arn:aws:s3:::pdr-standard-*",
+      "arn:aws:s3:::pdr-standard-*/*",
+      "arn:aws:s3:::pdr-benchmark-*",
+      "arn:aws:s3:::pdr-benchmark-*/*",
+      "arn:aws:s3:::pdr-ha-*",
+      "arn:aws:s3:::pdr-ha-*/*"
+     ],
+     "Sid": "Buckets"
+    },
+    {
+     "Action": [
+      "s3:GetObject",
+      "s3:PutObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/campaigns/*"
+     ],
+     "Sid": "CampaignState"
+    },
+    {
+     "Action": [
+      "s3:DeleteObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/campaigns/*.tflock"
+     ],
+     "Sid": "CampaignStateLocks"
+    },
+    {
+     "Action": [
+      "s3:ListBucket",
+      "s3:GetBucketVersioning"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*"
+     ],
+     "Sid": "StateBucketList"
+    },
+    {
+     "Action": [
+      "s3:GetObject",
+      "s3:PutObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/registry/deployments.json"
+     ],
+     "Sid": "Registry"
+    },
+    {
+     "Action": [
+      "s3:GetObject",
+      "s3:PutObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/leases/*"
+     ],
+     "Sid": "Leases"
+    },
+    {
+     "Action": [
+      "ecr:CreateRepository",
+      "ecr:DeleteRepository",
+      "ecr:PutLifecyclePolicy",
+      "ecr:DeleteLifecyclePolicy",
+      "ecr:PutImageScanningConfiguration",
+      "ecr:PutImageTagMutability",
+      "ecr:TagResource",
+      "ecr:BatchDeleteImage"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:ecr:us-east-1:111111111111:repository/pdr-*"
+     ],
+     "Sid": "Registries"
+    },
+    {
+     "Action": [
+      "rds:CreateDBInstance",
+      "rds:DeleteDBInstance",
+      "rds:ModifyDBInstance",
+      "rds:RebootDBInstance",
+      "rds:CreateDBSubnetGroup",
+      "rds:DeleteDBSubnetGroup",
+      "rds:ModifyDBSubnetGroup",
+      "rds:CreateDBParameterGroup",
+      "rds:DeleteDBParameterGroup",
+      "rds:ModifyDBParameterGroup",
+      "rds:AddTagsToResource"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:rds:us-east-1:111111111111:db:pdr-*",
+      "arn:aws:rds:us-east-1:111111111111:subgrp:pdr-*",
+      "arn:aws:rds:us-east-1:111111111111:pg:pdr-*"
+     ],
+     "Sid": "Databases"
+    },
+    {
+     "Action": [
+      "secretsmanager:CreateSecret",
+      "secretsmanager:DeleteSecret",
+      "secretsmanager:TagResource",
+      "secretsmanager:RotateSecret"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:secretsmanager:us-east-1:111111111111:secret:rds!*"
+     ],
+     "Sid": "DatabaseManagedSecret"
+    },
+    {
+     "Action": [
+      "kms:DescribeKey"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:kms:us-east-1:111111111111:key/*"
+     ],
+     "Sid": "DatabaseSecretKey"
+    },
+    {
+     "Action": [
+      "sns:CreateTopic",
+      "sns:TagResource"
+     ],
+     "Condition": {
+      "Null": {
+       "aws:RequestTag/pdr:deployment-id": "false"
+      },
+      "StringEquals": {
+       "aws:RequestTag/pdr:project": "payer-data-readiness"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:sns:us-east-1:111111111111:pdr-local-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-smoke-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-standard-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-benchmark-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-ha-*-alerts"
+     ],
+     "Sid": "AlertTopicCreate"
+    },
+    {
+     "Action": [
+      "sns:SetTopicAttributes",
+      "sns:TagResource",
+      "sns:DeleteTopic"
+     ],
+     "Condition": {
+      "Null": {
+       "aws:ResourceTag/pdr:deployment-id": "false"
+      },
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1",
+       "aws:ResourceTag/pdr:project": "payer-data-readiness"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:sns:us-east-1:111111111111:pdr-local-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-smoke-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-standard-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-benchmark-*-alerts",
+      "arn:aws:sns:us-east-1:111111111111:pdr-ha-*-alerts"
+     ],
+     "Sid": "AlertTopicChange"
+    },
+    {
+     "Action": [
+      "secretsmanager:CreateSecret",
+      "secretsmanager:DeleteSecret",
+      "secretsmanager:TagResource",
+      "secretsmanager:GetResourcePolicy"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:secretsmanager:us-east-1:111111111111:secret:pdr-*/smart/*"
+     ],
+     "Sid": "SmartKeySecrets"
+    },
+    {
+     "Action": [
+      "ecs:CreateCluster",
+      "ecs:DeleteCluster",
+      "ecs:UpdateCluster",
+      "ecs:PutClusterCapacityProviders",
+      "ecs:TagResource",
+      "ecs:DeleteTaskDefinitions"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:ecs:us-east-1:111111111111:cluster/pdr-*",
+      "arn:aws:ecs:us-east-1:111111111111:task-definition/pdr-*"
+     ],
+     "Sid": "Containers"
+    },
+    {
+     "Action": [
+      "ecs:RegisterTaskDefinition",
+      "ecs:DeregisterTaskDefinition"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "TaskDefinitionRevisions"
+    },
+    {
+     "Action": [
+      "logs:CreateLogGroup",
+      "logs:DeleteLogGroup",
+      "logs:PutRetentionPolicy",
+      "logs:TagResource",
+      "states:CreateStateMachine",
+      "states:DeleteStateMachine",
+      "states:UpdateStateMachine",
+      "states:TagResource",
+      "scheduler:CreateSchedule",
+      "scheduler:DeleteSchedule",
+      "scheduler:UpdateSchedule",
+      "lambda:CreateFunction",
+      "lambda:DeleteFunction",
+      "lambda:UpdateFunctionCode",
+      "lambda:UpdateFunctionConfiguration",
+      "lambda:TagResource"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:logs:us-east-1:111111111111:log-group:/pdr/*",
+      "arn:aws:logs:us-east-1:111111111111:log-group:/aws/lambda/pdr-*",
+      "arn:aws:states:us-east-1:111111111111:stateMachine:pdr-*",
+      "arn:aws:scheduler:us-east-1:111111111111:schedule/*/pdr-*",
+      "arn:aws:lambda:us-east-1:111111111111:function:pdr-*"
+     ],
+     "Sid": "LogsStatesSchedulesFunctions"
+    },
+    {
+     "Action": [
+      "iam:CreateRole",
+      "iam:PutRolePolicy",
+      "iam:AttachRolePolicy",
+      "iam:PutRolePermissionsBoundary"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "iam:PermissionsBoundary": "arn:aws:iam::111111111111:policy/pdr/pdr-boundary"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:iam::111111111111:role/pdr/pdr-local-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-standard-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-ha-*"
+     ],
+     "Sid": "CreateBoundedRoles"
+    },
+    {
+     "Action": [
+      "iam:GetRole",
+      "iam:GetRolePolicy",
+      "iam:ListRolePolicies",
+      "iam:ListAttachedRolePolicies",
+      "iam:ListInstanceProfilesForRole",
+      "iam:DeleteRole",
+      "iam:DeleteRolePolicy",
+      "iam:DetachRolePolicy",
+      "iam:TagRole",
+      "iam:UpdateAssumeRolePolicy"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:iam::111111111111:role/pdr/pdr-local-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-standard-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-ha-*"
+     ],
+     "Sid": "ManageCampaignRoles"
+    },
+    {
+     "Action": [
+      "iam:PassRole"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "iam:PassedToService": [
+        "ecs-tasks.amazonaws.com",
+        "states.amazonaws.com",
+        "lambda.amazonaws.com",
+        "scheduler.amazonaws.com"
+       ]
+      }
+     },
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:iam::111111111111:role/pdr/pdr-local-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-standard-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-ha-*"
+     ],
+     "Sid": "PassCampaignRoles"
+    }
+   ],
+   "Version": "2012-10-17"
+  },
+  "publish": {
+   "Statement": [
+    {
+     "Action": [
+      "ecr:GetAuthorizationToken"
+     ],
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "RegistryLogin"
+    },
+    {
+     "Action": [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:BatchGetImage",
+      "ecr:CompleteLayerUpload",
+      "ecr:DescribeImages",
+      "ecr:DescribeImageScanFindings",
+      "ecr:DescribeRepositories",
+      "ecr:GetDownloadUrlForLayer",
+      "ecr:InitiateLayerUpload",
+      "ecr:ListImages",
+      "ecr:PutImage",
+      "ecr:UploadLayerPart"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:ecr:us-east-1:111111111111:repository/pdr-images/*"
+     ],
+     "Sid": "PushImages"
+    },
+    {
+     "Action": [
+      "ecr:BatchDeleteImage",
+      "ecr:Create*",
+      "ecr:Delete*",
+      "ecr:PutImageScanningConfiguration",
+      "ecr:PutImageTagMutability",
+      "ecr:PutLifecyclePolicy",
+      "ecr:PutRegistry*",
+      "ecr:PutReplicationConfiguration",
+      "ecr:SetRepositoryPolicy"
+     ],
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyRegistrySettings"
+    },
+    {
+     "Action": [
+      "s3:DeleteObject",
+      "s3:PutObject"
+     ],
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/*"
+     ],
+     "Sid": "DenyStateAndRegistryWrites"
+    },
+    {
+     "Action": [
+      "ec2:CreateTags",
+      "rds:AddTagsToResource",
+      "ecs:TagResource",
+      "logs:TagResource",
+      "logs:TagLogGroup",
+      "states:TagResource",
+      "scheduler:TagResource",
+      "lambda:TagResource",
+      "ecr:TagResource",
+      "secretsmanager:TagResource",
+      "iam:TagRole",
+      "elasticloadbalancing:AddTags",
+      "sns:TagResource",
+      "s3:PutBucketTagging",
+      "s3:PutObjectTagging"
+     ],
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyTagWrites"
+    }
+   ],
+   "Version": "2012-10-17"
+  },
+  "run": {
+   "Statement": [
+    {
+     "Action": [
+      "ecs:Describe*",
+      "ecs:List*",
+      "states:Describe*",
+      "states:List*",
+      "logs:Describe*",
+      "logs:GetLogEvents",
+      "logs:FilterLogEvents",
+      "sts:GetCallerIdentity",
+      "tag:GetResources"
+     ],
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "ReadOnly"
+    },
+    {
+     "Action": [
+      "ecs:RunTask"
+     ],
+     "Condition": {
+      "ArnLike": {
+       "ecs:cluster": "arn:aws:ecs:us-east-1:111111111111:cluster/pdr-*"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:ecs:us-east-1:111111111111:task-definition/pdr-*"
+     ],
+     "Sid": "RunTasks"
+    },
+    {
+     "Action": [
+      "ecs:StopTask",
+      "ecs:DescribeTasks"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:ecs:us-east-1:111111111111:task/pdr-*/*"
+     ],
+     "Sid": "ControlTasks"
+    },
+    {
+     "Action": [
+      "states:StartExecution"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:states:us-east-1:111111111111:stateMachine:pdr-*"
+     ],
+     "Sid": "StartExecutions"
+    },
+    {
+     "Action": [
+      "states:StopExecution",
+      "states:DescribeExecution",
+      "states:GetExecutionHistory"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:states:us-east-1:111111111111:execution:pdr-*:*"
+     ],
+     "Sid": "ControlExecutions"
+    },
+    {
+     "Action": [
+      "iam:PassRole"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "iam:PassedToService": "ecs-tasks.amazonaws.com"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:iam::111111111111:role/pdr/pdr-local-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-standard-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-ha-*"
+     ],
+     "Sid": "PassTaskRoles"
+    },
+    {
+     "Action": [
+      "s3:ListBucket",
+      "s3:GetObject",
+      "s3:PutObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-local-*-in-*",
+      "arn:aws:s3:::pdr-local-*-in-*/*",
+      "arn:aws:s3:::pdr-local-*-ev-*",
+      "arn:aws:s3:::pdr-local-*-ev-*/*",
+      "arn:aws:s3:::pdr-smoke-*-in-*",
+      "arn:aws:s3:::pdr-smoke-*-in-*/*",
+      "arn:aws:s3:::pdr-smoke-*-ev-*",
+      "arn:aws:s3:::pdr-smoke-*-ev-*/*",
+      "arn:aws:s3:::pdr-standard-*-in-*",
+      "arn:aws:s3:::pdr-standard-*-in-*/*",
+      "arn:aws:s3:::pdr-standard-*-ev-*",
+      "arn:aws:s3:::pdr-standard-*-ev-*/*",
+      "arn:aws:s3:::pdr-benchmark-*-in-*",
+      "arn:aws:s3:::pdr-benchmark-*-in-*/*",
+      "arn:aws:s3:::pdr-benchmark-*-ev-*",
+      "arn:aws:s3:::pdr-benchmark-*-ev-*/*",
+      "arn:aws:s3:::pdr-ha-*-in-*",
+      "arn:aws:s3:::pdr-ha-*-in-*/*",
+      "arn:aws:s3:::pdr-ha-*-ev-*",
+      "arn:aws:s3:::pdr-ha-*-ev-*/*"
+     ],
+     "Sid": "InputsAndEvidence"
+    },
+    {
+     "Action": [
+      "s3:GetObject"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/registry/deployments.json"
+     ],
+     "Sid": "RegistryRead"
+    },
+    {
+     "Action": [
+      "iam:PassRole"
+     ],
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:iam::111111111111:role/pdr/pdr-local-*-exec-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*-exec-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-standard-*-exec-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*-exec-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-ha-*-exec-*"
+     ],
+     "Sid": "DenyPassingKeyRoles"
+    },
+    {
+     "Action": [
+      "s3:DeleteObject",
+      "s3:PutObject"
+     ],
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/*"
+     ],
+     "Sid": "DenyStateAndRegistryWrites"
+    },
+    {
+     "Action": [
+      "ec2:CreateTags",
+      "rds:AddTagsToResource",
+      "ecs:TagResource",
+      "logs:TagResource",
+      "logs:TagLogGroup",
+      "states:TagResource",
+      "scheduler:TagResource",
+      "lambda:TagResource",
+      "ecr:TagResource",
+      "secretsmanager:TagResource",
+      "iam:TagRole",
+      "elasticloadbalancing:AddTags",
+      "sns:TagResource",
+      "s3:PutBucketTagging",
+      "s3:PutObjectTagging"
+     ],
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyTagWrites"
+    }
+   ],
+   "Version": "2012-10-17"
+  }
+ },
+ "roles_with_boundary": [],
+ "shared": {
+  "guardrails": {
+   "Statement": [
+    {
+     "Action": [
+      "iam:Add*",
+      "iam:Attach*",
+      "iam:Create*",
+      "iam:Delete*",
+      "iam:Detach*",
+      "iam:PassRole",
+      "iam:Put*",
+      "iam:Remove*",
+      "iam:Set*",
+      "iam:Tag*",
+      "iam:Untag*",
+      "iam:Update*",
+      "iam:Upload*"
+     ],
+     "Effect": "Deny",
+     "NotResource": [
+      "arn:aws:iam::111111111111:role/pdr/pdr-local-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-smoke-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-standard-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-benchmark-*",
+      "arn:aws:iam::111111111111:role/pdr/pdr-ha-*"
+     ],
+     "Sid": "DenyIdentityOutsideCampaignRoles"
+    },
+    {
+     "Action": [
+      "iam:CreateUser",
+      "iam:CreateAccessKey",
+      "iam:CreateLoginProfile",
+      "iam:AttachUserPolicy",
+      "iam:PutUserPolicy",
+      "iam:DeleteRolePermissionsBoundary",
+      "iam:CreatePolicyVersion",
+      "iam:SetDefaultPolicyVersion",
+      "iam:UpdateRole",
+      "iam:CreateOpenIDConnectProvider",
+      "iam:DeleteOpenIDConnectProvider",
+      "iam:UpdateOpenIDConnectProviderThumbprint",
+      "iam:AddClientIDToOpenIDConnectProvider",
+      "iam:RemoveClientIDFromOpenIDConnectProvider",
+      "sts:AssumeRole",
+      "organizations:*",
+      "account:*"
+     ],
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyIdentityEscalation"
+    },
+    {
+     "Action": [
+      "lambda:*",
+      "scheduler:*",
+      "logs:Associate*",
+      "logs:Create*",
+      "logs:Delete*",
+      "logs:Disassociate*",
+      "logs:Put*",
+      "logs:Tag*",
+      "logs:Untag*"
+     ],
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:lambda:*:111111111111:function:pdr-watchdog*",
+      "arn:aws:scheduler:*:111111111111:schedule/*/pdr-watchdog*",
+      "arn:aws:logs:*:111111111111:log-group:/aws/lambda/pdr-watchdog*"
+     ],
+     "Sid": "DenyWatchdogChanges"
+    },
+    {
+     "Action": [
+      "budgets:Create*",
+      "budgets:Delete*",
+      "budgets:Execute*",
+      "budgets:Modify*",
+      "budgets:Update*",
+      "ce:Create*",
+      "ce:Delete*",
+      "ce:Update*",
+      "cloudtrail:Delete*",
+      "cloudtrail:Put*",
+      "cloudtrail:Stop*",
+      "cloudtrail:Update*"
+     ],
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyCostAndAuditControls"
+    },
+    {
+     "Action": [
+      "sns:*"
+     ],
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:sns:*:111111111111:pdr-guardrails-*"
+     ],
+     "Sid": "DenyAlertTopicChanges"
+    },
+    {
+     "Action": [
+      "s3:BypassGovernanceRetention",
+      "s3:DeleteBucket*",
+      "s3:DeleteObjectVersion*",
+      "s3:PutBucket*",
+      "s3:PutEncryptionConfiguration",
+      "s3:PutLifecycleConfiguration",
+      "s3:PutObjectAcl",
+      "s3:PutObjectLegalHold",
+      "s3:PutObjectRetention",
+      "s3:PutReplicationConfiguration"
+     ],
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*",
+      "arn:aws:s3:::pdr-tfstate-*/*"
+     ],
+     "Sid": "DenyStateBucketChanges"
+    },
+    {
+     "Action": [
+      "ecr:CreateRepository",
+      "ecr:DeleteRepository",
+      "ecr:BatchDeleteImage",
+      "ecr:PutLifecyclePolicy",
+      "ecr:DeleteLifecyclePolicy",
+      "ecr:SetRepositoryPolicy",
+      "ecr:DeleteRepositoryPolicy",
+      "ecr:PutImageTagMutability",
+      "ecr:PutImageScanningConfiguration",
+      "ecr:TagResource",
+      "ecr:UntagResource",
+      "ecr:ReplicateImage"
+     ],
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:ecr:us-east-1:111111111111:repository/pdr-images/*"
+     ],
+     "Sid": "DenyImageRegistryChanges"
+    },
+    {
+     "Action": [
+      "ecr:PutImage",
+      "ecr:InitiateLayerUpload",
+      "ecr:UploadLayerPart",
+      "ecr:CompleteLayerUpload"
+     ],
+     "Condition": {
+      "ArnNotEquals": {
+       "aws:PrincipalArn": "arn:aws:iam::111111111111:role/pdr/pdr-github-publish"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyImagePushExceptPublish"
+    },
+    {
+     "Action": [
+      "s3:DeleteObject"
+     ],
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/registry/deployments.json",
+      "arn:aws:s3:::pdr-tfstate-*/leases/*"
+     ],
+     "Sid": "DenyRegistryDeletion"
+    },
+    {
+     "Action": [
+      "s3:PutObject"
+     ],
+     "Condition": {
+      "Null": {
+       "s3:if-match": "true",
+       "s3:if-none-match": "true"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:s3:::pdr-tfstate-*/leases/*"
+     ],
+     "Sid": "DenyUnconditionalLeaseWrites"
+    },
+    {
+     "Condition": {
+      "StringNotEquals": {
+       "aws:RequestedRegion": "us-east-1"
+      }
+     },
+     "Effect": "Deny",
+     "NotAction": [
+      "iam:*",
+      "sts:*",
+      "budgets:*",
+      "ce:*",
+      "s3:ListAllMyBuckets",
+      "tag:GetResources"
+     ],
+     "Resource": "*",
+     "Sid": "DenyOtherRegions"
+    },
+    {
+     "Action": [
+      "ec2:DeleteTags",
+      "rds:RemoveTagsFromResource",
+      "ecs:UntagResource",
+      "logs:UntagResource",
+      "logs:UntagLogGroup",
+      "states:UntagResource",
+      "scheduler:UntagResource",
+      "lambda:UntagResource",
+      "ecr:UntagResource",
+      "secretsmanager:UntagResource",
+      "iam:UntagRole",
+      "elasticloadbalancing:RemoveTags",
+      "sns:UntagResource",
+      "s3:DeleteBucketTagging",
+      "s3:DeleteObjectTagging"
+     ],
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyTagRemoval"
+    },
+    {
+     "Action": [
+      "ec2:CreateTags",
+      "rds:AddTagsToResource",
+      "ecs:TagResource",
+      "logs:TagResource",
+      "logs:TagLogGroup",
+      "states:TagResource",
+      "scheduler:TagResource",
+      "lambda:TagResource",
+      "ecr:TagResource",
+      "secretsmanager:TagResource",
+      "iam:TagRole",
+      "elasticloadbalancing:AddTags",
+      "sns:TagResource",
+      "s3:PutBucketTagging",
+      "s3:PutObjectTagging"
+     ],
+     "Condition": {
+      "ForAnyValue:StringEquals": {
+       "aws:TagKeys": [
+        "pdr:project",
+        "pdr:deployment-id",
+        "pdr:expires-at",
+        "pdr:lifecycle"
+       ]
+      },
+      "Null": {
+       "aws:ResourceTag/pdr:deployment-id": "false"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyControlTagRewrite"
+    },
+    {
+     "Action": [
+      "ec2:DeleteVpc",
+      "ec2:DeleteSubnet",
+      "ec2:DeleteInternetGateway",
+      "ec2:DetachInternetGateway",
+      "ec2:DeleteRouteTable",
+      "ec2:DeleteRoute",
+      "ec2:DisassociateRouteTable",
+      "ec2:DeleteSecurityGroup",
+      "ec2:RevokeSecurityGroupIngress",
+      "ec2:RevokeSecurityGroupEgress",
+      "ec2:DeleteVpcEndpoints",
+      "ec2:ReleaseAddress",
+      "ec2:DeleteNatGateway",
+      "sns:DeleteTopic",
+      "ecs:PutClusterCapacityProviders",
+      "rds:DeleteDBInstance",
+      "rds:DeleteDBSubnetGroup",
+      "rds:DeleteDBParameterGroup",
+      "ecs:DeleteCluster",
+      "ecs:DeleteTaskDefinitions",
+      "logs:DeleteLogGroup",
+      "states:DeleteStateMachine",
+      "lambda:DeleteFunction",
+      "ecr:DeleteRepository",
+      "ecr:DeleteLifecyclePolicy",
+      "ecr:BatchDeleteImage",
+      "secretsmanager:DeleteSecret",
+      "iam:DeleteRole",
+      "iam:DeleteRolePolicy",
+      "iam:DetachRolePolicy"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "aws:ResourceTag/pdr:lifecycle": "permanent"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyPermanentRemoval"
+    },
+    {
+     "Action": [
+      "ec2:*"
+     ],
+     "Effect": "Deny",
+     "Resource": [
+      "arn:aws:ec2:us-east-1:111111111111:vpc/vpc-00000000000000000"
+     ],
+     "Sid": "DenyDefaultVpc"
+    },
+    {
+     "Action": [
+      "ec2:*"
+     ],
+     "Condition": {
+      "ArnEquals": {
+       "ec2:Vpc": [
+        "arn:aws:ec2:us-east-1:111111111111:vpc/vpc-00000000000000000"
+       ]
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyDefaultVpcContents"
+    }
+   ],
+   "Version": "2012-10-17"
+  },
+  "network": {
+   "Statement": [
+    {
+     "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+     ],
+     "Condition": {
+      "Null": {
+       "aws:ResourceTag/pdr:project": "true"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyNatEndpointWithoutProjectTag"
+    },
+    {
+     "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+     ],
+     "Condition": {
+      "StringNotEquals": {
+       "aws:ResourceTag/pdr:project": "payer-data-readiness"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyNatEndpointOtherProject"
+    },
+    {
+     "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+     ],
+     "Condition": {
+      "Null": {
+       "aws:ResourceTag/pdr:deployment-id": "true"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyNatEndpointWithoutDeploymentTag"
+    },
+    {
+     "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+     ],
+     "Condition": {
+      "StringNotLike": {
+       "aws:ResourceTag/pdr:deployment-id": [
+        "local-????????-*",
+        "smoke-????????-*",
+        "standard-????????-*",
+        "benchmark-????????-*",
+        "ha-????????-*"
+       ]
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyNatEndpointMalformedDeployment"
+    },
+    {
+     "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+     ],
+     "Condition": {
+      "Null": {
+       "aws:ResourceTag/Name": "true"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyNatEndpointWithoutName"
+    },
+    {
+     "Action": [
+      "ec2:DeleteNatGateway",
+      "ec2:DeleteVpcEndpoints"
+     ],
+     "Condition": {
+      "StringNotLike": {
+       "aws:ResourceTag/Name": [
+        "pdr-local-????????-*",
+        "pdr-smoke-????????-*",
+        "pdr-standard-????????-*",
+        "pdr-benchmark-????????-*",
+        "pdr-ha-????????-*"
+       ]
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyNatEndpointForeignName"
+    }
+   ],
+   "Version": "2012-10-17"
+  }
+ },
+ "watchdog": {
+  "Statement": [
+   {
+    "Action": [
+     "tag:GetResources",
+     "ec2:Describe*",
+     "rds:Describe*",
+     "rds:ListTagsForResource",
+     "ecs:Describe*",
+     "ecs:List*",
+     "elasticloadbalancing:DescribeLoadBalancers",
+     "elasticloadbalancing:DescribeTargetGroups",
+     "elasticloadbalancing:DescribeTags"
+    ],
+    "Effect": "Allow",
+    "Resource": "*",
+    "Sid": "Inventory"
+   },
+   {
+    "Action": [
+     "s3:GetObject"
+    ],
+    "Effect": "Allow",
+    "Resource": [
+     "arn:aws:s3:::pdr-tfstate-*/registry/deployments.json"
+    ],
+    "Sid": "Registry"
+   },
+   {
+    "Action": [
+     "s3:GetObject",
+     "s3:PutObject"
+    ],
+    "Effect": "Allow",
+    "Resource": [
+     "arn:aws:s3:::pdr-tfstate-*/leases/*"
+    ],
+    "Sid": "Leases"
+   },
+   {
+    "Action": [
+     "s3:PutObject"
+    ],
+    "Condition": {
+     "Null": {
+      "s3:if-match": "true",
+      "s3:if-none-match": "true"
+     }
+    },
+    "Effect": "Deny",
+    "Resource": [
+     "arn:aws:s3:::pdr-tfstate-*/leases/*"
+    ],
+    "Sid": "DenyUnconditionalLeaseWrites"
+   },
+   {
+    "Action": [
+     "s3:DeleteObject",
+     "s3:DeleteObjectVersion"
+    ],
+    "Effect": "Deny",
+    "Resource": [
+     "arn:aws:s3:::pdr-tfstate-*/leases/*"
+    ],
+    "Sid": "DenyLeaseDeletion"
+   },
+   {
+    "Action": [
+     "ecs:StopTask",
+     "rds:DeleteDBInstance",
+     "ec2:DeleteNatGateway",
+     "ec2:DeleteVpcEndpoints",
+     "elasticloadbalancing:DeleteLoadBalancer",
+     "ec2:ReleaseAddress"
+    ],
+    "Condition": {
+     "Null": {
+      "aws:ResourceTag/pdr:deployment-id": "false"
+     },
+     "StringEquals": {
+      "aws:RequestedRegion": "us-east-1",
+      "aws:ResourceTag/pdr:project": "payer-data-readiness"
+     }
+    },
+    "Effect": "Allow",
+    "Resource": "*",
+    "Sid": "DestroyTaggedOnly"
+   },
+   {
+    "Action": [
+     "ecs:StopTask",
+     "rds:DeleteDBInstance",
+     "ec2:DeleteNatGateway",
+     "ec2:DeleteVpcEndpoints",
+     "elasticloadbalancing:DeleteLoadBalancer",
+     "ec2:ReleaseAddress"
+    ],
+    "Condition": {
+     "StringEquals": {
+      "aws:ResourceTag/pdr:lifecycle": "permanent"
+     }
+    },
+    "Effect": "Deny",
+    "Resource": "*",
+    "Sid": "DenyPermanentRemoval"
+   },
+   {
+    "Action": [
+     "ec2:DeleteNatGateway",
+     "ec2:DeleteVpcEndpoints"
+    ],
+    "Condition": {
+     "Null": {
+      "aws:ResourceTag/pdr:project": "true"
+     }
+    },
+    "Effect": "Deny",
+    "Resource": "*",
+    "Sid": "DenyNatEndpointWithoutProjectTag"
+   },
+   {
+    "Action": [
+     "ec2:DeleteNatGateway",
+     "ec2:DeleteVpcEndpoints"
+    ],
+    "Condition": {
+     "StringNotEquals": {
+      "aws:ResourceTag/pdr:project": "payer-data-readiness"
+     }
+    },
+    "Effect": "Deny",
+    "Resource": "*",
+    "Sid": "DenyNatEndpointOtherProject"
+   },
+   {
+    "Action": [
+     "ec2:DeleteNatGateway",
+     "ec2:DeleteVpcEndpoints"
+    ],
+    "Condition": {
+     "Null": {
+      "aws:ResourceTag/pdr:deployment-id": "true"
+     }
+    },
+    "Effect": "Deny",
+    "Resource": "*",
+    "Sid": "DenyNatEndpointWithoutDeploymentTag"
+   },
+   {
+    "Action": [
+     "ec2:DeleteNatGateway",
+     "ec2:DeleteVpcEndpoints"
+    ],
+    "Condition": {
+     "StringNotLike": {
+      "aws:ResourceTag/pdr:deployment-id": [
+       "local-????????-*",
+       "smoke-????????-*",
+       "standard-????????-*",
+       "benchmark-????????-*",
+       "ha-????????-*"
+      ]
+     }
+    },
+    "Effect": "Deny",
+    "Resource": "*",
+    "Sid": "DenyNatEndpointMalformedDeployment"
+   },
+   {
+    "Action": [
+     "ec2:DeleteNatGateway",
+     "ec2:DeleteVpcEndpoints"
+    ],
+    "Condition": {
+     "Null": {
+      "aws:ResourceTag/Name": "true"
+     }
+    },
+    "Effect": "Deny",
+    "Resource": "*",
+    "Sid": "DenyNatEndpointWithoutName"
+   },
+   {
+    "Action": [
+     "ec2:DeleteNatGateway",
+     "ec2:DeleteVpcEndpoints"
+    ],
+    "Condition": {
+     "StringNotLike": {
+      "aws:ResourceTag/Name": [
+       "pdr-local-????????-*",
+       "pdr-smoke-????????-*",
+       "pdr-standard-????????-*",
+       "pdr-benchmark-????????-*",
+       "pdr-ha-????????-*"
+      ]
+     }
+    },
+    "Effect": "Deny",
+    "Resource": "*",
+    "Sid": "DenyNatEndpointForeignName"
+   },
+   {
+    "Action": [
+     "states:ListStateMachines"
+    ],
+    "Condition": {
+     "StringEquals": {
+      "aws:RequestedRegion": "us-east-1"
+     }
+    },
+    "Effect": "Allow",
+    "Resource": "*",
+    "Sid": "ActivityList"
+   },
+   {
+    "Action": [
+     "states:ListTagsForResource",
+     "states:ListExecutions"
+    ],
+    "Condition": {
+     "StringEquals": {
+      "aws:RequestedRegion": "us-east-1",
+      "aws:ResourceTag/pdr:project": "payer-data-readiness"
+     }
+    },
+    "Effect": "Allow",
+    "Resource": [
+     "arn:aws:states:us-east-1:111111111111:stateMachine:pdr-*"
+    ],
+    "Sid": "ActivityRead"
+   },
+   {
+    "Action": [
+     "logs:CreateLogStream",
+     "logs:PutLogEvents"
+    ],
+    "Effect": "Allow",
+    "Resource": [
+     "arn:aws:logs:us-east-1:111111111111:log-group:/aws/lambda/pdr-watchdog:log-stream:*"
+    ],
+    "Sid": "OwnLogs"
+   },
+   {
+    "Action": [
+     "sns:Publish"
+    ],
+    "Effect": "Allow",
+    "Resource": [
+     "arn:aws:sns:us-east-1:111111111111:pdr-*"
+    ],
+    "Sid": "Alerts"
+   },
+   {
+    "Action": [
+     "cloudwatch:PutMetricData"
+    ],
+    "Condition": {
+     "StringEquals": {
+      "cloudwatch:namespace": "PDR/Watchdog"
+     }
+    },
+    "Effect": "Allow",
+    "Resource": "*",
+    "Sid": "Metrics"
+   },
+   {
+    "Action": [
+     "ec2:DeleteNatGateway"
+    ],
+    "Condition": {
+     "ArnEquals": {
+      "ec2:Vpc": [
+       "arn:aws:ec2:us-east-1:111111111111:vpc/vpc-00000000000000000"
+      ]
+     }
+    },
+    "Effect": "Deny",
+    "Resource": "*",
+    "Sid": "DenyDefaultVpcContents"
+   }
+  ],
+  "Version": "2012-10-17"
+ }
+}

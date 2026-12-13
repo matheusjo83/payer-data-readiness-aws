@@ -137,7 +137,7 @@ class TemplateStructureTest(unittest.TestCase):
         self.assertIn("state=already-published", run)
         self.assertIn('candidate="c-', run)  # the push never uses the release tag
         self.assertNotIn(':$RELEASE"', run.split("put-image")[0])
-        self.assertLess(run.index("image-scan-complete"), run.index("put-image"))  # scan gates the release tag
+        self.assertLess(run.index("ecr_scan_wait.py"), run.index("put-image"))  # scan gates the release tag (ADR 0014 D3)
         self.assertIn('[[ "$critical" == 0 ]]', run)
         self.assertIn('[[ "$config" == "$WANT_ID" || "$digest" == "$WANT_ID" ]]', run)
         self.assertNotIn("batch-delete-image", run)

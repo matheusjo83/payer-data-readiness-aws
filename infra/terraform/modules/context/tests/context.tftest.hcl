@@ -49,3 +49,53 @@ run "rejects_email_as_owner" {
   variables { owner = "someone@example.org" }
   expect_failures = [var.owner]
 }
+
+# ADR 0014 D1: the context module accepts what tools/release/versions.json accepts (the C1 attempt
+# of 2026-12-13 stopped here on v0.8.0-rc.1).
+run "accepts_candidate_release" {
+  command = plan
+  variables { release = "v0.8.0-rc.1" }
+  assert {
+    condition     = output.tags["pdr:release"] == "v0.8.0-rc.1"
+    error_message = "a candidate release is tagged as given"
+  }
+}
+
+run "accepts_multi_digit_candidate" {
+  command = plan
+  variables { release = "v10.20.30-rc.12" }
+  assert {
+    condition     = output.tags["pdr:release"] == "v10.20.30-rc.12"
+    error_message = "multi-digit parts are accepted"
+  }
+}
+
+run "rejects_rc_zero" {
+  command = plan
+  variables { release = "v0.8.0-rc.0" }
+  expect_failures = [var.release]
+}
+
+run "rejects_other_prerelease" {
+  command = plan
+  variables { release = "v0.8.0-beta.1" }
+  expect_failures = [var.release]
+}
+
+run "rejects_missing_v" {
+  command = plan
+  variables { release = "0.8.0" }
+  expect_failures = [var.release]
+}
+
+run "rejects_trailing_newline" {
+  command = plan
+  variables { release = "v0.8.0\n" }
+  expect_failures = [var.release]
+}
+
+run "rejects_leading_zero_rc" {
+  command = plan
+  variables { release = "v0.8.0-rc.01" }
+  expect_failures = [var.release]
+}

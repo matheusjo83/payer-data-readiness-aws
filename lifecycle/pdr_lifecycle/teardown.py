@@ -156,7 +156,9 @@ def audit(session, region: str, deployment_id: str, name_prefix: str | None = No
     waiting = [r.summary() for r in inv.resources if r.kind == "key" and r.state == "PendingDeletion"]
     return {"deployment_id": deployment_id, "region": region, "clean": not residual and not inv.errors,
             "residual": residual, "mandatory_waits": waiting, "listing_errors": inv.errors,
-            "services_listed": list(inventory.Lister.SERVICES)}
+            "services_listed": list(inventory.Lister.SERVICES),
+            # ADR 0014 D2: what was not read, by rule, and why (never silently dropped)
+            "protected_not_read": inv.protected, "outside_campaign_space": inv.outside_campaign_space}
 
 
 def dumps(obj) -> str:

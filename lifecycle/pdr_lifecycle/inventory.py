@@ -6,7 +6,18 @@ never part of a result. A lister that fails is recorded in `errors`: a service t
 read is never reported as clean.
 
 RDS automated backups carry no tags; they are matched by the deployment's name prefix
-(pdr-<env>-<experiment>-), the only kind matched by name.
+(pdr-<env>-<experiment>-). A bucket of the deployment's name prefix without any tag (a partial
+apply: the provider tags a bucket after creating it) is matched the same way.
+
+ADR 0014 D2: a tag read that is refused is an error, never "no tags". Two kinds are not read, and
+each is recorded rather than dropped:
+- the guardrails watchdog (`pdr-watchdog`, run by the `pdr/pdr-watchdog` role): no GitHub role may
+  read it (the guardrail Deny) and none may create a function in its name space; a function there
+  that is not the watchdog by both name and role is an error;
+- buckets outside the project name space (not pdr-) and the guardrails' permanent buckets
+  (pdr-tfstate-, pdr-guardrails-): no GitHub role may create one (tests/test_iam_matrix.py), so
+  none is a campaign resource; their number is recorded. Every other pdr- bucket is read, and a
+  refusal (a pdr- bucket no campaign role may read) is an error.
 """
 
 from __future__ import annotations
@@ -16,6 +27,17 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .tags import belongs, parse_time
+
+PROJECT_BUCKET_PREFIX = "pdr-"
+PERMANENT_BUCKET_PREFIXES = ("pdr-tfstate-", "pdr-guardrails-")  # guardrails root (never a campaign's)
+# Permanent functions of the guardrails root: name -> execution role (path and name). The guardrail
+# Deny covers the name space `pdr-watchdog*` for every GitHub role.
+PROTECTED_FUNCTIONS = {"pdr-watchdog": "role/pdr/pdr-watchdog"}
+PROTECTED_FUNCTION_SPACE = "pdr-watchdog"
+
+
+class UnverifiedProtected(Exception):
+    """A resource inside a protected name space that is not the known permanent resource."""
 
 
 @dataclass
@@ -41,6 +63,9 @@ class Resource:
 class Inventory:
     resources: list[Resource] = field(default_factory=list)
     errors: dict[str, str] = field(default_factory=dict)
+    # Not read, by rule (module docstring): what and why, so a report can show it.
+    protected: list[dict] = field(default_factory=list)
+    outside_campaign_space: dict[str, int] = field(default_factory=dict)
 
     def of(self, kind: str) -> list[Resource]:
         return [r for r in self.resources if r.kind == kind]
@@ -69,6 +94,8 @@ def _pages(client, op: str, key: str, **kw):
 class Lister:
     def __init__(self, session, region: str, deployment_id: str, name_prefix: str | None = None):
         self.session, self.region, self.dep, self.prefix = session, region, deployment_id, name_prefix
+        self.protected: list[dict] = []
+        self.outside: dict[str, int] = {}
 
     def c(self, name: str):
         return self.session.client(name, region_name=self.region)
@@ -229,6 +256,9 @@ class Lister:
     def awslambda(self) -> list[Resource]:
         lam, out = self.c("lambda"), []
         for f in _pages(lam, "list_functions", "Functions"):
+            if f["FunctionName"].startswith(PROTECTED_FUNCTION_SPACE):
+                self.protected.append(protected_function(f))  # raises unless it is the watchdog
+                continue
             tags = lam.list_tags(Resource=f["FunctionArn"]).get("Tags", {})
             if self.keep(tags):
                 out.append(Resource("lambda", "function", f["FunctionName"], tags))
@@ -237,26 +267,36 @@ class Lister:
     # --- Storage and data ----------------------------------------------------------------------
     def s3(self) -> list[Resource]:
         s3, out = self.c("s3"), []
-        for b in s3.list_buckets().get("Buckets", []):
+        for b in _pages(s3, "list_buckets", "Buckets"):
+            if not b["Name"].startswith(PROJECT_BUCKET_PREFIX) or b["Name"].startswith(PERMANENT_BUCKET_PREFIXES):
+                self.outside["s3"] = self.outside.get("s3", 0) + 1  # no GitHub role can create it
+                continue
             try:
                 tags = _tags(s3.get_bucket_tagging(Bucket=b["Name"]).get("TagSet"))
             except s3.exceptions.ClientError as exc:
-                if exc.response["Error"]["Code"] in ("NoSuchTagSet", "NoSuchTagSetError", "AccessDenied"):
-                    continue  # untagged (or not ours to read): never listed
-                raise
+                if exc.response["Error"]["Code"] not in ("NoSuchTagSet", "NoSuchTagSetError"):
+                    raise  # AccessDenied included: a bucket that cannot be read is never "not ours"
+                tags = {}
+            matched_by = None
             if not self.keep(tags):
-                continue
+                if tags or not (self.prefix and b["Name"].startswith(self.prefix + "-")):
+                    continue
+                matched_by = "name prefix (untagged bucket: partial apply)"
             size = objects = 0
             for o in _pages(s3, "list_object_versions", "Versions", Bucket=b["Name"]):
                 size, objects = size + o.get("Size", 0), objects + 1
-            out.append(Resource("s3", "bucket", b["Name"], tags, None, parse_time(b.get("CreationDate")),
-                                attrs={"bytes": size, "objects": objects}))
+            attrs = {"bytes": size, "objects": objects}
+            if matched_by:
+                attrs["matched_by"] = matched_by
+            out.append(Resource("s3", "bucket", b["Name"], tags, None, parse_time(b.get("CreationDate")), attrs=attrs))
         return out
 
     def logs(self) -> list[Resource]:
         logs, out = self.c("logs"), []
         for g in _pages(logs, "describe_log_groups", "logGroups"):
-            tags = logs.list_tags_log_group(logGroupName=g["logGroupName"]).get("tags", {})
+            # ADR 0014 D2: ListTagsForResource (the deprecated ListTagsLogGroup is not granted); the
+            # ARN without the ":*" suffix that DescribeLogGroups appends.
+            tags = logs.list_tags_for_resource(resourceArn=log_group_arn(g)).get("tags", {})
             if self.keep(tags):
                 out.append(Resource("logs", "log-group", g["logGroupName"], tags,
                                     attrs={"bytes": g.get("storedBytes", 0)}))
@@ -317,6 +357,24 @@ class Lister:
                 "messaging", "kms")
 
 
+def log_group_arn(group: dict) -> str:
+    arn = group.get("logGroupArn") or group["arn"]
+    return arn.removesuffix(":*")
+
+
+def protected_function(f: dict) -> dict:
+    """The record of the guardrails watchdog, identified by its exact name and its execution role in
+    the function's own account; anything else in its name space raises (fail closed)."""
+    name, arn, role = f["FunctionName"], f.get("FunctionArn", ""), f.get("Role", "")
+    parts = arn.split(":")
+    expected = PROTECTED_FUNCTIONS.get(name)
+    if expected and len(parts) >= 7 and role == f"arn:{parts[1]}:iam::{parts[4]}:{expected}":
+        return {"service": "lambda", "kind": "function", "id": name, "class": "protected permanent",
+                "identified_by": "exact name and execution role", "tags_read": False}
+    raise UnverifiedProtected(f"function {name} is in the protected name space {PROTECTED_FUNCTION_SPACE}* but is not "
+                              f"the guardrails watchdog (execution role {role or 'unknown'}); its tags cannot be read")
+
+
 def collect(session, region: str, deployment_id: str, name_prefix: str | None = None,
             services: tuple[str, ...] = Lister.SERVICES) -> Inventory:
     lister, inv = Lister(session, region, deployment_id, name_prefix), Inventory()
@@ -325,8 +383,10 @@ def collect(session, region: str, deployment_id: str, name_prefix: str | None = 
             inv.resources.extend(getattr(lister, name)())
         except Exception as exc:  # noqa: BLE001  (recorded: an unreadable service is never "clean")
             inv.errors[name] = f"{type(exc).__name__}: {exc}"[:500]
+    inv.protected, inv.outside_campaign_space = lister.protected, lister.outside
     return inv
 
 
 def as_dict(inv: Inventory) -> dict[str, Any]:
-    return {"resources": [r.summary() for r in inv.resources], "errors": inv.errors}
+    return {"resources": [r.summary() for r in inv.resources], "errors": inv.errors,
+            "protected": inv.protected, "outside_campaign_space": inv.outside_campaign_space}

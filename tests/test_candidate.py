@@ -98,9 +98,16 @@ class NeverAReleaseTest(unittest.TestCase):
         commit and its own approval row, for C1-smoke only."""
         g = json.loads((ROOT / "release-gates.json").read_text())
         rc1 = next(c for c in g["candidates"] if c["version"] == "v0.8.0-rc.1")
-        self.assertIn(rc1["status"], ("proposed", "authorized"))
+        self.assertIn(rc1["status"], ("proposed", "authorized", "retired"))
         self.assertEqual(rc1["campaigns"], ["C1-smoke"])
-        if rc1["status"] == "proposed":
+        if rc1["status"] == "retired":
+            # ADR 0014: kept as it was (commit, approval row) and never admitted again
+            self.assertEqual(rc1["commit"], "da0b69f58f15cb726181a02082862d65e997e622")
+            self.assertIsNotNone(C.approval_row((ROOT / "docs/05-approvals.md").read_text(), "v0.8.0-rc.1"))
+            ok, msg = preflight.gate_condition(g, "v0.8.0-rc.1", "aws", "C1-smoke")
+            self.assertFalse(ok)
+            self.assertIn("only an authorized candidate", msg)
+        elif rc1["status"] == "proposed":
             self.assertIsNone(rc1["commit"])
             ok, msg = preflight.gate_condition(g, "v0.8.0-rc.1", "aws", "C1-smoke")
             self.assertFalse(ok)
@@ -109,6 +116,41 @@ class NeverAReleaseTest(unittest.TestCase):
             self.assertRegex(str(rc1["commit"]), r"^[0-9a-f]{40}$")
             self.assertIsNotNone(C.approval_row((ROOT / "docs/05-approvals.md").read_text(), "v0.8.0-rc.1"))
             self.assertFalse(C.admission(g, "v0.8.0-rc.1", "C2-benchmark", MODEL)[0])
+
+
+    def test_repository_rc2_proposed_with_a_cumulative_cap(self):
+        """ADR 0014: rc.2 is defined at its own commit as proposed with no commit (ADR 0011), and its
+        cap leaves out what rc.1 recorded for the same campaign (no reset of the allocation)."""
+        g = json.loads((ROOT / "release-gates.json").read_text())
+        rc1 = next(c for c in g["candidates"] if c["version"] == "v0.8.0-rc.1")
+        rc2 = next(c for c in g["candidates"] if c["version"] == "v0.8.0-rc.2")
+        self.assertEqual(rc2["campaigns"], ["C1-smoke"])
+        self.assertEqual(rc2["required_tests"], rc1["required_tests"])
+        if rc2["status"] == "proposed":
+            self.assertIsNone(rc2["commit"])
+            self.assertFalse(preflight.gate_condition(g, "v0.8.0-rc.2", "aws", "C1-smoke")[0])
+        self.assertLessEqual(round(rc2["max_authorized_aws_spend_usd"] + rc1["recorded_aws_spend_usd"], 2), 3)
+        self.assertEqual(C.spend_problems(rc2, MODEL, g), [])
+
+
+class CumulativeCapTest(unittest.TestCase):
+    def test_a_new_candidate_cannot_reset_the_campaign_allocation(self):
+        g = copy.deepcopy(GATES)
+        first = next(c for c in g["candidates"] if c["version"] == "v0.8.0-rc.1")
+        first["recorded_aws_spend_usd"] = 1.08
+        second = {**first, "version": "v0.8.0-rc.2", "status": "authorized", "recorded_aws_spend_usd": 0,
+                  "max_authorized_aws_spend_usd": 3}
+        g["candidates"].append(second)
+        problems = C.spend_problems(second, MODEL, g)
+        self.assertTrue(problems and "cumulative" in problems[0], problems)
+        second["max_authorized_aws_spend_usd"] = 1.92
+        self.assertEqual(C.spend_problems(second, MODEL, g), [])
+        self.assertFalse(C.admission(g | {"candidates": g["candidates"][:-1] + [{**second, "max_authorized_aws_spend_usd": 2}]},
+                                     "v0.8.0-rc.2", "C1-smoke", MODEL)[0])
+        # another campaign's spend does not count against C1
+        first["campaigns"] = ["C2-benchmark"]
+        second["max_authorized_aws_spend_usd"] = 3
+        self.assertEqual(C.spend_problems(second, MODEL, g), [])
 
 
 class AdmissionTest(unittest.TestCase):

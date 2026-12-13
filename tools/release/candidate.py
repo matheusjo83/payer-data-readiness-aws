@@ -62,8 +62,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tools.release import gate
+from tools.release import gate, versions
 
+# ADR 0014 D1: the form comes from the one contract; the groups (base, N) only split it.
 CANDIDATE = re.compile(r"^(v[0-9]+\.[0-9]+\.[0-9]+)-rc\.([1-9][0-9]*)$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 ADMISSIBLE = "authorized"
@@ -230,7 +231,7 @@ def tag_commit(tag: str) -> str | None:
 
 def structure(gates: dict, version: str) -> tuple[dict | None, list[str]]:
     """The candidate entry and the problems of its definition alone (no commit, no CI)."""
-    m = CANDIDATE.match(version or "")
+    m = CANDIDATE.match(version) if versions.is_candidate(version) else None
     if not m:
         return None, [f"{version!r} is not a candidate version (vX.Y.Z-rc.N)"]
     found = [c for c in gates.get("candidates", []) if c.get("version") == version]
@@ -261,13 +262,16 @@ def admission(gates: dict, version: str, campaign: str, model: dict | None = Non
         problems.append(f"{campaign} is not a campaign of {version} ({', '.join(cand.get('campaigns', []))})")
     if not cand.get("cloud_deployment_permitted"):
         problems.append("cloud deployment not permitted")
-    problems += spend_problems(cand, model)
+    problems += spend_problems(cand, model, gates)
     if problems:
         return False, f"candidate {version} refused: " + "; ".join(problems)
     return True, f"candidate {version} admitted for {campaign} (experimental; never a release)"
 
 
-def spend_problems(cand: dict, model: dict | None = None) -> list[str]:
+def spend_problems(cand: dict, model: dict | None = None, gates: dict | None = None) -> list[str]:
+    """The candidate's cap within its campaigns' allocations. ADR 0014: the allocation is cumulative
+    across candidates of the same campaign (no reset when the candidate changes): the cap plus the
+    spend recorded by every other candidate sharing a campaign stays within the allocation."""
     model = model or json.loads((ROOT / "cost/cost-model.json").read_text())
     alloc = model["budget"]["allocations_usd"]
     by_id = {c["id"]: c for c in model["campaigns"]}
@@ -281,6 +285,13 @@ def spend_problems(cand: dict, model: dict | None = None) -> list[str]:
         out.append(f"spend cap {cap!r} must be a positive number at most USD {ceiling} (the campaigns' allocations)")
     elif not isinstance(spent, (int, float)) or spent > cap:
         out.append(f"recorded spend {spent!r} over the cap USD {cap}")
+    elif gates is not None:
+        others = [c for c in gates.get("candidates", []) if c.get("version") != cand.get("version")
+                  and set(c.get("campaigns", [])) & set(cand.get("campaigns", []))]
+        prior = sum(c.get("recorded_aws_spend_usd", 0) or 0 for c in others)
+        if round(cap + prior, 2) > ceiling:
+            out.append(f"spend cap USD {cap} plus USD {prior:.2f} recorded by earlier candidates of the same campaign "
+                       f"exceeds the allocation USD {ceiling} (cumulative, ADR 0014)")
     return out
 
 
@@ -334,7 +345,7 @@ def check(version: str, commit: str, campaign: str | None, gh=None, gates=None, 
     need = rel.get("required_upstream", {})
     add("upstream pin", lock.get("tag") == need.get("version") and lock.get("commit") == need.get("commit"),
         f"upstream.lock {lock.get('tag')} {str(lock.get('commit'))[:7]}, required {need.get('version')} {str(need.get('commit'))[:7]}")
-    spend = spend_problems(cand, model)
+    spend = spend_problems(cand, model, gates)
     add("cloud permission and spend cap", bool(cand.get("cloud_deployment_permitted")) and not spend,
         "; ".join(spend) or f"cap USD {cand.get('max_authorized_aws_spend_usd')}, recorded {cand.get('recorded_aws_spend_usd', 0)}")
     req = requirements.get(version)

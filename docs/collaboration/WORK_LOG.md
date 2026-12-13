@@ -1338,3 +1338,21 @@ Figures are measured unless marked as estimates.
   the code and the campaign root.
 - **Records:** ADR 0014, `c1-attempt-1.md`, backlog 0.8-46, status, handoff.
 
+## 2026-12-13 — Claude Code — rc.2 implementation (ADR 0014 accepted, D-95)
+
+- **D1–D5** implemented as the ADR's amendments state; tests in `test_versions`, `test_iam_matrix`,
+  `test_inventory_d2`, `test_ecr_scan_wait`, `test_prepin`, `test_iam_simulate`, `test_campaign`
+  (`DeployStateTest`, three D5 moto runs) and `test_candidate` (cumulative cap).
+- **Matrix:** 420 rows, 0 mismatches; 24 on `main`'s policies. It found, before X2: the absent ECS
+  and RDS service-linked roles (measured read-only), `kms:DescribeKey` for the RDS managed
+  secret, and the cleanup role's destroy of capacity providers and S3 bucket configuration.
+- **Negative result kept:** a code mutation (`state-bucket-not-protected`) survived once the
+  inventory stopped reading permanent buckets; `test_11` now also checks the cleanup's own
+  protection directly, and the mutation is detected again.
+- **Checks:** unit suite (standard library and moto), IAM mutations 69/69, code mutations 130/130,
+  lifecycle simulation (seven scenarios, residual audit clean), Terraform check, ruff,
+  `check_repo`, `security_integrity`.
+- **Read-only AWS:** service-linked roles absent; Budgets month to date USD 0.00, last updated
+  before the attempt (not evidence for it). No Cost Explorer.
+- **Correction:** the campaign's `reconcile` stage writes the registry; there is no `reconcile.yml`.
+
