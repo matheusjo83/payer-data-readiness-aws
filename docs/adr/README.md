@@ -17,3 +17,4 @@ is never rewritten after acceptance: a changed decision gets a new record that s
 | [0008](0008-lifecycle-teardown-watchdog.md) | Automated lifecycle, evidence before destruction, independent watchdog | accepted | 2026-12-07 |
 | [0009](0009-offline-policy-testing.md) | Offline policy tests with `terraform test` and mocks, not conftest on plan JSON (supersedes part of 0007) | accepted | 2026-12-07 |
 | [0010](0010-github-oidc-trust-and-role-separation.md) | GitHub OIDC trust per environment and workflow, one IAM role per responsibility, shared guardrail denies (refines 0007) | accepted | 2026-12-11 |
+| [0011](0011-candidate-identity.md) | Candidate identity: code at the pinned commit through its tag, authorization at a descendant with a records-only delta, build from the tag (refines B3) | accepted | 2026-12-13 |

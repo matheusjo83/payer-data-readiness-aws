@@ -8,6 +8,9 @@
 # digest (upstream.lock), not rebuilt.
 
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+# Reproducible build (A-81, O-2): see images/pipeline/Dockerfile.
+ARG SOURCE_DATE_EPOCH
+ENV PIP_NO_CACHE_DIR=1
 RUN pip install --no-cache-dir --disable-pip-version-check pyjwt==2.15.1 cryptography==50.0.2 "psycopg[binary]==3.3.6"
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin pdr
 COPY --from=upstream fhir/gateway /opt/gateway

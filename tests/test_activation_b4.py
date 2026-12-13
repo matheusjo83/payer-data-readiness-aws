@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT / "tools" / "checks"))
 import check_repo as CR
 
 CASES = {".github/workflows/cleanup.yml": "infra/github/templates/cleanup.yml",
-         ".github/workflows/publish.yml": "infra/github/templates/publish.yml"}
+         ".github/workflows/publish.yml": "infra/github/templates/publish.yml",
+         ".github/workflows/campaign.yml": "infra/github/templates/campaign.yml"}  # ADR 0011: the O-3 path
 
 
 def manifest_for(path: str, data: bytes) -> dict:
@@ -26,7 +27,8 @@ def manifest_for(path: str, data: bytes) -> dict:
 class ActivationB4Test(unittest.TestCase):
     def test_table_is_fixed_and_limited(self):
         self.assertEqual({p: s for p, (s, _m) in CR.ACTIVATIONS.items()}, CASES)
-        self.assertNotIn(CR.A1B_ACTIVE, CR.ACTIVATIONS, "the A1b path keeps its own exception")
+        # ADR 0011: the A1b path is in the table, and its A1b copy keeps its own exception until O-3
+        self.assertIn(CR.A1B_ACTIVE, CR.ACTIVATIONS)
 
     def test_reviewed_copy_accepted_and_each_condition_refuses(self):
         for path, src in CASES.items():
@@ -39,7 +41,8 @@ class ActivationB4Test(unittest.TestCase):
                 coherent = data + b"# edited in place only\n"
                 self.assertIn("byte-for-byte", CR.activation_refusal(path, coherent, manifest_for(path, coherent), data))
                 self.assertIn("byte-for-byte", CR.activation_refusal(path, data, m, None))
-                for key, value in (("activate_as", ".github/workflows/other.yml"), ("file", "infra/github/templates/campaign.yml")):
+                other_src = "infra/github/templates/k6.yml" if src.endswith("campaign.yml") else "infra/github/templates/campaign.yml"
+                for key, value in (("activate_as", ".github/workflows/other.yml"), ("file", other_src)):
                     self.assertIn("does not name", CR.activation_refusal(path, data, {**m, key: value}, data))
 
     def test_other_paths_refused(self):
@@ -67,14 +70,19 @@ class ActivationB4Test(unittest.TestCase):
                     divergent = CR.check_guards([path])
                 finally:
                     CR.ROOT = old
-                self.assertTrue(missing and all("activation exception refused: cannot read" in e for e in missing), missing)
+                # the campaign path reports both exceptions (A1b copy, then the operational copy)
+                self.assertTrue(missing and all("exception refused" in e and "cannot read" in e for e in missing), missing)
                 self.assertFalse([e for e in accepted if "OIDC" in e or "credentials" in e], accepted)
                 self.assertTrue(divergent and all("SHA-256 differs" in e for e in divergent), divergent)
 
     def test_no_manifest_in_the_repository_yet(self):
-        """Only activated workflows have a manifest: cleanup.yml since O-1; publish.yml not yet."""
+        """Only activated workflows have a manifest: cleanup.yml since O-1; publish.yml not yet; the
+        campaign path holds the A1b copy (its own exception) until the O-3 activation adds the manifest."""
         for path, (_s, man) in CR.ACTIVATIONS.items():
             active = (ROOT / path).exists()
+            if path == CR.A1B_ACTIVE and active and CR.a1b_exception(path) == "":
+                self.assertFalse((ROOT / man).exists(), f"{man}: added only by the O-3 activation")
+                continue
             self.assertEqual((ROOT / man).exists(), active, f"{man}: exists exactly when {path} is active")
             if active:
                 self.assertEqual(CR.activation_exception(path), "")

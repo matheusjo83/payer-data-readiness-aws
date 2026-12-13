@@ -12,11 +12,19 @@ FROM eclipse-temurin:17-jre@sha256:d5ba8a33c5ed157816c148ec3010926438430d197cd43
 
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
+# Reproducible build (A-81, O-2): images/build.sh passes the commit time. It sets the image's
+# `created` time; pip compiles hash-based .pyc files; BuildKit clamps file times to it
+# (rewrite-timestamp). No pip cache (the nested sdist build ignores --no-cache-dir) and no
+# build-time logs are kept.
+ARG SOURCE_DATE_EPOCH
+ENV PIP_NO_CACHE_DIR=1
+
 # make (steps are upstream's make targets), the psql client (the docker shim and the reset),
 # CA certificates (S3, registries, tx.fhir.org); Java 17 from Temurin for Synthea and the validator.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends make postgresql-client ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log /var/log/alternatives.log \
+        /var/cache/ldconfig/aux-cache
 COPY --from=jre /opt/java/openjdk /opt/java/openjdk
 ENV JAVA_HOME=/opt/java/openjdk \
     PATH=/opt/adapters/bin:/opt/java/openjdk/bin:$PATH \
