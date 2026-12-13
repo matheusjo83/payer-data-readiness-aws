@@ -39,6 +39,7 @@ The candidate has five identities, kept apart:
 | `.github/workflows/publish.yml`, `.github/workflows/campaign.yml` | Byte-for-byte copies of their templates at X. This is the controlled activation: the reviewed bytes are part of the candidate's code, and only their copy into the workflow directory comes later. |
 | `infra/github/templates/approved-publish.json`, `approved-campaign.json` | Must name the template and the path, with the template's SHA-256 at X. |
 | `docs/collaboration/HANDOFF.md`, `WORK_LOG.md`, `docs/status.md`, `docs/04-release-plan.md`, `docs/evidence/v0.8.0/*.md` | Narrative only. No tool reads them as input (a test keeps this true), so there is no wildcard on `docs/`. |
+| `docs/evidence/v0.8.0/campaigns/**` | Only added, never changed or deleted. These are the durable copies of a campaign's evidence packages, so the second C1 execution keeps the same candidate. |
 
 Anything else changed after X refuses the candidate: source, dependencies, Dockerfiles, Terraform,
 scripts, operational settings, other workflows, tests, the required-test registers, or a deletion.

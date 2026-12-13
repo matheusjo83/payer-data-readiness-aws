@@ -154,6 +154,15 @@ class Sequence(unittest.TestCase):
                 self.git("reset", "-q", "--hard", self.pinned)
                 self.git("tag", "-d", V)
 
+    def test_campaign_evidence_is_added_never_changed(self):
+        head = self.authorize()
+        rel = "docs/evidence/v0.8.0/campaigns/aws/v0.8.0-rc.1/C1-smoke/dep/SHA256SUMS"
+        self.write({rel: "a  b\n"})
+        head = self.commit("durable copy of C1's evidence")
+        self.assertTrue(self.check(head)["ok"])
+        self.write({rel: "edited\n"})
+        self.assertIn("never changed", self.refused(self.commit("edit evidence"))["record-only delta"])
+
     def test_a_deleted_record_refuses(self):
         head = self.authorize()
         self.git("rm", "-q", "docs/status.md")

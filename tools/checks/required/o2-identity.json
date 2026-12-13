@@ -17,6 +17,7 @@
       "tests.test_candidate_identity.Sequence.test_the_digest_record_must_be_this_candidates",
       "tests.test_candidate_identity.RepositoryTest.test_lists_are_explicit_and_docs_are_not_a_wildcard",
       "tests.test_candidate_identity.RepositoryTest.test_no_tool_reads_a_narrative_record_as_input",
+      "tests.test_candidate_identity.Sequence.test_campaign_evidence_is_added_never_changed",
       "tests.test_images.ImagesTest.test_named_contexts_match_the_lock",
       "tests.test_candidate.WorkflowTest.test_publish_and_campaign_route_candidates_to_their_check"
     ]

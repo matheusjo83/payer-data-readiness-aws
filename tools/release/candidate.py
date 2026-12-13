@@ -75,6 +75,9 @@ GATES, APPROVALS, DIGESTS = "release-gates.json", "docs/05-approvals.md", "image
 NARRATIVE = ("docs/collaboration/HANDOFF.md", "docs/collaboration/WORK_LOG.md", "docs/status.md",
              "docs/04-release-plan.md")
 NARRATIVE_DIR = "docs/evidence/v0.8.0/"  # Markdown only; no tool reads these files as input
+# The durable copies of a campaign's evidence packages (sanitized, hashed), committed after the run:
+# only added, never changed, so the second execution of a campaign keeps the same candidate.
+CAMPAIGN_EVIDENCE = "docs/evidence/v0.8.0/campaigns/"
 ACTIVATED = {  # workflow -> (its template at the pinned commit, its manifest)
     ".github/workflows/publish.yml": ("infra/github/templates/publish.yml", "infra/github/templates/approved-publish.json"),
     ".github/workflows/campaign.yml": ("infra/github/templates/campaign.yml", "infra/github/templates/approved-campaign.json"),
@@ -162,7 +165,10 @@ def delta_problems(repo: Repo, version: str, pinned: str, head: str) -> list[str
     record's change keeps its meaning."""
     problems = []
     for status, path in repo.changed(pinned, head):
-        if status not in ("A", "M"):
+        if path.startswith(CAMPAIGN_EVIDENCE) and ".." not in path:
+            if status != "A":
+                problems.append(f"{path}: {status} (a campaign's evidence is only added, never changed)")
+        elif status not in ("A", "M"):
             problems.append(f"{path}: {status} (records are only added or changed)")
         elif path == GATES:
             problems += gates_delta(_json(repo.show(pinned, path)), _json(repo.show(head, path)), version, pinned)
