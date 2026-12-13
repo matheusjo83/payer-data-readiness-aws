@@ -1,0 +1,754 @@
+{
+  "contract": "pdr-evidence-contract",
+  "version": "1.0.0",
+  "classifications": {
+    "measured": "observed in this run by the named source",
+    "estimated": "computed from a model or list prices, not observed",
+    "simulated": "produced offline (fixtures, fake cloud); never evidence of a cloud run",
+    "not_available": "the source did not provide it in this configuration",
+    "not_applicable": "does not apply to this campaign",
+    "inconclusive": "observed, but the observation does not decide the value"
+  },
+  "tiers": {
+    "c1-required": "missing makes the C1 evidence incomplete (the run is not a full success)",
+    "c1-complementary": "collected when available; a gap is recorded, never blocking",
+    "c2": "reserved for C2",
+    "c3": "reserved for C3",
+    "future": "improvement; not collected now"
+  },
+  "record_fields": [
+    "name",
+    "value",
+    "unit",
+    "classification",
+    "source",
+    "timestamp",
+    "window",
+    "method",
+    "run",
+    "contract_version",
+    "limitations"
+  ],
+  "indicators": [
+    {
+      "name": "run.cloud_provider",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Cloud provider of the run",
+      "method": "constant of the implementation",
+      "source": "collector"
+    },
+    {
+      "name": "run.region",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Region of every regional resource",
+      "method": "campaign controller constant",
+      "source": "campaign records"
+    },
+    {
+      "name": "run.campaign",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Campaign identifier (C1-smoke, ...)",
+      "method": "workflow input",
+      "source": "campaign records"
+    },
+    {
+      "name": "run.deployment_id",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Deployment identifier of the temporary infrastructure (no account or ARN)",
+      "method": "deploy stage",
+      "source": "deploy record"
+    },
+    {
+      "name": "run.started_at",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "UTC timestamp",
+      "definition": "Start of the campaign (preflight start)",
+      "method": "stage record",
+      "source": "preflight record"
+    },
+    {
+      "name": "run.finished_at",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "UTC timestamp",
+      "definition": "End of the last stage with a record",
+      "method": "stage records",
+      "source": "stage records"
+    },
+    {
+      "name": "code.commit",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "git commit",
+      "definition": "Commit of the candidate's code (its tag's commit)",
+      "method": "candidate check (ADR 0011)",
+      "source": "preflight identity.json"
+    },
+    {
+      "name": "code.tag",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Candidate or release tag",
+      "method": "candidate check",
+      "source": "preflight identity.json"
+    },
+    {
+      "name": "authorization.commit",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "git commit",
+      "definition": "Commit holding the authorization (release-gates.json, approval row)",
+      "method": "candidate check",
+      "source": "preflight identity.json"
+    },
+    {
+      "name": "authorization.approval_row",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Approval row identifier of the candidate",
+      "method": "candidate check",
+      "source": "preflight identity.json"
+    },
+    {
+      "name": "workflow.ref",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Workflow file and ref of the executing run",
+      "method": "GitHub run context",
+      "source": "preflight identity.json"
+    },
+    {
+      "name": "workflow.run_id",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Executing run identifier",
+      "method": "GitHub run context",
+      "source": "preflight identity.json"
+    },
+    {
+      "name": "image.pipeline.digest",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "sha256 digest",
+      "definition": "Digest of the pipeline image deployed",
+      "method": "digest record checked before deploy",
+      "source": "images/digests.json"
+    },
+    {
+      "name": "upstream.version",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Pinned upstream release (and short commit)",
+      "method": "upstream.lock at the code commit",
+      "source": "repository"
+    },
+    {
+      "name": "toolchain.terraform_version",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "version",
+      "definition": "Terraform version required by the campaign root",
+      "method": "versions.tf",
+      "source": "repository"
+    },
+    {
+      "name": "toolchain.providers",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "versions",
+      "definition": "Terraform provider versions locked for the campaign root",
+      "method": ".terraform.lock.hcl",
+      "source": "repository"
+    },
+    {
+      "name": "toolchain.python_version",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-complementary",
+      "unit": "version",
+      "definition": "Python of the pipeline image",
+      "method": "image base pinned by digest",
+      "source": "images/pipeline/Dockerfile"
+    },
+    {
+      "name": "toolchain.dbt_version",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-complementary",
+      "unit": "version",
+      "definition": "dbt version pinned by upstream",
+      "method": "upstream requirements at the pin",
+      "source": "repository (.upstream when fetched)"
+    },
+    {
+      "name": "dataset.generator",
+      "category": "identity",
+      "scope": "common",
+      "tier": "c1-complementary",
+      "unit": "parameters",
+      "definition": "Synthetic data generator settings (Synthea population and seed as upstream pins them)",
+      "method": "upstream defaults at the pin; not overridden by the C1 workload",
+      "source": "upstream pin"
+    },
+    {
+      "name": "infra.planned.resource_count",
+      "category": "infrastructure",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "resources",
+      "definition": "Resources Terraform planned to create",
+      "method": "terraform plan JSON, resource_changes with create",
+      "source": "deploy record"
+    },
+    {
+      "name": "infra.planned.by_type",
+      "category": "infrastructure",
+      "scope": "aws",
+      "tier": "c1-required",
+      "unit": "resources per type",
+      "definition": "Planned resources per Terraform type",
+      "method": "terraform plan JSON",
+      "source": "deploy record"
+    },
+    {
+      "name": "infra.planned.compute",
+      "category": "infrastructure",
+      "scope": "architecture",
+      "tier": "c1-required",
+      "unit": "vCPU units and MiB per task family",
+      "definition": "Configured CPU and memory of each ECS task definition",
+      "method": "terraform plan JSON",
+      "source": "deploy record"
+    },
+    {
+      "name": "infra.planned.database",
+      "category": "infrastructure",
+      "scope": "architecture",
+      "tier": "c1-required",
+      "unit": "class, GiB, engine",
+      "definition": "Configured database instances",
+      "method": "terraform plan JSON",
+      "source": "deploy record"
+    },
+    {
+      "name": "infra.planned.orchestration",
+      "category": "infrastructure",
+      "scope": "architecture",
+      "tier": "c1-required",
+      "unit": "state machines",
+      "definition": "State machines deployed",
+      "method": "terraform plan JSON",
+      "source": "deploy record"
+    },
+    {
+      "name": "infra.planned.log_retention_days",
+      "category": "infrastructure",
+      "scope": "aws",
+      "tier": "c1-complementary",
+      "unit": "days",
+      "definition": "Retention of the deployment's log groups",
+      "method": "terraform plan JSON",
+      "source": "deploy record"
+    },
+    {
+      "name": "infra.observed.resource_count",
+      "category": "infrastructure",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "resources",
+      "definition": "Resources found by tag before the cleanup removed them",
+      "method": "inventory before destroy (cleanup role)",
+      "source": "destroy record"
+    },
+    {
+      "name": "infra.observed.by_kind",
+      "category": "infrastructure",
+      "scope": "aws",
+      "tier": "c1-required",
+      "unit": "resources per kind",
+      "definition": "Observed resources per kind before the cleanup",
+      "method": "inventory before destroy",
+      "source": "destroy record"
+    },
+    {
+      "name": "provision.plan_seconds",
+      "category": "infrastructure",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "seconds",
+      "definition": "Duration of terraform plan",
+      "method": "monotonic clock around the command",
+      "source": "deploy record"
+    },
+    {
+      "name": "provision.apply_seconds",
+      "category": "infrastructure",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "seconds",
+      "definition": "Duration of terraform apply",
+      "method": "monotonic clock around the command",
+      "source": "deploy record"
+    },
+    {
+      "name": "provision.total_seconds",
+      "category": "infrastructure",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "seconds",
+      "definition": "Deploy stage duration",
+      "method": "stage record timestamps",
+      "source": "deploy record"
+    },
+    {
+      "name": "orchestration.executions",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "list",
+      "definition": "Each workload state machine execution: status, start, stop, seconds",
+      "method": "Step Functions execution history (run role)",
+      "source": "smoke records"
+    },
+    {
+      "name": "orchestration.states",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "list",
+      "definition": "Each state entered: name, start, seconds, result",
+      "method": "Step Functions execution history",
+      "source": "smoke records"
+    },
+    {
+      "name": "orchestration.task_exit_codes",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "exit codes",
+      "definition": "Container exit code of every ECS task",
+      "method": "task description in the history (runTask.sync)",
+      "source": "smoke records"
+    },
+    {
+      "name": "orchestration.task_startup_seconds",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "seconds",
+      "definition": "Per task: created to started (provisioning and image pull)",
+      "method": "task description timestamps",
+      "source": "smoke records"
+    },
+    {
+      "name": "orchestration.task_run_seconds",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "seconds",
+      "definition": "Per task: started to stopped",
+      "method": "task description timestamps",
+      "source": "smoke records"
+    },
+    {
+      "name": "orchestration.failures",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "count",
+      "definition": "Failed tasks or executions",
+      "method": "execution history",
+      "source": "smoke records"
+    },
+    {
+      "name": "orchestration.retries",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "count",
+      "definition": "Task retries by the state machines",
+      "method": "execution history (a state scheduled again)",
+      "source": "smoke records"
+    },
+    {
+      "name": "orchestration.throttling",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "count",
+      "definition": "Errors whose name or cause is throttling",
+      "method": "execution history",
+      "source": "smoke records"
+    },
+    {
+      "name": "orchestration.timeouts",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "count",
+      "definition": "Timed-out tasks or executions",
+      "method": "execution history",
+      "source": "smoke records"
+    },
+    {
+      "name": "orchestration.cancellations",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "count",
+      "definition": "Executions aborted or stopped",
+      "method": "execution history and stage records",
+      "source": "smoke records"
+    },
+    {
+      "name": "campaign.workload_seconds",
+      "category": "orchestration",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "seconds",
+      "definition": "Sum of the workload executions' durations (sequential)",
+      "method": "execution history",
+      "source": "smoke records"
+    },
+    {
+      "name": "campaign.stage_outcomes",
+      "category": "execution",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "outcomes",
+      "definition": "Outcome of every campaign stage",
+      "method": "stage records",
+      "source": "stage records"
+    },
+    {
+      "name": "steps.results",
+      "category": "data-quality",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "list",
+      "definition": "Per pipeline step: exit code, seconds, peak memory (from pdr-step's final line)",
+      "method": "pdr-step summary line in the task logs",
+      "source": "task logs (run role)"
+    },
+    {
+      "name": "quality.functional",
+      "category": "data-quality",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "boolean",
+      "definition": "Every workload execution succeeded and every step exited 0",
+      "method": "executions and steps",
+      "source": "smoke records"
+    },
+    {
+      "name": "data.artifacts_published",
+      "category": "data-quality",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "files and bytes per step",
+      "definition": "Files and bytes the producing steps published (seed, pbm, synthea)",
+      "method": "pdr-step summary (artifacts_published)",
+      "source": "task logs"
+    },
+    {
+      "name": "quality.dbt_summary",
+      "category": "data-quality",
+      "scope": "common",
+      "tier": "c1-complementary",
+      "unit": "tests",
+      "definition": "dbt PASS, WARN, ERROR, SKIP and TOTAL of the lakehouse refresh",
+      "method": "dbt's final line in the task logs",
+      "source": "task logs"
+    },
+    {
+      "name": "fhir.resources_by_type",
+      "category": "fhir",
+      "scope": "common",
+      "tier": "c1-complementary",
+      "unit": "resources per type",
+      "definition": "FHIR resources generated per type",
+      "method": "upstream output in the task logs, when printed",
+      "source": "task logs"
+    },
+    {
+      "name": "smart.key_writer",
+      "category": "fhir",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "status",
+      "definition": "SMART client keys written after the refresh",
+      "method": "smart-key-writer execution and step result",
+      "source": "smoke records"
+    },
+    {
+      "name": "fhir.validation",
+      "category": "fhir",
+      "scope": "common",
+      "tier": "c2",
+      "unit": "results",
+      "definition": "FHIR validation results",
+      "method": "C2",
+      "source": "C2"
+    },
+    {
+      "name": "interop.crd_dtr_pas",
+      "category": "fhir",
+      "scope": "common",
+      "tier": "c3",
+      "unit": "results",
+      "definition": "CRD, DTR and PAS flows",
+      "method": "C3",
+      "source": "C3"
+    },
+    {
+      "name": "performance.memory_peak_mb",
+      "category": "performance",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "MiB",
+      "definition": "Peak container memory per step",
+      "method": "cgroup memory.peak read by pdr-step",
+      "source": "task logs"
+    },
+    {
+      "name": "performance.cpu_mean_pct",
+      "category": "performance",
+      "scope": "common",
+      "tier": "c1-complementary",
+      "unit": "percent",
+      "definition": "Mean CPU per step (sampled cgroup)",
+      "method": "pdr-step cgroup sampler",
+      "source": "task logs"
+    },
+    {
+      "name": "performance.throughput_bytes_per_s",
+      "category": "performance",
+      "scope": "common",
+      "tier": "c1-complementary",
+      "unit": "bytes per second",
+      "definition": "Published bytes over the producing step's seconds",
+      "method": "derived",
+      "source": "derived"
+    },
+    {
+      "name": "performance.latency",
+      "category": "performance",
+      "scope": "common",
+      "tier": "c3",
+      "unit": "ms percentiles",
+      "definition": "Request latency",
+      "method": "k6 (C3)",
+      "source": "C3"
+    },
+    {
+      "name": "performance.database_metrics",
+      "category": "performance",
+      "scope": "aws",
+      "tier": "future",
+      "unit": "metrics",
+      "definition": "Database CPU, connections, IOPS",
+      "method": "needs cloudwatch:GetMetricData (not granted)",
+      "source": "not collected"
+    },
+    {
+      "name": "security.stage_identities",
+      "category": "security",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "roles",
+      "definition": "Role assumed by each stage (identity guard)",
+      "method": "stage records",
+      "source": "stage records"
+    },
+    {
+      "name": "security.image_scan",
+      "category": "security",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "findings",
+      "definition": "Registry scan of the image: Critical and High counts",
+      "method": "digest record",
+      "source": "images/digests.json"
+    },
+    {
+      "name": "security.sbom_and_provenance",
+      "category": "security",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "hashes",
+      "definition": "SBOM hash and provenance attestation of the image",
+      "method": "digest record",
+      "source": "images/digests.json"
+    },
+    {
+      "name": "security.lease",
+      "category": "security",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "generations",
+      "definition": "Lease generations and the logical release",
+      "method": "stage records",
+      "source": "deploy, destroy and audit records"
+    },
+    {
+      "name": "security.historical_controls",
+      "category": "security",
+      "scope": "common",
+      "tier": "c1-complementary",
+      "unit": "references",
+      "definition": "Controls validated before the campaign (A1a, A1b, A2, F-12, watchdog), linked to their evidence",
+      "method": "historical; not observed in this run",
+      "source": "repository evidence"
+    },
+    {
+      "name": "cost.estimate_usd",
+      "category": "costs",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "USD",
+      "definition": "Campaign estimate at list prices before deploy",
+      "method": "cost model",
+      "source": "preflight record"
+    },
+    {
+      "name": "cost.guard",
+      "category": "costs",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "USD",
+      "definition": "Projected spend at each workload start (cost guard)",
+      "method": "cost model and elapsed time",
+      "source": "smoke records"
+    },
+    {
+      "name": "cost.infrastructure_hours",
+      "category": "costs",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "hours",
+      "definition": "Hours from deploy to the end of destroy",
+      "method": "stage records",
+      "source": "report"
+    },
+    {
+      "name": "cost.execution_estimate_usd",
+      "category": "costs",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "USD",
+      "definition": "Estimate at list prices from the measured hours",
+      "method": "cost model",
+      "source": "report"
+    },
+    {
+      "name": "cost.billed_usd",
+      "category": "costs",
+      "scope": "common",
+      "tier": "c1-complementary",
+      "unit": "USD",
+      "definition": "Billed amount, from billing data after the campaign",
+      "method": "Cost Explorer reconciliation (0.8-05), later",
+      "source": "not available at the run"
+    },
+    {
+      "name": "cleanup.seconds",
+      "category": "cleanup",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "seconds",
+      "definition": "Destroy stage duration",
+      "method": "stage record timestamps",
+      "source": "destroy record"
+    },
+    {
+      "name": "cleanup.outcome",
+      "category": "cleanup",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "outcome",
+      "definition": "Destroy outcome and registry status",
+      "method": "destroy record",
+      "source": "destroy record"
+    },
+    {
+      "name": "cleanup.evidence_bucket",
+      "category": "cleanup",
+      "scope": "aws",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Evidence bucket kept or removed after the export was verified",
+      "method": "destroy record",
+      "source": "destroy record"
+    },
+    {
+      "name": "audit.residual_count",
+      "category": "audit",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "resources",
+      "definition": "Resources left after the cleanup (independent audit)",
+      "method": "audit role inventory",
+      "source": "audit record"
+    },
+    {
+      "name": "audit.result",
+      "category": "audit",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "outcome",
+      "definition": "Independent audit outcome and its agreement with the destroy job",
+      "method": "audit record",
+      "source": "audit record"
+    },
+    {
+      "name": "audit.lease_status",
+      "category": "audit",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "text",
+      "definition": "Lease status after the campaign",
+      "method": "audit record",
+      "source": "audit record"
+    },
+    {
+      "name": "audit.audited_clean",
+      "category": "audit",
+      "scope": "common",
+      "tier": "c1-required",
+      "unit": "boolean",
+      "definition": "Clean under the approved criteria (destroy and audit agree, no reconcile)",
+      "method": "report",
+      "source": "report"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "category": "costs",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "cost model",
+    "name": "cost.estimate_usd",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "preflight record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "USD",
+    "value": 2.48,
+    "window": null
+  },
+  {
+    "category": "costs",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "cost model and elapsed time",
+    "name": "cost.guard",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "USD",
+    "value": [
+      {
+        "allocation_usd": 3,
+        "projected_usd": 1.1,
+        "state": "ok"
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "costs",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "stage records",
+    "name": "cost.infrastructure_hours",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "report",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "hours",
+    "value": 0.75,
+    "window": null
+  },
+  {
+    "category": "costs",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "cost model",
+    "name": "cost.execution_estimate_usd",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "report",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "USD",
+    "value": 1.2,
+    "window": null
+  },
+  {
+    "category": "costs",
+    "classification": "not_available",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05)"
+    ],
+    "method": "Cost Explorer reconciliation (0.8-05), later",
+    "name": "cost.billed_usd",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "not available at the run",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "USD",
+    "value": null,
+    "window": null
+  }
+]

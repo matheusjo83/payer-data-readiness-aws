@@ -1,5 +1,23 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, identity, reproducibility, Evidence Collector)
+
+- **O-1 closed by the owner.**
+- **#53:**
+  - reproducible builds (measured locally; the runner is pending);
+  - ADR 0011 candidate identity, implemented and tested offline;
+  - the campaign template ready for O-3.
+- **Evidence Collector pull request:**
+  - contract `pdr-evidence-contract 1.0.0`;
+  - collection in deploy, smoke, destroy, export and report;
+  - the report and the second execution need complete required evidence;
+  - a fixture package.
+- **Read-only check of the settings:** `aws-publish` has **no required reviewer** (7 protection
+  rules, not 8); the tag ruleset `protect-release-tags` is **absent**. 6 environments, 7 secrets.
+- **Next:** merge #53, then the collector; then the O-2 block
+  ([C1 go/no-go](../evidence/v0.8.0/c1-go-no-go.md)).
+- **Not authorized:** O-2, O-3, C1, any IAM or setting change by the agent.
+
 ## Verified checkpoint — 2026-12-13 00:05Z (Claude Code, O-1 concluded)
 
 - **F-12 third run** (`--only endpoints`, `main` at `4834ad6`): 8/8. F-12 concluded, 15/15.

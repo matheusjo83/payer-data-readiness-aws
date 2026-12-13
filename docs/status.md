@@ -181,6 +181,9 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       - B2 and B3 done offline, with O-2 and O-3 prepared ([C1 path](evidence/v0.8.0/c1-path.md)):
         C1 runs `prepare`, `lakehouse-full-refresh` and `smart-key-writer`; candidate
         `v0.8.0-rc.1` is `proposed` (never a release). C1 estimate USD 2.48 of USD 3.
+      - **2026-12-13:** O-1 closed. ADR 0011 (candidate identity) and reproducible builds in #53;
+        Evidence Collector ready for review; O-2 blocked only by owner settings (`aws-publish`
+        reviewer, tag ruleset) and the merges ([C1 go/no-go](evidence/v0.8.0/c1-go-no-go.md)).
       - **O-1 executed (2026-12-12):**
         - `cleanup.yml` active; A2 and the watchdog dry-run passed;
         - F-12 concluded, 15/15 (run 2: NAT gateway 7/7 and endpoints 5/7; run 3,

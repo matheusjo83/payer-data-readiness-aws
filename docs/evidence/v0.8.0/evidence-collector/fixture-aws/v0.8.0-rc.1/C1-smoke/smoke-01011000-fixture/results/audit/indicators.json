@@ -1,0 +1,77 @@
+[
+  {
+    "category": "audit",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "audit role inventory",
+    "name": "audit.residual_count",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "audit record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "resources",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "audit",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "audit record",
+    "name": "audit.result",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "audit record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "outcome",
+    "value": {
+      "agreement": "consistent",
+      "outcome": "success"
+    },
+    "window": null
+  },
+  {
+    "category": "audit",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "audit record",
+    "name": "audit.lease_status",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "audit record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "released",
+    "window": null
+  },
+  {
+    "category": "audit",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "report",
+    "name": "audit.audited_clean",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "report",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "boolean",
+    "value": true,
+    "window": null
+  }
+]

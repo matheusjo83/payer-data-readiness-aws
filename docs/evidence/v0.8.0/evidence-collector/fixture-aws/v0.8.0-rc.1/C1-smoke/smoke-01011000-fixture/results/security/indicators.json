@@ -1,0 +1,113 @@
+[
+  {
+    "category": "security",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "stage records",
+    "name": "security.stage_identities",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "stage records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "roles",
+    "value": {
+      "audit": true,
+      "deploy": true,
+      "destroy": true,
+      "smoke": true
+    },
+    "window": null
+  },
+  {
+    "category": "security",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "digest record",
+    "name": "security.image_scan",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "images/digests.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "findings",
+    "value": {
+      "critical": 0,
+      "high": 0,
+      "status": "COMPLETE"
+    },
+    "window": null
+  },
+  {
+    "category": "security",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "digest record",
+    "name": "security.sbom_and_provenance",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "images/digests.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "hashes",
+    "value": {
+      "provenance": "attested",
+      "sbom_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    "window": null
+  },
+  {
+    "category": "security",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "stage records",
+    "name": "security.lease",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "deploy, destroy and audit records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "generations",
+    "value": {
+      "audit": "released",
+      "deploy": 3,
+      "destroy": 5
+    },
+    "window": null
+  },
+  {
+    "category": "security",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "historical: validated before this run, against the controls at that time; not observed here",
+      "offline fixture"
+    ],
+    "method": "historical; not observed in this run",
+    "name": "security.historical_controls",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "repository evidence",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "references",
+    "value": {
+      "A1a": "docs/evidence/v0.8.0/a1a-results.md",
+      "A1b": "29/29 (D-88)",
+      "A2, watchdog, F-12": "docs/evidence/v0.8.0/o1-results.md"
+    },
+    "window": null
+  }
+]

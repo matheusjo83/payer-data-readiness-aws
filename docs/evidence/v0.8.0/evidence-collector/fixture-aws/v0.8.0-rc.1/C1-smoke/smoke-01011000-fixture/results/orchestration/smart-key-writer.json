@@ -1,0 +1,35 @@
+{
+  "machine": "smart-key-writer",
+  "status": "SUCCEEDED",
+  "started_at": "2026-01-01T10:32:00Z",
+  "stopped_at": "2026-01-01T10:36:00Z",
+  "seconds": 240.0,
+  "states": [
+    {
+      "name": "fhir-clients",
+      "entered_at": "2026-01-01T10:32:00Z",
+      "exited_at": "2026-01-01T10:36:00Z",
+      "seconds": 240.0
+    }
+  ],
+  "tasks": [
+    {
+      "state": "fhir-clients",
+      "result": "TaskSucceeded",
+      "family": "fixture-fhir-clients",
+      "cpu": "1024",
+      "memory": "4096",
+      "startup_seconds": 45.0,
+      "pull_seconds": 30.0,
+      "run_seconds": 190.0,
+      "exit_codes": [
+        0
+      ]
+    }
+  ],
+  "errors": [],
+  "retries": 0,
+  "throttling": 0,
+  "timeouts": 0,
+  "aborted": false
+}

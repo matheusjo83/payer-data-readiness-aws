@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "lifecycle"))
 from pdr_lifecycle import lease as L
 
 from tools.lifecycle import campaign as K
+from tools.lifecycle import evidence
 from tools.lifecycle import supervise as S
 
 try:
@@ -138,7 +139,7 @@ class PureTest(unittest.TestCase):
 
     # The second planned execution (owner's financial controls, 2026-12-11)
     def first_execution(self, hours=3.0, outcome="success", clean=True, audit="success", agreement="consistent",
-                        residual=(), reconcile=None, smoke="success", drop=()):
+                        residual=(), reconcile=None, smoke="success", drop=(), evidence=True):
         d = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
         end = AT + dt.timedelta(hours=hours)
@@ -146,7 +147,8 @@ class PureTest(unittest.TestCase):
                 "smoke": {"outcome": smoke},
                 "destroy": {"outcome": "success", "finished_at": K.iso(end)},
                 "audit": {"outcome": audit, "agreement": agreement, "audit": {"residual": list(residual), "listing_errors": {}}},
-                "report": {"outcome": outcome, "clean": clean}}
+                "report": {"outcome": outcome, "clean": clean, "evidence": {"complete": evidence, "gaps": [] if evidence
+                                                                                             else ["steps.results"]}}}
         if reconcile:
             recs["reconcile"] = reconcile
         for name, rec in recs.items():
@@ -758,7 +760,9 @@ class StageTest(unittest.TestCase):
         good = {"destroy": {"outcome": "success"},
                 "audit": {"outcome": "success", "agreement": "consistent"},
                 "reconcile": {"outcome": "skipped"}}
-        cases = {"clean": ({}, (0, True)),
+        # Evidence Collector: these minimal records are clean but lack the required evidence, so the
+        # report never says success for them (clean stays true); the complete case is below
+        cases = {"clean": ({}, (1, True)),
                  "destroy failed": ({"destroy": {"outcome": "failure"}}, (1, False)),
                  "audit failed": ({"audit": {"outcome": "failure", "agreement": "consistent"}}, (1, False)),
                  "audit disagrees": ({"audit": {"outcome": "success", "agreement": "disagrees with the destroy job"}},
@@ -773,6 +777,28 @@ class StageTest(unittest.TestCase):
                 code = K.main(["report", "--campaign", "C1-smoke", "--dir", str(d)])
                 rep = json.loads((d / "report" / "report.json").read_text())
                 self.assertEqual((code, rep["clean"]), expected)
+                self.assertFalse(rep["evidence"]["complete"])
+                if name == "clean":
+                    self.assertIn("evidence is incomplete", rep["reason"])
+
+    def test_report_succeeds_only_with_the_required_evidence(self):
+        from tools.evidence import collector
+        d = self.dir / "out" / "complete"
+        collector.fixture_records(d)
+        (d / "report" / "report.json").unlink()
+        (d / "reconcile").mkdir()
+        (d / "reconcile" / "reconcile.json").write_text(json.dumps({"outcome": "success"}))
+        with mock.patch.object(collector, "default_digests", lambda: collector.FIXTURE_DIGESTS), \
+                mock.patch.object(collector, "repository_facts", lambda: {
+                    "upstream": "v3.9.0 (abcdef0)", "terraform": ">= 1.9", "providers": {"hashicorp/aws": "6.0.0"},
+                    "python": "3.12-slim", "dbt": "1.10.0"}):
+            code = K.main(["report", "--campaign", "C1-smoke", "--dir", str(d)])
+        rep = json.loads((d / "report" / "report.json").read_text())
+        self.assertEqual((code, rep["clean"], rep["evidence"]["complete"]), (0, True, True), rep["evidence"])
+        pkg = d / "report" / "evidence"
+        self.assertEqual(evidence.verify(pkg), [])
+        summary = json.loads((pkg / "results" / "summary.json").read_text())
+        self.assertNotIn("simulated", {r["classification"] for r in summary["indicators"]})
 
 
 if __name__ == "__main__":

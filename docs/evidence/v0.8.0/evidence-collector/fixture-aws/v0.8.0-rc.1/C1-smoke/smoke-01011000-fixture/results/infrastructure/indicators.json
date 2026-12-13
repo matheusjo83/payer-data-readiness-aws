@@ -1,0 +1,235 @@
+[
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "terraform plan JSON, resource_changes with create",
+    "name": "infra.planned.resource_count",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "resources",
+    "value": 4,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "terraform plan JSON",
+    "name": "infra.planned.by_type",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "aws",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "resources per type",
+    "value": {
+      "aws_cloudwatch_log_group": 1,
+      "aws_db_instance": 1,
+      "aws_ecs_task_definition": 1,
+      "aws_sfn_state_machine": 1
+    },
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "terraform plan JSON",
+    "name": "infra.planned.compute",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "architecture",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "vCPU units and MiB per task family",
+    "value": [
+      {
+        "cpu": "1024",
+        "cpu_architecture": "ARM64",
+        "family": "fixture-pipeline",
+        "memory": "4096",
+        "network_mode": null,
+        "requires_compatibilities": null
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "terraform plan JSON",
+    "name": "infra.planned.database",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "architecture",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "class, GiB, engine",
+    "value": [
+      {
+        "allocated_storage": 20,
+        "engine": "postgres",
+        "engine_version": null,
+        "instance_class": "db.t4g.micro",
+        "multi_az": false,
+        "storage_type": null
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "terraform plan JSON",
+    "name": "infra.planned.orchestration",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "architecture",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "state machines",
+    "value": [
+      {
+        "name": "fixture-prepare",
+        "type": null
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "terraform plan JSON",
+    "name": "infra.planned.log_retention_days",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "aws",
+    "source": "deploy record",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "days",
+    "value": [
+      3
+    ],
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "monotonic clock around the command",
+    "name": "provision.plan_seconds",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": 60.0,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "monotonic clock around the command",
+    "name": "provision.apply_seconds",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": 780.0,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "stage record timestamps",
+    "name": "provision.total_seconds",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": 900.0,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "inventory before destroy (cleanup role)",
+    "name": "infra.observed.resource_count",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "destroy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "resources",
+    "value": 4,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "inventory before destroy",
+    "name": "infra.observed.by_kind",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "aws",
+    "source": "destroy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "resources per kind",
+    "value": {
+      "db-instance": 1,
+      "log-group": 1,
+      "state-machine": 1,
+      "task-definition": 1
+    },
+    "window": null
+  }
+]

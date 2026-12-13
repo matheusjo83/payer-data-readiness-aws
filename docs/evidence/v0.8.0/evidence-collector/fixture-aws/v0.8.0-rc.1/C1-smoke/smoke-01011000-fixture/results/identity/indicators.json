@@ -1,0 +1,346 @@
+[
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "constant of the implementation",
+    "name": "run.cloud_provider",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "collector",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "aws",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "campaign controller constant",
+    "name": "run.region",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "campaign records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "us-east-1",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "workflow input",
+    "name": "run.campaign",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "campaign records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "C1-smoke",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "deploy stage",
+    "name": "run.deployment_id",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "smoke-01011000-fixture",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "stage record",
+    "name": "run.started_at",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "preflight record",
+    "tier": "c1-required",
+    "timestamp": "2026-01-01T10:00:00Z",
+    "unit": "UTC timestamp",
+    "value": "2026-01-01T10:00:00Z",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "stage records",
+    "name": "run.finished_at",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "stage records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "UTC timestamp",
+    "value": "2026-01-01T10:59:00Z",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "candidate check (ADR 0011)",
+    "name": "code.commit",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "preflight identity.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "git commit",
+    "value": "0000000000000000000000000000000000000000",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "candidate check",
+    "name": "code.tag",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "preflight identity.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "v0.8.0-rc.1",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "candidate check",
+    "name": "authorization.commit",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "preflight identity.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "git commit",
+    "value": "1111111111111111111111111111111111111111",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "candidate check",
+    "name": "authorization.approval_row",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "preflight identity.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "D-00",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "GitHub run context",
+    "name": "workflow.ref",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "preflight identity.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "OWNER/REPO/.github/workflows/campaign.yml@refs/heads/main",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "GitHub run context",
+    "name": "workflow.run_id",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "preflight identity.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "1",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "digest record checked before deploy",
+    "name": "image.pipeline.digest",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "images/digests.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "sha256 digest",
+    "value": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "upstream.lock at the code commit",
+    "name": "upstream.version",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "upstream.lock",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "v3.9.0 (7920c4d)",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "versions.tf",
+    "name": "toolchain.terraform_version",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "repository",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "version",
+    "value": "~> 1.17.0",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": ".terraform.lock.hcl",
+    "name": "toolchain.providers",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "repository",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "versions",
+    "value": {
+      "hashicorp/aws": "6.75.0"
+    },
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "simulated",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "offline fixture"
+    ],
+    "method": "image base pinned by digest",
+    "name": "toolchain.python_version",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "images/pipeline/Dockerfile",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "version",
+    "value": "3.12-slim",
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "not_available",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "upstream requirements not fetched where the package was built"
+    ],
+    "method": "upstream requirements at the pin",
+    "name": "toolchain.dbt_version",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "repository (.upstream when fetched)",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "version",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "identity",
+    "classification": "not_available",
+    "contract_version": "1.0.0",
+    "limitations": [
+      "C1 uses upstream's pinned generator defaults; they are not exported separately by the workload (the prepared manifest records files and hashes)"
+    ],
+    "method": "upstream defaults at the pin; not overridden by the C1 workload",
+    "name": "dataset.generator",
+    "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
+    "scope": "common",
+    "source": "upstream pin",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "parameters",
+    "value": null,
+    "window": null
+  }
+]

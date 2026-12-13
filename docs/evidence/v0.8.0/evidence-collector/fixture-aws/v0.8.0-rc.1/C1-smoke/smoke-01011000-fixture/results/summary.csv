@@ -1,0 +1,73 @@
+name,category,scope,tier,classification,unit,value,source,timestamp,limitations
+run.cloud_provider,identity,common,c1-required,simulated,text,"""aws""",collector,,offline fixture
+run.region,identity,common,c1-required,simulated,text,"""us-east-1""",campaign records,,offline fixture
+run.campaign,identity,common,c1-required,simulated,text,"""C1-smoke""",campaign records,,offline fixture
+run.deployment_id,identity,common,c1-required,simulated,text,"""smoke-01011000-fixture""",deploy record,,offline fixture
+run.started_at,identity,common,c1-required,simulated,UTC timestamp,"""2026-01-01T10:00:00Z""",preflight record,2026-01-01T10:00:00Z,offline fixture
+run.finished_at,identity,common,c1-required,simulated,UTC timestamp,"""2026-01-01T10:59:00Z""",stage records,,offline fixture
+code.commit,identity,common,c1-required,simulated,git commit,"""0000000000000000000000000000000000000000""",preflight identity.json,,offline fixture
+code.tag,identity,common,c1-required,simulated,text,"""v0.8.0-rc.1""",preflight identity.json,,offline fixture
+authorization.commit,identity,common,c1-required,simulated,git commit,"""1111111111111111111111111111111111111111""",preflight identity.json,,offline fixture
+authorization.approval_row,identity,common,c1-required,simulated,text,"""D-00""",preflight identity.json,,offline fixture
+workflow.ref,identity,common,c1-required,simulated,text,"""OWNER/REPO/.github/workflows/campaign.yml@refs/heads/main""",preflight identity.json,,offline fixture
+workflow.run_id,identity,common,c1-required,simulated,text,"""1""",preflight identity.json,,offline fixture
+image.pipeline.digest,identity,common,c1-required,simulated,sha256 digest,"""sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff""",images/digests.json,,offline fixture
+upstream.version,identity,common,c1-required,simulated,text,"""v3.9.0 (7920c4d)""",upstream.lock,,offline fixture
+toolchain.terraform_version,identity,common,c1-required,simulated,version,"""~> 1.17.0""",repository,,offline fixture
+toolchain.providers,identity,common,c1-required,simulated,versions,"{""hashicorp/aws"": ""6.75.0""}",repository,,offline fixture
+toolchain.python_version,identity,common,c1-complementary,simulated,version,"""3.12-slim""",images/pipeline/Dockerfile,,offline fixture
+toolchain.dbt_version,identity,common,c1-complementary,not_available,version,null,repository (.upstream when fetched),,upstream requirements not fetched where the package was built
+dataset.generator,identity,common,c1-complementary,not_available,parameters,null,upstream pin,,C1 uses upstream's pinned generator defaults; they are not exported separately by the workload (the prepared manifest records files and hashes)
+infra.planned.resource_count,infrastructure,common,c1-required,simulated,resources,4,deploy record,,offline fixture
+infra.planned.by_type,infrastructure,aws,c1-required,simulated,resources per type,"{""aws_cloudwatch_log_group"": 1, ""aws_db_instance"": 1, ""aws_ecs_task_definition"": 1, ""aws_sfn_state_machine"": 1}",deploy record,,offline fixture
+infra.planned.compute,infrastructure,architecture,c1-required,simulated,vCPU units and MiB per task family,"[{""cpu"": ""1024"", ""cpu_architecture"": ""ARM64"", ""family"": ""fixture-pipeline"", ""memory"": ""4096"", ""network_mode"": null, ""requires_compatibilities"": null}]",deploy record,,offline fixture
+infra.planned.database,infrastructure,architecture,c1-required,simulated,"class, GiB, engine","[{""allocated_storage"": 20, ""engine"": ""postgres"", ""engine_version"": null, ""instance_class"": ""db.t4g.micro"", ""multi_az"": false, ""storage_type"": null}]",deploy record,,offline fixture
+infra.planned.orchestration,infrastructure,architecture,c1-required,simulated,state machines,"[{""name"": ""fixture-prepare"", ""type"": null}]",deploy record,,offline fixture
+infra.planned.log_retention_days,infrastructure,aws,c1-complementary,simulated,days,[3],deploy record,,offline fixture
+provision.plan_seconds,infrastructure,common,c1-required,simulated,seconds,60.0,deploy record,,offline fixture
+provision.apply_seconds,infrastructure,common,c1-required,simulated,seconds,780.0,deploy record,,offline fixture
+provision.total_seconds,infrastructure,common,c1-required,simulated,seconds,900.0,deploy record,,offline fixture
+orchestration.executions,orchestration,common,c1-required,simulated,list,"[{""machine"": ""lakehouse-full-refresh"", ""seconds"": 240.0, ""started_at"": ""2026-01-01T10:28:00Z"", ""status"": ""SUCCEEDED"", ""stopped_at"": ""2026-01-01T10:32:00Z""}, {""machine"": ""prepare"", ""seconds"": 720.0, ""started_at"": ""2026-01-01T10:16:00Z"", ""status"": ""SUCCEEDED"", ""stopped_at"": ""2026-01-01T10:28:00Z""}, {""machine"": ""smart-key-writer"", ""seconds"": 240.0, ""started_at"": ""2026-01-01T10:32:00Z"", ""status"": ""SUCCEEDED"", ""stopped_at"": ""2026-01-01T10:36:00Z""}]",smoke records,,offline fixture
+orchestration.states,orchestration,common,c1-required,simulated,list,"[{""entered_at"": ""2026-01-01T10:28:00Z"", ""exited_at"": ""2026-01-01T10:32:00Z"", ""machine"": ""lakehouse-full-refresh"", ""name"": ""lakehouse"", ""seconds"": 240.0}, {""entered_at"": ""2026-01-01T10:16:00Z"", ""exited_at"": ""2026-01-01T10:20:00Z"", ""machine"": ""prepare"", ""name"": ""seed"", ""seconds"": 240.0}, {""entered_at"": ""2026-01-01T10:20:00Z"", ""exited_at"": ""2026-01-01T10:24:00Z"", ""machine"": ""prepare"", ""name"": ""pbm"", ""seconds"": 240.0}, {""entered_at"": ""2026-01-01T10:24:00Z"", ""exited_at"": ""2026-01-01T10:28:00Z"", ""machine"": ""prepare"", ""name"": ""synthea"", ""seconds"": 240.0}, {""entered_at"": ""2026-01-01T10:32:00Z"", ""exited_at"": ""2026-01-01T10:36:00Z"", ""machine"": ""smart-key-writer"", ""name"": ""fhir-clients"", ""seconds"": 240.0}]",smoke records,,offline fixture
+orchestration.task_exit_codes,orchestration,common,c1-required,simulated,exit codes,"[{""exit_codes"": [0], ""family"": ""fixture-lakehouse""}, {""exit_codes"": [0], ""family"": ""fixture-seed""}, {""exit_codes"": [0], ""family"": ""fixture-pbm""}, {""exit_codes"": [0], ""family"": ""fixture-synthea""}, {""exit_codes"": [0], ""family"": ""fixture-fhir-clients""}]",smoke records,,offline fixture
+orchestration.task_startup_seconds,orchestration,common,c1-required,simulated,seconds,"[{""family"": ""fixture-lakehouse"", ""pull_seconds"": 30.0, ""seconds"": 45.0}, {""family"": ""fixture-seed"", ""pull_seconds"": 30.0, ""seconds"": 45.0}, {""family"": ""fixture-pbm"", ""pull_seconds"": 30.0, ""seconds"": 45.0}, {""family"": ""fixture-synthea"", ""pull_seconds"": 30.0, ""seconds"": 45.0}, {""family"": ""fixture-fhir-clients"", ""pull_seconds"": 30.0, ""seconds"": 45.0}]",smoke records,,offline fixture
+orchestration.task_run_seconds,orchestration,common,c1-required,simulated,seconds,"[{""family"": ""fixture-lakehouse"", ""seconds"": 190.0}, {""family"": ""fixture-seed"", ""seconds"": 190.0}, {""family"": ""fixture-pbm"", ""seconds"": 190.0}, {""family"": ""fixture-synthea"", ""seconds"": 190.0}, {""family"": ""fixture-fhir-clients"", ""seconds"": 190.0}]",smoke records,,offline fixture
+orchestration.failures,orchestration,common,c1-required,simulated,count,0,smoke records,,offline fixture
+orchestration.retries,orchestration,common,c1-required,simulated,count,0,smoke records,,offline fixture
+orchestration.throttling,orchestration,common,c1-required,simulated,count,0,smoke records,,offline fixture
+orchestration.timeouts,orchestration,common,c1-required,simulated,count,0,smoke records,,offline fixture
+orchestration.cancellations,orchestration,common,c1-required,simulated,count,0,smoke records,,offline fixture
+campaign.workload_seconds,orchestration,common,c1-required,simulated,seconds,1200.0,smoke records,,offline fixture
+campaign.stage_outcomes,execution,common,c1-required,simulated,outcomes,"{""audit"": ""success"", ""benchmark"": ""not run"", ""deploy"": ""success"", ""destroy"": ""success"", ""export"": ""success"", ""preflight"": ""success"", ""reconcile"": ""not run"", ""report"": ""success"", ""smoke"": ""success""}",stage records,,offline fixture
+steps.results,data-quality,common,c1-required,simulated,list,"[{""artifacts_published"": {""bytes"": 1048576, ""files"": 10}, ""cgroup_memory_peak_mb"": 900.0, ""exit_code"": 0, ""mean_cpu_pct"": 60.0, ""seconds"": 185.0, ""step"": ""seed""}, {""artifacts_published"": {""bytes"": 1048576, ""files"": 10}, ""cgroup_memory_peak_mb"": 900.0, ""exit_code"": 0, ""mean_cpu_pct"": 60.0, ""seconds"": 185.0, ""step"": ""pbm""}, {""artifacts_published"": {""bytes"": 1048576, ""files"": 10}, ""cgroup_memory_peak_mb"": 900.0, ""exit_code"": 0, ""mean_cpu_pct"": 60.0, ""seconds"": 185.0, ""step"": ""synthea""}, {""artifacts_published"": null, ""cgroup_memory_peak_mb"": 900.0, ""exit_code"": 0, ""mean_cpu_pct"": 60.0, ""seconds"": 185.0, ""step"": ""lakehouse""}, {""artifacts_published"": null, ""cgroup_memory_peak_mb"": 900.0, ""exit_code"": 0, ""mean_cpu_pct"": 60.0, ""seconds"": 185.0, ""step"": ""fhir-clients""}]",task logs (run role),,offline fixture
+quality.functional,data-quality,common,c1-required,simulated,boolean,true,smoke records,,offline fixture
+data.artifacts_published,data-quality,common,c1-required,simulated,files and bytes per step,"{""pbm"": {""bytes"": 1048576, ""files"": 10}, ""seed"": {""bytes"": 1048576, ""files"": 10}, ""synthea"": {""bytes"": 1048576, ""files"": 10}}",task logs,,offline fixture
+quality.dbt_summary,data-quality,common,c1-complementary,simulated,tests,"[{""error"": 0, ""no_op"": null, ""pass"": 120, ""skip"": 0, ""total"": 120, ""warn"": 0}]",task logs,,offline fixture
+fhir.resources_by_type,fhir,common,c1-complementary,not_available,resources per type,null,task logs,,not printed by the C1 workload's steps in a parseable form
+smart.key_writer,fhir,common,c1-required,simulated,status,"""SUCCEEDED""",smoke records,,offline fixture
+fhir.validation,fhir,common,c2,not_applicable,results,null,C2,,reserved for C2
+interop.crd_dtr_pas,fhir,common,c3,not_applicable,results,null,C3,,reserved for C3
+performance.memory_peak_mb,performance,common,c1-required,simulated,MiB,"{""fhir-clients"": 900.0, ""lakehouse"": 900.0, ""pbm"": 900.0, ""seed"": 900.0, ""synthea"": 900.0}",task logs,,offline fixture
+performance.cpu_mean_pct,performance,common,c1-complementary,simulated,percent,"{""fhir-clients"": 60.0, ""lakehouse"": 60.0, ""pbm"": 60.0, ""seed"": 60.0, ""synthea"": 60.0}",task logs,,offline fixture
+performance.throughput_bytes_per_s,performance,common,c1-complementary,simulated,bytes per second,"{""pbm"": 5668.0, ""seed"": 5668.0, ""synthea"": 5668.0}",derived,,derived: published bytes over the step's seconds; offline fixture
+performance.latency,performance,common,c3,not_applicable,ms percentiles,null,C3,,reserved for C3 (k6)
+performance.database_metrics,performance,aws,future,not_available,metrics,null,not collected,,"needs cloudwatch:GetMetricData, not granted to any campaign role"
+security.stage_identities,security,common,c1-required,simulated,roles,"{""audit"": true, ""deploy"": true, ""destroy"": true, ""smoke"": true}",stage records,,offline fixture
+security.image_scan,security,common,c1-required,simulated,findings,"{""critical"": 0, ""high"": 0, ""status"": ""COMPLETE""}",images/digests.json,,offline fixture
+security.sbom_and_provenance,security,common,c1-required,simulated,hashes,"{""provenance"": ""attested"", ""sbom_sha256"": ""eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee""}",images/digests.json,,offline fixture
+security.lease,security,common,c1-required,simulated,generations,"{""audit"": ""released"", ""deploy"": 3, ""destroy"": 5}","deploy, destroy and audit records",,offline fixture
+security.historical_controls,security,common,c1-complementary,simulated,references,"{""A1a"": ""docs/evidence/v0.8.0/a1a-results.md"", ""A1b"": ""29/29 (D-88)"", ""A2, watchdog, F-12"": ""docs/evidence/v0.8.0/o1-results.md""}",repository evidence,,"historical: validated before this run, against the controls at that time; not observed here; offline fixture"
+cost.estimate_usd,costs,common,c1-required,simulated,USD,2.48,preflight record,,offline fixture
+cost.guard,costs,common,c1-required,simulated,USD,"[{""allocation_usd"": 3, ""projected_usd"": 1.1, ""state"": ""ok""}]",smoke records,,offline fixture
+cost.infrastructure_hours,costs,common,c1-required,simulated,hours,0.75,report,,offline fixture
+cost.execution_estimate_usd,costs,common,c1-required,simulated,USD,1.2,report,,offline fixture
+cost.billed_usd,costs,common,c1-complementary,not_available,USD,null,not available at the run,,"billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05)"
+infra.observed.resource_count,infrastructure,common,c1-required,simulated,resources,4,destroy record,,offline fixture
+infra.observed.by_kind,infrastructure,aws,c1-required,simulated,resources per kind,"{""db-instance"": 1, ""log-group"": 1, ""state-machine"": 1, ""task-definition"": 1}",destroy record,,offline fixture
+cleanup.seconds,cleanup,common,c1-required,simulated,seconds,1080.0,destroy record,,offline fixture
+cleanup.outcome,cleanup,common,c1-required,simulated,outcome,"{""outcome"": ""success"", ""registry"": ""audited-clean""}",destroy record,,offline fixture
+cleanup.evidence_bucket,cleanup,aws,c1-required,simulated,text,"""verified""",destroy record,,offline fixture
+audit.residual_count,audit,common,c1-required,simulated,resources,0,audit record,,offline fixture
+audit.result,audit,common,c1-required,simulated,outcome,"{""agreement"": ""consistent"", ""outcome"": ""success""}",audit record,,offline fixture
+audit.lease_status,audit,common,c1-required,simulated,text,"""released""",audit record,,offline fixture
+audit.audited_clean,audit,common,c1-required,simulated,boolean,true,report,,offline fixture

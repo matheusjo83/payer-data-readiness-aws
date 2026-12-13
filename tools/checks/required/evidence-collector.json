@@ -1,0 +1,28 @@
+{
+  "group": "evidence-collector",
+  "decision": "Owner, 2026-12-13: Evidence Collector required for C1 (contract pdr-evidence-contract 1.0.0, phases, package, failure behaviour)",
+  "registered_at": "Evidence Collector pull request",
+  "required": {
+    "unittest": [
+      "tests.test_evidence_collector.CollectorsTest.test_history_summary_counts_retries_throttling_and_reads_the_task",
+      "tests.test_evidence_collector.CollectorsTest.test_timeouts_and_aborts",
+      "tests.test_evidence_collector.CollectorsTest.test_step_lines_and_dbt_summary_from_the_json_wrapper",
+      "tests.test_evidence_collector.CollectorsTest.test_planned_infrastructure_keeps_allowlisted_fields_only",
+      "tests.test_evidence_collector.PackageTest.test_every_indicator_is_a_contract_record_with_a_classification",
+      "tests.test_evidence_collector.PackageTest.test_layout_names_provider_release_campaign_and_deployment",
+      "tests.test_evidence_collector.PackageTest.test_contract_and_classification_rules",
+      "tests.test_evidence_collector.PackageTest.test_fixture_is_simulated_and_never_complete",
+      "tests.test_evidence_collector.PackageTest.test_missing_records_are_not_available_and_make_it_incomplete",
+      "tests.test_evidence_collector.PackageTest.test_complementary_gaps_never_block",
+      "tests.test_evidence_collector.PackageTest.test_pre_cleanup_phase_leaves_cleanup_and_audit_pending",
+      "tests.test_evidence_collector.PackageTest.test_sanitized_before_it_leaves",
+      "tests.test_evidence_collector.PackageTest.test_deployments_are_isolated_and_the_build_is_idempotent",
+      "tests.test_evidence_collector.PackageTest.test_tampering_is_detected",
+      "tests.test_evidence_collector.PackageTest.test_csv_and_markdown_cover_every_indicator",
+      "tests.test_evidence_collector.StageIntegrationTest.test_a_collection_failure_is_recorded_and_the_stage_goes_on",
+      "tests.test_evidence_collector.StageIntegrationTest.test_the_committed_example_is_a_verified_fixture",
+      "tests.test_evidence_collector.StageIntegrationTest.test_the_fixture_command_writes_a_verified_example",
+      "tests.test_campaign.StageTest.test_report_succeeds_only_with_the_required_evidence"
+    ]
+  }
+}

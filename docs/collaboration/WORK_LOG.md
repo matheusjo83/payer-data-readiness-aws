@@ -1207,3 +1207,19 @@ Figures are measured unless marked as estimates.
 - The two cases left inconclusive by the second run are shown.
 - The audit is clean.
 
+
+
+## 2026-12-13 — Claude Code — candidate identity, reproducibility, Evidence Collector
+
+- **#53:**
+  - A-81 fix with a dedicated BuildKit builder pinned by digest; pipeline and api reproducible
+    (measured locally);
+  - ADR 0011: the code is the tag's commit; the authorization is at a descendant with a
+    records-only delta checked for meaning; five identities;
+  - `publish.yml` builds from the tag;
+  - `campaign.yml` gate, with disable-retry.
+- **Evidence Collector:** `tools/evidence/` (contract, collectors, package);
+  `tools/lifecycle/campaign.py` integration; 18 collector tests; fixture package; go/no-go and
+  O-2 block; effort consolidation.
+- **Read-only checks:** environments, secrets (names only) and rulesets. Two divergences:
+  `aws-publish` has no reviewer, and there is no tag ruleset.

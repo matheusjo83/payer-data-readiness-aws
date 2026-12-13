@@ -1,0 +1,9 @@
+{
+  "provider": "aws",
+  "campaign": "C1-smoke",
+  "release": "v0.8.0-rc.1",
+  "deployment_id": "smoke-01011000-fixture",
+  "region": "us-east-1",
+  "phase": "final",
+  "fixture": true
+}

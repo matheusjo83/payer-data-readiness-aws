@@ -1,0 +1,20 @@
+{
+  "stage": "smoke",
+  "started_at": "2026-01-01T10:16:00Z",
+  "finished_at": "2026-01-01T10:36:00Z",
+  "outcome": "success",
+  "guards": [
+    {
+      "guard": "identity",
+      "ok": true
+    }
+  ],
+  "cost": [
+    {
+      "state": "ok",
+      "projected_usd": 1.1,
+      "allocation_usd": 3
+    }
+  ],
+  "actions": []
+}

@@ -1,0 +1,20 @@
+{
+  "stage": "audit",
+  "started_at": "2026-01-01T10:57:00Z",
+  "finished_at": "2026-01-01T10:58:00Z",
+  "outcome": "success",
+  "audit": {
+    "residual": [],
+    "listing_errors": []
+  },
+  "agreement": "consistent",
+  "lease": {
+    "status": "released"
+  },
+  "guards": [
+    {
+      "guard": "identity",
+      "ok": true
+    }
+  ]
+}

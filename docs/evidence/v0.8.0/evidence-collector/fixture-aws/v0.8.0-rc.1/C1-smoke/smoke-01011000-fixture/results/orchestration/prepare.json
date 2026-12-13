@@ -1,0 +1,73 @@
+{
+  "machine": "prepare",
+  "status": "SUCCEEDED",
+  "started_at": "2026-01-01T10:16:00Z",
+  "stopped_at": "2026-01-01T10:28:00Z",
+  "seconds": 720.0,
+  "states": [
+    {
+      "name": "seed",
+      "entered_at": "2026-01-01T10:16:00Z",
+      "exited_at": "2026-01-01T10:20:00Z",
+      "seconds": 240.0
+    },
+    {
+      "name": "pbm",
+      "entered_at": "2026-01-01T10:20:00Z",
+      "exited_at": "2026-01-01T10:24:00Z",
+      "seconds": 240.0
+    },
+    {
+      "name": "synthea",
+      "entered_at": "2026-01-01T10:24:00Z",
+      "exited_at": "2026-01-01T10:28:00Z",
+      "seconds": 240.0
+    }
+  ],
+  "tasks": [
+    {
+      "state": "seed",
+      "result": "TaskSucceeded",
+      "family": "fixture-seed",
+      "cpu": "1024",
+      "memory": "4096",
+      "startup_seconds": 45.0,
+      "pull_seconds": 30.0,
+      "run_seconds": 190.0,
+      "exit_codes": [
+        0
+      ]
+    },
+    {
+      "state": "pbm",
+      "result": "TaskSucceeded",
+      "family": "fixture-pbm",
+      "cpu": "1024",
+      "memory": "4096",
+      "startup_seconds": 45.0,
+      "pull_seconds": 30.0,
+      "run_seconds": 190.0,
+      "exit_codes": [
+        0
+      ]
+    },
+    {
+      "state": "synthea",
+      "result": "TaskSucceeded",
+      "family": "fixture-synthea",
+      "cpu": "1024",
+      "memory": "4096",
+      "startup_seconds": 45.0,
+      "pull_seconds": 30.0,
+      "run_seconds": 190.0,
+      "exit_codes": [
+        0
+      ]
+    }
+  ],
+  "errors": [],
+  "retries": 0,
+  "throttling": 0,
+  "timeouts": 0,
+  "aborted": false
+}
