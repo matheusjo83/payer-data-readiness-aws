@@ -1366,3 +1366,10 @@ Figures are measured unless marked as estimates.
   of the guardrails topic. The inventory now identifies that topic by exact name; the deny is kept.
   An IAM-level alternative was drafted and dropped (the ADR rejects weakening a guardrail for a
   read). See [record](../evidence/v0.8.0/rc2-authenticated-validation.md).
+
+## 2026-12-13 — Claude Code (keyed cleanup handoff, 0.8-52)
+
+- Cleanup plan `clean` after #63; the owner-authorized execute stopped before any action on two
+  pre-existing defects of the keyed handoff (A-71). Fixed with the first tests of that path; the
+  salt is public in step logs, so keys are hashed without the account ID (0.8-53). Lease released by verify, registry
+  `active`. See [record](../evidence/v0.8.0/rc2-authenticated-validation.md#6-recovery-cleanup-plan-clean-first-execute-refused-2026-12-13-after-63).

@@ -1,0 +1,30 @@
+{
+  "group": "cleanup-keyed-handoff",
+  "decision": "Recovery of smoke-12131709-1158 (run 49171278579, owner-authorized execute): the keyed plan handoff of cleanup.yml refused an empty plan and raised on any non-empty one; both fixed with tests of the keyed path; the keyed hashes no longer carry the account ID, so the salt visible in the public step logs reveals nothing that is not public (0.8-53)",
+  "registered_at": "cleanup keyed handoff pull request",
+  "required": {
+    "lease_mutations": [
+      "cleanup-empty-handoff-read-as-unsalted",
+      "cleanup-empty-handoff-salt-unchecked",
+      "cleanup-handoff-count-unchecked",
+      "cleanup-handoff-hash-keeps-the-account",
+      "cleanup-keyed-allowed-keys-iterates-assessment",
+      "cleanup-keyed-path-end-to-end"
+    ],
+    "iam_mutations": [],
+    "unittest": [
+      "tests.test_cleanup.CleanupTest.test_03a_keyed_handoff_as_in_cleanup_yml",
+      "tests.test_cleanup.CleanupTest.test_03b_keyed_empty_plan_is_executed_not_refused",
+      "tests.test_cleanup_handoff.Handoff.test_a_public_salt_does_not_reveal_the_account",
+      "tests.test_cleanup_handoff.Handoff.test_count_must_match",
+      "tests.test_cleanup_handoff.Handoff.test_empty_plan_is_valid_and_allows_nothing",
+      "tests.test_cleanup_handoff.Handoff.test_empty_plan_still_refuses_anything_found_since",
+      "tests.test_cleanup_handoff.Handoff.test_empty_plan_with_another_salt_is_refused",
+      "tests.test_cleanup_handoff.Handoff.test_missing_salt_or_hashes_is_refused",
+      "tests.test_cleanup_handoff.Handoff.test_non_empty_plan_unchanged",
+      "tests.test_cleanup_handoff.Handoff.test_the_handoff_carries_no_identifier"
+    ],
+    "terraform_test": []
+  },
+  "retired": []
+}

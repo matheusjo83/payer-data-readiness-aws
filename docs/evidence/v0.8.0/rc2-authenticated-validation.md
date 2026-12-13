@@ -98,3 +98,54 @@ read from the deny) was drafted and dropped before review because it contradicts
 rejected alternative. Cost of the sequence (estimate): no charge (IAM, the Lambda code update,
 read-only calls). No indicator is filled with zero for what was not collected. The experiment is
 not classified as a success. NOT SHOWN EQUIVALENT is kept.
+
+## 6. Recovery: cleanup plan clean, first execute refused (2026-12-13, after #63)
+
+| Time (UTC) | Step | Result |
+|---|---|---|
+| 21:56:00 | the owner merges #63 (`68de13a`) | — |
+| 22:14:27 | cleanup plan, run 49171125364 | **`clean`**: 13 services read, no inconsistency, 0 eligible resources, 0 actions; the D2 validation under the real cleanup role is complete |
+| 22:16 to 22:17 | cleanup **execute**, run 49171278579 (owner-authorized; `confirm` set, evidence `keep`) | plan job `clean`; execute job took the lease over from the campaign (generation 2, `takeover from campaign (external check)`) and stopped before any action: **`inconsistent`, "the plan handoff cannot be checked without its salt"**; verify job `inconsistent`, no registry write, **lease released** with outcome `inconsistent` (its normal path: the execute job leaves the lease to verify) |
+
+State afterwards (read only, owner's profile): lease `released` (generation 2, outcome
+`inconsistent`); registry entry `active`, unchanged. No resource was touched. The environment
+`aws-campaign-cleanup` asked for no review, so there was no approval step to see.
+
+**Two defects in the keyed plan handoff (since `173f6dc`, A-71; not from rc.2).** The salt did
+reach the execute job (the step's environment shows a 64-character value).
+
+1. `compare_with_plan` read an empty hash list as a missing one (`not plan.get("hashes")`), so
+   an empty plan, the expected plan for a deployment that created nothing, could never pass.
+2. `allowed_keys` iterated the `Assessment` itself, which is not iterable: any non-empty plan
+   would have raised `TypeError` in the execute job after the lease was taken.
+
+No unit test covered the keyed path (only the workflow template's wiring); the simulation and
+A1b used the full plan. Correction: an empty list is valid, but it must agree with its
+`eligible_count` and, with no hash to show it, with its `check` under this salt; `allowed_keys`
+iterates the keys. New tests: `tests/test_cleanup_handoff.py` (7) and two fake-cloud runs of the
+`cleanup.yml` path (`test_03a`, `test_03b`), each failing without the correction. Five code
+mutations, all detected.
+
+**Salt visible in the public step logs (0.8-53), assessed and fixed in the same pull request.**
+The handoff's docstring says the salt never appears in a log, but GitHub prints each step's
+environment and the repository is public, so the salt (log) and the hashes (artifact) are both
+readable. Masking would drop the value from the job outputs. Risk: the only non-public part of
+an eligible key is the account ID (inside ARN-shaped keys such as task definitions), and 10^12
+guesses can be tested offline. Exposure so far: none (every keyed handoff published had an empty
+hash list; the non-empty path raised before this fix). Fix: the account ID is replaced in each key
+before it is hashed, so a public salt confirms only names already derived from the public
+deployment ID. No secret, workflow or IAM change. Test:
+`test_a_public_salt_does_not_reveal_the_account`; one more mutation, detected.
+
+**My error.** Before the execute, I described what verify writes on success but not that a
+failed execute still ends with verify releasing the lease. The release is the designed path
+(not a forced release, not `audited-clean`), and nothing was deleted. Next time the owner sees
+both outcomes before authorizing.
+
+**EEF.** Defects found by the authenticated recovery: 2 (both pre-existing), plus 1 design gap
+(0.8-53), all fixed in one pull request.
+Owner interventions: 3 more (merge, two dispatches). Cost (estimate): no charge.
+
+**Next (each under authorization):** merge of the correction; cleanup plan; cleanup execute
+again (expected, hypothesis: execute `clean` with 0 actions; verify `clean`, registry
+`audited-clean`, lease released); the independent audit.
