@@ -1,5 +1,14 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, pre-pin check, 0.8-41)
+
+- **Not pinned.** X was not pinned at `64399a7`: six tests asserted the pre-activation state and
+  would have failed in the O-2 and O-3 record pull requests (tests are fixed at X).
+- **Fix pull request:** the six tests are state-aware, with no relaxation. It is verified in four
+  states: now, O-2, digest and O-3.
+- **Next:** merge the fix; X = its merge commit; then the O-2 pull request (prepared, rebased on
+  the new X).
+
 ## Verified checkpoint — 2026-12-13, later (Claude Code, EEF adoption, D-91)
 
 - **Merged:** #53 and #54 (`71a7ef9`). Owner decision D-91: technical approval, EEF formalized,

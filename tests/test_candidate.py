@@ -93,12 +93,22 @@ class NeverAReleaseTest(unittest.TestCase):
             self.assertTrue(c["required_tests"], "a candidate keeps the CI gates")
 
     def test_repository_rc1_is_not_admitted_until_authorized(self):
+        """Before O-2: proposed, unpinned, refused. After the O-2 records (ADR 0011; tests are fixed
+        at the pinned commit, so this test holds in both states): authorized only with a full pinned
+        commit and its own approval row, for C1-smoke only."""
         g = json.loads((ROOT / "release-gates.json").read_text())
         rc1 = next(c for c in g["candidates"] if c["version"] == "v0.8.0-rc.1")
-        self.assertEqual((rc1["status"], rc1["commit"], rc1["campaigns"]), ("proposed", None, ["C1-smoke"]))
-        ok, msg = preflight.gate_condition(g, "v0.8.0-rc.1", "aws", "C1-smoke")
-        self.assertFalse(ok)
-        self.assertIn("only an authorized candidate", msg)
+        self.assertIn(rc1["status"], ("proposed", "authorized"))
+        self.assertEqual(rc1["campaigns"], ["C1-smoke"])
+        if rc1["status"] == "proposed":
+            self.assertIsNone(rc1["commit"])
+            ok, msg = preflight.gate_condition(g, "v0.8.0-rc.1", "aws", "C1-smoke")
+            self.assertFalse(ok)
+            self.assertIn("only an authorized candidate", msg)
+        else:
+            self.assertRegex(str(rc1["commit"]), r"^[0-9a-f]{40}$")
+            self.assertIsNotNone(C.approval_row((ROOT / "docs/05-approvals.md").read_text(), "v0.8.0-rc.1"))
+            self.assertFalse(C.admission(g, "v0.8.0-rc.1", "C2-benchmark", MODEL)[0])
 
 
 class AdmissionTest(unittest.TestCase):

@@ -157,3 +157,27 @@ Everything else is automated or read by the agent.
 - O-2 preparation pull request and digest pull request: under 1 h of agent work each.
 - C1 itself: about 2 h of wall time.
 - Durable evidence and results record: about 1 h.
+
+## 8. Pre-pin check: the record pull requests must keep CI green (2026-12-13)
+
+Tests are part of the candidate's code (ADR 0011), so they must already hold in every state the
+later records create. Before pinning X, the agent simulates the states on a throwaway branch and
+runs the whole suite in each:
+- O-2: rc.1 authorized at X, the approval row, the `publish.yml` copy and its manifest;
+- the digest record;
+- O-3: the operational `campaign.yml` copy and `approved-campaign.json`.
+
+The first run of this check, at the merge commit of #55, found six tests that assert the earlier
+state:
+
+| Test | State it asserted |
+|---|---|
+| `test_candidate` rc.1 | `proposed`, no commit |
+| `test_publish_template` | no active `publish.yml` |
+| `test_campaign_template` | the A1b copy at the campaign path |
+| `test_a1b_workflow` | the A1b copy at the campaign path |
+| `test_a1b_activation`, two tests | the A1b copy at the campaign path |
+
+They were fixed before any pin (0.8-41). The digest record broke none. Each test now accepts only
+the earlier state or the exact activated one; nothing was relaxed.
+
