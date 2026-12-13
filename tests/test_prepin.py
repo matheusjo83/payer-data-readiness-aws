@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import sys
 import unittest
+from typing import ClassVar
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,7 +35,12 @@ class Repo:
 class GitHub:
     """Every required job succeeded on `sha`; lifecycle scenarios as given."""
 
-    def __init__(self, sha=X2, lifecycle=prepin.LIFECYCLE, conclusion="success", ancestry=(X2,)):
+    # A lifecycle run's own conclusion is the scenario's outcome, as on GitHub (runs 49176088892 to
+    # 49176097578): only success ends "success"; the verify job is what passes or fails.
+    OUTCOME: ClassVar[dict] = {"success": "success", "failure": "failure", "cancel": "cancelled", "timeout": "failure"}
+
+    def __init__(self, sha=X2, lifecycle=prepin.LIFECYCLE, conclusion="success", ancestry=(X2,), verify="success"):
+        self.verify = verify
         self.ancestry, self.sha = list(ancestry), sha
         self.runs = []
         for i, wf in enumerate(("ci", "images")):
@@ -42,7 +48,8 @@ class GitHub:
                               "run_started_at": "2026-12-14T00:00:00Z", "display_title": wf, "conclusion": "success"})
         for j, s in enumerate(lifecycle):
             self.runs.append({"id": 10 + j, "path": ".github/workflows/lifecycle.yml", "status": "completed", "head_sha": sha,
-                              "run_started_at": "2026-12-14T00:00:00Z", "display_title": f"lifecycle ({s})", "conclusion": conclusion})
+                              "run_started_at": "2026-12-14T00:00:00Z", "display_title": f"lifecycle ({s})",
+                              "conclusion": self.OUTCOME[s] if conclusion == "success" else conclusion})
 
     def runs_for(self, sha):
         return [r for r in self.runs if r["head_sha"] == sha]
@@ -50,10 +57,12 @@ class GitHub:
     latest_run = gate.GitHub.latest_run
 
     def jobs(self, run):
-        names = {"ci": ["checks", "lint", "security", "terraform", "adapters"], "images": ["build"], "lifecycle": ["verify"]}
+        names = {"ci": ["checks", "lint", "security", "terraform", "adapters"], "images": ["build"]}
         wf = run["path"].rsplit("/", 1)[-1][:-4]
-        concl = run["conclusion"]
-        return [{"name": n, "conclusion": concl} for n in names[wf]]
+        if wf == "lifecycle":
+            jobs = [{"name": "simulate", "conclusion": run["conclusion"]}]
+            return jobs + ([{"name": "verify", "conclusion": self.verify}] if self.verify else [])
+        return [{"name": n, "conclusion": run["conclusion"]} for n in names[wf]]
 
 
 def result(gh, gates=GATES):
@@ -76,6 +85,20 @@ class PrePin(unittest.TestCase):
         out = result(GitHub(lifecycle=("success", "failure", "cancel")))
         self.assertFalse(out["lifecycle timeout on the exact commit"]["ok"])
         self.assertFalse(out["test lifecycle-simulation-timeout"]["ok"])
+
+    def test_scenarios_that_fail_by_design_pass_on_their_verify_job(self):
+        """X2 2d31add: failure, cancel and timeout ended failure/cancelled with verify success, and
+        the pre-pin check read the run's conclusion, so no candidate could ever pass."""
+        out = result(GitHub())
+        for s in ("failure", "cancel", "timeout"):
+            self.assertTrue(out[f"lifecycle {s} on the exact commit"]["ok"], out[f"lifecycle {s} on the exact commit"])
+
+    def test_a_failed_or_missing_verify_job_blocks(self):
+        for verify in ("failure", None):
+            out = result(GitHub(verify=verify))
+            for s in prepin.LIFECYCLE:
+                with self.subTest(verify=verify, scenario=s):
+                    self.assertFalse(out[f"lifecycle {s} on the exact commit"]["ok"])
 
     def test_the_window_is_the_candidate_window(self):
         self.assertEqual(prepin.WINDOW, 200)

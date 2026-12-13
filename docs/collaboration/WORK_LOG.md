@@ -1379,3 +1379,13 @@ Figures are measured unless marked as estimates.
 - After #64: cleanup plan `clean`, execute `clean` (0 actions), verify `audited-clean`, lease
   released; independent administrator inventory 0 resources. Recorded in
   [rc.2 authenticated validation §7](../evidence/v0.8.0/rc2-authenticated-validation.md#7-recovery-completed-2026-12-13-after-64).
+
+## 2026-12-13 — Claude Code (pre-pin validation at 2d31add, 0.8-54)
+
+- Lifecycle scenarios on `2d31add`: success `success`; failure, cancel, timeout ended failed by
+  design with `verify` success. `prepin.py` would have refused them (it read the run's own
+  conclusion). `iam_simulate.py` on the applied roles: 421 rows, 6 mismatches, all tool artifacts
+  (placeholder account in `iam:PermissionsBoundary`; ECS list rows on a cluster ARN), each replayed
+  by hand with the right context: allowed, and the boundary condition still denies another
+  boundary. Fixed in one pull request; X2 moves to its merge. Replay with the fix (read only,
+  owner's profile): 421 rows, 0 mismatches (353 allowed, 68 denied, all as expected).

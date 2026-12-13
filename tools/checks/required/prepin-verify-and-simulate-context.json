@@ -1,0 +1,20 @@
+{
+  "group": "prepin-verify-and-simulate-context",
+  "decision": "Pre-pin validation at 2d31add: prepin read lifecycle runs' own conclusions (failure, cancel and timeout end failed by design), and iam_simulate sent context values with the placeholder account; both fixed so the pre-pin check and the authenticated IAM replay judge what they claim",
+  "registered_at": "prepin verify job pull request",
+  "required": {
+    "lease_mutations": [
+      "prepin-reads-the-run-conclusion",
+      "prepin-verify-job-optional",
+      "simulate-context-keeps-the-placeholder"
+    ],
+    "iam_mutations": [],
+    "unittest": [
+      "tests.test_iam_simulate.Simulate.test_context_values_carry_the_real_account",
+      "tests.test_prepin.PrePin.test_a_failed_or_missing_verify_job_blocks",
+      "tests.test_prepin.PrePin.test_scenarios_that_fail_by_design_pass_on_their_verify_job"
+    ],
+    "terraform_test": []
+  },
+  "retired": []
+}

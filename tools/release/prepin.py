@@ -66,10 +66,18 @@ def check(version: str, commit: str, repo: candidate.Repo, gh) -> list[dict]:
     for scenario in LIFECYCLE:
         runs = [r for r in gh.runs_for(commit) if r["path"].endswith("/lifecycle.yml") and r["status"] == "completed"
                 and r.get("display_title", "").endswith(f"({scenario})")]
-        ok = any(r.get("conclusion") == "success" for r in runs)
+        # The simulate job ends with the scenario's own outcome (failure, cancelled), on purpose;
+        # the verify job says whether every path still reached Export, Destroy, Audit and
+        # Reconcile, the same job the required tests name (requirements.json, lifecycle[...]/verify).
+        ok = any(scenario_verified(gh, r) for r in runs)
         add(f"lifecycle {scenario} on the exact commit", ok,
             f"{len(runs)} completed run(s) on {commit[:7]}" + ("" if ok else ": dispatch lifecycle.yml on this commit first"))
     return out
+
+
+def scenario_verified(gh, run: dict) -> bool:
+    jobs = [j for j in gh.jobs(run) if j["name"] == "verify"]
+    return bool(jobs) and all(j.get("conclusion") == "success" for j in jobs)
 
 
 def main(argv=None) -> int:

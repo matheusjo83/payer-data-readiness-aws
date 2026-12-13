@@ -418,6 +418,13 @@ MUTATIONS += [
              ("tests.test_cleanup.CleanupTest.test_03a_keyed_handoff_as_in_cleanup_yml",), moto=True),
     Mutation("cleanup-handoff-hash-keeps-the-account", CLEANUP,
              'return _keyed(salt, ACCOUNT_IN_KEY.sub("<account>", key))', "return _keyed(salt, key)", ("tests.test_cleanup_handoff",)),
+    Mutation("prepin-reads-the-run-conclusion", "tools/release/prepin.py",
+             "ok = any(scenario_verified(gh, r) for r in runs)", 'ok = any(r.get("conclusion") == "success" for r in runs)',
+             ("tests.test_prepin",)),
+    Mutation("prepin-verify-job-optional", "tools/release/prepin.py",
+             "return bool(jobs) and all(", "return all(", ("tests.test_prepin",)),
+    Mutation("simulate-context-keeps-the-placeholder", "tools/checks/iam_simulate.py",
+             "values = [x.replace(M.A, account) for x in values]", "values = values", ("tests.test_iam_simulate",)),
     Mutation("adr0014-allocation-reset-per-candidate", "tools/release/candidate.py",
              "if round(cap + prior, 2) > ceiling:", "if False:", ("tests.test_candidate", "tests.test_prepin")),
 ]

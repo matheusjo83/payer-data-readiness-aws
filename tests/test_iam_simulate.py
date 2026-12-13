@@ -39,6 +39,14 @@ class Simulate(unittest.TestCase):
         self.assertEqual(len(out), sum(r.expected in ("allow", "deny") for r in self.rows))
         self.assertTrue(all(REAL in c[0] and M.A not in c[0] for c in self.calls), "the real account replaces the placeholder")
 
+    def test_context_values_carry_the_real_account(self):
+        """Run on 2d31add: iam:CreateRole read as a deny because iam:PermissionsBoundary was sent
+        with the placeholder account."""
+        S.simulate(self.rows, REAL, self.fake(lambda *a: "allowed"))
+        values = [v for c in self.calls for e in c[3] for v in e["ContextKeyValues"]]
+        self.assertTrue(any(f":{REAL}:policy/pdr/pdr-boundary" in v for v in values))
+        self.assertFalse([v for v in values if M.A in v])
+
     def test_a_denied_required_call_is_a_mismatch(self):
         out = S.simulate(self.rows, REAL, self.fake(lambda *a: "implicitDeny"))
         self.assertTrue(any(not r["ok"] and r["expected"] == "allow" for r in out))

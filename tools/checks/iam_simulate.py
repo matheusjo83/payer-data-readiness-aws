@@ -47,15 +47,20 @@ def aws(profile: str, *args: str) -> dict:
     return json.loads(out.stdout or "{}")
 
 
-def context_entries(ctx: dict) -> list[dict]:
+def context_entries(ctx: dict, account: str | None = None) -> list[dict]:
+    """The row's context; ARN values (the permissions boundary, for one) get the real account, as the
+    resources do: with the placeholder account a condition such as iam:PermissionsBoundary never
+    matches and an allowed call reads as a deny (iam:CreateRole, run on 2d31add)."""
     entries = []
     for k, v in sorted(ctx.items()):
         if k == "aws:PrincipalArn":
             continue  # the simulator sets the principal itself
         many = isinstance(v, list)
         kind = "boolean" if isinstance(v, bool) else "string"
-        entries.append({"ContextKeyName": k, "ContextKeyValues": [str(x).lower() if isinstance(x, bool) else str(x)
-                                                                    for x in (v if many else [v])],
+        values = [str(x).lower() if isinstance(x, bool) else str(x) for x in (v if many else [v])]
+        if account:
+            values = [x.replace(M.A, account) for x in values]
+        entries.append({"ContextKeyName": k, "ContextKeyValues": values,
                         "ContextKeyType": f"{kind}List" if many else kind})
     return entries
 
@@ -70,7 +75,7 @@ def simulate(rows: list, account: str, call) -> list[dict]:
         role_arn = M.ROLE_ARN.format(role=r.role).replace(M.A, account)
         resource = M.ARN[r.resource].replace(M.A, account)
         try:
-            raw = call(role_arn, r.action, resource, context_entries(r.ctx))
+            raw = call(role_arn, r.action, resource, context_entries(r.ctx, account))
             got = DECISIONS.get(raw, raw)
         except RuntimeError as exc:
             got = f"error: {exc}"
