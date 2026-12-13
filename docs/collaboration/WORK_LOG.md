@@ -1240,3 +1240,25 @@ Figures are measured unless marked as estimates.
   future.
 - **Conformance and tests.** K1–K8 pass on the regenerated fixture; 17 new tests.
 
+
+## 2026-12-13 — Claude Code — published EEF kit 1.0.0 reconciled (D-92)
+
+- **Release read.** The public release `eef-kit-v1.0.0` of the GCP repository was read through the
+  GitHub API: tag object → `b232b6d`. The tar SHA-256 `70718580…` is verified and its listing
+  inspected before extraction in a scratch directory. The GCP repository was not modified.
+- **Trial first.** On a disposable worktree, now removed, 772 of 774 tests passed with the
+  published kit. Two kit conflicts were found (K-1, K-2) and the K9 layout (K-3).
+- **Changed.**
+  - The 64 shared files were replaced; `eef.lock` (kit format) replaces `eef.lock.json`, and
+    `KIT-MANIFEST.json` is at the root.
+  - The `aws-v1` schema moved to `eef/providers/aws/contracts/platform/`. Added:
+    `eef/providers/aws/platform.py` and the adapter version.
+  - The collector validates through the AWS validator; profile 2.0.1; the CI step runs K1–K9.
+  - Docs: ADR 0013, D-92, 0.8-41 and 0.8-42, the reconciliation record, notes in the status,
+    methodology, go/no-go and the #55 record.
+- **Tests.** `tests/test_eef_aws.py` 22 (5 new, registered in
+  `tools/checks/required/eef-kit-official.json`). Full suite and repository checks: see the pull
+  request.
+- **Kept.** The committed fixture package (profile 2.0.0) is unchanged and conformant. Its
+  re-rendering differs only by a chart legend.
+- **Pending.** Owner merge; X = merge commit; O-2 pull request (approvals row D-93).

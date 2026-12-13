@@ -604,13 +604,15 @@ def build(d: Path, out_root: Path, phase: str = "final", repo: dict | None = Non
 def eef_files(recs: list[dict], ident: dict, comp: dict, st: dict, phase: str, fixture: bool,
               files: dict[str, str]) -> tuple[dict[str, str], list[str]]:
     """results/eef/: the pdr.cec/1.0 document (eef/providers/aws), validated by the vendored
-    EEF kit, its report (eef.core.report) and its EEF manifest (eef.core.manifest)."""
+    EEF kit and the AWS platform schema (eef.providers.aws.platform), its report (eef.core.report)
+    and its EEF manifest (eef.core.manifest)."""
     import hashlib
     import tempfile
 
-    from eef.core import contract, report
+    from eef.core import report
     from eef.core.manifest import Manifest
     from eef.core.sanitize import Sanitizer
+    from eef.providers.aws import platform
     from eef.providers.aws.collectors import to_cec
     from eef.providers.aws.patterns import PACK
     from eef.providers.aws.style import STYLE
@@ -618,7 +620,7 @@ def eef_files(recs: list[dict], ident: dict, comp: dict, st: dict, phase: str, f
     sources = [{"path": f"results/{k}", "sha256": hashlib.sha256(v.encode()).hexdigest(), "role": "original"}
                for k, v in sorted(files.items()) if k == "summary.json" or k.startswith("execution/")]
     doc = to_cec(recs, ident, comp, st, phase, fixture, sources, f"{CONTRACT['contract']} {CONTRACT['version']}")
-    problems = [f"eef: {e}" for e in contract.validate(doc)]
+    problems = [f"eef: {e}" for e in platform.validate(doc)]
     out: dict[str, str] = {}
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

@@ -32,8 +32,8 @@ jobs:
         run: python tools/checks/check_repo.py
       - name: Security suites intact (registered mutations, controls and tests still present)
         run: python tools/checks/security_integrity.py
-      - name: EEF conformance (vendored kit, AWS fixture document)
-        run: python3 eef/conformance/run.py docs/evidence/v0.8.0/evidence-collector --json /tmp/eef-conformance.json
+      - name: EEF conformance K1-K9 (published kit 1.0.0, kit synthetic documents, AWS evidence)
+        run: python3 -I eef/conformance/run.py eef/fixtures/synthetic/valid docs/evidence/v0.8.0/evidence-collector --json /tmp/eef-conformance.json
       - name: Cost estimate within allocations (non-zero exit otherwise)
         run: python cost/estimate.py
       - name: Committed estimate reproduces from the committed snapshot
