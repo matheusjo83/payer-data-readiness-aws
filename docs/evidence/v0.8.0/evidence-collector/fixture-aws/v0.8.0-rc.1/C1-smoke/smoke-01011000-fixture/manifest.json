@@ -8,13 +8,21 @@
       "provenance": "recorded",
       "value": "us-east-1"
     },
+    "eef.contract": {
+      "provenance": "recorded",
+      "value": "pdr.cec/1.0"
+    },
+    "eef.valid": {
+      "provenance": "recorded",
+      "value": true
+    },
     "evidence.complete": {
       "provenance": "recorded",
       "value": false
     },
     "evidence.contract": {
       "provenance": "recorded",
-      "value": "pdr-evidence-contract 1.0.0"
+      "value": "pdr-aws-evidence-profile 2.0.0"
     },
     "evidence.fixture": {
       "provenance": "recorded",
@@ -34,6 +42,20 @@
       "costs/indicators.json",
       "data-quality/all.json",
       "data-quality/indicators.json",
+      "eef/MANIFEST.json",
+      "eef/cec.json",
+      "eef/chart-costs.svg",
+      "eef/chart-summary-s.svg",
+      "eef/chart-tests.svg",
+      "eef/chart-timeline.svg",
+      "eef/checkpoints.csv",
+      "eef/costs.csv",
+      "eef/diagram-planned.svg",
+      "eef/metrics.csv",
+      "eef/report.html",
+      "eef/report.md",
+      "eef/resources.csv",
+      "eef/tests.csv",
       "environment.json",
       "execution/audit.json",
       "execution/deploy.json",

@@ -2,7 +2,7 @@
   {
     "category": "fhir",
     "classification": "not_available",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "not printed by the C1 workload's steps in a parseable form"
     ],
@@ -20,7 +20,7 @@
   {
     "category": "fhir",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -38,7 +38,7 @@
   {
     "category": "fhir",
     "classification": "not_applicable",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "reserved for C2"
     ],
@@ -56,7 +56,7 @@
   {
     "category": "fhir",
     "classification": "not_applicable",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "reserved for C3"
     ],

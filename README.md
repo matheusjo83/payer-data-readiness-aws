@@ -35,6 +35,7 @@ Gates per release: [`release-gates.json`](release-gates.json). Per-area view:
 | [07 Lifecycle policy](docs/07-lifecycle-policy.md) | Lifetime, teardown, residual audit |
 | [08 Security requirements](docs/08-security-requirements.md) | Requirements and differences from a regulated deployment |
 | [09 Experimental methodology](docs/09-experimental-methodology.md) | Stages, measures, analysis, evidence |
+| [EEF on AWS](docs/evidence/v0.8.0/eef-aws.md) | Experimental Evidence Framework (common with GCP and Azure): contract `pdr.cec/1.0`, AWS adapter, conformance ([ADR 0012](docs/adr/0012-eef-adoption.md)) |
 | [ADRs](docs/adr/README.md) | Eight accepted decisions |
 
 ## Reproduce the cost estimate

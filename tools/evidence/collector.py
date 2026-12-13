@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Evidence Collector (C1): the run's evidence, collected in phases, before the infrastructure
-that produced it is destroyed, and packaged against a versioned, provider-neutral contract.
+that produced it is destroyed. It is the AWS collection implementation of the Experimental
+Evidence Framework (EEF, ADR 0012): its records follow the AWS collection profile and are turned
+into the EEF common contract document (pdr.cec/1.0) by eef/providers/aws.
 
 Not a service: functions called by the campaign controller's stages (tools/lifecycle/campaign.py)
 with the permissions those stages already hold, and an offline packager.
@@ -17,13 +19,16 @@ with the permissions those stages already hold, and an offline packager.
     cleanup      destroy (cleanup)       the inventory found before anything is removed        destroy/infrastructure-observed.json
     after        report (none)           the final package: cleanup, audit, completeness       report/evidence/
 
-Every indicator is a record of the contract (tools/evidence/contract-v1.json) with a
-classification: measured, estimated, simulated, not_available, not_applicable or inconclusive.
-A required C1 indicator that is not measured, estimated or not applicable makes the evidence
-incomplete: the report then never says success, but the cleanup is never held back by it.
+Every indicator is a record of the AWS collection profile (tools/evidence/aws-profile.json) with
+a classification: measured, estimated, simulated, not_available, not_applicable or inconclusive
+(mapped to the EEF statuses). A required C1 indicator that is not measured or estimated makes the
+evidence incomplete; not_applicable satisfies it only where the profile declares
+not_applicable_when (none in this version), and a missing value always states its reason. The
+report then never says success, but the cleanup is never held back by it.
 
 The package keeps the existing format (tools/lifecycle/evidence.py: manifest.json, results/,
-SHA256SUMS, sanitized), under evidence/aws/<release>/<campaign>/<deployment_id>/.
+SHA256SUMS, sanitized), under evidence/aws/<release>/<campaign>/<deployment_id>/, and adds
+results/eef/: the pdr.cec/1.0 document, its EEF report (eef.core.report) and its EEF MANIFEST.json.
 
     python -m tools.evidence.collector package --dir RECORDS --out DIR [--phase final|pre-cleanup]
     python -m tools.evidence.collector fixture --out DIR   # offline example, every value simulated
@@ -45,11 +50,12 @@ sys.path.insert(0, str(ROOT))
 
 from tools.lifecycle import evidence
 
-CONTRACT_PATH = ROOT / "tools/evidence/contract-v1.json"
+CONTRACT_PATH = ROOT / "tools/evidence/aws-profile.json"
 CONTRACT = json.loads(CONTRACT_PATH.read_text())
 BY_NAME = {i["name"]: i for i in CONTRACT["indicators"]}
 CLASSES = tuple(CONTRACT["classifications"])
-SATISFIED = ("measured", "estimated", "not_applicable")
+SATISFIED = ("measured", "estimated")
+REASON_NEEDED = ("not_available", "not_applicable", "inconclusive")
 REQUIRED = "c1-required"
 PROVIDER = "aws"
 THROTTLE = re.compile(r"Throttl|RateExceeded|TooManyRequests|RequestLimitExceeded|SlowDown", re.IGNORECASE)
@@ -74,6 +80,13 @@ def record(name: str, value, classification: str, source: str | None = None, *, 
         raise ValueError(f"{classification!r}: not a classification ({', '.join(CLASSES)})")
     if classification in ("not_available", "not_applicable") and value is not None:
         raise ValueError(f"{name}: {classification} carries no value")
+    if classification in ("measured", "estimated", "simulated") and value is None:
+        # a missing value is never reported as collected: it becomes a gap with its reason
+        classification, limitations = "not_available", [*(limitations or []), f"no value recorded by {source or spec['source']}"]
+    if classification in REASON_NEEDED and not limitations:
+        raise ValueError(f"{name}: {classification} needs its reason in limitations")
+    if classification == "not_applicable" and spec["tier"] == REQUIRED and not spec.get("not_applicable_when"):
+        raise ValueError(f"{name}: a required indicator cannot be not_applicable (the profile declares no not_applicable_when)")
     return {"name": name, "category": spec["category"], "scope": spec["scope"], "tier": spec["tier"],
             "value": value, "unit": spec["unit"], "classification": classification,
             "source": source or spec["source"], "method": spec["method"], "timestamp": timestamp,
@@ -363,7 +376,7 @@ def indicators(d: Path, phase: str, repo: dict, digests: dict | None) -> list[di
     need("workflow.run_id", wf.get("run_id"), "no workflow context recorded")
     img = ((digests or {}).get("images") or {}).get("pipeline") or {}
     need("image.pipeline.digest", img.get("digest"), "no digest record", source="images/digests.json")
-    add("upstream.version", repo.get("upstream"), source="upstream.lock")
+    need("upstream.version", repo.get("upstream"), "upstream.lock unreadable")
     need("toolchain.terraform_version", repo.get("terraform"), "versions.tf unreadable")
     need("toolchain.providers", repo.get("providers"), "no provider lock file")
     need("toolchain.python_version", repo.get("python"), "Dockerfile unreadable")
@@ -478,7 +491,8 @@ def indicators(d: Path, phase: str, repo: dict, digests: dict | None) -> list[di
 
 def completeness(recs: list[dict], phase: str) -> dict:
     req = [r for r in recs if r["tier"] == REQUIRED]
-    gaps = [r["name"] for r in req if r["classification"] not in SATISFIED]
+    gaps = [r["name"] for r in req if r["classification"] not in SATISFIED
+            and not (r["classification"] == "not_applicable" and BY_NAME[r["name"]].get("not_applicable_when"))]
     pending = [n for n in (i["name"] for i in CONTRACT["indicators"] if i["tier"] == REQUIRED)
                if n not in {r["name"] for r in recs}]
     return {"phase": phase, "required": len(req) + len(pending), "satisfied": len(req) - len(gaps),
@@ -567,12 +581,16 @@ def build(d: Path, out_root: Path, phase: str = "final", repo: dict | None = Non
     for s in STAGES:
         if (d / s / f"{s}.json").exists():
             files[f"execution/{s}.json"] = (d / s / f"{s}.json").read_text()
+    eef, eef_problems = eef_files(recs, ident, comp, st, phase, fixture, files)
+    files.update(eef)
     facts = {"aws.region": evidence.fact("us-east-1", "recorded"),
              "aws.deployment_id": evidence.fact(ident["deployment_id"], "recorded"),
              "evidence.contract": evidence.fact(f"{CONTRACT['contract']} {CONTRACT['version']}", "recorded"),
              "evidence.phase": evidence.fact(phase, "recorded"),
              "evidence.fixture": evidence.fact(fixture, "recorded"),
-             "evidence.complete": evidence.fact(comp["complete"], "recorded")}
+             "evidence.complete": evidence.fact(comp["complete"], "recorded"),
+             "eef.contract": evidence.fact("pdr.cec/1.0", "recorded"),
+             "eef.valid": evidence.fact(not eef_problems, "recorded")}
     limitations = ["Estimates are at list prices (us-east-1, USD), never billed amounts; billing is reconciled later.",
                    "Database metrics and per-task CloudWatch metrics are not collected (no GetMetricData permission).",
                    "Historical controls (A1a, A1b, A2, F-12, watchdog) are referenced, not observed in this run."]
@@ -580,7 +598,45 @@ def build(d: Path, out_root: Path, phase: str = "final", repo: dict | None = Non
         limitations.insert(0, "FIXTURE: produced offline from simulated records; not evidence of any cloud run.")
     _, problems = evidence.package(pkg, facts, files, {}, nested={}, reproduce="tools/evidence/collector.py package",
                                    limitations=limitations)
-    return pkg, comp, problems
+    return pkg, comp, problems + eef_problems
+
+
+def eef_files(recs: list[dict], ident: dict, comp: dict, st: dict, phase: str, fixture: bool,
+              files: dict[str, str]) -> tuple[dict[str, str], list[str]]:
+    """results/eef/: the pdr.cec/1.0 document (eef/providers/aws), validated by the vendored
+    EEF kit, its report (eef.core.report) and its EEF manifest (eef.core.manifest)."""
+    import hashlib
+    import tempfile
+
+    from eef.core import contract, report
+    from eef.core.manifest import Manifest
+    from eef.core.sanitize import Sanitizer
+    from eef.providers.aws.collectors import to_cec
+    from eef.providers.aws.patterns import PACK
+    from eef.providers.aws.style import STYLE
+
+    sources = [{"path": f"results/{k}", "sha256": hashlib.sha256(v.encode()).hexdigest(), "role": "original"}
+               for k, v in sorted(files.items()) if k == "summary.json" or k.startswith("execution/")]
+    doc = to_cec(recs, ident, comp, st, phase, fixture, sources, f"{CONTRACT['contract']} {CONTRACT['version']}")
+    problems = [f"eef: {e}" for e in contract.validate(doc)]
+    out: dict[str, str] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        written = report.generate(doc, root, STYLE)
+        m = Manifest(root, {"name": "pdr-aws-evidence-collector", "version": CONTRACT["version"]},
+                     doc["application"]["commit"], "pdr.cec/1.0", Sanitizer([PACK]))
+        for f in written:
+            if f.name == "cec.json":
+                m.add(f, "original", "eef.providers.aws.collectors.to_cec")
+            else:
+                m.add(f, "derived", "eef.core.report.generate", derived_from=["cec.json"])
+        when = (doc["experiment"].get("window") or {}).get("end") or "not recorded"
+        m.write(root / "MANIFEST.json", generated_at=when)
+        for f in sorted(root.iterdir()):
+            out[f"eef/{f.name}"] = f.read_text()
+    problems += [f"eef: {x['path']} {x['kind']}" for e in json.loads(out["eef/MANIFEST.json"])["entries"]
+                 for x in e["sanitization"]["findings"]]
+    return out, problems
 
 
 # ---------------------------------------------------------------------------------------------

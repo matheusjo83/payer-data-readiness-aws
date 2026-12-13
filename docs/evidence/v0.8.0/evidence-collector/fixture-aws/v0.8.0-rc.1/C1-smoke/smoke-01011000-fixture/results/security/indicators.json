@@ -2,7 +2,7 @@
   {
     "category": "security",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -25,7 +25,7 @@
   {
     "category": "security",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -47,7 +47,7 @@
   {
     "category": "security",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -68,7 +68,7 @@
   {
     "category": "security",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -90,7 +90,7 @@
   {
     "category": "security",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "historical: validated before this run, against the controls at that time; not observed here",
       "offline fixture"

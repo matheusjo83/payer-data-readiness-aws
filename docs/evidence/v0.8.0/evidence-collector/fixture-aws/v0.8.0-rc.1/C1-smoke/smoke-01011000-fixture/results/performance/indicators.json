@@ -2,7 +2,7 @@
   {
     "category": "performance",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -26,7 +26,7 @@
   {
     "category": "performance",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -50,7 +50,7 @@
   {
     "category": "performance",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "derived: published bytes over the step's seconds",
       "offline fixture"
@@ -73,7 +73,7 @@
   {
     "category": "performance",
     "classification": "not_applicable",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "reserved for C3 (k6)"
     ],
@@ -91,7 +91,7 @@
   {
     "category": "performance",
     "classification": "not_available",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "needs cloudwatch:GetMetricData, not granted to any campaign role"
     ],

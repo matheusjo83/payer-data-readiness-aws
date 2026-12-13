@@ -18,7 +18,7 @@ estimates at gross list prices (us-east-1, USD) unless marked measured.
 | 9 | No concurrent campaign | workflow `concurrency`, registry check in deploy, lease `If-None-Match` | yes |
 | 10 | Registry and leases intact | deploy refuses unresolved entries; W4 | yes |
 | 11 | Evidence Collector ready | merged; tests in CI | yes |
-| 12 | Evidence contract validated | `tests/test_evidence_collector.py` | yes |
+| 12 | Evidence contract validated; **EEF conformance K1–K8 on X** (ADR 0012) | `tests/test_evidence_collector.py`, `tests/test_eef_aws.py`, `eef/conformance/run.py` in CI | yes |
 | 13 | Export and persistence verified offline | lifecycle simulation and collector tests | yes |
 | 14 | Budget available: allocation USD 3, estimate 2.48 | preflight estimate condition; the budgets read | yes / read by the agent |
 | 15 | Cleanup and audit ready | `cleanup.yml` active (O-1); destroy and audit stages | yes |
@@ -46,6 +46,15 @@ retries.
 Steps 3, 5, 6 and 8 change records only, as ADR 0011 allows. Any code change after X needs rc.2.
 
 ## 3. O-2: single authorization block (publication of the candidate)
+
+**Settings re-read after the owner's change (read-only API, 2026-12-13, later): as intended.**
+- **Environments:** 6, each limited to the `main` branch, with no wait timer and admin bypass off.
+- **Secrets:** 7 in environments, no repository secret and no variables.
+- **Protection rules:** 8. `aws-publish` now has the required reviewer, with self-review allowed.
+- **Rulesets:** `protect-main` is kept. `protect-release-tags` is active: a tag ruleset on
+  `refs/tags/v*` with rules `update` and `deletion`, no creation rule and an empty bypass list.
+
+The earlier finding, kept for the record:
 
 **Real blockers found in the read-only check (2026-12-13):**
 
@@ -109,7 +118,7 @@ result. It never creates or changes it.
 | Item | Figure |
 |---|---|
 | C1 estimate (6 infrastructure hours, +30 %) | **USD 2.48** of USD 3 (sensitivity case 2.73) |
-| Evidence Collector increment | under USD 0.002 |
+| Evidence Collector and EEF increment | under USD 0.002 per lifecycle (estimate). Not a separate line: inside the request volumes of the C1 scenario (20,000 S3 PUT, 200,000 GET, 0.3 GB of logs), so the USD 2.48 is unchanged. The EEF adapter and report run offline |
 | Publication (O-2) | about USD 0.00 to 0.01; storage in the persistent stack |
 | All campaigns (planned) | USD 29.86 of USD 35 plus the USD 15 reserve |
 | O-1 (closed) | about USD 0.057 (estimate) |
@@ -122,7 +131,12 @@ result. It never creates or changes it.
 - destroy: 15 to 25 min;
 - audit and report: under 5 min.
 
-**Total:** about 1.5 to 2 h of wall time, plus the owner's approvals. The lease TTL is 8,700 s.
+**Total:** about 1.5 to 2 h of wall time **for one lifecycle**, plus the owner's approvals. The
+lease TTL is 8,700 s.
+- **Two lifecycles:** C1 plans two, the second only after the gate on the first. That is about 3
+  to 4 h in all, plus the gap for the owner's decision.
+- **Cost covers both:** the USD 2.48 estimate covers both lifecycles (6 infrastructure hours; the
+  cost model's C1 scenario).
 
 ## 7. Critical path and remaining human interventions
 

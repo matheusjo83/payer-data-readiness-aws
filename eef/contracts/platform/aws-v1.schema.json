@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "pdr.cec.platform.aws/1.0",
+ "title": "Common Evidence Contract: platform.aws extension v1",
+ "description": "Owned by payer-data-readiness-aws (ADR 0012); replaces the kit's v0.1 placeholder. AWS-specific evidence with no place in the provider-neutral core: the AWS collection profile's records, unchanged (tools/evidence/aws-profile.json), and their completeness. Identifiers are sanitized: no account ID, ARN or endpoint.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "profile", "phase", "required_complete", "indicators"],
+ "properties": {
+  "schema": {"const": "pdr.cec.platform.aws/1.0"},
+  "profile": {"type": "string"},
+  "phase": {"enum": ["pre-cleanup", "final"]},
+  "required_complete": {"type": "boolean"},
+  "gaps": {"type": "array", "items": {"type": "string"}},
+  "pending_after_cleanup": {"type": "array", "items": {"type": "string"}},
+  "observed_kinds": {"type": "object"},
+  "indicators": {"type": "array", "items": {"type": "object", "required": ["name", "classification", "tier", "source", "limitations"],
+   "properties": {"name": {"type": "string"},
+                  "classification": {"enum": ["measured", "estimated", "simulated", "not_available", "not_applicable", "inconclusive"]},
+                  "tier": {"enum": ["c1-required", "c1-complementary", "c2", "c3", "future"]},
+                  "source": {"type": "string"},
+                  "limitations": {"type": "array", "items": {"type": "string"}}}}}
+ }
+}

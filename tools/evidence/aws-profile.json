@@ -1,6 +1,73 @@
 {
-  "contract": "pdr-evidence-contract",
-  "version": "1.0.0",
+  "contract": "pdr-aws-evidence-profile",
+  "version": "2.0.0",
+  "role": "AWS collection profile of the Experimental Evidence Framework (EEF). It lists what the AWS Evidence Collector collects for each campaign and how; the exchanged document is the EEF common contract pdr.cec/1.0, produced from these records by eef/providers/aws (ADR 0012). It is not a separate evidence specification.",
+  "supersedes": "pdr-evidence-contract 1.0.0 (2026-12-13, never used in a cloud run): renamed as a profile; a required indicator may no longer be satisfied by not_applicable unless the indicator declares not_applicable_when, and every not_available, not_applicable or inconclusive record must give its reason.",
+  "eef": {
+    "contract": "pdr.cec/1.0",
+    "kit": "1.0.0",
+    "lock": "eef.lock.json",
+    "classification_to_status": {
+      "measured": "observed",
+      "estimated": "estimated",
+      "simulated": "simulated",
+      "not_available": "not_collected",
+      "not_applicable": "not_applicable",
+      "inconclusive": "partial"
+    },
+    "checkpoints": {
+      "preflight": [
+        "preflight stage"
+      ],
+      "lease_acquisition": [
+        "security.lease"
+      ],
+      "provisioning": [
+        "deploy stage",
+        "provision.total_seconds"
+      ],
+      "post_provision_inventory": [
+        "infra.observed.resource_count",
+        "infra.observed.by_kind"
+      ],
+      "effective_configuration": [
+        "infra.planned.compute",
+        "infra.planned.database"
+      ],
+      "execution_start": [
+        "orchestration.executions"
+      ],
+      "execution_sampling": [
+        "steps.results",
+        "performance.memory_peak_mb"
+      ],
+      "functional_tests": [
+        "quality.functional",
+        "smart.key_writer"
+      ],
+      "failure_recovery_tests": [
+        "not_applicable in C1: no fault injection (C3)"
+      ],
+      "evidence_export_before_cleanup": [
+        "export stage"
+      ],
+      "cleanup": [
+        "destroy stage",
+        "cleanup.outcome"
+      ],
+      "post_cleanup_audit": [
+        "audit stage",
+        "audit.result"
+      ],
+      "financial_reconciliation": [
+        "pending: billing is reconciled after the billing period (0.8-05)"
+      ]
+    }
+  },
+  "rules": {
+    "required_not_applicable": "A c1-required indicator counts as satisfied only when measured or estimated, or when not_applicable and the indicator declares not_applicable_when; no c1-required indicator declares it in this version.",
+    "reason_required": "not_available, not_applicable and inconclusive records carry their reason in limitations; a record without one is refused."
+  },
   "classifications": {
     "measured": "observed in this run by the named source",
     "estimated": "computed from a model or list prices, not observed",

@@ -1,0 +1,26 @@
+{
+  "group": "eef-aws",
+  "decision": "Owner, 2026-12-13: EEF formalized on AWS (ADR 0012): vendored kit 1.0.0 unchanged, AWS adapter conformant (K1-K8), no masking of required evidence",
+  "registered_at": "EEF adoption pull request",
+  "required": {
+    "unittest": [
+      "tests.test_eef_aws.KitTest.test_the_vendored_kit_is_byte_for_byte_the_locked_version",
+      "tests.test_eef_aws.KitTest.test_provider_files_stay_outside_the_kit",
+      "tests.test_eef_aws.KitTest.test_the_conformance_suite_passes_on_the_committed_fixture",
+      "tests.test_eef_aws.AdapterTest.test_the_fixture_document_is_valid_simulated_and_never_observed",
+      "tests.test_eef_aws.AdapterTest.test_every_indicator_is_kept_and_classifications_map_one_to_one",
+      "tests.test_eef_aws.AdapterTest.test_a_real_run_with_gaps_is_partial_not_observed",
+      "tests.test_eef_aws.AdapterTest.test_pre_cleanup_leaves_cleanup_and_audit_pending",
+      "tests.test_eef_aws.AdapterTest.test_a_failed_stage_stays_failed_with_its_error",
+      "tests.test_eef_aws.AdapterTest.test_costs_keep_their_kinds_and_billing_stays_pending",
+      "tests.test_eef_aws.MaskingTest.test_a_required_indicator_cannot_be_not_applicable",
+      "tests.test_eef_aws.MaskingTest.test_a_missing_value_must_state_its_reason",
+      "tests.test_eef_aws.MaskingTest.test_a_measurement_without_a_value_becomes_a_reasoned_gap",
+      "tests.test_eef_aws.MaskingTest.test_not_available_required_evidence_is_a_gap",
+      "tests.test_eef_aws.SanitizerPackTest.test_the_pack_is_the_repository_pattern_table",
+      "tests.test_eef_aws.SanitizerPackTest.test_aws_identifiers_are_replaced",
+      "tests.test_eef_aws.CatalogTest.test_every_collector_is_described_and_needs_no_new_permission",
+      "tests.test_eef_aws.CatalogTest.test_the_provider_package_calls_no_cloud_api"
+    ]
+  }
+}

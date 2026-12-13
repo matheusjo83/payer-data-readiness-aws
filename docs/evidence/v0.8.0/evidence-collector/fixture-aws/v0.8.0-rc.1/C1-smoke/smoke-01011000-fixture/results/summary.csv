@@ -12,7 +12,7 @@ authorization.approval_row,identity,common,c1-required,simulated,text,"""D-00"""
 workflow.ref,identity,common,c1-required,simulated,text,"""OWNER/REPO/.github/workflows/campaign.yml@refs/heads/main""",preflight identity.json,,offline fixture
 workflow.run_id,identity,common,c1-required,simulated,text,"""1""",preflight identity.json,,offline fixture
 image.pipeline.digest,identity,common,c1-required,simulated,sha256 digest,"""sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff""",images/digests.json,,offline fixture
-upstream.version,identity,common,c1-required,simulated,text,"""v3.9.0 (7920c4d)""",upstream.lock,,offline fixture
+upstream.version,identity,common,c1-required,simulated,text,"""v3.9.0 (7920c4d)""",repository,,offline fixture
 toolchain.terraform_version,identity,common,c1-required,simulated,version,"""~> 1.17.0""",repository,,offline fixture
 toolchain.providers,identity,common,c1-required,simulated,versions,"{""hashicorp/aws"": ""6.75.0""}",repository,,offline fixture
 toolchain.python_version,identity,common,c1-complementary,simulated,version,"""3.12-slim""",images/pipeline/Dockerfile,,offline fixture

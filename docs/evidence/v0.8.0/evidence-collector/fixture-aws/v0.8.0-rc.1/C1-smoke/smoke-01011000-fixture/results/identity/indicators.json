@@ -2,7 +2,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -20,7 +20,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -38,7 +38,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -56,7 +56,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -74,7 +74,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -92,7 +92,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -110,7 +110,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -128,7 +128,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -146,7 +146,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -164,7 +164,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -182,7 +182,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -200,7 +200,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -218,7 +218,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -236,7 +236,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -244,7 +244,7 @@
     "name": "upstream.version",
     "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
     "scope": "common",
-    "source": "upstream.lock",
+    "source": "repository",
     "tier": "c1-required",
     "timestamp": null,
     "unit": "text",
@@ -254,7 +254,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -272,7 +272,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -292,7 +292,7 @@
   {
     "category": "identity",
     "classification": "simulated",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "offline fixture"
     ],
@@ -310,7 +310,7 @@
   {
     "category": "identity",
     "classification": "not_available",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "upstream requirements not fetched where the package was built"
     ],
@@ -328,7 +328,7 @@
   {
     "category": "identity",
     "classification": "not_available",
-    "contract_version": "1.0.0",
+    "contract_version": "2.0.0",
     "limitations": [
       "C1 uses upstream's pinned generator defaults; they are not exported separately by the workload (the prepared manifest records files and hashes)"
     ],
