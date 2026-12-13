@@ -44,15 +44,18 @@ JOB_ROLES = {
 
 class TemplateGuardTest(unittest.TestCase):
     def test_not_in_a_workflow_directory(self):
-        """The operational template is never active. Since D-86 the active campaign.yml may exist,
-        but only as the byte-for-byte copy of the A1b validation-only workflow."""
+        """The active campaign.yml, when present, is either the byte-for-byte copy of the A1b
+        validation-only workflow (D-86) or, from O-3, the byte-for-byte copy of this template accepted
+        by check_repo's activation exception with its manifest (ADR 0011). Nothing else."""
         self.assertNotIn(".github", TEMPLATE.parts)
         active = sorted(p.name for p in (ROOT / ".github/workflows").glob("campaign*"))
         self.assertIn(active, ([], ["campaign.yml"]))
         if active:
             data = (ROOT / ".github/workflows/campaign.yml").read_bytes()
-            self.assertNotEqual(data, TEMPLATE.read_bytes())
-            self.assertEqual(data, (ROOT / "infra/github/validation/campaign.yml").read_bytes())
+            if data == TEMPLATE.read_bytes():
+                self.assertEqual(check_repo.activation_exception(".github/workflows/campaign.yml"), "")
+            else:
+                self.assertEqual(data, (ROOT / "infra/github/validation/campaign.yml").read_bytes())
 
     def test_repository_check_would_refuse_it_in_place(self):
         found = check_repo.workflow_findings(".github/workflows/campaign.yml", TEMPLATE.read_text())

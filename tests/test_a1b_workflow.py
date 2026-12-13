@@ -151,9 +151,13 @@ class ValidationOnlyWorkflowTest(unittest.TestCase):
                          "the validation workflow changed: review it and record its new hash")
 
     def test_the_operational_template_stays_a_template(self):
-        """D-86: the active campaign.yml, when present, is the validation-only file, never the template."""
+        """D-86: the active campaign.yml, when present, is the validation-only file; the template
+        only after O-3, as its byte-for-byte copy accepted by the activation exception (ADR 0011)."""
+        import check_repo
         active = ROOT / ".github/workflows/campaign.yml"
-        if active.exists():
+        if active.exists() and active.read_bytes() == TEMPLATE.read_bytes():
+            self.assertEqual(check_repo.activation_exception(".github/workflows/campaign.yml"), "")
+        elif active.exists():
             self.assertEqual(active.read_bytes(), WORKFLOW.read_bytes())
         self.assertNotIn("a1b", TEMPLATE.read_text())
 

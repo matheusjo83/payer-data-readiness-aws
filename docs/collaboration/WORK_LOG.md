@@ -1262,3 +1262,13 @@ Figures are measured unless marked as estimates.
 - **Kept.** The committed fixture package (profile 2.0.0) is unchanged and conformant. Its
   re-rendering differs only by a chart legend.
 - **Pending.** Owner merge; X = merge commit; O-2 pull request (approvals row D-93).
+## 2026-12-13 — Claude Code — pre-pin check: state-asserting tests (0.8-43)
+
+- **Pin stopped.** #55 merged (`64399a7`), and its six CI jobs on `main` were checked. The O-2
+  records were prepared on a local branch, but the suite failed in two tests that assert the
+  pre-O-2 state. A simulation of the digest and O-3 records found four more.
+- **Why it matters.** Tests are fixed at X (ADR 0011), so X could not be pinned at `64399a7`.
+- **Fix.** The six tests now accept only the earlier or the exact activated state. The suite is
+  green in the current state and with all the later records applied.
+- **New X.** X becomes this fix's merge commit. rc.1 was never pinned or tagged.
+

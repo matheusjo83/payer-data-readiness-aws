@@ -1,5 +1,14 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, pre-pin check, 0.8-43; after #56)
+
+- **Not pinned.** X was not pinned at `64399a7`: six tests asserted the pre-activation state and
+  would have failed in the O-2 and O-3 record pull requests (tests are fixed at X).
+- **Fix pull request:** the six tests are state-aware, with no relaxation. It is verified in four
+  states: now, O-2, digest and O-3.
+- **Next:** merge the fix; X = its merge commit; then the O-2 pull request (prepared, rebased on
+  the new X).
+
 ## Verified checkpoint — 2026-12-13, latest (Claude Code, published EEF kit 1.0.0, D-92)
 
 - **Context:** #55 merged (`64399a7`). GCP then published EEF kit 1.0.0: tag `eef-kit-v1.0.0`,
@@ -20,7 +29,6 @@
   2. the O-2 pull request (records only) with X. Its approvals row is now D-93, not D-92.
 - **Not authorized:** O-3, C1, settings or IAM changes, any change to the GCP repository. Azure
   waits for a complete AWS or GCP implementation.
-
 ## Verified checkpoint — 2026-12-13, later (Claude Code, EEF adoption, D-91)
 
 - **Merged:** #53 and #54 (`71a7ef9`). Owner decision D-91: technical approval, EEF formalized,

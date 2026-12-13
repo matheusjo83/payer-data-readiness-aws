@@ -33,8 +33,14 @@ class TemplateGuardTest(unittest.TestCase):
         self.text = TEMPLATE.read_text()
 
     def test_not_in_a_workflow_directory(self):
+        """Inactive until O-2; from then on only the byte-for-byte copy accepted by check_repo's
+        activation exception (B4, ADR 0011)."""
         self.assertNotIn(".github", TEMPLATE.parts)
-        self.assertFalse(list((ROOT / ".github/workflows").glob("publish*")))
+        active = sorted(p.name for p in (ROOT / ".github/workflows").glob("publish*"))
+        self.assertIn(active, ([], ["publish.yml"]))
+        if active:
+            self.assertEqual((ROOT / ".github/workflows/publish.yml").read_bytes(), TEMPLATE.read_bytes())
+            self.assertEqual(check_repo.activation_exception(".github/workflows/publish.yml"), "")
 
     def test_repository_check_would_refuse_it_in_place(self):
         found = check_repo.workflow_findings(".github/workflows/publish.yml", self.text)

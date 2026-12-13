@@ -29,6 +29,12 @@ except ImportError:  # pragma: no cover - no PyYAML
 ACTIVE = ".github/workflows/campaign.yml"
 SOURCE = ROOT / "infra/github/validation/campaign.yml"
 MANIFEST = json.loads((ROOT / "infra/github/validation/approved.json").read_text())
+OPERATIONAL = ROOT / "infra/github/templates/campaign.yml"
+
+
+def operational() -> bool:
+    """True once O-3 activated the operational campaign workflow at the A1b path (ADR 0011)."""
+    return (ROOT / ACTIVE).is_file() and (ROOT / ACTIVE).read_bytes() == OPERATIONAL.read_bytes()
 
 
 def coherent(data: bytes) -> tuple[dict, bytes]:
@@ -47,8 +53,11 @@ class ActivationExceptionTest(unittest.TestCase):
 
     def test_the_reviewed_copy_is_accepted_and_the_repository_is_clean(self):
         self.assertEqual(self.refusal(), "")
-        self.assertEqual((ROOT / ACTIVE).read_bytes(), self.data)
-        self.assertEqual(CR.a1b_exception(ACTIVE), "")
+        if operational():  # O-3 replaced the A1b copy by the operational one (ADR 0011)
+            self.assertEqual(CR.activation_exception(ACTIVE), "")
+        else:
+            self.assertEqual((ROOT / ACTIVE).read_bytes(), self.data)
+            self.assertEqual(CR.a1b_exception(ACTIVE), "")
         self.assertEqual(CR.check_guards([ACTIVE]), [])
 
     def test_hash_divergent(self):
@@ -140,7 +149,8 @@ class ActivationExceptionTest(unittest.TestCase):
 
     @unittest.skipIf(W is None, "PyYAML not installed")
     def test_the_active_file_passes_the_structural_check(self):
-        self.assertEqual(W.findings((ROOT / ACTIVE).read_text()), [])
+        """The A1b structure applies to the A1b copy; after O-3 the copy itself (SOURCE) still does."""
+        self.assertEqual(W.findings(((ROOT / ACTIVE) if not operational() else SOURCE).read_text()), [])
         self.assertIsNotNone(CR._a1b_structural())
 
 
