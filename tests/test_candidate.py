@@ -163,9 +163,13 @@ class WorkflowTest(unittest.TestCase):
     def test_publish_and_campaign_route_candidates_to_their_check(self):
         pub = (ROOT / "infra/github/templates/publish.yml").read_text()
         self.assertIn("(-rc\\.[1-9][0-9]*)?$", pub)
-        self.assertIn("C.ADMISSIBLE", pub)
+        # ADR 0011: authorization read on HEAD, code from the tag, build from the tag's commit
+        self.assertIn('tools/release/candidate.py "$RELEASE" --publish --from-tag --head "$GITHUB_SHA"', pub)
+        self.assertIn('git checkout --quiet --detach "$code"', pub)
+        self.assertIn('"commit": os.environ["CODE_COMMIT"]', pub)
         camp = (ROOT / "infra/github/templates/campaign.yml").read_text()
-        self.assertIn("tools/release/candidate.py \"$RELEASE\" --campaign \"$CAMPAIGN\" --commit \"$GITHUB_SHA\" --images images/digests.json", camp)
+        self.assertIn('tools/release/candidate.py "$RELEASE" --campaign "$CAMPAIGN" --from-tag --head "$GITHUB_SHA"', camp)
+        self.assertIn("--images images/digests.json --json out/preflight/identity.json", camp)
         self.assertIn('python tools/release/gate.py "$RELEASE"', camp)
 
     def test_release_workflow_never_releases_a_candidate(self):

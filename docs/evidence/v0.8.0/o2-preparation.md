@@ -54,7 +54,7 @@ The application files and the installed packages do not change.
 - **The GitHub runner.** It is not measured. The runner creates `pdr-build` itself, on its own
   Docker.
 
-## 2. Blocker 2: a candidate cannot name the commit it runs on (design; needs a decision)
+## 2. Blocker 2: a candidate cannot name the commit it runs on. Decided: option (a), [ADR 0011](../../adr/0011-candidate-identity.md), implemented
 
 **Finding (from reading, not from a run).**
 - `publish.yml` runs only on `main`. It requires:
@@ -76,10 +76,17 @@ The application files and the installed packages do not change.
 | (b) Authorization outside the repository (environment variable or approval comment) | — | No self-reference. | It moves the authorization out of the reviewed repository, against D-40's model. |
 | (c) The tag's commit carries a placeholder; the gate trusts the tag | — | Small. | The tag itself is the only binding, and it is mutable unless the ruleset exists. Weaker. |
 
-**Recommendation: (a).** It keeps every gate as strict as it is (the tag, the main CI on the pinned
-commit, the digest record), and it removes only the impossibility. It is design only: nothing is
-implemented until the owner approves it, then an ADR.
-
-**Effect on O-2.** O-2 cannot pass until blocker 2 is decided and implemented (offline, one pull
-request). The owner's other O-2 steps can go ahead in parallel: the environment, the secret and the
-tag ruleset.
+**Decision (owner, 2026-12-13): option (a).**
+- Recorded in [ADR 0011](../../adr/0011-candidate-identity.md).
+- Implemented offline:
+  - `tools/release/candidate.py`: `--from-tag`, `--head` and `--publish`; the ancestor condition,
+    the records-only delta with a meaning check per record, and the five identities;
+  - `publish.yml`: the check runs on HEAD, the build runs from the tag's commit, and the digest
+    record's `commit` is the code's commit, with `executor` apart;
+  - `campaign.yml`: the gate step and full history;
+  - `check_repo.py`: the campaign path accepts the A1b copy until O-3, or the reviewed
+    operational copy.
+- `tests/test_candidate_identity.py` replays the full sequence in a temporary git repository:
+  pin, authorize and activate `publish.yml`, tag, digest record, O-3 activation. It also exercises
+  every refusal on its own.
+- The candidate `v0.8.0-rc.1` stays `proposed`, and `v0.8.0` stays `blocked`.

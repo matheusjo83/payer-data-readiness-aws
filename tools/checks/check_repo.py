@@ -227,6 +227,11 @@ def a1b_exception(path: str) -> str:
 ACTIVATIONS = {
     ".github/workflows/cleanup.yml": ("infra/github/templates/cleanup.yml", "infra/github/templates/approved-cleanup.json"),
     ".github/workflows/publish.yml": ("infra/github/templates/publish.yml", "infra/github/templates/approved-publish.json"),
+    # O-3 (ADR 0011): the operational campaign workflow at the A1b path. Until the activation the A1b
+    # copy stays there under its own exception; the activation pull request then only replaces the
+    # file and adds the manifest, which the candidate's record-only delta admits (byte-for-byte copy
+    # of the template at the candidate's commit).
+    ".github/workflows/campaign.yml": ("infra/github/templates/campaign.yml", "infra/github/templates/approved-campaign.json"),
 }
 
 
@@ -334,10 +339,12 @@ def check_guards(files: list[str]) -> list[str]:
         if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
             errors += environment_findings(f, (ROOT / f).read_text())
         if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
-            if f == A1B_ACTIVE:
-                why, kind = a1b_exception(f), "A1b"
+            if f == A1B_ACTIVE and not a1b_exception(f):
+                why, kind = "", "A1b"  # the A1b copy, until O-3
             elif f in ACTIVATIONS:
                 why, kind = activation_exception(f), "activation"
+                if why and f == A1B_ACTIVE:
+                    why, kind = f"{a1b_exception(f)}; nor the reviewed operational copy: {why}", "A1b"
             else:
                 why, kind = "not the A1b activation path", ""
             found = workflow_findings(f, (ROOT / f).read_text(), exempt=OIDC_LABELS if not why else ())

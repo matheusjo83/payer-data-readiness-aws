@@ -24,15 +24,36 @@ Conditions, each with its own message:
      (the security and operational gates of the repository; --offline skips this condition);
   9. with --images: the digest record (images/digests.json) is for this candidate and this commit.
 
+Candidate identity (ADR 0011, option (a)). A commit cannot contain its own hash, so the
+authorization (status, pinned commit, approval row) always lands in a later commit than the code it
+pins. With --head the check separates them:
+  - the code is the pinned commit, reached through the candidate's tag (--from-tag: the tag must
+    exist and point at it; with the `v*` tag ruleset it cannot move);
+  - the authorization is read from HEAD (release-gates.json, docs/05-approvals.md at HEAD);
+ 10. the pinned commit is an ancestor of HEAD;
+ 11. between the pinned commit and HEAD only records changed, each checked for meaning
+     (RECORDS below): the candidate's own entry in release-gates.json (commit null -> the pinned
+     commit, never repointed; status forward only; recorded spend only up), append-only approvals,
+     the digest record for this candidate and commit, the narrative records, and the activation of
+     publish.yml and campaign.yml as byte-for-byte copies of their templates at the pinned commit,
+     with their manifests. Any other change (source, dependencies, Dockerfiles, Terraform, scripts,
+     operational settings, workflows, tests) refuses the candidate.
+The result names five identities apart: code, authorization, workflow (the executing run), image
+(with --images) and, for a campaign, the execution (filled in by the campaign's records).
+
 Exit 0 when every condition holds, 1 otherwise. Standard library only (gh for condition 8).
 
     python tools/release/candidate.py v0.8.0-rc.1 --campaign C1-smoke [--commit REF] [--images FILE] [--offline]
+    python tools/release/candidate.py v0.8.0-rc.1 --campaign C1-smoke --from-tag --head "$GITHUB_SHA" --images images/digests.json
+    python tools/release/candidate.py v0.8.0-rc.1 --publish --from-tag --head "$GITHUB_SHA"
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -47,6 +68,140 @@ CANDIDATE = re.compile(r"^(v[0-9]+\.[0-9]+\.[0-9]+)-rc\.([1-9][0-9]*)$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 ADMISSIBLE = "authorized"
 STATUSES = ("proposed", "authorized", "consumed", "retired")
+
+
+# ADR 0011: what may change between the candidate's commit and the executing commit.
+GATES, APPROVALS, DIGESTS = "release-gates.json", "docs/05-approvals.md", "images/digests.json"
+NARRATIVE = ("docs/collaboration/HANDOFF.md", "docs/collaboration/WORK_LOG.md", "docs/status.md",
+             "docs/04-release-plan.md")
+NARRATIVE_DIR = "docs/evidence/v0.8.0/"  # Markdown only; no tool reads these files as input
+ACTIVATED = {  # workflow -> (its template at the pinned commit, its manifest)
+    ".github/workflows/publish.yml": ("infra/github/templates/publish.yml", "infra/github/templates/approved-publish.json"),
+    ".github/workflows/campaign.yml": ("infra/github/templates/campaign.yml", "infra/github/templates/approved-campaign.json"),
+}
+MUTABLE = ("status", "commit", "recorded_aws_spend_usd", "decision")  # of the candidate's own entry
+FORWARD = {"proposed": {"proposed", "authorized", "retired"}, "authorized": {"authorized", "consumed", "retired"},
+           "consumed": {"consumed"}, "retired": {"retired"}}
+
+
+class Repo:
+    """Read-only git queries in one repository (tests point it at a temporary one)."""
+
+    def __init__(self, root: Path = ROOT):
+        self.root = root
+
+    def _run(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", *args], cwd=self.root, capture_output=True)
+
+    def show(self, commit: str, path: str) -> bytes | None:
+        r = self._run("show", f"{commit}:{path}")
+        return r.stdout if r.returncode == 0 else None
+
+    def rev(self, ref: str) -> str | None:
+        r = self._run("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+        return r.stdout.decode().strip() if r.returncode == 0 else None
+
+    def tag(self, tag: str) -> str | None:
+        return self.rev(f"refs/tags/{tag}")
+
+    def is_ancestor(self, older: str, newer: str) -> bool:
+        return self._run("merge-base", "--is-ancestor", older, newer).returncode == 0
+
+    def changed(self, older: str, newer: str) -> list[tuple[str, str]]:
+        out = self._run("diff", "--name-status", "--no-renames", older, newer).stdout.decode()
+        return [tuple(line.split("\t", 1)) for line in out.splitlines() if line]
+
+
+def _json(data: bytes | None):
+    try:
+        return json.loads(data) if data is not None else None
+    except ValueError:
+        return None
+
+
+def gates_delta(old: dict | None, new: dict | None, version: str, pinned: str) -> list[str]:
+    """release-gates.json: only the candidate's own entry may change, and only forward."""
+    if not isinstance(old, dict) or not isinstance(new, dict):
+        return [f"{GATES}: unreadable at one of the two commits"]
+
+    def split(doc):
+        mine = [c for c in doc.get("candidates", []) if c.get("version") == version]
+        rest = {**doc, "candidates": [c for c in doc.get("candidates", []) if c.get("version") != version]}
+        return (mine[0] if len(mine) == 1 else None), rest
+    co, rest_old = split(old)
+    cn, rest_new = split(new)
+    if co is None or cn is None:
+        return [f"{GATES}: {version} must be defined once at both commits"]
+    out = []
+    if rest_old != rest_new:
+        out.append(f"{GATES}: changes outside the entry of {version}")
+    fixed = sorted(k for k in set(co) | set(cn) if k not in MUTABLE and co.get(k) != cn.get(k))
+    if fixed:
+        out.append(f"{GATES}: {version} fields that are fixed once pinned changed: {', '.join(fixed)}")
+    if co.get("commit") is not None:
+        out.append(f"{GATES}: at its own commit the candidate's commit must be null (a commit cannot name itself)")
+    if cn.get("commit") != pinned:
+        out.append(f"{GATES}: the authorization names {str(cn.get('commit'))[:7]}, not the pinned commit {pinned[:7]}")
+    if cn.get("status") not in FORWARD.get(co.get("status"), set()):
+        out.append(f"{GATES}: status {co.get('status')} -> {cn.get('status')} is not a forward transition")
+    so, sn = co.get("recorded_aws_spend_usd", 0), cn.get("recorded_aws_spend_usd", 0)
+    if not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (so, sn)) or sn < so:
+        out.append(f"{GATES}: recorded spend may only increase ({so!r} -> {sn!r})")
+    return out
+
+
+def append_only(old: bytes | None, new: bytes | None, path: str) -> list[str]:
+    if old is None or new is None:
+        return [f"{path}: must exist at both commits (append-only)"]
+    a, b = old.decode().splitlines(), new.decode().splitlines()
+    return [] if b[:len(a)] == a else [f"{path}: only lines appended at the end may change (append-only)"]
+
+
+def delta_problems(repo: Repo, version: str, pinned: str, head: str) -> list[str]:
+    """Condition 11: every path changed between the pinned commit and HEAD is a record, and each
+    record's change keeps its meaning."""
+    problems = []
+    for status, path in repo.changed(pinned, head):
+        if status not in ("A", "M"):
+            problems.append(f"{path}: {status} (records are only added or changed)")
+        elif path == GATES:
+            problems += gates_delta(_json(repo.show(pinned, path)), _json(repo.show(head, path)), version, pinned)
+        elif path == APPROVALS:
+            problems += append_only(repo.show(pinned, path), repo.show(head, path), path)
+        elif path == DIGESTS:
+            doc = _json(repo.show(head, path)) or {}
+            if doc.get("release") != version or doc.get("commit") != pinned:
+                problems.append(f"{path}: must be the record of {version} at the pinned commit")
+        elif path in NARRATIVE or (path.startswith(NARRATIVE_DIR) and path.endswith(".md") and "/" not in path[len(NARRATIVE_DIR):]):
+            continue
+        elif path in ACTIVATED:
+            template = repo.show(pinned, ACTIVATED[path][0])
+            if template is None or repo.show(head, path) != template:
+                problems.append(f"{path}: not a byte-for-byte copy of {ACTIVATED[path][0]} at the pinned commit")
+        elif path in {m for _t, m in ACTIVATED.values()}:
+            wf, (tpl, _m) = next((w, v) for w, v in ACTIVATED.items() if v[1] == path)
+            doc, template = _json(repo.show(head, path)) or {}, repo.show(pinned, tpl)
+            if template is None or doc.get("file") != tpl or doc.get("activate_as") != wf \
+                    or doc.get("sha256") != hashlib.sha256(template).hexdigest():
+                problems.append(f"{path}: must name {tpl} -> {wf} with the template's SHA-256 at the pinned commit")
+        else:
+            problems.append(f"{path}: not a record; the candidate's code, tests, workflows and settings are fixed at the pinned commit")
+    return problems
+
+
+def identities(repo: Repo, version: str, pinned: str, head: str, row: str | None, images: dict | None) -> dict:
+    gates = repo.show(head, GATES)
+    env = os.environ
+    return {
+        "code": {"commit": pinned, "tag": version, "tag_commit": repo.tag(version)},
+        "authorization": {"commit": head, "release_gates_sha256": hashlib.sha256(gates).hexdigest() if gates else None,
+                          "approval_row": row},
+        "workflow": {k: env.get(v) for k, v in (("ref", "GITHUB_WORKFLOW_REF"), ("sha", "GITHUB_WORKFLOW_SHA"),
+                                                 ("run_id", "GITHUB_RUN_ID"), ("run_attempt", "GITHUB_RUN_ATTEMPT"))},
+        "image": None if images is None else {n: {"repository": i.get("repository"), "digest": i.get("digest")}
+                                              for n, i in (images.get("images") or {}).items()},
+        "execution": None,  # a campaign's: its deployment ID and run, recorded by tools/lifecycle/campaign.py
+    }
 
 
 def approval_row(approvals: str, version: str) -> str | None:
@@ -117,8 +272,16 @@ def spend_problems(cand: dict, model: dict | None = None) -> list[str]:
     return out
 
 
-def check(version: str, commit: str, campaign: str, gh=None, gates=None, requirements=None, approvals=None,
-          tags=None, images: dict | None = None, model=None, tag_of=tag_commit) -> dict:
+def check(version: str, commit: str, campaign: str | None, gh=None, gates=None, requirements=None, approvals=None,
+          tags=None, images: dict | None = None, model=None, tag_of=tag_commit, head: str | None = None,
+          repo: Repo | None = None) -> dict:
+    """campaign None: the publication's view (no campaign listing condition). head: the executing
+    commit, whose records hold the authorization (ADR 0011); the code is `commit`."""
+    if head is not None:
+        repo = repo or Repo()
+        gates = gates or _json(repo.show(head, GATES))
+        approvals = approvals if approvals is not None else (repo.show(head, APPROVALS) or b"").decode()
+        tag_of = repo.tag
     gates = gates or json.loads((ROOT / "release-gates.json").read_text())
     requirements = requirements if requirements is not None else json.loads(
         (ROOT / "tools/release/requirements.json").read_text())
@@ -143,10 +306,18 @@ def check(version: str, commit: str, campaign: str, gh=None, gates=None, require
     row = approval_row(approvals, version)
     add("authorized", cand.get("status") == ADMISSIBLE and bool(row),
         f"status {cand.get('status')}; " + (f"approval row {row}" if row else f"no approval row for candidate {version}"))
-    add("campaign listed", campaign in cand.get("campaigns", []), f"{campaign}; listed: {', '.join(cand.get('campaigns', []))}")
+    if campaign is not None:
+        add("campaign listed", campaign in cand.get("campaigns", []), f"{campaign}; listed: {', '.join(cand.get('campaigns', []))}")
     pinned, at_tag = str(cand.get("commit") or ""), tag_of(version)
-    add("commit pinned", bool(COMMIT.match(pinned)) and pinned == commit and at_tag in (None, pinned),
-        f"pinned {pinned[:7] or 'none'}, checked {commit[:7]}, tag {at_tag[:7] if at_tag else 'not created'}")
+    tag_ok = at_tag == pinned if head is not None else at_tag in (None, pinned)
+    add("commit pinned", bool(COMMIT.match(pinned)) and pinned == commit and tag_ok,
+        f"pinned {pinned[:7] or 'none'}, checked {commit[:7]}, tag {at_tag[:7] if at_tag else 'not created'}"
+        + (" (the tag must exist when the authorization is read from HEAD)" if head is not None and not at_tag else ""))
+    if head is not None and head != commit:
+        ok = bool(COMMIT.match(commit)) and repo.is_ancestor(commit, head)
+        add("ancestor of the executing commit", ok, f"{commit[:7]} {'is' if ok else 'is not'} an ancestor of {head[:7]}")
+        delta = delta_problems(repo, version, commit, head) if ok else ["not checked: not an ancestor"]
+        add("record-only delta", not delta, "; ".join(delta) or f"only records changed since {commit[:7]}")
     lock = json.loads(gate.file_at(commit, "upstream.lock") or "{}").get("pinned", {})
     need = rel.get("required_upstream", {})
     add("upstream pin", lock.get("tag") == need.get("version") and lock.get("commit") == need.get("commit"),
@@ -177,24 +348,41 @@ def check(version: str, commit: str, campaign: str, gh=None, gates=None, require
         if images.get("commit") != pinned:
             bad.append("record commit is not the candidate's commit")
         add("image digests", not bad, "; ".join(bad) or "pipeline digest recorded for this candidate and commit")
-    return {"candidate": version, "commit": commit, "campaign": campaign,
-            "ok": all(r["ok"] for r in results), "results": results}
+    out = {"candidate": version, "commit": commit, "campaign": campaign,
+           "ok": all(r["ok"] for r in results), "results": results}
+    if head is not None:
+        out["identities"] = identities(repo, version, commit, head, row, images)
+    return out
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("version")
-    ap.add_argument("--campaign", required=True)
-    ap.add_argument("--commit", default="HEAD")
+    who = ap.add_mutually_exclusive_group(required=True)
+    who.add_argument("--campaign")
+    who.add_argument("--publish", action="store_true", help="the publication's view (publish.yml): no campaign")
+    ap.add_argument("--commit", default="HEAD", help="the code's commit (default HEAD; see --from-tag)")
+    ap.add_argument("--from-tag", action="store_true", help="the code is the commit of the candidate's tag (ADR 0011)")
+    ap.add_argument("--head", default=None, help="the executing commit, whose records hold the authorization (ADR 0011)")
     ap.add_argument("--images", type=Path, help="the digest record to check against the candidate")
     ap.add_argument("--offline", action="store_true", help="skip the CI results (condition 8)")
     ap.add_argument("--json", type=Path)
     args = ap.parse_args(argv)
-    commit = gate.git("rev-parse", f"{args.commit}^{{commit}}").strip()
+    repo = Repo()
+    head = repo.rev(args.head) if args.head else None
+    if args.head and head is None:
+        print(f"refused: --head {args.head} is not a commit")
+        return 1
+    commit = repo.tag(args.version) if args.from_tag else repo.rev(args.commit)
+    if commit is None:
+        print(f"refused: {'the tag ' + args.version + ' does not exist' if args.from_tag else args.commit + ' is not a commit'}")
+        return 1
     images = json.loads(args.images.read_text()) if args.images else None
-    out = check(args.version, commit, args.campaign, None if args.offline else gate.GitHub(commit), images=images)
+    campaign = None if args.publish else args.campaign
+    out = check(args.version, commit, campaign, None if args.offline else gate.GitHub(commit), images=images,
+                head=head, repo=repo if head else None)
     lines = [f"{'PASS' if r['ok'] else 'FAIL'}  {r['condition']}: {r['detail']}" for r in out["results"]]
-    lines.append(f"{args.version} at {commit[:7]} for {args.campaign}: "
+    lines.append(f"{args.version} at {commit[:7]} for {campaign or 'publication'}: "
                  + ("admitted (experimental candidate; never a release)" if out["ok"] else "NOT admitted"))
     print("\n".join(lines))
     if args.json:

@@ -90,7 +90,9 @@ class TemplateStructureTest(unittest.TestCase):
 
     def test_build_has_no_credentials(self):
         build = self.jobs["build"]
-        self.assertEqual(build["permissions"], {"contents": "read"})
+        # ADR 0011: actions: read only, for the candidate check's CI results; no token for the cloud
+        self.assertEqual(build["permissions"], {"contents": "read", "actions": "read"})
+        self.assertNotIn("id-token", build["permissions"])
         self.assertNotIn("environment", build)
         self.assertFalse([s for s in build["steps"] if "configure-aws-credentials" in s.get("uses", "")])
         self.assertNotIn("secrets.", yaml.safe_dump(build))

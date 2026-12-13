@@ -1,0 +1,24 @@
+{
+  "group": "o2-identity",
+  "decision": "ADR 0011 (owner, 2026-12-13): candidate identity, ancestor pin with a records-only delta; reproducible image builds (A-81 fix, #53)",
+  "registered_at": "O-2 preparation pull request (#53)",
+  "required": {
+    "unittest": [
+      "tests.test_candidate_identity.Sequence.test_full_sequence_passes_and_names_five_identities",
+      "tests.test_candidate_identity.Sequence.test_without_head_the_old_rule_still_refuses_self_reference",
+      "tests.test_candidate_identity.Sequence.test_the_tag_must_exist_and_point_at_the_pinned_commit",
+      "tests.test_candidate_identity.Sequence.test_the_pinned_commit_must_be_an_ancestor",
+      "tests.test_candidate_identity.Sequence.test_any_change_outside_the_records_refuses",
+      "tests.test_candidate_identity.Sequence.test_a_deleted_record_refuses",
+      "tests.test_candidate_identity.Sequence.test_activations_must_be_the_reviewed_bytes",
+      "tests.test_candidate_identity.Sequence.test_the_authorization_cannot_be_repointed_or_rewritten",
+      "tests.test_candidate_identity.Sequence.test_other_entries_of_the_gates_are_fixed",
+      "tests.test_candidate_identity.Sequence.test_approvals_are_append_only",
+      "tests.test_candidate_identity.Sequence.test_the_digest_record_must_be_this_candidates",
+      "tests.test_candidate_identity.RepositoryTest.test_lists_are_explicit_and_docs_are_not_a_wildcard",
+      "tests.test_candidate_identity.RepositoryTest.test_no_tool_reads_a_narrative_record_as_input",
+      "tests.test_images.ImagesTest.test_named_contexts_match_the_lock",
+      "tests.test_candidate.WorkflowTest.test_publish_and_campaign_route_candidates_to_their_check"
+    ]
+  }
+}

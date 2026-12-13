@@ -1,7 +1,9 @@
-# TEMPLATE: NOT RUNNABLE (D-38). GitHub loads workflows only from .github/workflows/, so this
-# file can never run from here. Moving it there is the v0.8.0 change that needs the owner's
-# explicit authorization of a campaign; until then tools/checks/check_repo.py refuses OIDC tokens,
-# AWS credential actions and terraform plan/apply in .github/workflows/.
+# Reviewed source: infra/github/templates/campaign.yml. It runs only as its byte-for-byte copy
+# .github/workflows/campaign.yml, whose SHA-256 is in infra/github/templates/approved-campaign.json;
+# tools/checks/check_repo.py lifts the OIDC rules for that path only then (B4, O-3). It takes the
+# path of the A1b validation workflow, whose exception is retired with it. Activating it, enabling
+# the workflow (disabled since A1b) and running a campaign are the owner's decisions (O-3), and so
+# is every change to these bytes.
 #
 # The real lifecycle of ADR 0008, mirroring the simulated one (.github/workflows/lifecycle.yml):
 # preflight and the release gate check, then deploy in the protected environment `aws-campaign`
@@ -76,6 +78,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0  # ADR 0011: the candidate's tag and ancestry
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
@@ -102,7 +105,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*$ ]]; then
-            python tools/release/candidate.py "$RELEASE" --campaign "$CAMPAIGN" --commit "$GITHUB_SHA" --images images/digests.json
+            # ADR 0011: authorized on HEAD; the code is the tag's commit, an ancestor with records-only changes since
+            mkdir -p out/preflight
+            python tools/release/candidate.py "$RELEASE" --campaign "$CAMPAIGN" --from-tag --head "$GITHUB_SHA" \
+              --images images/digests.json --json out/preflight/identity.json
           else
             python tools/release/gate.py "$RELEASE"
           fi
@@ -153,6 +159,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
           role-session-name: pdr-deploy-${{ github.run_id }}
       - name: Toolchain (pinned, checksum-verified)
         run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
@@ -199,6 +206,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
       - name: The campaign workload, under the cost guard
         env:
           DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
@@ -238,6 +246,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
       - name: Benchmark (C1 has none; C2 needs A-80 and R4)
         env:
           DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
@@ -281,6 +290,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
       - name: Export, sanitize, seal, download and verify outside AWS
         env:
           DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
@@ -331,6 +341,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
       - name: Toolchain (pinned, checksum-verified)
         run: tools/terraform/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
       - name: Adopt the lease; terraform destroy, the tag-scoped sweep, the registry status, the release
@@ -372,6 +383,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
       - name: Residual audit (per service, by deployment tag), registry status and lease, read only
         env:
           DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
@@ -414,6 +426,7 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
           role-duration-seconds: 3600
+          disable-retry: true  # one AssumeRoleWithWebIdentity attempt (0.8-27; as in A1b, D-87)
       - name: Demote an unconfirmed audited-clean (history kept)
         env:
           DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment_id }}
