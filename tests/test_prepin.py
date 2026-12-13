@@ -20,7 +20,12 @@ from tools.release import gate, prepin
 
 X2 = "b" * 40
 OLD = "c" * 40
+# The pre-pin view of the gates: rc.2 proposed and unpinned, whatever the repository holds now. Reading
+# the live file made the test fail as soon as the rc.2 records authorized it (#67), the same class
+# of state-asserting test as #57.
 GATES = json.loads((ROOT / "release-gates.json").read_text())
+_RC2 = next(c for c in GATES["candidates"] if c["version"] == "v0.8.0-rc.2")
+_RC2.update(status="proposed", commit=None)
 REQS = json.loads((ROOT / "tools/release/requirements.json").read_text())
 
 
