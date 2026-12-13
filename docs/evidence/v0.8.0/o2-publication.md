@@ -86,3 +86,89 @@ The owner does each of these. The agent never does them.
 - the tag is never moved or deleted;
 - an image already published is kept and recorded;
 - a code fix needs a new candidate (rc.2).
+
+## 5. Pre-publication validation and the lifecycle window (2026-12-13)
+
+After the O-2 pull request (#58) merged at 15:08:04Z (merge commit
+`9274e46972661c0d69c2db948355d262f95dfa34`), the owner resumed O-2. Before the tag, the agent ran
+the existing checks only. It added no control.
+
+### 5.1 Checks that passed (measured)
+
+| Check | Result |
+|---|---|
+| CI on `main` at `9274e46` | six jobs succeeded (adapters, checks, lint, mutations, security, terraform) |
+| X | `da0b69f58f15cb726181a02082862d65e997e622`, the merge commit of #57 |
+| Candidate | `v0.8.0-rc.1` authorized at X; approval row D-93 |
+| Delta X → `9274e46` | records only (nine paths, section 2); `candidate.py` condition 11 passes |
+| `publish.yml` | SHA-256 `c06622f57c5583b2b78cb49c1feb548740ec3c86ef8d5fd3225fcbf36b6088d9`, equal to the template at X and to `approved-publish.json` |
+| Tag `v0.8.0-rc.1` | absent, locally and on the remote |
+| Ruleset `protect-release-tags` | active on `refs/tags/v*`: deletion and update refused, no bypass actor |
+| Environment `aws-publish` | branch policy and the owner as required reviewer, unchanged |
+| EEF | conformance K1–K9 passes (kit 1.0.0 as published), `tests/test_eef_aws.py` 22 OK |
+| Open pull requests | only #49 (O-3), a draft |
+
+### 5.2 The impediment
+
+`publish.yml` runs `tools/release/candidate.py --publish --from-tag` **online**. Condition 8
+requires, for each required test, a successful job on X or on an ancestor within the last 200
+commits (`tools/release/gate.py`, `GitHub(depth=200)`). The four lifecycle requirements
+(`lifecycle[success|failure|cancel|timeout]/verify`) had no such run:
+
+- the newest lifecycle run was on `5211bc1` (2026-12-08), **243 commits** before X;
+- the window allows **200**;
+- the dispatched `lifecycle` workflow runs only when someone dispatches it, so nothing had renewed it.
+
+The publish run would have stopped at its identity guard, after the tag. The tag cannot move
+(`protect-release-tags`), so the fix would have needed a new candidate (rc.2).
+
+**Why the earlier checks missed it.** The pre-pin simulation (0.8-43) ran the suite and
+`candidate.py` with `--offline`, which skips condition 8. The online run of `candidate.py` before
+the tag found it. This is the first online run of the publication's own identity check.
+
+### 5.3 Resolution, with the candidate unchanged (owner-approved, 2026-12-13)
+
+No code, workflow, test or criterion changed. The agent pushed a temporary branch,
+`lifecycle-at-x`, at X, with no commit of its own. It then dispatched the existing `lifecycle`
+workflow on that branch, once per scenario. The workflow at X was checked first:
+
+- permissions `contents: read`, plus `actions: write` for the cancel scenario's self-cancel only;
+- no `id-token`, no secret, no environment, no AWS credential action;
+- dummy keys, and moto at `127.0.0.1:55666`;
+- `simulate.py` accepts only the fake backend on loopback.
+
+| Scenario | Run | Head | Run conclusion | `verify` | Duration |
+|---|---|---|---|---|---|
+| success | 49127101291 | X | success | success | 62 s |
+| failure | 49127104009 | X | failure (by design) | success | 47 s |
+| cancel | 49127106536 | X | cancelled (by design) | success | 70 s |
+| timeout | 49127109372 | X | failure (by design) | success | 247 s |
+
+All measured: dispatched 15:20:51Z, all four completed by 15:25:05Z; 7 min 6 s of run time in
+all; GitHub Actions billable time 0 ms (public repository). Incremental AWS cost USD 0.00: no
+AWS call was made.
+
+`candidate.py v0.8.0-rc.1 --publish --commit X --head 9274e46`, online: every condition passes,
+the four lifecycle requirements included. The only failure left is "tag not created", which the
+owner's tag resolves. With the tag simulated in a throwaway clone (no remote, never pushed,
+deleted after), the same check with `--from-tag` returns **admitted**.
+
+Human interventions: the owner approved the resolution and renewed the AWS SSO session.
+
+**Future improvement (not implemented; the code is fixed at X).** Run `candidate.py` online, and
+renew the dispatched lifecycle runs on the commit, before pinning a candidate. Backlog 0.8-44.
+
+### 5.4 AWS state before the tag (read only; no Cost Explorer)
+
+| Item | State |
+|---|---|
+| Leases | four objects, all `released` (A1a and A1b validations, 2026-12-12) |
+| Registry | `registry/deployments.json`: 0 entries |
+| Watchdog | schedule `pdr-watchdog-hourly` `DISABLED`; no mode override in the function's environment |
+| ECR | `pdr-images/pipeline`: tags `IMMUTABLE`, scan on push on, 0 images |
+| Temporary resources | none: 0 instances, NAT gateways, VPC endpoints, non-default VPCs, Elastic IPs, ECS clusters, RDS instances or clusters, load balancers |
+| Tag index | seven stale `glue:session` entries without the project's tags, while `glue list-sessions` returns 0. Like the VPC endpoint entries at the session close, not the project's resources |
+| Budgets | the two USD 50 budgets: actual USD 0.00 month to date, forecast USD 0.304 |
+| Financial room | USD 50 total, USD 15 reserve: O-2 estimate USD 0.00 to 0.01 and the C1 cap of USD 3 fit |
+
+**Pre-publication result: GO.** The tag and the dispatch are the owner's.
