@@ -178,6 +178,6 @@ state:
 | `test_a1b_workflow` | the A1b copy at the campaign path |
 | `test_a1b_activation`, two tests | the A1b copy at the campaign path |
 
-They were fixed before any pin (0.8-41). The digest record broke none. Each test now accepts only
+They were fixed before any pin (0.8-43). The digest record broke none. Each test now accepts only
 the earlier state or the exact activated one; nothing was relaxed.
 

@@ -1240,7 +1240,7 @@ Figures are measured unless marked as estimates.
   future.
 - **Conformance and tests.** K1–K8 pass on the regenerated fixture; 17 new tests.
 
-## 2026-12-13 — Claude Code — pre-pin check: state-asserting tests (0.8-41)
+## 2026-12-13 — Claude Code — pre-pin check: state-asserting tests (0.8-43)
 
 - **Pin stopped.** #55 merged (`64399a7`), and its six CI jobs on `main` were checked. The O-2
   records were prepared on a local branch, but the suite failed in two tests that assert the

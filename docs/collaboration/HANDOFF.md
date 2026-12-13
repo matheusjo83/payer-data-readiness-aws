@@ -1,6 +1,6 @@
 # Development handoff
 
-## Verified checkpoint — 2026-12-13 (Claude Code, pre-pin check, 0.8-41)
+## Verified checkpoint — 2026-12-13 (Claude Code, pre-pin check, 0.8-43)
 
 - **Not pinned.** X was not pinned at `64399a7`: six tests asserted the pre-activation state and
   would have failed in the O-2 and O-3 record pull requests (tests are fixed at X).
