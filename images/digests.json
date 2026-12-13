@@ -1,0 +1,27 @@
+{
+  "schema": "pdr-image-digests/1",
+  "release": "v0.8.0-rc.1",
+  "commit": "da0b69f58f15cb726181a02082862d65e997e622",
+  "run_id": "49132773691",
+  "state": "pushed",
+  "executor": {
+    "commit": "9274e46972661c0d69c2db948355d262f95dfa34",
+    "workflow_ref": "matheusjo83/payer-data-readiness-aws/.github/workflows/publish.yml@refs/heads/main",
+    "workflow_sha": "9274e46972661c0d69c2db948355d262f95dfa34"
+  },
+  "images": {
+    "pipeline": {
+      "repository": "pdr-images/pipeline",
+      "digest": "sha256:15c1a61b92554aad7e02839913c0b2201a9fe9e3f83c22c86bef0f0d5385b32f",
+      "tag": "v0.8.0-rc.1",
+      "scan": {
+        "status": "COMPLETE",
+        "critical": 0,
+        "high": 17
+      },
+      "sbom_sha256": "84ba3e8ed26bb92ccf3f87cfd8a3a2d876aacdbef9e3b0c746a9b046ce8c4577",
+      "archive_sha256": "7b96561da0c91395b78c63031ca4a387fcb509f944f3aa1ac1d57980d92e412b",
+      "provenance": "attested"
+    }
+  }
+}
