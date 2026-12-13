@@ -1,0 +1,22 @@
+{
+  "group": "adr0014-d2-guardrails-topic",
+  "decision": "ADR 0014 D2 amendment after the authenticated cleanup plan (run 49165544900): the inventory identifies the guardrails alert topic by its exact name in the listed account and region and never reads its tags; DenyAlertTopicChanges is kept unchanged",
+  "registered_at": "guardrails topic identification pull request",
+  "required": {
+    "lease_mutations": [
+      "adr0014-guardrails-topic-any-region",
+      "adr0014-guardrails-topic-by-prefix-only",
+      "adr0014-guardrails-topic-impostor-skipped",
+      "adr0014-guardrails-topic-tags-read"
+    ],
+    "iam_mutations": [],
+    "unittest": [
+      "tests.test_inventory_d2.Sns.test_guardrails_topic_identified_and_not_read",
+      "tests.test_inventory_d2.Sns.test_impostors_in_the_name_space_are_errors",
+      "tests.test_inventory_d2.Sns.test_the_name_and_space_are_the_guardrails_ones",
+      "tests.test_inventory_d2.Sns.test_the_run_49165544900_account_is_clean"
+    ],
+    "terraform_test": []
+  },
+  "retired": []
+}

@@ -34,6 +34,11 @@ PERMANENT_BUCKET_PREFIXES = ("pdr-tfstate-", "pdr-guardrails-")  # guardrails ro
 # Deny covers the name space `pdr-watchdog*` for every GitHub role.
 PROTECTED_FUNCTIONS = {"pdr-watchdog": "role/pdr/pdr-watchdog"}
 PROTECTED_FUNCTION_SPACE = "pdr-watchdog"
+# The guardrails alert topic. `DenyAlertTopicChanges` denies every SNS action on `pdr-guardrails-*`,
+# tag reads included, and stays as it is (ADR 0014: a guardrail is not weakened to let a read pass).
+# ListTopics gives only the ARN, so the identity is the exact name in the listed account and region.
+PROTECTED_TOPICS = {"pdr-guardrails-alerts"}
+PROTECTED_TOPIC_SPACE = "pdr-guardrails-"
 
 
 class UnverifiedProtected(Exception):
@@ -337,6 +342,9 @@ class Lister:
             if self.keep(tags):
                 out.append(Resource("sqs", "queue", url.rsplit("/", 1)[-1], tags, attrs={"url": url}))
         for t in _pages(sns, "list_topics", "Topics"):
+            if t["TopicArn"].rsplit(":", 1)[-1].startswith(PROTECTED_TOPIC_SPACE):
+                self.protected.append(protected_topic(t["TopicArn"], self.region))  # raises unless it is ours
+                continue
             tags = _tags(sns.list_tags_for_resource(ResourceArn=t["TopicArn"]).get("Tags"))
             if self.keep(tags):
                 out.append(Resource("sns", "topic", t["TopicArn"], tags))
@@ -373,6 +381,18 @@ def protected_function(f: dict) -> dict:
                 "identified_by": "exact name and execution role", "tags_read": False}
     raise UnverifiedProtected(f"function {name} is in the protected name space {PROTECTED_FUNCTION_SPACE}* but is not "
                               f"the guardrails watchdog (execution role {role or 'unknown'}); its tags cannot be read")
+
+
+def protected_topic(arn: str, region: str) -> dict:
+    """The record of the guardrails alert topic, identified by its exact name in the region listed (the
+    listing returns only this account's topics); anything else in its name space raises (fail closed)."""
+    parts = arn.split(":")
+    name = parts[-1]
+    if len(parts) == 6 and parts[0] == "arn" and parts[2] == "sns" and parts[3] == region and name in PROTECTED_TOPICS:
+        return {"service": "sns", "kind": "topic", "id": name, "class": "protected permanent",
+                "identified_by": "exact name in the listed account and region", "tags_read": False}
+    raise UnverifiedProtected(f"topic {name} is in the protected name space {PROTECTED_TOPIC_SPACE}* but is not "
+                              f"the guardrails alert topic of region {region}; its tags cannot be read")
 
 
 def collect(session, region: str, deployment_id: str, name_prefix: str | None = None,

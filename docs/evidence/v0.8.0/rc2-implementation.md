@@ -161,6 +161,10 @@ unchanged.
 
 ## 8. Guardrails apply, authenticated validation and recovery (each under its own authorization)
 
+> **Results (2026-12-13):** applied from `5dd0b22` (5 changes, not 4: the watchdog Lambda code);
+> the cleanup plan found one more D2 incompatibility. See the
+> [authenticated validation record](rc2-authenticated-validation.md).
+
 **Guardrails plan and apply** (as under D-83, from the owner's profile, after this pull request is
 merged):
 

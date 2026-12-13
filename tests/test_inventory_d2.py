@@ -164,6 +164,58 @@ class Logs(unittest.TestCase):
         self.assertFalse(any(op == "list_tags_log_group" for op, _ in logs.calls))
 
 
+class Sns(unittest.TestCase):
+    """The authenticated cleanup plan (run 49165544900) failed on "listing error in messaging": the
+    guardrails topic is the account's only topic and `DenyAlertTopicChanges` refuses its tag read."""
+
+    GUARD = "arn:aws:sns:us-east-1:111111111111:pdr-guardrails-alerts"
+    OWN = f"arn:aws:sns:us-east-1:111111111111:{PFX}-alerts"
+
+    def collect(self, topics):
+        def tags(ResourceArn):
+            if ":pdr-guardrails-" in ResourceArn:
+                raise ClientError("AuthorizationError")  # what the guardrail Deny returns
+            return {"Tags": [{"Key": k, "Value": v} for k, v in TAGS.items()]}
+        sqs = Stub(list_queues={})
+        sns = Stub(list_topics={"Topics": [{"TopicArn": t} for t in topics]}, list_tags_for_resource=tags)
+        return I.collect(Session(sqs=sqs, sns=sns), "us-east-1", DEP, PFX, services=("messaging",)), sns
+
+    def test_guardrails_topic_identified_and_not_read(self):
+        inv, sns = self.collect([self.GUARD, self.OWN])
+        self.assertEqual(inv.errors, {})
+        self.assertEqual([r.id for r in inv.resources], [self.OWN])
+        self.assertEqual(inv.protected, [{"service": "sns", "kind": "topic", "id": "pdr-guardrails-alerts",
+                                          "class": "protected permanent",
+                                          "identified_by": "exact name in the listed account and region",
+                                          "tags_read": False}])
+        self.assertNotIn("pdr-guardrails-", str([c for c in sns.calls if c[0] == "list_tags_for_resource"]))
+
+    def test_the_run_49165544900_account_is_clean(self):
+        inv, _ = self.collect([self.GUARD])
+        self.assertEqual((inv.errors, inv.resources), ({}, []))
+
+    def test_impostors_in_the_name_space_are_errors(self):
+        for arn in ("arn:aws:sns:us-east-1:111111111111:pdr-guardrails-alerts-copy",   # not the known name
+                    "arn:aws:sns:us-east-1:111111111111:pdr-guardrails-monthly",       # another name in the space
+                    "arn:aws:sns:us-west-2:111111111111:pdr-guardrails-alerts",        # not the listed region
+                    "arn:aws:sqs:us-east-1:111111111111:pdr-guardrails-alerts",        # not a topic
+                    "pdr-guardrails-alerts"):                                      # not an ARN
+            with self.subTest(arn=arn):
+                inv, _ = self.collect([arn, self.OWN])
+                self.assertIn("messaging", inv.errors)
+                self.assertIn("protected name space", inv.errors["messaging"])
+                self.assertFalse(teardown_clean(inv))
+
+    def test_the_name_and_space_are_the_guardrails_ones(self):
+        tf = (ROOT / "infra/terraform/modules/budget-guardrails/main.tf").read_text()
+        self.assertIn('name = "pdr-guardrails"', tf)
+        self.assertIn('name              = "${local.name}-alerts"', tf)
+        self.assertEqual(I.PROTECTED_TOPICS, {"pdr-guardrails-alerts"})
+        deny = (ROOT / "infra/terraform/modules/iam-guardrails/main.tf").read_text()
+        self.assertIn(f'sns:*:${{local.acct}}:{I.PROTECTED_TOPIC_SPACE}*', deny)
+        self.assertIn('Sid      = "DenyAlertTopicChanges"\n      Effect   = "Deny"\n      Action   = ["sns:*"]', deny)
+
+
 class Audit(unittest.TestCase):
     def test_audit_records_what_was_not_read(self):
         lam = Stub(list_functions={"Functions": [watchdog()]}, list_tags=denied_tags)
