@@ -285,12 +285,12 @@
       "version": "v0.8.0-rc.1",
       "release": "v0.8.0",
       "kind": "experimental",
-      "status": "proposed",
-      "decision": "D-89: option (a) approved for B3; this entry becomes authorized only with its own approval row (| D-nn | Candidate v0.8.0-rc.1 ... | Approved by ...) and the pinned commit",
+      "status": "authorized",
+      "decision": "D-89: option (a) approved for B3; D-93 (2026-12-13): authorized for C1-smoke at the pinned commit (the merge commit of #57), code identity through the tag v0.8.0-rc.1 (ADR 0011)",
       "campaigns": [
         "C1-smoke"
       ],
-      "commit": null,
+      "commit": "da0b69f58f15cb726181a02082862d65e997e622",
       "required_tests": [
         "ci-green",
         "security-scans",

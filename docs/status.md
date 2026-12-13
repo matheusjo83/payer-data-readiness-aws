@@ -181,6 +181,9 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       - B2 and B3 done offline, with O-2 and O-3 prepared ([C1 path](evidence/v0.8.0/c1-path.md)):
         C1 runs `prepare`, `lakehouse-full-refresh` and `smart-key-writer`; candidate
         `v0.8.0-rc.1` is `proposed` (never a release). C1 estimate USD 2.48 of USD 3.
+      - **2026-12-13 close (D-93):** X = `da0b69f58f15cb726181a02082862d65e997e622` (merge of #57); the
+        candidate authorization pull request (records only) awaits the owner's merge; O-2 execution suspended by
+        the owner; no temporary AWS resource ([session close](evidence/v0.8.0/session-close-2026-12-13.md)).
       - **2026-12-13 (D-91):** #53 and #54 merged. EEF formalized ([ADR 0012](adr/0012-eef-adoption.md)):
         kit 1.0.0 vendored from GCP `3db0f9a`, AWS adapter, conformance K1–K8 offline; the EEF pull
         request merges before X. O-2 authorized on conditions (owner settings, X, CI).
