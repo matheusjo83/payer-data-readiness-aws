@@ -1,5 +1,12 @@
 # Evidence Collector for C1 (offline implementation, 2026-12-13)
 
+> **Update (ADR 0012, EEF adoption).** The Evidence Collector is the AWS collection
+> implementation of the Experimental Evidence Framework. Every package now also carries
+> `results/eef/`: the `pdr.cec/1.0` document, the kit's report and its EEF manifest. The
+> indicator total, reconciled with the profile, is **72 = 58 required + 10 complementary + 1 C2 +
+> 2 C3 + 1 future**; the earlier "9 complementary" was a counting error in this record. See
+> [EEF on AWS](eef-aws.md).
+
 The C1 campaign must leave enough evidence to show that the workload worked, which architecture
 was actually used, and what the run cost. That evidence also has to support later technical
 publications. The infrastructure is temporary, so the evidence is collected, sanitized, hashed and
@@ -64,9 +71,9 @@ the job ends. This is unchanged. So an interruption loses at most the stage that
 
 Then come export, cleanup, the independent audit and the report.
 
-## 3. Contract (provider-neutral)
+## 3. Collection profile (the AWS side of the EEF)
 
-[`tools/evidence/contract-v1.json`](../../../tools/evidence/contract-v1.json), `pdr-evidence-contract 1.0.0`.
+[`tools/evidence/aws-profile.json`](../../../tools/evidence/aws-profile.json): first published as `pdr-evidence-contract 1.0.0`, renamed `pdr-aws-evidence-profile 2.0.0` by [ADR 0012](../../adr/0012-eef-adoption.md). It is the AWS collection profile of the EEF, not a separate specification; the exchanged document is `pdr.cec/1.0`.
 
 **Indicators.** There are 72 indicators. Each has a name, category, scope, tier, unit, definition,
 method and source.
@@ -94,8 +101,8 @@ but their repositories are not changed here.
 
 | Tier | Count | Effect |
 |---|---|---|
-| `c1-required` | 58 | Any one not `measured`, `estimated` or `not_applicable` makes the evidence incomplete. The report then never says success, and the second C1 execution is refused. |
-| `c1-complementary` | 9 | Collected when available; a gap is recorded and never blocks. |
+| `c1-required` | 58 | Any one not `measured` or `estimated` makes (`not_applicable` counts only where the indicator declares `not_applicable_when`; none does in 2.0.0) the evidence incomplete. The report then never says success, and the second C1 execution is refused. |
+| `c1-complementary` | 10 | Collected when available; a gap is recorded and never blocks. |
 | `c2` / `c3` | 1 / 2 | Reserved: FHIR validation; CRD, DTR and PAS; latency. |
 | `future` | 1 | Database metrics (needs a permission no role has). |
 

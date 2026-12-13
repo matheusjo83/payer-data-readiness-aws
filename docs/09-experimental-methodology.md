@@ -51,3 +51,24 @@ sanitized logs, reproduction steps, limitations, SHA-256 sums) once released ups
 plus the platform facts of the [workload contract](06-workload-contract.md), the cost estimate and
 reconciliation, the Terraform version and plan, and the residual audit. Each campaign has a unique
 experiment ID.
+
+**Experimental Evidence Framework (EEF, [ADR 0012](adr/0012-eef-adoption.md)).** The EEF is the
+experimental standard shared with the GCP and Azure projects. It defines:
+- the contract `pdr.cec/1.0`;
+- the statuses;
+- 13 lifecycle checkpoints;
+- cost kinds;
+- manifests;
+- a conformance suite.
+
+It is a component of the project's experimental architecture. The collectors and the
+architecture stay specific to each cloud:
+- **The AWS collectors:** the Evidence Collector (`tools/evidence/`), run inside the campaign
+  stages with their existing permissions.
+- **The adapter:** `eef/providers/aws/` writes the common document into every evidence package
+  (`results/eef/`).
+- **The kit:** vendored unchanged (`eef.lock.json`).
+- **Conformance:** runs in CI.
+
+Comparability between clouds comes from definitions, conditions and method, not from equivalent
+service names. See [EEF on AWS](evidence/v0.8.0/eef-aws.md).

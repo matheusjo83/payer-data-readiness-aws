@@ -1,0 +1,6 @@
+kind,service,value,currency,period,exchange rate,source
+authorized_envelope,,3 USD [simulated],USD,,,D-72
+estimate,campaign,2.48 USD [hypothesis]; fixture: example value,USD,,,"cost.estimate_usd: list prices, us-east-1"
+estimate,execution,1.2 USD [hypothesis]; fixture: example value,USD,,,"cost.execution_estimate_usd: list prices, us-east-1"
+provisional_observation,,1.1 USD [simulated],USD,,,smoke records
+billed_gross,,"unavailable (pending; billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05))",USD,,,

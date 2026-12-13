@@ -1,5 +1,20 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13, later (Claude Code, EEF adoption, D-91)
+
+- **Merged:** #53 and #54 (`71a7ef9`). Owner decision D-91: technical approval, EEF formalized,
+  O-2 conditional.
+- **EEF pull request (this one):** ADR 0012; kit 1.0.0 vendored unchanged from the GCP repository
+  at `3db0f9a` (`eef.lock.json`); `eef/providers/aws/`; `platform.aws` v1; `results/eef/` in every
+  package; K1–K8 pass offline and in CI.
+  - **Profile 2.0.0:** no masking of required evidence.
+  - **Indicators reconciled:** 72 = 58 + 10 + 1 + 2 + 1.
+- **Next:**
+  1. merge the EEF pull request; X = its merge commit, with CI green;
+  2. the owner's two settings, then the agent reads them;
+  3. the O-2 pull request (records only).
+- **Not authorized:** O-3 activation, C1, settings or IAM changes by the agent.
+
 ## Verified checkpoint — 2026-12-13 (Claude Code, identity, reproducibility, Evidence Collector)
 
 - **O-1 closed by the owner.**

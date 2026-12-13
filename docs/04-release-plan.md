@@ -178,8 +178,10 @@ touches AWS. The expected AWS cost is USD 0.00, except where an item says otherw
 | 0.8-34 | **F-12 third run (`--only endpoints`): 8/8.** The two cases inconclusive in the second run are shown denying; F-12 concluded, 15/15 across runs 2 and 3 ([O-1 results](evidence/v0.8.0/o1-results.md)) | done | C1 |
 | 0.8-35 | **O-2 blocker 1: reproducible images.** A-81 fix applied (commit time, timestamp rewrite, no pip cache or build logs) on a dedicated pinned BuildKit builder; pipeline and api measured reproducible ([O-2 preparation](evidence/v0.8.0/o2-preparation.md)) | review and merge | O-2 |
 | 0.8-36 | **O-2 blocker 2: a candidate cannot pin the commit it runs on** (`publish.yml` and `campaign.yml` compare the pin, read from `HEAD`, with `HEAD`). **Decided (a), [ADR 0011](adr/0011-candidate-identity.md), implemented offline** ([O-2 preparation](evidence/v0.8.0/o2-preparation.md), section 2) | review and merge | O-2 |
-| 0.8-37 | **Evidence Collector (C1 prerequisite).** Contract `pdr-evidence-contract 1.0.0` (72 indicators, 58 required for C1), collection in deploy, smoke (after each execution), destroy, export and report; the report and the second execution need complete required evidence; offline fixture package ([record](evidence/v0.8.0/evidence-collector.md)) | review and merge | C1 |
+| 0.8-37 | **Evidence Collector (C1 prerequisite).** Profile `pdr-evidence-contract 1.0.0`, now `pdr-aws-evidence-profile 2.0.0` under the EEF (72 indicators: 58 required for C1, 10 complementary, 3 for C2 and C3, 1 future), collection in deploy, smoke (after each execution), destroy, export and report; the report and the second execution need complete required evidence; offline fixture package ([record](evidence/v0.8.0/evidence-collector.md)) | review and merge | C1 |
 | 0.8-38 | `cloudwatch:GetMetricData` on the audit role for database and per-task metrics (USD 0.01 per 1,000 metrics). Not needed by any required C1 indicator | design approval | future |
+| 0.8-39 | **EEF adopted on AWS** ([ADR 0012](adr/0012-eef-adoption.md)): kit 1.0.0 vendored unchanged from the GCP repository at `3db0f9a`, AWS adapter to `pdr.cec/1.0` in every evidence package, AWS platform schema v1, sanitizer pack from the repository table, conformance K1–K8 in CI; profile 2.0.0 refuses masked required evidence ([record](evidence/v0.8.0/eef-aws.md)) | review and merge, before X | C1 |
+| 0.8-40 | Proposals for a later EEF kit version, to the owner: experimental equivalence criteria; a common convention for collection profiles | owner decision | future |
 | 0.8-05 | Cost Explorer in the cost model: price in the snapshot, a cap line in `cost/cost-model.json`, tag activation, `reconcile.yml` | approval of the line and workflow | the first real Cost Explorer query |
 | 0.8-06 | Benchmark credentials over one session (R4): split the job (recommended), refresh in the job, or a longer run-role session | design approval | **C2 (mandatory)** |
 | 0.8-07 | `publish.yml` with `pdr-github-publish` in `aws-publish` | design approval | registry publication, C3 digest. **A-81 implemented offline 2026-12-11**: persistent `pdr-images` in the guardrails stack, push only by the publish role, digest-only consumption, template with scan, SBOM, provenance ([document 26](26-image-registry.md)); registry not created, nothing published, environment not created |
@@ -191,9 +193,19 @@ touches AWS. The expected AWS cost is USD 0.00, except where an item says otherw
 
 ## Planned initiative — Experimental Evidence Framework (EEF)
 
-Status: **planned; registered only (D-90, 2026-12-12).** Nothing is implemented, no resource is
-created, no authenticated call is made, and no work in progress changes. A detailed brief follows
-once the current stage is stable; the design comes before any implementation (design first, ADR).
+Status: registered on 2026-12-12 (D-90). **Formalized and adopted offline on 2026-12-13**
+([ADR 0012](adr/0012-eef-adoption.md), 0.8-39). The registration text below is kept as written.
+State of the items (offline; no resource, no permission, no authenticated call):
+
+| Item | State |
+|---|---|
+| EEF-01 | done: ADR 0012 (the design reuses GCP's EEF kit 1.0.0, vendored unchanged) |
+| EEF-02 | done: the shared contract is `pdr.cec/1.0`; the AWS indicator list is its collection profile |
+| EEF-03 | partial: candidate identity, Terraform plan, image record (scan, SBOM, provenance), workflow run; GitHub job timings not yet |
+| EEF-04 | partial, with the existing permissions only: Step Functions history, task logs, tag inventory. CloudTrail events, an IAM snapshot and CloudWatch metrics are not collected; each needs a separate decision (0.8-38 for metrics) |
+| EEF-05 | not started: waits for 0.8-05 |
+| EEF-06 | done: `eef.core.report` (HTML, Markdown, CSV, SVG) in every package |
+| EEF-07 | done: collection in the campaign stages (#54); real use only inside an authorized campaign |
 
 **Objective.** Collect the experimental evidence automatically, so each campaign yields technical
 documentation, charts, reports and reproducible artifacts for future international publications

@@ -1,0 +1,14 @@
+checkpoint,status,started,ended,duration,source,errors,limitations
+preflight,simulated,2026-01-01T10:00:00Z,2026-01-01T10:01:00Z,unavailable (not recorded),preflight stage record,,
+lease_acquisition,simulated,,,unavailable (not recorded),"security.lease (deploy, destroy and audit records)",,
+provisioning,simulated,2026-01-01T10:01:00Z,2026-01-01T10:16:00Z,unavailable (not recorded),deploy stage record,,
+post_provision_inventory,simulated,,,unavailable (not recorded),infra.observed.resource_count (destroy record),,
+effective_configuration,simulated,,,unavailable (not recorded),infra.planned.compute (deploy record),,
+execution_start,simulated,,,unavailable (not recorded),orchestration.executions (smoke records),,
+execution_sampling,simulated,,,unavailable (not recorded),steps.results (task logs (run role)),,
+functional_tests,simulated,,,unavailable (not recorded),quality.functional (smoke records),,
+failure_recovery_tests,not_applicable,,,unavailable (not recorded),AWS Evidence Collector,,C1 injects no faults; failure and recovery tests belong to C3
+evidence_export_before_cleanup,simulated,2026-01-01T10:36:00Z,2026-01-01T10:38:00Z,unavailable (not recorded),export stage record,,
+cleanup,simulated,2026-01-01T10:38:00Z,2026-01-01T10:56:00Z,unavailable (not recorded),destroy stage record,,
+post_cleanup_audit,simulated,2026-01-01T10:57:00Z,2026-01-01T10:58:00Z,unavailable (not recorded),audit stage record,,
+financial_reconciliation,pending,,,unavailable (not recorded),billing (0.8-05),,billing is reconciled after the billing period closes

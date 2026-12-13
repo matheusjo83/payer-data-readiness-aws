@@ -1,0 +1,5 @@
+id,category,native type,layer,provisioned,after cleanup
+aws_cloudwatch_log_group,logging,aws_cloudwatch_log_group,observability,unavailable (not recorded),unavailable (not recorded)
+aws_db_instance,database,aws_db_instance,persistence,unavailable (not recorded),unavailable (not recorded)
+aws_ecs_task_definition,container_service,aws_ecs_task_definition,processing,unavailable (not recorded),unavailable (not recorded)
+aws_sfn_state_machine,workflow,aws_sfn_state_machine,orchestration,unavailable (not recorded),unavailable (not recorded)

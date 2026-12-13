@@ -1,6 +1,9 @@
 # Ruff (D-36): its default rule set, Python 3.12. .gitignore'd paths (.upstream/, .build/,
 # .tools/, .inputs/) are not linted: upstream's code is not changed here.
 target-version = "py312"
+# The vendored EEF kit (eef.lock.json) is kept byte-for-byte as published by its source
+# repository, so it is not linted here; the AWS provider package (eef/providers/aws/) is.
+extend-exclude = ["eef/__init__.py", "eef/core", "eef/conformance", "eef/providers/__init__.py", "eef/providers/_template"]
 line-length = 120
 
 [lint]

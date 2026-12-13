@@ -1,0 +1,18 @@
+name,unit,status,aggregation,interval_s,samples,summary,source,context
+infra.planned.resource_count,count,simulated,last,,0,4 count [simulated],deploy record,infrastructure
+provision.plan_seconds,s,simulated,last,,0,60 s [simulated],deploy record,infrastructure
+provision.apply_seconds,s,simulated,last,,0,780 s [simulated],deploy record,infrastructure
+provision.total_seconds,s,simulated,last,,0,900 s [simulated],deploy record,infrastructure
+orchestration.failures,count,simulated,last,,0,0 count [simulated],smoke records,orchestration
+orchestration.retries,count,simulated,last,,0,0 count [simulated],smoke records,orchestration
+orchestration.throttling,count,simulated,last,,0,0 count [simulated],smoke records,orchestration
+orchestration.timeouts,count,simulated,last,,0,0 count [simulated],smoke records,orchestration
+orchestration.cancellations,count,simulated,last,,0,0 count [simulated],smoke records,orchestration
+campaign.workload_seconds,s,simulated,last,,0,"1,200.0 s [simulated]",smoke records,orchestration
+cost.estimate_usd,USD,simulated,last,,0,2.48 USD [simulated],preflight record,costs
+cost.infrastructure_hours,h,simulated,last,,0,0.75 h [simulated],report,costs
+cost.execution_estimate_usd,USD,simulated,last,,0,1.2 USD [simulated],report,costs
+cost.billed_usd,USD,not_collected,last,,0,unavailable (not collected),not available at the run,costs
+infra.observed.resource_count,count,simulated,last,,0,4 count [simulated],destroy record,infrastructure
+cleanup.seconds,s,simulated,last,,0,"1,080.0 s [simulated]",destroy record,cleanup
+audit.residual_count,count,simulated,last,,0,0 count [simulated],audit record,audit

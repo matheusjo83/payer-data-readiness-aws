@@ -1223,3 +1223,20 @@ Figures are measured unless marked as estimates.
   O-2 block; effort consolidation.
 - **Read-only checks:** environments, secrets (names only) and rulesets. Two divergences:
   `aws-publish` has no reviewer, and there is no tag ruleset.
+
+## 2026-12-13 — Claude Code — EEF adoption (D-91)
+
+- **Reference.** The GCP repository was read only, through `git archive` of `3db0f9a` (its
+  `main`). Its working tree had uncommitted changes, which were not used. All 58 kit files match
+  the kit manifest.
+- **Vendored and added.** The kit is vendored unchanged and Ruff excludes it. Added:
+  - the AWS adapter, sanitizer pack (the repository table), catalogue and style;
+  - the `platform.aws` v1 schema;
+  - `results/eef/` in the collector's package.
+- **Profile 2.0.0 and a fix.** The profile refuses a not_applicable required indicator and a
+  missing value without a reason. A defect was fixed: `upstream.version` could be recorded as
+  measured with no value.
+- **Indicator count corrected.** 72 = 58 required, 10 complementary (not 9), 1 C2, 2 C3, 1
+  future.
+- **Conformance and tests.** K1–K8 pass on the regenerated fixture; 17 new tests.
+

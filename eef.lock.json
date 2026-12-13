@@ -1,0 +1,15 @@
+{
+  "comment": "Vendored Experimental Evidence Framework kit (ADR 0012). The kit files listed in eef/KIT-MANIFEST.json are kept byte-for-byte as published; tests/test_eef_aws.py checks every SHA-256. Changes to them come only from a new kit version of the source repository, never from this repository. Provider-owned files (not vendored): eef/providers/aws/, eef/contracts/platform/aws-v1.schema.json.",
+  "source_repository": "matheusjo83/payer-data-readiness-gcp",
+  "source_commit": "3db0f9a66d584476a3af6f732615ce0eaf44e78a",
+  "source_commit_note": "main of the source repository, A-14 (PR #3, squash), committed 2026-12-12T22:19:21-03:00; the kit was read from this commit only, never from a working tree",
+  "source_adr": "docs/adr/0015-experimental-evidence-framework.md (status at that commit: proposed)",
+  "kit": "eef",
+  "kit_version": "1.0.0",
+  "contract": "pdr.cec/1.0",
+  "kit_manifest": "eef/KIT-MANIFEST.json",
+  "kit_manifest_sha256": "2027d45949c0c026b7f4f9977009e9902aec49501b0987b31d04f399a2da86a8",
+  "kit_files": 58,
+  "tar_note": "The manifest names eef-kit-1.0.0.tar (sha256 4f2375c4405e2ce6ce59e4156ec07eba8318f1766468006ab8dce976352275ea); the tar is not committed in the source repository, so the files were taken from its git tree at source_commit and each was checked against the manifest's SHA-256.",
+  "provider_owned": ["eef/providers/aws/", "eef/contracts/platform/aws-v1.schema.json"]
+}

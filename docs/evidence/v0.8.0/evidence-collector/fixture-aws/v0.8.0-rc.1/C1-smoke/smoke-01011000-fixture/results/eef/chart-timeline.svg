@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="302" viewBox="0 0 760 302" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="12" role="img">
+<title>C1-smoke.smoke-01011000-fixture: operational timeline</title>
+<desc>Unit: minutes from the first recorded event. Source: C1-smoke.smoke-01011000-fixture contract document (simulated). Period: 2026-01-01T10:00:00Z to 2026-01-01T10:59:00Z. Context: checkpoints (bars) and events (points) Limitation: times as recorded in the evidence</desc>
+<rect x="0" y="0" width="760" height="302" fill="#ffffff"/>
+<text x="12" y="24" font-size="15" font-weight="bold" fill="#1f2933">C1-smoke.smoke-01011000-fixture: operational timeline</text>
+<text x="222" y="61" text-anchor="end" fill="#1f2933">preflight</text>
+<rect x="230" y="48" width="8.3" height="18" fill="#718096"/>
+<text x="244.3" y="61" fill="#616e7c" font-size="10">1 min</text>
+<text x="222" y="85" text-anchor="end" fill="#1f2933">started at</text>
+<circle cx="230" cy="81" r="5" fill="#718096"/>
+<text x="239" y="85" fill="#616e7c" font-size="10">+0 min</text>
+<text x="222" y="109" text-anchor="end" fill="#1f2933">provisioning</text>
+<rect x="238.3" y="96" width="124.6" height="18" fill="#718096"/>
+<text x="368.9" y="109" fill="#616e7c" font-size="10">15 min</text>
+<text x="222" y="133" text-anchor="end" fill="#1f2933">evidence export before cleanup</text>
+<rect x="529" y="120" width="16.6" height="18" fill="#718096"/>
+<text x="551.6" y="133" fill="#616e7c" font-size="10">2 min</text>
+<text x="222" y="157" text-anchor="end" fill="#1f2933">cleanup</text>
+<rect x="545.6" y="144" width="149.5" height="18" fill="#718096"/>
+<text x="701.1" y="157" fill="#616e7c" font-size="10">18 min</text>
+<text x="222" y="181" text-anchor="end" fill="#1f2933">post cleanup audit</text>
+<rect x="703.4" y="168" width="8.3" height="18" fill="#718096"/>
+<text x="717.7" y="181" fill="#616e7c" font-size="10">1 min</text>
+<text x="222" y="205" text-anchor="end" fill="#1f2933">finished at</text>
+<circle cx="720" cy="201" r="5" fill="#718096"/>
+<text x="729" y="205" fill="#616e7c" font-size="10">+59 min</text>
+<line x1="230" y1="228" x2="720" y2="228" stroke="#d9e2ec"/>
+<text x="230" y="242" text-anchor="middle" fill="#616e7c" font-size="10">+0 min</text>
+<text x="352.5" y="242" text-anchor="middle" fill="#616e7c" font-size="10">+14.75 min</text>
+<text x="475" y="242" text-anchor="middle" fill="#616e7c" font-size="10">+29.5 min</text>
+<text x="597.5" y="242" text-anchor="middle" fill="#616e7c" font-size="10">+44.25 min</text>
+<text x="720" y="242" text-anchor="middle" fill="#616e7c" font-size="10">+59 min</text>
+<text x="12" y="268" fill="#616e7c" font-size="11">Unit: minutes from the first recorded event. Source: C1-smoke.smoke-01011000-fixture contract document (simulated). Period: 2026-01-01T10:00:00Z to 2026-01-01T10:59:00Z.</text>
+<text x="12" y="282" fill="#616e7c" font-size="11">Context: checkpoints (bars) and events (points)</text>
+<text x="12" y="296" fill="#616e7c" font-size="11">Limitation: times as recorded in the evidence</text>
+</svg>

@@ -3,7 +3,7 @@
 > **FIXTURE: offline simulation, not evidence of an AWS run.** Every value is classified `simulated`.
 
 - Provider: aws; campaign: C1-smoke; deployment: smoke-01011000-fixture
-- Contract: pdr-evidence-contract 1.0.0; phase: final
+- Contract: pdr-aws-evidence-profile 2.0.0; phase: final
 - Required C1 indicators satisfied: 0 of 58; **incomplete** (gaps: run.cloud_provider, run.region, run.campaign, run.deployment_id, run.started_at, run.finished_at, code.commit, code.tag, authorization.commit, authorization.approval_row, workflow.ref, workflow.run_id, image.pipeline.digest, upstream.version, toolchain.terraform_version, toolchain.providers, infra.planned.resource_count, infra.planned.by_type, infra.planned.compute, infra.planned.database, infra.planned.orchestration, provision.plan_seconds, provision.apply_seconds, provision.total_seconds, orchestration.executions, orchestration.states, orchestration.task_exit_codes, orchestration.task_startup_seconds, orchestration.task_run_seconds, orchestration.failures, orchestration.retries, orchestration.throttling, orchestration.timeouts, orchestration.cancellations, campaign.workload_seconds, campaign.stage_outcomes, steps.results, quality.functional, data.artifacts_published, smart.key_writer, performance.memory_peak_mb, security.stage_identities, security.image_scan, security.sbom_and_provenance, security.lease, cost.estimate_usd, cost.guard, cost.infrastructure_hours, cost.execution_estimate_usd, infra.observed.resource_count, infra.observed.by_kind, cleanup.seconds, cleanup.outcome, cleanup.evidence_bucket, audit.residual_count, audit.result, audit.lease_status, audit.audited_clean)
 
 | Indicator | Tier | Classification | Value |

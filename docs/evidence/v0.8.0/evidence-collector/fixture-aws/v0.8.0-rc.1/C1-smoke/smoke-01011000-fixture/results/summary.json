@@ -77,7 +77,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -95,7 +95,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -113,7 +113,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -131,7 +131,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -149,7 +149,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -167,7 +167,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -185,7 +185,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -203,7 +203,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -221,7 +221,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -239,7 +239,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -257,7 +257,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -275,7 +275,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -293,7 +293,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -311,7 +311,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -319,7 +319,7 @@
       "name": "upstream.version",
       "run": "aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture",
       "scope": "common",
-      "source": "upstream.lock",
+      "source": "repository",
       "tier": "c1-required",
       "timestamp": null,
       "unit": "text",
@@ -329,7 +329,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -347,7 +347,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -367,7 +367,7 @@
     {
       "category": "identity",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -385,7 +385,7 @@
     {
       "category": "identity",
       "classification": "not_available",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "upstream requirements not fetched where the package was built"
       ],
@@ -403,7 +403,7 @@
     {
       "category": "identity",
       "classification": "not_available",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "C1 uses upstream's pinned generator defaults; they are not exported separately by the workload (the prepared manifest records files and hashes)"
       ],
@@ -421,7 +421,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -439,7 +439,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -462,7 +462,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -489,7 +489,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -516,7 +516,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -539,7 +539,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -559,7 +559,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -577,7 +577,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -595,7 +595,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -613,7 +613,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -653,7 +653,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -707,7 +707,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -756,7 +756,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -800,7 +800,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -839,7 +839,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -857,7 +857,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -875,7 +875,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -893,7 +893,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -911,7 +911,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -929,7 +929,7 @@
     {
       "category": "orchestration",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -947,7 +947,7 @@
     {
       "category": "execution",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -975,7 +975,7 @@
     {
       "category": "data-quality",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1043,7 +1043,7 @@
     {
       "category": "data-quality",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1061,7 +1061,7 @@
     {
       "category": "data-quality",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1092,7 +1092,7 @@
     {
       "category": "data-quality",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1119,7 +1119,7 @@
     {
       "category": "fhir",
       "classification": "not_available",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "not printed by the C1 workload's steps in a parseable form"
       ],
@@ -1137,7 +1137,7 @@
     {
       "category": "fhir",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1155,7 +1155,7 @@
     {
       "category": "fhir",
       "classification": "not_applicable",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "reserved for C2"
       ],
@@ -1173,7 +1173,7 @@
     {
       "category": "fhir",
       "classification": "not_applicable",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "reserved for C3"
       ],
@@ -1191,7 +1191,7 @@
     {
       "category": "performance",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1215,7 +1215,7 @@
     {
       "category": "performance",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1239,7 +1239,7 @@
     {
       "category": "performance",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "derived: published bytes over the step's seconds",
         "offline fixture"
@@ -1262,7 +1262,7 @@
     {
       "category": "performance",
       "classification": "not_applicable",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "reserved for C3 (k6)"
       ],
@@ -1280,7 +1280,7 @@
     {
       "category": "performance",
       "classification": "not_available",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "needs cloudwatch:GetMetricData, not granted to any campaign role"
       ],
@@ -1298,7 +1298,7 @@
     {
       "category": "security",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1321,7 +1321,7 @@
     {
       "category": "security",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1343,7 +1343,7 @@
     {
       "category": "security",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1364,7 +1364,7 @@
     {
       "category": "security",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1386,7 +1386,7 @@
     {
       "category": "security",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "historical: validated before this run, against the controls at that time; not observed here",
         "offline fixture"
@@ -1409,7 +1409,7 @@
     {
       "category": "costs",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1427,7 +1427,7 @@
     {
       "category": "costs",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1451,7 +1451,7 @@
     {
       "category": "costs",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1469,7 +1469,7 @@
     {
       "category": "costs",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1487,7 +1487,7 @@
     {
       "category": "costs",
       "classification": "not_available",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05)"
       ],
@@ -1505,7 +1505,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1523,7 +1523,7 @@
     {
       "category": "infrastructure",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1546,7 +1546,7 @@
     {
       "category": "cleanup",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1564,7 +1564,7 @@
     {
       "category": "cleanup",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1585,7 +1585,7 @@
     {
       "category": "cleanup",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1603,7 +1603,7 @@
     {
       "category": "audit",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1621,7 +1621,7 @@
     {
       "category": "audit",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1642,7 +1642,7 @@
     {
       "category": "audit",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
@@ -1660,7 +1660,7 @@
     {
       "category": "audit",
       "classification": "simulated",
-      "contract_version": "1.0.0",
+      "contract_version": "2.0.0",
       "limitations": [
         "offline fixture"
       ],
