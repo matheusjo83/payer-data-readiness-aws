@@ -1,5 +1,17 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, keyed cleanup handoff, 0.8-52)
+
+**Start here:** [rc.2 authenticated validation](../evidence/v0.8.0/rc2-authenticated-validation.md) §6.
+
+- Cleanup plan `clean` (run 49171125364). Execute (run 49171278579) refused before any action:
+  `compare_with_plan` read the empty hash list as missing; `allowed_keys` iterated the
+  Assessment (would raise on any non-empty plan). Lease released by verify (outcome
+  `inconsistent`); registry `active`; nothing deleted.
+- **This pull request:** both fixed; `tests/test_cleanup_handoff.py` and two fake-cloud runs of
+  the keyed path; 5 mutations detected. 0.8-53 (salt in step logs) is recorded only.
+- **Next (owner):** merge; cleanup plan; execute; then the independent audit.
+
 ## Verified checkpoint — 2026-12-13 (Claude Code, guardrails applied; guardrails topic in the inventory, 0.8-51)
 
 **Start here:** [rc.2 authenticated validation](../evidence/v0.8.0/rc2-authenticated-validation.md).

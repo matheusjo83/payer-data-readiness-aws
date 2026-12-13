@@ -384,8 +384,15 @@ def compare_with_plan(plan: dict, a: Assessment, salt: str | None = None) -> lis
         if hashlib.sha256("\n".join(plan["eligible"]).encode()).hexdigest() != plan["digest"]:
             return ["the plan artifact does not match its digest"]
         return [f"not in the plan: {k}" for k in sorted(set(keys) - set(plan["eligible"]))]
-    if not salt or not re.fullmatch(r"[0-9a-f]{64}", salt) or not plan.get("hashes"):
+    if not salt or not re.fullmatch(r"[0-9a-f]{64}", salt) or not isinstance(plan.get("hashes"), list):
         return ["the plan handoff cannot be checked without its salt"]
+    # An empty list is a valid plan (nothing eligible; recovery of a deployment that created
+    # nothing, run 49171278579). It must still agree with its count, and with its check under
+    # this salt, since no hash can show that the salt is the plan job's.
+    if plan.get("eligible_count") != len(plan["hashes"]):
+        return ["the plan handoff does not match its eligible count"]
+    if not plan["hashes"] and plan.get("check") != _keyed(salt, hashlib.sha256(b"").hexdigest()):
+        return ["the plan handoff was not made with this salt"]
     allowed = set(plan["hashes"])
     return [f"not in the plan: {k}" for k in keys if _keyed(salt, k) not in allowed]
 
@@ -393,7 +400,11 @@ def compare_with_plan(plan: dict, a: Assessment, salt: str | None = None) -> lis
 def allowed_keys(plan: dict, a: Assessment, salt: str | None = None) -> set:
     if "eligible" in plan:
         return set(plan["eligible"])
-    return {k for k in a if salt and _keyed(salt, k) in set(plan.get("hashes", []))}
+    # The Assessment's keys, not the Assessment (not iterable): the keyed path (cleanup.yml) raised
+    # TypeError for any non-empty plan until the empty-plan recovery exercised it (run 49171278579).
+    # A named list, because Ruff's SIM118 reads `in a.keys()` as a dict and would drop `.keys()`.
+    keys = a.keys()
+    return {k for k in keys if salt and _keyed(salt, k) in set(plan.get("hashes", []))}
 
 
 # --- Terraform lock (5.5) -------------------------------------------------------------------------

@@ -433,6 +433,49 @@ class CleanupTest(unittest.TestCase):
         deletes = [w for w in sess.writes() if not (w[0] == "s3" and w[1] == "put_object")]
         self.assertEqual(deletes, [])
 
+    def keyed(self):
+        from unittest import mock
+        return mock.patch.dict(os.environ, {"PDR_PLAN_SALT": "ab" * 32})
+
+    def execute_keyed(self, **kw):
+        return self.cli("execute", "--confirm", DEP, "--plan", str(self.out / "plan" / "handoff.json"), **kw)
+
+    def test_03a_keyed_handoff_as_in_cleanup_yml(self):
+        """The path `cleanup.yml` takes (salt as a job output, only the keyed handoff passed on).
+        `allowed_keys` iterated the Assessment itself and raised TypeError on any non-empty plan."""
+        self.put_state()
+        with self.keyed():
+            self.plan()
+            code, _ = self.execute_keyed()
+        self.assertEqual(code, 0, self.report("execute"))
+        code, _ = self.verify()
+        self.assertEqual((code, self.report("verify")["verdict"]), (0, "clean"), self.report("verify"))
+        self.assertEqual(self.reg_entry()[0]["status"], "audited-clean")
+        self.assertTrue(self.foreign_intact())
+
+    def test_03b_keyed_empty_plan_is_executed_not_refused(self):
+        """Run 49171278579: an empty plan (a deployment that created nothing) was refused as
+        "cannot be checked without its salt"."""
+        self.put_state()
+        with self.keyed():
+            self.plan()
+            self.execute_keyed()
+        self.verify()
+        # The evidence bucket is kept by default (A-67); attempt 1 never created one. Remove it
+        # here so that nothing of the deployment is left, as in the recovery.
+        s3, bucket = boto3.client("s3", region_name=REGION), f"{PREFIX}-evidence"
+        for v in s3.list_object_versions(Bucket=bucket).get("Versions", []):
+            s3.delete_object(Bucket=bucket, Key=v["Key"], VersionId=v["VersionId"])
+        s3.delete_bucket(Bucket=bucket)
+        with self.keyed():
+            code, _ = self.plan()
+            self.assertEqual(json.loads((self.out / "plan/handoff.json").read_text())["hashes"], [])
+            code, sess = self.execute_keyed()
+        self.assertEqual(code, 0, self.report("execute"))
+        self.assertEqual(self.report("execute")["inconsistencies"], [])
+        deletes = [w for w in sess.writes() if not (w[0] == "s3" and w[1] == "put_object")]
+        self.assertEqual(deletes, [])
+
     def test_04_without_state_registry_tags_and_names_together(self):
         code, _ = self.plan()
         self.assertEqual(code, 0, self.report("plan", "plan-report.json"))

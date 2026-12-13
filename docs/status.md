@@ -195,6 +195,10 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         `smoke-12131709-1158` now reads KMS but stays `inconsistent` on `messaging`: the guardrails topic's deny refuses its
         tag read. The inventory now identifies that topic by exact name (0.8-51, ADR 0014 amendment), deny kept, no IAM
         change ([record](evidence/v0.8.0/rc2-authenticated-validation.md)).
+      - **2026-12-13 #63 merged; cleanup plan `clean`** (13 services, 0 eligible). The first recovery execute was refused
+        before any action by a defect in the keyed plan handoff (empty plan read as unsalted; non-empty plans would
+        raise), both since A-71; verify released the lease (outcome `inconsistent`), registry still `active`. Corrected
+        with the first tests of the `cleanup.yml` path (0.8-52); salt visible in step logs recorded (0.8-53).
       - **2026-12-13 O-2 complete; O-3 (D-94):** #59 merged (`1611508`); rc.1 admitted for C1-smoke with its digest. The O-3
         records pull request (the `campaign.yml` copy and its manifest) replaces #49, which is closed
         ([O-3 record](evidence/v0.8.0/o3-activation.md)). The C1 dispatch is not authorized yet.
