@@ -203,6 +203,10 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       - **2026-12-13 recovery of `smoke-12131709-1158` complete** (0.8-50): after #64, cleanup plan and execute `clean`
         (0 actions), registry `audited-clean`, lease released; independent inventory: 0 resources. Next: rc.2 records
         and the pre-pin check at X2, each under the owner's authorization.
+      - **2026-12-13 rc.2 authorized at X2 `b129bfd` (D-96, records only):** CI green, four lifecycle scenarios verified,
+        `prepin.py` "may be pinned", authenticated IAM replay 421 rows / 0 mismatches. `publish.yml` activated; the campaign
+        manifest names rc.2. Tag, publication, digest record, O-3 enablement, go/no-go and C1 await the owner's operational
+        authorization ([record](evidence/v0.8.0/rc2-authorization.md)).
       - **2026-12-13 O-2 complete; O-3 (D-94):** #59 merged (`1611508`); rc.1 admitted for C1-smoke with its digest. The O-3
         records pull request (the `campaign.yml` copy and its manifest) replaces #49, which is closed
         ([O-3 record](evidence/v0.8.0/o3-activation.md)). The C1 dispatch is not authorized yet.
