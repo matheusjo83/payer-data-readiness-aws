@@ -184,6 +184,10 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       - **2026-12-13 (D-91):** #53 and #54 merged. EEF formalized ([ADR 0012](adr/0012-eef-adoption.md)):
         kit 1.0.0 vendored from GCP `3db0f9a`, AWS adapter, conformance K1–K8 offline; the EEF pull
         request merges before X. O-2 authorized on conditions (owner settings, X, CI).
+      - **2026-12-13 (D-92):** GCP published EEF kit 1.0.0 (tag `eef-kit-v1.0.0`). It differs from
+        the `3db0f9a` snapshot and replaces it unchanged ([ADR 0013](adr/0013-eef-kit-1.0.0-published.md),
+        [record](evidence/v0.8.0/eef-kit-1.0.0-reconciliation.md)); conformance K1–K9; two kit
+        conflicts proposed to the source (0.8-42). X becomes that pull request's merge commit.
       - **2026-12-13:** O-1 closed. ADR 0011 (candidate identity) and reproducible builds in #53;
         Evidence Collector ready for review; O-2 blocked only by owner settings (`aws-publish`
         reviewer, tag ruleset) and the merges ([C1 go/no-go](evidence/v0.8.0/c1-go-no-go.md)).

@@ -3,6 +3,12 @@
 Record of [ADR 0012](../../adr/0012-eef-adoption.md). Everything here is offline. The example
 document is a **FIXTURE**: every value is simulated, and none of it is evidence of an AWS run.
 
+> **Superseded in part (ADR 0013, 2026-12-13).** The kit referenced below was a pre-release
+> snapshot labelled 1.0.0. It differs from the published kit 1.0.0 (tag `eef-kit-v1.0.0`), which
+> now replaces it. The lock is now `eef.lock`; the AWS platform schema moved into
+> `eef/providers/aws/`. This record is kept as written, except for the lock link below. See the
+> [reconciliation record](eef-kit-1.0.0-reconciliation.md).
+
 ## 1. Reference
 
 | Item | Value |
@@ -10,7 +16,7 @@ document is a **FIXTURE**: every value is simulated, and none of it is evidence 
 | Source repository | `matheusjo83/payer-data-readiness-gcp` (read only, never modified) |
 | Commit | `3db0f9a66d584476a3af6f732615ce0eaf44e78a` (`main`, A-14, PR #3) |
 | Kit | `eef` 1.0.0, contract `pdr.cec/1.0`, 58 files, each SHA-256 checked against the kit's `KIT-MANIFEST.json` |
-| Lock | [`eef.lock.json`](../../../eef.lock.json) |
+| Lock | `eef.lock.json` at #55 (replaced by [`eef.lock`](../../../eef.lock) under ADR 0013) |
 | Source ADR | GCP ADR 0015, status `proposed` at that commit |
 
 **Why this commit.** The GCP working tree was on a branch with uncommitted changes. The reference

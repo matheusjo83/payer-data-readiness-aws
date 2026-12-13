@@ -1,6 +1,6 @@
 # Development handoff
 
-## Verified checkpoint — 2026-12-13 (Claude Code, pre-pin check, 0.8-43)
+## Verified checkpoint — 2026-12-13 (Claude Code, pre-pin check, 0.8-43; after #56)
 
 - **Not pinned.** X was not pinned at `64399a7`: six tests asserted the pre-activation state and
   would have failed in the O-2 and O-3 record pull requests (tests are fixed at X).
@@ -9,6 +9,26 @@
 - **Next:** merge the fix; X = its merge commit; then the O-2 pull request (prepared, rebased on
   the new X).
 
+## Verified checkpoint — 2026-12-13, latest (Claude Code, published EEF kit 1.0.0, D-92)
+
+- **Context:** #55 merged (`64399a7`). GCP then published EEF kit 1.0.0: tag `eef-kit-v1.0.0`,
+  commit `b232b6d`, tar SHA-256 `70718580…`. It is not the `3db0f9a` snapshot vendored in #55:
+  16 shared files differ, 6 were added, and K9 is new.
+- **This pull request (ADR 0013, 0.8-41):**
+  - the published kit replaces the snapshot, unchanged;
+  - `eef.lock` and a root `KIT-MANIFEST.json`;
+  - the AWS platform schema moved to `eef/providers/aws/contracts/platform/`, applied by
+    `eef.providers.aws.platform`;
+  - adapter 1.0.0; profile 2.0.1 (lock path only);
+  - K1–K9 pass offline and in the CI step;
+  - the fixture package and earlier records are kept
+    ([record](../evidence/v0.8.0/eef-kit-1.0.0-reconciliation.md)).
+- **Kit conflicts K-1 and K-2:** proposed to the source (0.8-42), not patched here.
+- **Next:**
+  1. the owner merges; X = this pull request's merge commit, in place of `64399a7` (D-92);
+  2. the O-2 pull request (records only) with X. Its approvals row is now D-93, not D-92.
+- **Not authorized:** O-3, C1, settings or IAM changes, any change to the GCP repository. Azure
+  waits for a complete AWS or GCP implementation.
 ## Verified checkpoint — 2026-12-13, later (Claude Code, EEF adoption, D-91)
 
 - **Merged:** #53 and #54 (`71a7ef9`). Owner decision D-91: technical approval, EEF formalized,

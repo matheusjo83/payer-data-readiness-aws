@@ -18,7 +18,7 @@ estimates at gross list prices (us-east-1, USD) unless marked measured.
 | 9 | No concurrent campaign | workflow `concurrency`, registry check in deploy, lease `If-None-Match` | yes |
 | 10 | Registry and leases intact | deploy refuses unresolved entries; W4 | yes |
 | 11 | Evidence Collector ready | merged; tests in CI | yes |
-| 12 | Evidence contract validated; **EEF conformance K1–K8 on X** (ADR 0012) | `tests/test_evidence_collector.py`, `tests/test_eef_aws.py`, `eef/conformance/run.py` in CI | yes |
+| 12 | Evidence contract validated; **EEF conformance K1–K9 on X** (ADR 0012, ADR 0013: published kit 1.0.0) | `tests/test_evidence_collector.py`, `tests/test_eef_aws.py`, `eef/conformance/run.py` in CI | yes |
 | 13 | Export and persistence verified offline | lifecycle simulation and collector tests | yes |
 | 14 | Budget available: allocation USD 3, estimate 2.48 | preflight estimate condition; the budgets read | yes / read by the agent |
 | 15 | Cleanup and audit ready | `cleanup.yml` active (O-1); destroy and audit stages | yes |

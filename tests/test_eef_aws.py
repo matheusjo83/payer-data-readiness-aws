@@ -39,35 +39,106 @@ def build(d: Path, fixture=True, phase="final"):
         return json.loads((pkg / "results/eef/cec.json").read_text()), comp, problems
 
 
+TAR_SHA256 = "70718580dc69b2d28c3659f6094426a7eb27850d141d4e6fcf8534206805e7ad"  # published with eef-kit-v1.0.0
+KIT_SYNTHETIC = ROOT / "eef/fixtures/synthetic/valid"
+
+
+def conformance(*dirs: Path) -> tuple[subprocess.CompletedProcess, dict]:
+    with tempfile.TemporaryDirectory() as t:
+        out = Path(t) / "conformance.json"
+        r = subprocess.run([sys.executable, "-I", "eef/conformance/run.py", *map(str, dirs), "--json", str(out)],
+                           cwd=ROOT, capture_output=True, text=True)
+        return r, (json.loads(out.read_text()) if out.exists() else {})
+
+
 class KitTest(unittest.TestCase):
     def test_the_vendored_kit_is_byte_for_byte_the_locked_version(self):
-        lock = json.loads((ROOT / "eef.lock.json").read_text())
-        manifest = ROOT / lock["kit_manifest"]
+        lock = json.loads((ROOT / "eef.lock").read_text())
+        manifest = ROOT / "KIT-MANIFEST.json"
         self.assertEqual(hashlib.sha256(manifest.read_bytes()).hexdigest(), lock["kit_manifest_sha256"])
-        files = json.loads(manifest.read_text())["files"]
-        self.assertEqual(len(files), lock["kit_files"])
-        for f in files:
+        man = json.loads(manifest.read_text())
+        for f in man["files"]:
             with self.subTest(f["path"]):
                 self.assertEqual(hashlib.sha256((ROOT / f["path"]).read_bytes()).hexdigest(), f["sha256"])
-        self.assertEqual((ROOT / "eef/VERSION").read_text().strip(), lock["kit_version"])
-        self.assertRegex(lock["source_commit"], r"^[0-9a-f]{40}$")
+        self.assertEqual((ROOT / "eef/VERSION").read_text().strip(), lock["version"])
+        self.assertEqual((man["kit"], man["version"], man["contract"]), (lock["kit"], lock["version"], lock["contract"]))
+        self.assertRegex(lock["source"]["commit"], r"^[0-9a-f]{40}$")
+
+    def test_the_lock_names_the_published_kit_release_and_this_adapter(self):
+        from eef.providers import aws
+        lock = json.loads((ROOT / "eef.lock").read_text())
+        self.assertEqual(lock["tar_sha256"], TAR_SHA256)
+        self.assertEqual(lock["source"]["tag"], f"eef-kit-v{lock['version']}")
+        self.assertEqual(lock["source"]["repository"], "matheusjo83/payer-data-readiness-gcp")
+        self.assertEqual(lock["adapter"], {"name": "eef.providers.aws", "version": aws.ADAPTER_VERSION})
+        self.assertTrue(lock["version"].startswith(aws.REQUIRES_KIT + "."))
+        self.assertFalse((ROOT / "eef.lock.json").exists())  # one lock only
+        self.assertFalse((ROOT / "eef/KIT-MANIFEST.json").exists())  # one manifest only
 
     def test_provider_files_stay_outside_the_kit(self):
-        kit = {f["path"] for f in json.loads((ROOT / "eef/KIT-MANIFEST.json").read_text())["files"]}
+        kit = {f["path"] for f in json.loads((ROOT / "KIT-MANIFEST.json").read_text())["files"]}
         self.assertFalse(any(p.startswith("eef/providers/aws/") for p in kit))
-        self.assertNotIn("eef/contracts/platform/aws-v1.schema.json", kit)
-        self.assertIn("aws", contract.platform_schemas())
+        self.assertFalse((ROOT / "eef/contracts/platform/aws-v1.schema.json").exists())
+        self.assertTrue((ROOT / "eef/providers/aws/contracts/platform/aws-v1.schema.json").is_file())
+        # the kit's placeholder stays the platform.aws schema the kit itself applies
+        self.assertEqual(contract.platform_schemas()["aws"].root["$id"], "pdr.cec.platform.aws/0.1")
 
     def test_the_conformance_suite_passes_on_the_committed_fixture(self):
-        with tempfile.TemporaryDirectory() as t:
-            out = Path(t) / "conformance.json"
-            r = subprocess.run([sys.executable, "eef/conformance/run.py", str(FIXTURE), "--json", str(out)],
-                               cwd=ROOT, capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            res = json.loads(out.read_text())
-        self.assertEqual(res["documents"], 1)
-        self.assertEqual(sorted(res["results"]), [f"K{i}" for i in range(1, 9)])
-        self.assertTrue(all(v["pass"] for v in res["results"].values()))
+        r, res = conformance(KIT_SYNTHETIC, FIXTURE)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(sorted(res["results"], key=lambda k: int(k[1:])), [f"K{i}" for i in range(1, 10)])
+        self.assertTrue(all(v["pass"] for v in res["results"].values()), res["results"])
+        self.assertGreaterEqual(res["documents"], 1)
+
+    def test_k9_detects_a_modified_shared_file_or_a_stale_lock(self):
+        import shutil
+        for case in ("modified", "added", "lock"):
+            with self.subTest(case), tempfile.TemporaryDirectory() as t:
+                base = Path(t)
+                shutil.copytree(ROOT / "eef", base / "eef", ignore=shutil.ignore_patterns("__pycache__"))
+                for f in ("KIT-MANIFEST.json", "eef.lock"):
+                    shutil.copy(ROOT / f, base / f)
+                if case == "modified":
+                    with (base / "eef/core/status.py").open("a") as fh:
+                        fh.write("\n# local edit\n")
+                elif case == "added":
+                    shutil.copy(base / "eef/providers/aws/contracts/platform/aws-v1.schema.json",
+                                base / "eef/contracts/platform/aws-v1.schema.json")
+                else:
+                    lock = json.loads((base / "eef.lock").read_text())
+                    lock["kit_manifest_sha256"] = "0" * 64
+                    (base / "eef.lock").write_text(json.dumps(lock))
+                out = base / "conformance.json"
+                r = subprocess.run([sys.executable, "-I", "eef/conformance/run.py", "--json", str(out)],
+                                   cwd=base, capture_output=True, text=True)
+                self.assertNotEqual(r.returncode, 0, r.stdout)
+                self.assertFalse(json.loads(out.read_text())["results"]["K9"]["pass"])
+
+
+class PlatformSchemaTest(unittest.TestCase):
+    def test_the_fixture_document_passes_kit_and_aws_validation(self):
+        from eef.providers.aws import platform
+        doc = json.loads((FIXTURE / "results/eef/cec.json").read_text())
+        self.assertEqual(contract.validate(doc), [])
+        self.assertEqual(platform.validate(doc), [])
+
+    def test_the_aws_schema_still_rejects_a_malformed_extension(self):
+        from eef.providers.aws import platform
+        doc = json.loads((FIXTURE / "results/eef/cec.json").read_text())
+        del doc["platform"]["aws"]["required_complete"]
+        doc["platform"]["aws"]["account_ref"] = "x"
+        self.assertEqual(contract.validate(doc), [])  # the kit placeholder accepts any object
+        errs = platform.validate(doc)
+        self.assertTrue(any("required_complete" in e for e in errs), errs)
+        self.assertTrue(any("account_ref" in e for e in errs), errs)
+
+    def test_the_kit_aws_example_differs_from_the_aws_schema_as_reported(self):
+        """Recorded divergence (0.8-41): the kit's synthetic aws-minimal.json does not follow
+        platform.aws v1. When a kit release aligns them, this test fails and is updated."""
+        from eef.providers.aws import platform
+        doc = json.loads((KIT_SYNTHETIC / "aws-minimal.json").read_text())
+        self.assertEqual(contract.validate(doc), [])
+        self.assertTrue(platform.platform_errors(doc))
 
 
 class AdapterTest(unittest.TestCase):

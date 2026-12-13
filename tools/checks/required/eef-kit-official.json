@@ -1,0 +1,14 @@
+{
+  "group": "eef-kit-official",
+  "decision": "Owner, 2026-12-13 (D-92): the published EEF kit 1.0.0 replaces the pre-release snapshot unchanged (ADR 0013); eef.lock; AWS platform schema in the provider package; conformance K1-K9",
+  "registered_at": "published EEF kit reconciliation pull request",
+  "required": {
+    "unittest": [
+      "tests.test_eef_aws.KitTest.test_the_lock_names_the_published_kit_release_and_this_adapter",
+      "tests.test_eef_aws.KitTest.test_k9_detects_a_modified_shared_file_or_a_stale_lock",
+      "tests.test_eef_aws.PlatformSchemaTest.test_the_fixture_document_passes_kit_and_aws_validation",
+      "tests.test_eef_aws.PlatformSchemaTest.test_the_aws_schema_still_rejects_a_malformed_extension",
+      "tests.test_eef_aws.PlatformSchemaTest.test_the_kit_aws_example_differs_from_the_aws_schema_as_reported"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "kit": "eef",
+  "version": "1.0.0",
+  "contract": "pdr.cec/1.0",
+  "tar_sha256": "70718580dc69b2d28c3659f6094426a7eb27850d141d4e6fcf8534206805e7ad",
+  "kit_manifest_sha256": "ff5f81cb3ebfbaec02da7111c208a48576dee0c68c5e71dc8249b5fd7780e835",
+  "source": {
+    "repository": "matheusjo83/payer-data-readiness-gcp",
+    "tag": "eef-kit-v1.0.0",
+    "commit": "b232b6da9ec3f31c4f8627e51d98df1e13272df4"
+  },
+  "adapter": {
+    "name": "eef.providers.aws",
+    "version": "1.0.0"
+  }
+}
