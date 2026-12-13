@@ -93,7 +93,7 @@ jobs:
           set -euo pipefail
           first="$(docker image inspect --format '{{.Id}}' "pdr-$IMAGE:local")"
           docker image rm "pdr-$IMAGE:local"
-          docker builder prune --all --force
+          docker buildx prune --builder pdr-build --all --force  # the reproducible builder (images/build.sh)
           images/build.sh "$IMAGE"
           second="$(docker image inspect --format '{{.Id}}' "pdr-$IMAGE:local")"
           [[ "$first" == "$second" ]] || { echo "not reproducible: $first then $second"; exit 1; }

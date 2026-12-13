@@ -24,8 +24,10 @@ class ImagesTest(unittest.TestCase):
 
     def test_named_contexts_match_the_lock(self):
         text = (ROOT / "images" / "build.sh").read_text().replace("docker-image://", " ")
-        refs = REF.findall(text)
+        refs = [r for r in REF.findall(text) if not r[0].startswith("moby/buildkit:")]
         self.assertEqual({r for r, _ in refs}, {"python:3.12-slim", "postgres:16"})
+        # The build tool (O-2): the reproducible builder's BuildKit, pinned by digest (not a base).
+        self.assertRegex(text, r'BUILDKIT="moby/buildkit:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}"')
         for ref, digest in refs:
             self.assertEqual(LOCK[ref], digest)
 
