@@ -181,6 +181,10 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       - B2 and B3 done offline, with O-2 and O-3 prepared ([C1 path](evidence/v0.8.0/c1-path.md)):
         C1 runs `prepare`, `lakehouse-full-refresh` and `smart-key-writer`; candidate
         `v0.8.0-rc.1` is `proposed` (never a release). C1 estimate USD 2.48 of USD 3.
+      - **2026-12-13 C1 attempt 1 failed before apply** (run 49138425217): the Terraform release pattern refused
+        `v0.8.0-rc.1`, and the GitHub roles could not list four services. No resource was created; the registry entry
+        and lease await recovery. Corrections for rc.2 are proposed in [ADR 0014](adr/0014-rc2-c1-corrections.md)
+        ([record](evidence/v0.8.0/c1-attempt-1.md)).
       - **2026-12-13 O-2 complete; O-3 (D-94):** #59 merged (`1611508`); rc.1 admitted for C1-smoke with its digest. The O-3
         records pull request (the `campaign.yml` copy and its manifest) replaces #49, which is closed
         ([O-3 record](evidence/v0.8.0/o3-activation.md)). The C1 dispatch is not authorized yet.

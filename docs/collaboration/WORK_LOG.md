@@ -1322,3 +1322,19 @@ Figures are measured unless marked as estimates.
 - **Costs:** the ECR storage of the published image (0.36 GB, about USD 0.04 a month) sits inside
   the guardrail estimate's `registry_gb = 2` line, so it is not counted twice.
 
+## 2026-12-13 — Claude Code — C1 attempt 1 and the rc.2 design (ADR 0014, proposed)
+
+- **Provenance:** `gh attestation verify` (GitHub CLI 2.107.0, downloaded by the owner, checksum
+  verified) passed for the rc.1 digest: signer workflow, source commit `9274e46`, GitHub-hosted
+  runner, SLSA v1, Rekor timestamp. Two negative controls failed as expected (another digest; a
+  wrong source digest).
+- **C1 go/no-go:** 17 items GO, read only. The owner enabled `campaign.yml` and dispatched C1.
+- **Run 49138425217:**
+  - preflight passed;
+  - deploy stopped at `terraform plan` (D1);
+  - destroy and audit could not list Lambda, KMS, logs and SQS (D2a).
+  No apply, no resource (administrative inventory: 0). No retry.
+- **Review:** D2b (audit S3 fail-open) and D2c (SNS topic) found by reading the policies against
+  the code and the campaign root.
+- **Records:** ADR 0014, `c1-attempt-1.md`, backlog 0.8-46, status, handoff.
+
