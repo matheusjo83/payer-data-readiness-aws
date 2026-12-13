@@ -1,5 +1,18 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, C1 attempt 1 failed; rc.2 design, ADR 0014 proposed)
+
+- **C1 attempt 1** (run 49138425217, rc.1) failed before apply and created no resource: the
+  administrative inventory lists 0 resources across 13 services ([record](../evidence/v0.8.0/c1-attempt-1.md)).
+  It left one registry entry (`smoke-12131709-1158`, `active`) and one lease (`held` until
+  19:35:19Z), both awaiting recovery. The second cycle is NO-GO.
+- **Causes and design:** [ADR 0014](../adr/0014-rc2-c1-corrections.md), proposed, with D1 to D5.
+  The review also found D2b (audit S3 fail-open) and D2c (campaign SNS topic not creatable).
+- **Not done (needs the owner):** cleanup execute, registry or lease changes, the guardrails
+  apply, the rc.2 tag and publication, a new C1.
+- **Next:** the owner approves ADR 0014 and chooses the recovery path. The agent implements
+  offline, in one pull request.
+
 ## Verified checkpoint — 2026-12-13 (Claude Code, O-2 complete; O-3 pull request, D-94)
 
 - **O-2 complete:** #59 merged (`1611508`). `candidate.py --from-tag --images` admits rc.1 for
