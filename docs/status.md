@@ -183,8 +183,9 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         `v0.8.0-rc.1` is `proposed` (never a release). C1 estimate USD 2.48 of USD 3.
       - **O-1 executed (2026-12-12):**
         - `cleanup.yml` active; A2 and the watchdog dry-run passed;
-        - F-12 13/15 (NAT gateway 7/7; two endpoint cases inconclusive by throttling);
-        - audit clean; about USD 0.057 of USD 0.10
+        - F-12 concluded, 15/15 (run 2: NAT gateway 7/7 and endpoints 5/7; run 3,
+          endpoints only, 8/8);
+        - audits clean; about USD 0.057 of USD 0.10
           ([O-1 results](evidence/v0.8.0/o1-results.md)).
     - F-13 (the campaign jobs never installed boto3) is corrected offline in the template (0.8-20).
   - Gates before C1 (D-76):

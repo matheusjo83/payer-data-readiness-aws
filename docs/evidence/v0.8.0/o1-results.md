@@ -78,7 +78,7 @@ All figures are measured unless they are marked as estimates.
     resource.
   - Destructive, DryRun and every other call keep one attempt, and so does every other error.
   - Three tests were added.
-- **Re-run.** Authorized by the owner after the merge of #48 (`0c14f76`, `main` CI green).
+- **Second run.** Authorized by the owner after the merge of #48 (`0c14f76`, `main` CI green).
 
 ## F-12 DryRun, second run: 13/15, two endpoint cases inconclusive (throttled), nothing left
 
@@ -125,22 +125,70 @@ All figures are measured unless they are marked as estimates.
 - **Tagging API.** It still listed three endpoints of the first run that EC2 reports as
   `NotFound`. That listing lags behind deletions; the EC2 reads are authoritative.
 
-## O-1 status
+## F-12 DryRun, third run (endpoints only): 8/8, nothing left
+
+- **Authorization.** The owner authorized a third run in the `--only endpoints` scope, after the
+  merge of #50 (`4834ad6`, `main` CI green).
+- **Preconditions.** Checked read only:
+  - no residue (one VPC, the default; no endpoint, NAT gateway, network interface or `/pdr-f12/`
+    role);
+  - budgets at an actual USD 0.00;
+  - no Cost Explorer query.
+- **Run.** Token `9a2a0711`, from 23:45:32Z to 23:46:40Z, run from `main` at `4834ad6`; exit 0.
+  - No NAT gateway was created.
+  - The temporary role had the same permissions and trust as before.
+  - DryRun calls were spaced 3 s apart, one attempt each.
+  - Throttling did not occur, so there were no retries.
+
+| Case | Expected | Decision |
+|---|---|---|
+| legitimate | allow | allow (`DryRunOperation`) |
+| project tag absent, project tag wrong, deployment tag absent, Name absent | deny | deny; explicit deny matched |
+| **deployment malformed** | deny | **deny; explicit deny matched** (inconclusive in the second run) |
+| **Name foreign** | deny | **deny; explicit deny matched** (inconclusive in the second run) |
+| legitimate, real delete | allow | the real delete by the temporary role succeeded |
+
+- **No regression.** The five endpoint cases already shown in the second run gave the same
+  decisions.
+- **CloudTrail** (after its delivery delay).
+  - The temporary role made 8 `DeleteVpcEndpoints`: 6 `UnauthorizedOperation`, 1
+    `DryRunOperation` and 1 real delete.
+  - It made no `DeleteNatGateway` call.
+  - The operator created and removed the VPC, the subnet, the seven endpoints and the role.
+  - No GitHub role wrote anything.
+- **Final audit (read only, about 23:50Z).**
+  - One VPC, the default, untouched.
+  - No subnet outside the default VPC, endpoint, NAT gateway, network interface, or `/pdr-f12/`
+    role.
+  - The state bucket's versions and delete markers, and the registry, are identical to the
+    baseline.
+  - The watchdog schedule is still `DISABLED`.
+
+## F-12 consolidated (three runs)
+
+| Resource | Case | Shown in AWS | Inconclusive (kept) | Simulated or static only |
+|---|---|---|---|---|
+| NAT gateway | all seven | run 2, each read twice and consistent | none | none |
+| VPC endpoint | legitimate; four tag cases; real delete | runs 2 and 3, the same decisions | none | none |
+| VPC endpoint | deployment malformed, Name foreign | run 3 | run 2 (DryRun throttled) | none |
+| Both | creation under throttling | run 1 stopped; runs 2 and 3 completed with the bounded retry | run 1 (no case reached) | the retry, the backoff and the stop after four attempts are tested on the fake cloud only |
+
+**F-12 is concluded.** All fifteen cases are shown in AWS, there is no regression, and each run
+left nothing behind. Not shown in AWS:
+- the stop after four throttled attempts, which never happened;
+- teardown after a persistent throttle.
+
+Both are covered by the offline tests only.
+
+## O-1 status: concluded
 
 | Part | Result |
 |---|---|
 | Activation of `cleanup.yml` | done |
 | A2 | **passed** |
 | Watchdog dry-run rehearsal | **passed** |
-| F-12 | **partial**: NAT gateway 7/7; endpoints 5/7, with 2 inconclusive by throttling; teardown and audit clean |
-| Final audit | **clean** |
-
-- A third run is not authorized; it needs the owner's decision.
-- Prepared offline in this change:
-  - `--only endpoints`, which runs the seven endpoint cases and the real delete without a NAT
-    gateway (no hourly charge);
-  - DryRun calls spaced 3 s apart, still one attempt each;
-  - two tests.
+| F-12 | **concluded**: 15/15 across runs 2 and 3; three teardowns clean |
+| Final audit | **clean** after every run |
 
 ## Evidence for the multicloud comparison
 
@@ -169,7 +217,11 @@ These are observations of this experiment. They do not rank providers.
 | CI: #48 and `main` | about 23:02Z to 23:20Z | from the runs |
 | Human wait: merge of #48 | to 23:10:47Z | merge time yes |
 | Real execution: F-12, second run | 23:20:25Z to 23:23:48Z | yes |
-| Audit and records | about 23:24Z to 23:35Z | approximate |
+| Audit and records (second run) | about 23:24Z to 23:35Z | approximate |
+| Human wait: merge of #50 | to 23:36:27Z | merge time yes |
+| CI: `main` at `4834ad6` | about 23:36Z to 23:45Z | from the runs |
+| Real execution: F-12, third run | 23:45:32Z to 23:46:40Z | yes |
+| Audit (CloudTrail delivery wait included) and records | about 23:47Z to 00:05Z | approximate |
 
 ## Cost (estimate, list prices; not billed)
 
@@ -181,5 +233,8 @@ These are observations of this experiment. They do not rank providers.
 | F-12, second run: the private NAT gateway, about 2 minutes, billed as one hour | about USD 0.045 |
 | Cost Explorer query (pre-run check) | USD 0.01 |
 | Requests (EC2, IAM, STS, S3, CloudTrail lookups) | under USD 0.001 |
+| F-12, third run: gateway endpoints (no hourly charge), no NAT gateway | about USD 0.00 |
 | **O-1 total** | **about USD 0.057 of the USD 0.10 ceiling** |
-| A third run with `--only endpoints` (no NAT gateway) | about USD 0.00 |
+
+The budgets showed an actual spend of USD 0.00 before the third run. That is not a billed
+figure for O-1, because billing data lags behind usage.

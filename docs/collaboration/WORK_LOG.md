@@ -1200,3 +1200,10 @@ Figures are measured unless marked as estimates.
   the work in progress are unchanged.
 - Tests: `tools/checks/check_repo.py`.
 - Pending: the owner's detailed brief, then EEF-01 (design and ADR).
+
+## 2026-12-13 — Claude Code — F-12 third run, O-1 concluded
+
+- Endpoints only, no NAT gateway, DryRun calls spaced 3 s apart: 8/8, no throttling.
+- The two cases left inconclusive by the second run are shown.
+- The audit is clean.
+
