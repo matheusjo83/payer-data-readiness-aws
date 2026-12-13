@@ -41,6 +41,11 @@ for profile in "$TF"/profiles/*.tfvars.json; do
   terraform -chdir="$TF/roots/campaign" test -no-color -filter=tests/profile.tftest.hcl -var-file="$profile"
 done
 
+# ADR 0014: the committed rendering of the GitHub role policies (input of tests/test_iam_matrix.py)
+# must match the module, so the matrix always evaluates what Terraform would apply.
+echo "== rendered IAM policies"
+python3 "$ROOT/tools/checks/iam_render.py" --check
+
 echo "== tflint"
 export TFLINT_PLUGIN_DIR="$ROOT/.tools/tflint-plugins"
 tflint --chdir="$TF" --config="$TF/.tflint.hcl" --init >/dev/null

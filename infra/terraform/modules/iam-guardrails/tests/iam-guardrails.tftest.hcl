@@ -251,12 +251,14 @@ run "g1_cleanup_removals_need_project_tags" {
     condition     = !anytrue([for a in one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "Network"]).Action : can(regex(":(Delete|Detach|Disassociate|Release)", a))])
     error_message = "G1: the unconditioned network statement removes nothing (revokes only lock the VPC's own default group)"
   }
-  # Every cleanup action is also a deploy action (or stops work): the two cannot drift apart.
+  # Every cleanup action is also a deploy action (literally or through a deploy wildcard), stops
+  # work, or is an inventory read (ADR 0014: the deploy role does not run the inventory).
   assert {
-    condition = length(setsubtract(
-      toset(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : flatten([s.Action]) if s.Effect == "Allow"])),
-      setunion(toset(flatten([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : flatten([s.Action]) if s.Effect == "Allow"])), toset(["ecs:StopTask", "states:StopExecution"]))
-    )) == 0
+    condition = length([for a in toset(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : flatten([s.Action]) if s.Effect == "Allow"])) : a
+      if !contains(["ecs:StopTask", "states:StopExecution", "kms:ListKeys", "kms:ListResourceTags", "sqs:ListQueues", "sqs:ListQueueTags"], a) && !anytrue([
+        for d in flatten([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : flatten([s.Action]) if s.Effect == "Allow"]) :
+        d == a || (endswith(d, "*") && startswith(a, trimsuffix(d, "*")))
+    ])]) == 0
     error_message = "a cleanup action is not a deploy action"
   }
   # The cleanup destroys what deploy created, and a destroy first refreshes every resource: every
@@ -371,7 +373,9 @@ run "least_privilege_per_role" {
   # Cleanup removes only: nothing created, changed, tagged, passed, registered or run.
   assert {
     condition = alltrue(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : [for a in flatten([s.Action]) :
-    can(regex(":(Delete|Detach|Disassociate|Revoke|Release|Deregister|Describe|List|Get|View|Stop)", a)) || (a == "s3:PutObject" && contains(["CampaignStateAndRegistry", "Leases"], s.Sid))] if s.Effect == "Allow"]))
+      can(regex(":(Delete|Detach|Disassociate|Revoke|Release|Deregister|Describe|List|Get|View|Stop)", a)) || (a == "s3:PutObject" && contains(["CampaignStateAndRegistry", "Leases"], s.Sid)) ||
+      # ADR 0014: removals that AWS authorizes with a Put action (bucket configuration, capacity providers)
+    (s.Sid == "BucketConfigurationRemoval" && startswith(a, "s3:Put")) || (s.Sid == "RemoveTagged" && a == "ecs:PutClusterCapacityProviders")] if s.Effect == "Allow"]))
     error_message = "the cleanup role may only read, stop and remove (and write state and the registry)"
   }
   assert {
@@ -735,5 +739,80 @@ run "f12_nat_endpoint_identification" {
   assert {
     condition     = one([for s in jsondecode(aws_iam_role_policy.watchdog.policy).Statement : s if s.Sid == "DestroyTaggedOnly"]).Condition.Null["aws:ResourceTag/pdr:deployment-id"] == "false"
     error_message = "F-12 does not replace the G1 allow condition"
+  }
+}
+
+# --- ADR 0014: inventory, SNS and destroy permissions (C1 attempt 1, 2026-12-13) ---------------
+
+run "adr0014_inventory_reads_only_where_the_inventory_runs" {
+  command = plan
+
+  assert {
+    condition = alltrue([for k, p in aws_iam_role_policy.github : join(",", sort(distinct(flatten([for s in jsondecode(p.policy).Statement : [for a in flatten([s.Action]) : a if startswith(a, "kms:") || startswith(a, "sqs:")] if s.Effect == "Allow"])))) == (
+    contains(["cleanup", "audit"], k) ? "kms:DescribeKey,kms:ListKeys,kms:ListResourceTags,sqs:ListQueueTags,sqs:ListQueues" : k == "deploy" ? "kms:DescribeKey" : "")])
+    error_message = "KMS and SQS listings only for the roles that run the inventory (cleanup, audit); deploy only describes the RDS secret key"
+  }
+  assert {
+    condition = alltrue(flatten([for k, p in aws_iam_role_policy.github : [for s in jsondecode(p.policy).Statement : [for a in flatten([s.Action]) :
+    contains(["kms:ListKeys", "kms:DescribeKey", "kms:ListResourceTags", "sqs:ListQueues", "sqs:ListQueueTags"], a) if startswith(a, "kms:") || startswith(a, "sqs:")] if s.Effect == "Allow"]]))
+    error_message = "no KMS or SQS write, wildcard or decrypt for any GitHub role"
+  }
+  assert {
+    condition = alltrue(flatten([for k in ["cleanup", "audit"] : [for s in jsondecode(aws_iam_role_policy.github[k].policy).Statement :
+    s.Resource == "*" ? toset(flatten([s.Action])) == toset(["kms:ListKeys", "sqs:ListQueues"]) && s.Condition == { StringEquals = { "aws:RequestedRegion" = "us-east-1" } } : true if s.Sid == "InventoryListings"]]))
+    error_message = "Resource \"*\" only for ListKeys and ListQueues (no resource-level form), in the region"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["audit"].policy).Statement : s if s.Sid == "InventoryTagReads"]).Resource == ["arn:aws:kms:us-east-1:111111111111:key/*", "arn:aws:sqs:us-east-1:111111111111:*"]
+    error_message = "per-resource KMS and SQS reads are scoped to the account and region"
+  }
+  assert {
+    condition = alltrue([for r in one([for s in jsondecode(aws_iam_role_policy.github["audit"].policy).Statement : s if s.Sid == "CampaignBucketReads"]).Resource :
+    can(regex("^arn:aws:s3:::pdr-(local|smoke|standard|benchmark|ha)-\\*$", r))])
+    error_message = "the audit role reads tags of campaign buckets only (not the state bucket, not objects)"
+  }
+}
+
+run "adr0014_alert_topic" {
+  command = plan
+
+  assert {
+    condition = alltrue(flatten([for sid in ["AlertTopicCreate", "AlertTopicChange"] : [for r in one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == sid]).Resource :
+    can(regex("^arn:aws:sns:us-east-1:111111111111:pdr-(local|smoke|standard|benchmark|ha)-\\*-alerts$", r))]]))
+    error_message = "the deploy role creates and changes only campaign alert topics (never pdr-guardrails-*)"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "AlertTopicCreate"]).Condition.StringEquals["aws:RequestTag/pdr:project"] == "payer-data-readiness" && one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "AlertTopicCreate"]).Condition.Null["aws:RequestTag/pdr:deployment-id"] == "false"
+    error_message = "a topic is created and tagged only with the project tags in the request"
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == "AlertTopicChange"]).Condition.Null["aws:ResourceTag/pdr:deployment-id"] == "false"
+    error_message = "a topic is changed or deleted only when it carries a deployment ID"
+  }
+  assert {
+    condition     = contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyAlertTopicChanges"]).Resource, "arn:aws:sns:*:111111111111:pdr-guardrails-*")
+    error_message = "the guardrails topic keeps its explicit Deny"
+  }
+  assert {
+    condition     = contains(one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == "RemoveTagged"]).Action, "sns:DeleteTopic") && one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == "RemoveTagged"]).Condition.Null["aws:ResourceTag/pdr:deployment-id"] == "false"
+    error_message = "the cleanup role deletes a topic only with the project tags and a deployment ID (G1)"
+  }
+  assert {
+    condition     = contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyPermanentRemoval"]).Action, "sns:DeleteTopic")
+    error_message = "a permanent topic is never removed (D2)"
+  }
+}
+
+run "adr0014_destroy_of_bucket_configuration" {
+  command = plan
+
+  assert {
+    condition = alltrue([for r in one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == "BucketConfigurationRemoval"]).Resource :
+    can(regex("^arn:aws:s3:::pdr-(local|smoke|standard|benchmark|ha)-\\*$", r))])
+    error_message = "bucket configuration removal only on campaign buckets"
+  }
+  assert {
+    condition     = !contains(one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == "BucketConfigurationRemoval"]).Action, "s3:PutBucketPolicy") && !contains(one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == "BucketConfigurationRemoval"]).Action, "s3:PutBucketAcl")
+    error_message = "the cleanup role never writes a bucket policy or ACL"
   }
 }

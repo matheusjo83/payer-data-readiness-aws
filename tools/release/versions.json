@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "note": "The one version contract (ADR 0014 D1): a stable release vX.Y.Z or an ADR 0011 candidate vX.Y.Z-rc.N with N >= 1. Read by tools/release/versions.py; Terraform (modules/context), the reconciliation schema and the workflow patterns carry literal copies that tests/test_versions.py holds equal to it. A pattern only checks the form; whether a version may deploy is decided by tools/release/gate.py and tools/release/candidate.py.",
+  "stable": "^v[0-9]+\\.[0-9]+\\.[0-9]+$",
+  "candidate": "^v[0-9]+\\.[0-9]+\\.[0-9]+-rc\\.[1-9][0-9]*$",
+  "release_or_candidate": "^v[0-9]+\\.[0-9]+\\.[0-9]+(-rc\\.[1-9][0-9]*)?$"
+}

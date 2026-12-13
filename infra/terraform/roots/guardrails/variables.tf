@@ -41,3 +41,13 @@ variable "import_existing_oidc_provider" {
   type        = bool
   default     = false
 }
+
+variable "service_linked_roles" {
+  description = "AWS services whose service-linked role the campaigns need (ADR 0014): created here, never by a GitHub role."
+  type        = list(string)
+  default     = ["ecs.amazonaws.com", "rds.amazonaws.com"]
+  validation {
+    condition     = alltrue([for s in var.service_linked_roles : contains(["ecs.amazonaws.com", "rds.amazonaws.com", "elasticloadbalancing.amazonaws.com"], s)])
+    error_message = "only the services the campaign root uses (ECS, RDS; ELB for the ALB profiles)."
+  }
+}

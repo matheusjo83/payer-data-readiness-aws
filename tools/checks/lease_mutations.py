@@ -358,6 +358,47 @@ MUTATIONS += [
              F12_TESTS),
 ]
 
+# --- ADR 0014 (rc.2): inventory fail-closed rules, deploy states, version contract, scan wait --------
+INVENTORY = "lifecycle/pdr_lifecycle/inventory.py"
+D2_TESTS = ("tests.test_inventory_d2",)
+D5_TESTS = ("tests.test_campaign.DeployStateTest",)
+MUTATIONS += [
+    Mutation("adr0014-s3-access-denied-read-as-untagged", INVENTORY,
+             'if exc.response["Error"]["Code"] not in ("NoSuchTagSet", "NoSuchTagSetError"):',
+             'if exc.response["Error"]["Code"] not in ("NoSuchTagSet", "NoSuchTagSetError", "AccessDenied"):', D2_TESTS),
+    Mutation("adr0014-watchdog-by-name-only", INVENTORY,
+             "if expected and len(parts) >= 7 and role == f\"arn:{parts[1]}:iam::{parts[4]}:{expected}\":",
+             "if expected:", D2_TESTS),
+    Mutation("adr0014-watchdog-impostor-skipped", INVENTORY,
+             "    raise UnverifiedProtected(f\"function {name} is in the protected name space",
+             "    return None\n    raise UnverifiedProtected(f\"function {name} is in the protected name space", D2_TESTS),
+    Mutation("adr0014-untagged-prefix-bucket-ignored", INVENTORY,
+             "if tags or not (self.prefix and b[\"Name\"].startswith(self.prefix + \"-\")):", "if True:", D2_TESTS),
+    Mutation("adr0014-pre-apply-claimed-on-doubt", CAMPAIGN,
+             'return ("failed before apply", []) if not why else ("unknown", why)', 'return "failed before apply", why',
+             D5_TESTS),
+    Mutation("adr0014-apply-log-ignored", CAMPAIGN, 'if (records / "deploy/apply.log").exists():', "if False:", D5_TESTS),
+    Mutation("adr0014-missing-flag-read-as-false", CAMPAIGN,
+             'started = (rec.get("apply_started"), out.get("apply_started"))',
+             'started = (rec.get("apply_started", False) or False, out.get("apply_started", False) or False)', D5_TESTS),
+    Mutation("adr0014-flag-not-written-before-apply", CAMPAIGN,
+             '        ctx.write("deployment.json", {"deployment_id": dep, "apply_started": True})\n', "",
+             ("tests.test_campaign.StageTest.test_d5_apply_failed_or_interrupted_still_refuses_the_export",), moto=True),
+    Mutation("adr0014-rc-zero-accepted", "tools/release/versions.json",
+             '"candidate": "^v[0-9]+\\\\.[0-9]+\\\\.[0-9]+-rc\\\\.[1-9][0-9]*$"',
+             '"candidate": "^v[0-9]+\\\\.[0-9]+\\\\.[0-9]+-rc\\\\.[0-9]+$"', ("tests.test_versions",)),
+    Mutation("adr0014-scan-wait-retries-access-denied", "tools/release/ecr_scan_wait.py",
+             'TRANSIENT_ERRORS = {"ScanNotFoundException", "ThrottlingException"}',
+             'TRANSIENT_ERRORS = {"ScanNotFoundException", "ThrottlingException", "AccessDeniedException"}',
+             ("tests.test_ecr_scan_wait",)),
+    Mutation("adr0014-scan-wait-unbounded", "tools/release/ecr_scan_wait.py", "BACKOFF = (5, 10, 20, 30)",
+             "BACKOFF = (5, 10, 20, 60)", ("tests.test_ecr_scan_wait",)),
+    Mutation("adr0014-prepin-window-widened", "tools/release/prepin.py", "WINDOW = 200", "WINDOW = 400", ("tests.test_prepin",)),
+    Mutation("adr0014-allocation-reset-per-candidate", "tools/release/candidate.py",
+             "if round(cap + prior, 2) > ceiling:", "if False:", ("tests.test_candidate", "tests.test_prepin")),
+]
+
+
 def tracked_and_new() -> list[str]:
     """The repository's own files: tracked, plus untracked ones that are not ignored."""
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,

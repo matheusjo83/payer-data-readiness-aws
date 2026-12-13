@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation runs for the G1, G2, A-70, A-71 and F-12 guardrails (D-76), offline only.
+"""Mutation runs for the G1, G2, A-70, A-71, F-12 and ADR 0014 guardrails (D-76), offline only.
 
 Each mutation weakens one safeguard in a scratch copy of infra/terraform, then runs the module's
 `terraform test` with mocked providers. A mutation is *detected* when the tests fail. The run
@@ -197,6 +197,47 @@ MUTATIONS += [
     Mutation("f12-watchdog-default-vpc-deny-dropped", f"{IAM}/main.tf",
              "    }], 0, length(local.default_vpc_arns) == 0 ? 0 : 1))", "    }], 0, 0))", IAM),
 ]
+
+# ADR 0014 (rc.2): the inventory reads, the alert topic, the destroy of bucket configuration and
+# the service-linked roles. Each weakening must fail a module or root test.
+GUARDRAILS = "roots/guardrails"
+MUTATIONS += [
+    Mutation("adr0014-kms-write-in-inventory-reads", f"{IAM}/main.tf",
+             'Action = ["kms:DescribeKey", "kms:ListResourceTags", "sqs:ListQueueTags"]',
+             'Action = ["kms:DescribeKey", "kms:ListResourceTags", "sqs:ListQueueTags", "kms:ScheduleKeyDeletion"]', IAM),
+    Mutation("adr0014-inventory-listings-any-region", f"{IAM}/main.tf",
+             'Action = ["kms:ListKeys", "sqs:ListQueues"], Resource = "*", Condition = local.in_region }',
+             'Action = ["kms:ListKeys", "sqs:ListQueues"], Resource = "*" }', IAM),
+    Mutation("adr0014-inventory-tag-reads-any-resource", f"{IAM}/main.tf",
+             'Resource = [local.kms_keys, local.sqs_queues] }', 'Resource = "*" }', IAM),
+    Mutation("adr0014-inventory-reads-for-deploy", f"{IAM}/main.tf",
+             'deploy_policy = { Version = "2012-10-17", Statement = local.deploy_allow }',
+             'deploy_policy = { Version = "2012-10-17", Statement = concat(local.deploy_allow, local.inventory_reads) }', IAM),
+    Mutation("adr0014-topic-any-name", f"{IAM}/main.tf",
+             'campaign_topics = [for c in local.campaign_prefixes : "arn:${local.p}:sns:${local.reg}:${local.acct}:${c}*-alerts"]',
+             'campaign_topics = ["arn:${local.p}:sns:${local.reg}:${local.acct}:*"]', IAM),
+    Mutation("adr0014-topic-created-without-tags", f"{IAM}/main.tf",
+             'Condition = { StringEquals = { "aws:RequestTag/pdr:project" = "payer-data-readiness" }, Null = { "aws:RequestTag/pdr:deployment-id" = "false" } }',
+             'Condition = local.in_region', IAM),
+    Mutation("adr0014-topic-changed-untagged", f"{IAM}/main.tf",
+             'Resource = local.campaign_topics, Condition = local.campaign_tagged }', 'Resource = local.campaign_topics }', IAM),
+    Mutation("adr0014-guardrails-topic-removable", f"{IAM}/main.tf",
+             '"sns:DeleteTopic", "ecs:PutClusterCapacityProviders", "rds:DeleteDBInstance"',
+             '"ecs:PutClusterCapacityProviders", "rds:DeleteDBInstance"', IAM),
+    Mutation("adr0014-bucket-configuration-on-any-bucket", f"{IAM}/main.tf",
+             '"s3:PutLifecycleConfiguration", "s3:PutBucketVersioning"]\n      Resource = local.campaign_bucket_arns',
+             '"s3:PutLifecycleConfiguration", "s3:PutBucketVersioning"]\n      Resource = "*"', IAM),
+    Mutation("adr0014-audit-reads-objects", f"{IAM}/main.tf",
+             'Action = ["s3:GetBucketTagging", "s3:ListBucketVersions"], Resource = local.campaign_bucket_arns',
+             'Action = ["s3:GetBucketTagging", "s3:ListBucketVersions", "s3:GetObject"], Resource = local.campaign_buckets', IAM),
+    Mutation("adr0014-database-key-write", f"{IAM}/main.tf",
+             'Action = ["kms:DescribeKey"], Resource = [local.kms_keys] }',
+             'Action = ["kms:DescribeKey", "kms:CreateGrant"], Resource = [local.kms_keys] }', IAM),
+    Mutation("adr0014-service-linked-role-for-any-service", f"{GUARDRAILS}/variables.tf",
+             'contains(["ecs.amazonaws.com", "rds.amazonaws.com", "elasticloadbalancing.amazonaws.com"], s)',
+             'can(regex(".", s))', GUARDRAILS),
+]
+
 
 def check_applicable(tf_root: Path = TF) -> list[str]:
     """Problems with the mutation list against the current files (each `old` exactly once)."""

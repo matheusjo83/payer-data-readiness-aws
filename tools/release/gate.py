@@ -33,7 +33,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLOUD_FROM = (0, 8, 0)  # first release that may spend (release plan): v0.8.0
-FINAL = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+$")
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from tools.release import versions
+
+FINAL = versions.STABLE
 
 
 def version_tuple(v: str) -> tuple[int, ...]:
@@ -139,7 +143,7 @@ def check(version: str, commit: str, gh=None, gates=None, requirements=None, app
     def add(name, ok, detail):
         results.append({"condition": name, "ok": bool(ok), "detail": detail})
 
-    if not FINAL.match(version):
+    if not versions.is_stable(version):
         add("final release version", False, f"{version} is not vX.Y.Z: a candidate is never released "
             "(tools/release/candidate.py admits it for its campaigns only)")
         return {"version": version, "commit": commit, "ok": False, "results": results}

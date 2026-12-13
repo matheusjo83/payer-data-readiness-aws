@@ -154,3 +154,16 @@ run "a81_rejects_a_repository_outside_pdr_images" {
   }
   expect_failures = [var.image_repository_arns]
 }
+
+# ADR 0014 D1: the campaign root plans with a candidate release, as the C1 deploy passes it.
+run "candidate_release_plans" {
+  command = plan
+  variables {
+    release    = "v0.8.0-rc.2"
+    expires_at = timeadd(timestamp(), "6h")
+  }
+  assert {
+    condition     = module.context.tags["pdr:release"] == "v0.8.0-rc.2"
+    error_message = "the candidate release reaches the pdr:release tag"
+  }
+}

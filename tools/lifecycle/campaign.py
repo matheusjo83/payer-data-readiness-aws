@@ -91,7 +91,12 @@ AUTH_ERRORS = {"ExpiredToken", "ExpiredTokenException", "InvalidClientTokenId", 
                "RequestExpired", "InvalidToken"}
 FORBIDDEN_TYPES = {"aws_iam_user", "aws_iam_access_key", "aws_iam_openid_connect_provider", "aws_budgets_budget",
                    "aws_cloudtrail", "aws_iam_user_policy", "aws_organizations_account", "aws_default_vpc"}
-EXIT = {"success": 0, "failure": 1, "refused": 2, "recovery": 3, "cancelled": 130}
+EXIT = {"success": 0, "skipped": 0, "failure": 1, "refused": 2, "recovery": 3, "cancelled": 130}
+# ADR 0014 D5: the deploy's phases. `apply_started` turns true, and is written to deployment.json
+# (a job artifact), before `terraform apply` is called, so a record that still says false after a
+# recovery is evidence that nothing was applied. A missing or unreadable record proves nothing.
+PRE_APPLY_PHASES = ("registry", "lease", "records", "init", "plan", "plan-checks")
+DEPLOY_STATES = ("applied", "failed before apply", "apply interrupted", "partial provisioning possible", "unknown")
 
 
 @dataclass(frozen=True)
@@ -473,7 +478,7 @@ def stage_deploy(ctx: Context) -> str:
     problems = D.validate(record, spec.images) if persistent else check_images(record)
     if persistent and record.get("release") != a.release:
         problems.append(f"digest record is for {record.get('release')}, not {a.release}")
-    if persistent and preflight.CANDIDATE.match(a.release):
+    if persistent and preflight.is_candidate(a.release):
         # B3 (D-89): a candidate's images are those built at the commit it pins
         gates = json.loads((ROOT / "release-gates.json").read_text())
         cand = next((c for c in gates.get("candidates", []) if c.get("version") == a.release), {})
@@ -491,12 +496,14 @@ def stage_deploy(ctx: Context) -> str:
     prefix = name_prefix(spec.profile, experiment)
     expires = at + dt.timedelta(hours=costs["window_hours"])
     ctx.record.update(deployment_id=dep, name_prefix=prefix, expires_at=iso(expires), costs=costs)
-    ctx.write("deployment.json", {"deployment_id": dep})  # the job output, before anything else
+    ctx.record.update(phase="registry", apply_started=False)
+    ctx.write("deployment.json", {"deployment_id": dep, "apply_started": False})  # the job output, before anything else
     # 0. a read-only look at the registry first: a deploy that the registry will refuse must not
     #    leave a lease behind (a lease can never be deleted, W4)
     ctx.guard("registry allows a new deployment", not (why := unresolved_deployments(s3_json(s3, bucket, C.REGISTRY_KEY)[0])),
               why)
     # 1. the lease, created with If-None-Match: a second campaign for the same ID cannot start
+    ctx.record["phase"] = "lease"
     lease = L.Lease(L.S3Store(s3, bucket), dep, holder_for(run_id(), expires, at), LEASE_TTL_S, LEASE_SAFETY_S,
                     monotonic=ctx.monotonic)
     try:
@@ -506,6 +513,7 @@ def stage_deploy(ctx: Context) -> str:
     # 2. the registry entry, before any resource (the watchdog and the cleanup can find it)
     ctx.record["registry"] = register(s3, bucket, dep, prefix, expires)
     # 3. the campaign record and the variables (any later destroy needs them, A-65)
+    ctx.record["phase"] = "records"
     images, repository_arns = D.resolve(record, account) if persistent else (record, None)
     tfvars = build_tfvars(spec, dep, experiment, account, a.release, expires, images,
                           os.environ.get("GITHUB_REPOSITORY_OWNER", "owner"), repository_arns)
@@ -516,6 +524,7 @@ def stage_deploy(ctx: Context) -> str:
         create=True)
     # 4. plan, checked, then apply of that saved plan
     ctx.check_cancel("terraform init")
+    ctx.record["phase"] = "init"
     init = tf(ctx, "init", "-input=false", "-no-color", "-reconfigure", *C.backend_args(bucket, dep), log="init.log")
     if init.returncode != 0:
         raise Recovery("terraform init failed")
@@ -523,6 +532,7 @@ def stage_deploy(ctx: Context) -> str:
         vf, plan_file = Path(tmp) / "campaign.tfvars.json", Path(tmp) / "campaign.tfplan"
         vf.write_text(json.dumps(tfvars))
         ctx.check_cancel("terraform plan")
+        ctx.record["phase"] = "plan"
         lease.ensure(MIN_VALIDITY_S)
         t_plan = ctx.monotonic()
         plan = tf(ctx, "plan", "-input=false", "-no-color", "-lock-timeout=5m", f"-var-file={vf}",
@@ -530,6 +540,7 @@ def stage_deploy(ctx: Context) -> str:
         if plan.returncode != 0:
             raise Recovery("terraform plan failed")
         ctx.record.setdefault("timings", {})["plan_seconds"] = round(ctx.monotonic() - t_plan, 3)
+        ctx.record["phase"] = "plan-checks"
         shown = tf(ctx, "show", "-json", str(plan_file), log="plan-show.log")
         problems = check_plan(json.loads(shown.stdout), dep, prefix) if shown.returncode == 0 else ["show failed"]
         if shown.returncode == 0:
@@ -539,16 +550,58 @@ def stage_deploy(ctx: Context) -> str:
             raise Recovery("the plan failed its checks; nothing was applied")
         ctx.check_cancel("terraform apply")
         lease.intent("terraform apply", MIN_VALIDITY_S)
+        # D5: recorded before the call; from here on the deployment may hold resources
+        ctx.record.update(phase="apply", apply_started=True)
+        ctx.write("deployment.json", {"deployment_id": dep, "apply_started": True})
         t_apply = ctx.monotonic()
         result = supervised(ctx, lease, ["apply", "-input=false", "-no-color", "-lock-timeout=5m", str(plan_file)],
                             "apply.log")
         ctx.record["timings"]["apply_seconds"] = round(ctx.monotonic() - t_apply, 3)
     if result["interrupted"] or result["exit"] != 0:
         raise Recovery(f"terraform apply {'interrupted: ' + result['interrupted'] if result['interrupted'] else 'failed'}")
+    ctx.record["phase"] = "applied"
     handoff = lease_handoff(lease.renew())  # the TTL now covers the run jobs (A-77)
     ctx.record["lease_handoff"] = handoff
-    ctx.write("deployment.json", {"deployment_id": dep, "lease_valid_until": handoff["valid_until"]})
+    ctx.write("deployment.json", {"deployment_id": dep, "apply_started": True, "lease_valid_until": handoff["valid_until"]})
     return "success"
+
+
+def deploy_state(records: Path, deployment_id: str) -> tuple[str, list[str]]:
+    """ADR 0014 D5: what the deploy job's records (downloaded artifacts in `records`) prove about
+    the deployment. "failed before apply" needs every piece of evidence to agree: the stage record
+    and the job output both say apply never started, the last phase is a pre-apply one, the outcome
+    is a recovery or refusal of that deployment, and there is no apply log. Anything missing,
+    unreadable or contradictory is "unknown"; the cleanup then assumes resources may exist."""
+    def load(rel):
+        try:
+            doc = json.loads((records / rel).read_text())
+            return doc if isinstance(doc, dict) else None
+        except (OSError, ValueError):
+            return None
+    rec, out = load("deploy/deploy.json"), load("deploy/deployment.json")
+    if rec is None or out is None:
+        return "unknown", ["the deploy job's records are missing or unreadable"]
+    why = []
+    if rec.get("stage") != "deploy" or rec.get("deployment_id") != deployment_id or out.get("deployment_id") != deployment_id:
+        why.append("the deploy records are not this deployment's")
+    if rec.get("outcome") == "success" and rec.get("phase") == "applied":
+        return ("applied", []) if not why else ("unknown", why)
+    started = (rec.get("apply_started"), out.get("apply_started"))
+    if started == (False, False):
+        if rec.get("phase") not in PRE_APPLY_PHASES:
+            why.append(f"last phase {rec.get('phase')!r} is not a pre-apply phase")
+        if rec.get("outcome") not in ("recovery", "refused"):
+            why.append(f"deploy outcome {rec.get('outcome')!r}")
+        if (records / "deploy/apply.log").exists():
+            why.append("an apply log exists")
+        return ("failed before apply", []) if not why else ("unknown", why)
+    if True in started:
+        if why or rec.get("phase") != "apply":
+            return "unknown", why or [f"apply started but the last phase is {rec.get('phase')!r}"]
+        if str(rec.get("reason", "")).startswith("terraform apply interrupted"):
+            return "apply interrupted", []
+        return "partial provisioning possible", [str(rec.get("reason") or "apply did not finish")]
+    return "unknown", why or ["the records do not say whether apply started"]
 
 
 def evidence_write(ctx: Context, rel: str, make) -> None:
@@ -699,6 +752,19 @@ def stage_export(ctx: Context) -> str:
     file it leaves is what the destroy job checks before it may delete the evidence bucket."""
     a = ctx.args
     ctx.identity()
+    if not a.lease_valid_until:
+        # ADR 0014 D5: no lease window handed off. Only a verified pre-apply failure lets the export
+        # end without error, and then nothing is uploaded (no evidence bucket was ever created);
+        # every other case refuses below, as before, and the destroy and audit take over.
+        state, why = deploy_state(Path(a.dir), a.deployment_id)
+        ctx.record["deploy_state"] = {"state": state, "reasons": why}
+        if state == "failed before apply":
+            _, comp, problems = collector.build(Path(a.dir), ctx.out, "pre-cleanup", pkg_dir=ctx.out / "evidence")
+            ctx.record["evidence"] = {k: comp[k] for k in ("phase", "required", "satisfied", "gaps")}
+            ctx.record["evidence_problems"] = problems
+            ctx.record["result"] = "skipped: nothing deployed (the deploy failed before terraform apply; " \
+                                   "the stage records are packaged locally, not uploaded)"
+            return "skipped"
     check_handoff(ctx, "the export")  # A-77: before anything, and again before every upload
     s3 = ctx.session.client("s3")
     ctx.guard("state bucket named", a.state_bucket.startswith(C.STATE_BUCKET_PREFIX),

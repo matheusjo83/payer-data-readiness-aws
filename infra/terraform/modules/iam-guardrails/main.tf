@@ -69,6 +69,22 @@ locals {
   campaign_prefixes     = [for e in local.campaign_environments : "pdr-${e}-"]
   campaign_role_arns    = [for c in local.campaign_prefixes : "arn:${local.p}:iam::${local.acct}:role/pdr/${c}*"]
   campaign_buckets      = flatten([for c in local.campaign_prefixes : ["arn:${local.p}:s3:::${c}*", "arn:${local.p}:s3:::${c}*/*"]])
+  campaign_bucket_arns  = [for c in local.campaign_prefixes : "arn:${local.p}:s3:::${c}*"] # buckets, not objects
+  # ADR 0014 D2c: the campaign's alert topic (modules/observability, <name prefix>-alerts). The
+  # guardrails topic (pdr-guardrails-*) is outside these prefixes and keeps its Deny.
+  campaign_topics = [for c in local.campaign_prefixes : "arn:${local.p}:sns:${local.reg}:${local.acct}:${c}*-alerts"]
+  kms_keys        = "arn:${local.p}:kms:${local.reg}:${local.acct}:key/*"
+  sqs_queues      = "arn:${local.p}:sqs:${local.reg}:${local.acct}:*"
+
+  # ADR 0014 D2a: the residual inventory (lifecycle/pdr_lifecycle/inventory.py) lists KMS keys and
+  # SQS queues although no GitHub role may create either: the audit must not assume what can exist.
+  # Only the roles that run the inventory (cleanup: destroy, reconcile, cleanup.yml; audit) get
+  # them. ListKeys and ListQueues take no resource ("*" is the only form IAM accepts); the
+  # per-resource reads are scoped to this account and region. No KMS or SQS write anywhere.
+  inventory_reads = [
+    { Sid = "InventoryListings", Effect = "Allow", Action = ["kms:ListKeys", "sqs:ListQueues"], Resource = "*", Condition = local.in_region },
+    { Sid = "InventoryTagReads", Effect = "Allow", Action = ["kms:DescribeKey", "kms:ListResourceTags", "sqs:ListQueueTags"], Resource = [local.kms_keys, local.sqs_queues] },
+  ]
   run_buckets = flatten([for c in local.campaign_prefixes : [
     "arn:${local.p}:s3:::${c}*-in-*", "arn:${local.p}:s3:::${c}*-in-*/*",
     "arn:${local.p}:s3:::${c}*-ev-*", "arn:${local.p}:s3:::${c}*-ev-*/*",
@@ -237,7 +253,7 @@ locals {
       Sid    = "DenyPermanentRemoval"
       Effect = "Deny"
       Action = concat(local.ec2_remove_actions, [
-        "rds:DeleteDBInstance", "rds:DeleteDBSubnetGroup", "rds:DeleteDBParameterGroup", "ecs:DeleteCluster",
+        "sns:DeleteTopic", "ecs:PutClusterCapacityProviders", "rds:DeleteDBInstance", "rds:DeleteDBSubnetGroup", "rds:DeleteDBParameterGroup", "ecs:DeleteCluster",
         "ecs:DeleteTaskDefinitions", "logs:DeleteLogGroup", "states:DeleteStateMachine", "lambda:DeleteFunction",
         "ecr:DeleteRepository", "ecr:DeleteLifecyclePolicy", "ecr:BatchDeleteImage", "secretsmanager:DeleteSecret",
         "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:DetachRolePolicy",
@@ -364,6 +380,23 @@ locals {
       Action   = ["secretsmanager:CreateSecret", "secretsmanager:DeleteSecret", "secretsmanager:TagResource", "secretsmanager:RotateSecret"]
       Resource = ["arn:${local.p}:secretsmanager:${local.reg}:${local.acct}:secret:rds!*"]
     },
+    # ADR 0014: CreateDBInstance with a managed master password describes aws/secretsmanager as the
+    # caller (RDS user guide, Secrets Manager integration). Read only, this account and region.
+    { Sid = "DatabaseSecretKey", Effect = "Allow", Action = ["kms:DescribeKey"], Resource = [local.kms_keys] },
+    # ADR 0014 D2c: the campaign alert topic. The provider creates it with its tags, then sets the
+    # KMS attribute (AWS provider 6.75.0 resourceTopicCreate); tag changes go through TagResource.
+    # Creation and tagging need the project tags in the request; changes and the delete need them
+    # on the topic. Reads come from ReadOnly; the delete keeps every cleanup action a deploy action.
+    {
+      Sid       = "AlertTopicCreate"
+      Effect    = "Allow"
+      Action    = ["sns:CreateTopic", "sns:TagResource"]
+      Resource  = local.campaign_topics
+      Condition = { StringEquals = { "aws:RequestTag/pdr:project" = "payer-data-readiness" }, Null = { "aws:RequestTag/pdr:deployment-id" = "false" } }
+    },
+    # A later tag change (only the changed keys) needs the tags on the topic; DenyControlTagRewrite
+    # still refuses any change of a control tag.
+    { Sid = "AlertTopicChange", Effect = "Allow", Action = ["sns:SetTopicAttributes", "sns:TagResource", "sns:DeleteTopic"], Resource = local.campaign_topics, Condition = local.campaign_tagged },
     {
       # A-58: the SMART client keys' secrets of each campaign (modules/smart-keys). Created
       # empty and deleted; never a value (no PutSecretValue or GetSecretValue for this role).
@@ -435,7 +468,8 @@ locals {
       Sid    = "RemoveTagged"
       Effect = "Allow"
       Action = [
-        "rds:DeleteDBInstance", "rds:DeleteDBSubnetGroup", "rds:DeleteDBParameterGroup", "ecs:DeleteCluster",
+        # ADR 0014: the destroy empties the cluster's capacity providers and deletes the alert topic
+        "ecs:PutClusterCapacityProviders", "sns:DeleteTopic", "rds:DeleteDBInstance", "rds:DeleteDBSubnetGroup", "rds:DeleteDBParameterGroup", "ecs:DeleteCluster",
         "ecs:DeleteTaskDefinitions", "logs:DeleteLogGroup", "states:DeleteStateMachine", "lambda:DeleteFunction",
         "ecr:DeleteRepository", "ecr:DeleteLifecyclePolicy", "secretsmanager:DeleteSecret",
         "iam:DeleteRole", "iam:DeleteRolePolicy", "iam:DetachRolePolicy",
@@ -447,7 +481,7 @@ locals {
         "arn:${local.p}:logs:${local.reg}:${local.acct}:log-group:/aws/lambda/pdr-*", "arn:${local.p}:states:${local.reg}:${local.acct}:stateMachine:pdr-*",
         "arn:${local.p}:lambda:${local.reg}:${local.acct}:function:pdr-*", "arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-*",
         "arn:${local.p}:secretsmanager:${local.reg}:${local.acct}:secret:pdr-*/smart/*",
-      ], local.campaign_role_arns)
+      ], local.campaign_role_arns, local.campaign_topics)
       Condition = local.campaign_tagged
     },
     {
@@ -480,6 +514,15 @@ locals {
       "s3:GetLifecycleConfiguration", "s3:GetEncryptionConfiguration", "s3:GetAccelerateConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket", "s3:ListBucketVersions"]
       Resource = local.campaign_buckets
     },
+    {
+      # ADR 0014: the destroy of the bucket configuration resources (AWS provider 6.75.0). S3
+      # authorizes DeletePublicAccessBlock, DeleteBucketOwnershipControls, DeleteBucketEncryption
+      # and DeleteBucketLifecycle with these Put actions; versioning is suspended, not deleted.
+      Sid      = "BucketConfigurationRemoval"
+      Effect   = "Allow"
+      Action   = ["s3:PutBucketPublicAccessBlock", "s3:PutBucketOwnershipControls", "s3:PutEncryptionConfiguration", "s3:PutLifecycleConfiguration", "s3:PutBucketVersioning"]
+      Resource = local.campaign_bucket_arns
+    },
     { Sid = "TaskDefinitionRevisions", Effect = "Allow", Action = ["ecs:DeregisterTaskDefinition"], Resource = "*", Condition = local.in_region },
     { Sid = "StateBucketList", Effect = "Allow", Action = ["s3:ListBucket", "s3:GetBucketVersioning"], Resource = [local.state_bucket] },
     { Sid = "CampaignStateLocks", Effect = "Allow", Action = ["s3:DeleteObject"], Resource = [local.state_locks] },
@@ -501,7 +544,7 @@ locals {
       ]
     },
   ]
-  cleanup_policy = { Version = "2012-10-17", Statement = concat(local.cleanup_allow, [local.deny_tag_writes]) }
+  cleanup_policy = { Version = "2012-10-17", Statement = concat(local.cleanup_allow, local.inventory_reads, [local.deny_tag_writes]) }
 
   # Workload run (smoke, benchmark, evidence export): starts and stops tasks and executions of an
   # existing campaign, stages inputs and reads evidence; creates, changes and deletes no infrastructure.
@@ -575,7 +618,9 @@ locals {
       { Sid = "ReadOnly", Effect = "Allow", Action = concat(local.read_only_actions, ["iam:GetRole", "iam:ListRoles", "iam:ListRoleTags"]), Resource = "*" },
       { Sid = "CostAndUsage", Effect = "Allow", Action = ["ce:GetCostAndUsage"], Resource = "*" },
       { Sid = "RegistryRead", Effect = "Allow", Action = ["s3:GetObject"], Resource = [local.registry, local.leases] },
-    ], [local.deny_state_writes, local.deny_tag_writes])
+      # ADR 0014 D2b: the inventory reads a campaign bucket's tags and versions; a refusal is an error.
+      { Sid = "CampaignBucketReads", Effect = "Allow", Action = ["s3:GetBucketTagging", "s3:ListBucketVersions"], Resource = local.campaign_bucket_arns },
+    ], local.inventory_reads, [local.deny_state_writes, local.deny_tag_writes])
   }
 
   # Image publication: push by digest into the campaign's immutable repositories; never changes a

@@ -1,5 +1,21 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, ADR 0014 accepted (D-95); rc.2 implementation pull request)
+
+**Start here:** [rc.2 implementation record](../evidence/v0.8.0/rc2-implementation.md) §8–§9.
+
+- **Done offline:** D1 to D5, the IAM matrix (`tools/checks/iam_matrix.py`, 420 rows, 0
+  mismatches), the rendered policies checked in `tools/terraform/check.sh`, `iam_simulate.py` for
+  the authenticated replay, service-linked roles in the guardrails root, 25 new mutations (all
+  detected), rc.1 `retired` and rc.2 `proposed` (cap USD 2.99, cumulative).
+- **`publish.yml`:** the active copy and its manifest are removed (the template changed, D3);
+  the rc.2 authorization records re-activate it. `campaign.yml` is unchanged.
+- **Owner's steps:** dispatch `cleanup.yml` in plan mode for `smoke-12131709-1158` (read only;
+  expected `inconsistent` with the old IAM); disable `campaign.yml`; merge the pull request.
+- **Not done (needs the owner):** guardrails apply, cleanup execute, registry or lease changes,
+  the rc.2 tag and publication, C1. The second cycle is NO-GO.
+- **Next:** the guardrails plan (§8), then the authenticated validation and the recovery.
+
 ## Verified checkpoint — 2026-12-13 (Claude Code, C1 attempt 1 failed; rc.2 design, ADR 0014 proposed)
 
 - **C1 attempt 1** (run 49138425217, rc.1) failed before apply and created no resource: the

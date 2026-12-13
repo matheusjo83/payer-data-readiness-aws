@@ -548,8 +548,16 @@ class CleanupTest(unittest.TestCase):
         self.plan()
         plan = json.loads((self.out / "plan/plan.json").read_text())
         retained = {x["resource"]["id"] for x in plan["retained"]}
-        self.assertIn(STATE_BUCKET, retained)
+        # ADR 0014 D2: the state bucket (pdr-tfstate-) is a guardrails bucket the inventory does not
+        # read at all (no GitHub role may create, tag or delete one); it is never eligible either way.
+        self.assertNotIn(STATE_BUCKET, {a["resource"]["id"] for a in plan.get("actions", [])})
         self.assertIn("/aws/lambda/pdr-watchdog", retained)
+        # defence in depth: had the inventory returned it, with campaign tags, the cleanup keeps it
+        from pdr_lifecycle import cleanup as core
+        from pdr_lifecycle import inventory as inv
+        for name in (STATE_BUCKET, "pdr-tfstate-other"):
+            r = inv.Resource("s3", "bucket", name, dict(tags))
+            self.assertIsNotNone(core.protected_reason(r, STATE_BUCKET, set()), name)
         self.execute()
         self.assertIn(STATE_BUCKET, {b["Name"] for b in self.s3.list_buckets()["Buckets"]})
         self.assertTrue(logs.describe_log_groups(logGroupNamePrefix="/aws/lambda/pdr-watchdog")["logGroups"])
@@ -690,16 +698,20 @@ class CleanupTest(unittest.TestCase):
     def test_s3_tags_alone_never_authorize_a_delete_without_state(self):
         """Without a Terraform state only registry, tags and names together decide: a bucket with
         this deployment's tags but a foreign name is never eligible (found by the mutation run,
-        tags-alone-authorize-a-bucket)."""
-        name = "foreign-name-campaign-tags"
-        self.s3.create_bucket(Bucket=name)
-        self.s3.put_bucket_tagging(Bucket=name, Tagging={"TagSet": [
-            {"Key": "pdr:project", "Value": "payer-data-readiness"}, {"Key": "pdr:deployment-id", "Value": DEP},
-            {"Key": "pdr:expires-at", "Value": EXPIRES.strftime("%Y-%m-%dT%H:%M:%SZ")}]})
+        tags-alone-authorize-a-bucket). ADR 0014 D2: a bucket outside the project name space is not
+        read at all (no campaign principal may create one: tests/test_iam_matrix.py); a foreign name
+        inside it (pdr-, another prefix) is still read and still never eligible."""
+        for name in ("foreign-name-campaign-tags", "pdr-sim-foreign-name"):
+            self.s3.create_bucket(Bucket=name)
+            self.s3.put_bucket_tagging(Bucket=name, Tagging={"TagSet": [
+                {"Key": "pdr:project", "Value": "payer-data-readiness"}, {"Key": "pdr:deployment-id", "Value": DEP},
+                {"Key": "pdr:expires-at", "Value": EXPIRES.strftime("%Y-%m-%dT%H:%M:%SZ")}]})
         code, _ = self.plan()
         self.assertEqual(code, 3, self.report("plan", "plan-report.json"))
         self.execute()
-        self.assertIn(name, {b["Name"] for b in self.s3.list_buckets()["Buckets"]})
+        names = {b["Name"] for b in self.s3.list_buckets()["Buckets"]}
+        self.assertIn("foreign-name-campaign-tags", names)
+        self.assertIn("pdr-sim-foreign-name", names)
 
     # --- lease during execute ---------------------------------------------------------------------
     def test_lease_lost_mid_sweep_stops_every_later_delete(self):

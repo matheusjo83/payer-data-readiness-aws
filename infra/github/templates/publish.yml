@@ -206,7 +206,10 @@ jobs:
           # image ID with the classic store) or, with the containerd store, its manifest digest.
           config="$(manifest_of "$digest" | python3 -c 'import json,sys; print(json.load(sys.stdin)["config"]["digest"])')"
           [[ "$config" == "$WANT_ID" || "$digest" == "$WANT_ID" ]] || { echo "registry image differs from the build"; exit 1; }
-          aws ecr wait image-scan-complete --repository-name "$repo" --image-id "imageDigest=$digest"
+          # ADR 0014 D3 (0.8-45): a bounded wait (300 s, backoff 5/10/20/30 s) for the expected
+          # transient states only; any other answer fails here. Critical findings are checked below.
+          python3 tools/release/ecr_scan_wait.py --repository "$repo" --digest "$digest" --timeout 300 \
+            --attempts-out out/ecr-scan-wait.json
           aws ecr describe-image-scan-findings --repository-name "$repo" --image-id "imageDigest=$digest" \
             --query '{status: imageScanStatus.status, counts: imageScanFindings.findingSeverityCounts}' > out/ecr-scan.json
           critical="$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1]))["counts"] or {}).get("CRITICAL", 0))' out/ecr-scan.json)"

@@ -285,8 +285,8 @@
       "version": "v0.8.0-rc.1",
       "release": "v0.8.0",
       "kind": "experimental",
-      "status": "authorized",
-      "decision": "D-89: option (a) approved for B3; D-93 (2026-12-13): authorized for C1-smoke at the pinned commit (the merge commit of #57), code identity through the tag v0.8.0-rc.1 (ADR 0011)",
+      "status": "retired",
+      "decision": "D-89: option (a) approved for B3; D-93 (2026-12-13): authorized for C1-smoke at the pinned commit (the merge commit of #57), code identity through the tag v0.8.0-rc.1 (ADR 0011); retired 2026-12-13 (ADR 0014): the C1 attempt of run 49138425217 stopped before apply (the context module refused the candidate version); superseded by v0.8.0-rc.2. Its tag, image, digest record, attestation and evidence are kept unchanged",
       "campaigns": [
         "C1-smoke"
       ],
@@ -303,6 +303,32 @@
         "deploy-blocked-by-default"
       ],
       "max_authorized_aws_spend_usd": 3,
+      "recorded_aws_spend_usd": 0.01,
+      "cloud_deployment_permitted": "only_with_explicit_authorization",
+      "human_approval_required": true
+    },
+    {
+      "version": "v0.8.0-rc.2",
+      "release": "v0.8.0",
+      "kind": "experimental",
+      "status": "proposed",
+      "decision": "ADR 0014 (2026-12-13): proposed in the implementation pull request; authorization for C1-smoke needs the owner's decision at its pinned commit (ADR 0011)",
+      "campaigns": [
+        "C1-smoke"
+      ],
+      "commit": null,
+      "required_tests": [
+        "ci-green",
+        "security-scans",
+        "policy-tests",
+        "lifecycle-simulation-success",
+        "lifecycle-simulation-failure",
+        "lifecycle-simulation-cancel",
+        "lifecycle-simulation-timeout",
+        "release-gate-check",
+        "deploy-blocked-by-default"
+      ],
+      "max_authorized_aws_spend_usd": 2.99,
       "recorded_aws_spend_usd": 0,
       "cloud_deployment_permitted": "only_with_explicit_authorization",
       "human_approval_required": true

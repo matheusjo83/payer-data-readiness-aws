@@ -26,7 +26,12 @@ ROOT = Path(__file__).resolve().parents[2]
 PLACEHOLDER_ACCOUNTS = {"1" * 12, "2" * 12}
 
 
-CANDIDATE = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$")
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from tools.release import versions
+
+CANDIDATE = versions.CANDIDATE
+is_candidate = versions.is_candidate
 
 
 def _candidate():
@@ -37,7 +42,7 @@ def _candidate():
 
 
 def gate_condition(gates: dict, version: str, backend: str, campaign: str | None = None) -> tuple[bool, str]:
-    if CANDIDATE.match(version or ""):
+    if is_candidate(version):
         # B3 (D-89): an experimental candidate, admitted only for its listed campaigns
         if backend == "fake":
             return True, f"fake backend: nothing is deployed to a cloud (candidate {version})"

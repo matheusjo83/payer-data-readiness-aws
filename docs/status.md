@@ -185,6 +185,11 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         `v0.8.0-rc.1`, and the GitHub roles could not list four services. No resource was created; the registry entry
         and lease await recovery. Corrections for rc.2 are proposed in [ADR 0014](adr/0014-rc2-c1-corrections.md)
         ([record](evidence/v0.8.0/c1-attempt-1.md)).
+      - **2026-12-13 ADR 0014 accepted (D-95); rc.2 implemented offline** (0.8-47): one version contract, the
+        inventory and IAM aligned with fail-closed kept, the bounded scan wait, the pre-pin check, the early-failure
+        states; an IAM matrix of 420 rows (0 mismatches; 24 on `main`'s policies) also found missing service-linked
+        roles and destroy permissions before X2 ([record](evidence/v0.8.0/rc2-implementation.md)). Nothing applied;
+        the guardrails apply, the recovery steps, the rc.2 tag and C1 each need the owner's authorization.
       - **2026-12-13 O-2 complete; O-3 (D-94):** #59 merged (`1611508`); rc.1 admitted for C1-smoke with its digest. The O-3
         records pull request (the `campaign.yml` copy and its manifest) replaces #49, which is closed
         ([O-3 record](evidence/v0.8.0/o3-activation.md)). The C1 dispatch is not authorized yet.

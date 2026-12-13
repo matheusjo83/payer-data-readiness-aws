@@ -76,3 +76,20 @@ run "a81_registry_in_the_guardrails_stack" {
     error_message = "the shared denies, with the default-VPC statements and the A-81 registry denies, fit the managed policy limit"
   }
 }
+
+# ADR 0014: the service-linked roles a campaign needs are created by this root (the owner's apply),
+# never by a GitHub role.
+run "adr0014_service_linked_roles" {
+  command = plan
+
+  assert {
+    condition     = toset([for r in aws_iam_service_linked_role.this : r.aws_service_name]) == toset(["ecs.amazonaws.com", "rds.amazonaws.com"])
+    error_message = "the ECS and RDS service-linked roles are managed by the guardrails root"
+  }
+}
+
+run "adr0014_service_linked_roles_limited_to_used_services" {
+  command = plan
+  variables { service_linked_roles = ["lambda.amazonaws.com"] }
+  expect_failures = [var.service_linked_roles]
+}

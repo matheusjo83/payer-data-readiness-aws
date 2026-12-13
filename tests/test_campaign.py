@@ -49,6 +49,8 @@ args = [a for a in sys.argv[1:] if not a.startswith("-chdir=")]
 with open(os.environ["FAKE_TF_LOG"], "a") as f:
     f.write(json.dumps(args) + "\n")
 cmd = args[0]
+if cmd == "plan" and os.environ.get("FAKE_PLAN_FAIL"):
+    sys.exit(1)
 if cmd == "plan":
     out = next(a.split("=", 1)[1] for a in args if a.startswith("-out="))
     open(out, "w").write(open(os.environ["FAKE_PLAN"]).read())
@@ -243,6 +245,61 @@ class PureTest(unittest.TestCase):
         self.assertEqual(K.run_stage(ctx), K.EXIT["refused"])
 
 
+class DeployStateTest(unittest.TestCase):
+    """ADR 0014 D5: only agreeing records prove a failure before apply; anything else is not that."""
+
+    DEP = "smoke-12131709-1158"
+
+    def records(self, rec=None, out=None, apply_log=False):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = Path(tmp.name)
+        (d / "deploy").mkdir()
+        base = {"stage": "deploy", "deployment_id": self.DEP, "outcome": "recovery", "phase": "plan",
+                "apply_started": False, "reason": "terraform plan failed"}
+        if rec is not False:
+            (d / "deploy/deploy.json").write_text(json.dumps({**base, **(rec or {})}))
+        if out is not False:
+            (d / "deploy/deployment.json").write_text(json.dumps({"deployment_id": self.DEP, "apply_started": False,
+                                                                  **(out or {})}))
+        if apply_log:
+            (d / "deploy/apply.log").write_text("Creating...")
+        return K.deploy_state(d, self.DEP)
+
+    def test_the_attempt_1_shape_is_a_failure_before_apply(self):
+        self.assertEqual(self.records(), ("failed before apply", []))
+        for phase in K.PRE_APPLY_PHASES:
+            self.assertEqual(self.records({"phase": phase})[0], "failed before apply")
+        self.assertEqual(self.records({"outcome": "refused"})[0], "failed before apply")
+
+    def test_anything_missing_or_contradictory_is_unknown(self):
+        cases = {
+            "no stage record": {"rec": False}, "no job output": {"out": False},
+            "rc.1 job output without the flag": {"out": {"apply_started": None}},
+            "record without the flag": {"rec": {"apply_started": None}},
+            "the two disagree": {"out": {"apply_started": True}},
+            "apply log present": {"apply_log": True}, "phase apply": {"rec": {"phase": "apply"}},
+            "phase unknown": {"rec": {"phase": "whatever"}}, "cancelled": {"rec": {"outcome": "cancelled"}},
+            "other deployment": {"rec": {"deployment_id": "smoke-12131709-0000"}},
+            "other job output": {"out": {"deployment_id": "smoke-12131709-0000"}},
+            "success without apply": {"rec": {"outcome": "success"}},
+        }
+        for name, kw in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.records(**kw)[0], "unknown")
+
+    def test_states_after_apply_started(self):
+        both = {"apply_started": True}
+        self.assertEqual(self.records({**both, "phase": "apply", "reason": "terraform apply failed"}, both)[0],
+                         "partial provisioning possible")
+        self.assertEqual(self.records({**both, "phase": "apply", "outcome": "cancelled",
+                                       "reason": "terraform apply interrupted: cancelled"}, both)[0], "apply interrupted")
+        self.assertEqual(self.records({**both, "phase": "applied", "outcome": "success"}, both)[0], "applied")
+        self.assertEqual(self.records({**both, "phase": "plan"}, both)[0], "unknown")
+        self.assertEqual(set(K.DEPLOY_STATES), {"applied", "failed before apply", "apply interrupted",
+                                                "partial provisioning possible", "unknown"})
+
+
 class SuperviseTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -329,7 +386,7 @@ class StageTest(unittest.TestCase):
         self.costs.stop()
         self.m.stop()
         self.tmp.cleanup()
-        for k in ("FAKE_TF_LOG", "FAKE_APPLY", "FAKE_DESTROY", "FAKE_PLAN", "PDR_ROLE_ARN", "GITHUB_RUN_ID"):
+        for k in ("FAKE_TF_LOG", "FAKE_APPLY", "FAKE_DESTROY", "FAKE_PLAN", "FAKE_PLAN_FAIL", "PDR_ROLE_ARN", "GITHUB_RUN_ID"):
             os.environ.pop(k, None)
 
     # helpers
@@ -533,6 +590,78 @@ class StageTest(unittest.TestCase):
         self.assertEqual(rec["outcome"], "recovery")
         self.assertEqual(self.lease(rec["deployment_id"])["status"], "held")
 
+    # ADR 0014 D5: early failures
+    def export_without_window(self, dep):
+        return self.stage("export", "--deployment-id", dep, "--state-bucket", STATE_BUCKET,
+                          "--dir", str(self.dir / "out"), "--lease-valid-until", "")
+
+    def test_d5_failure_before_apply_is_recorded_and_cleaned_by_the_usual_path(self):
+        """C1 attempt 1 (run 49138425217): the plan failed and export refused for want of a lease
+        window. Now export records that nothing was deployed; the destroy still inventories
+        (missing state proves nothing), and only its residual check releases the lease."""
+        os.environ["FAKE_PLAN_FAIL"] = "1"
+        code, rec = self.deploy()
+        dep = rec["deployment_id"]
+        self.assertEqual((code, rec["outcome"], rec["phase"], rec["apply_started"]),
+                         (K.EXIT["recovery"], "recovery", "plan", False))
+        self.assertNotIn("apply", self.tf_calls())
+        self.assertEqual(json.loads((self.dir / "out/deploy/deployment.json").read_text()),
+                         {"deployment_id": dep, "apply_started": False})
+        self.assertEqual(self.lease(dep)["status"], "held", "no automatic release")
+        buckets = {b["Name"] for b in self.s3.list_buckets()["Buckets"]}
+        code, out, _ = self.export_without_window(dep)
+        self.assertEqual((code, out["outcome"]), (0, "skipped"), out.get("reason"))
+        self.assertEqual(out["deploy_state"]["state"], "failed before apply")
+        self.assertTrue(out["result"].startswith("skipped: nothing deployed"))
+        sums = self.dir / "out/export/evidence/SHA256SUMS"
+        self.assertTrue(sums.exists(), "the stage records are packaged")
+        self.assertEqual({b["Name"] for b in self.s3.list_buckets()["Buckets"]}, buckets, "nothing uploaded or created")
+        entry = next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)
+        self.assertEqual(entry["status"], "active", "export never changes the registry")
+        self.assertEqual(self.lease(dep)["status"], "held", "export never releases the lease")
+        _code, gone, _ = self.stage("destroy", "--deployment-id", dep, "--export-result", "success",
+                                    "--evidence-sums", str(sums))
+        self.assertEqual(gone["outcome"], "success", gone.get("reason"))
+        self.assertNotIn("destroy", self.tf_calls(), "no state: no terraform destroy; the inventory decides")
+        self.assertEqual(self.lease(dep)["status"], "released")
+        _code, audit, _ = self.stage("audit", "--deployment-id", dep)
+        self.assertEqual((audit["outcome"], audit["agreement"]), ("success", "consistent"), audit)
+
+    def test_d5_a_resource_left_by_a_pre_apply_failure_is_still_found(self):
+        """Missing state never proves absence: tagged resources of the deployment are still swept."""
+        os.environ["FAKE_PLAN_FAIL"] = "1"
+        _code, rec = self.deploy()
+        dep, prefix = rec["deployment_id"], rec["name_prefix"]
+        from pdr_lifecycle import fake
+        fake.deploy(boto3.Session(region_name=REGION), REGION, dep, prefix,
+                    dt.datetime.fromisoformat(rec["expires_at"]), tasks=0)
+        _code, gone, _ = self.stage("destroy", "--deployment-id", dep, "--export-result", "skipped")
+        self.assertEqual(gone["outcome"], "failure", "the evidence bucket is kept without a verified export")
+        removed = {a["id"] for a in gone["journal"]["actions"] if a["action"] == "delete"}
+        self.assertIn(f"s3:bucket:{prefix}-inputs", removed, "the inventory found the leftovers without any state")
+        self.assertIn(f"rds:db-instance:{prefix}-legacy", gone["journal"]["in_flight"])
+        self.assertEqual(gone["registry"]["status"], "destroyed", "never audited-clean while anything is kept")
+        self.assertEqual(self.lease(dep)["status"], "released")  # the existing destroy path: released as "residual"
+        self.assertIn("residual", json.dumps(self.lease(dep)))
+
+    def test_d5_apply_failed_or_interrupted_still_refuses_the_export(self):
+        for mode, token, state in (("fail", "ab13", "partial provisioning possible"), ("hang", "ab14", "apply interrupted")):
+            with self.subTest(mode=mode):
+                os.environ["FAKE_APPLY"] = mode
+                if mode == "hang":
+                    (self.dir / "tf-calls").unlink()  # when_applying watches for this deploy's apply only
+                    self.when_applying(self.cancel.set)
+                _code, rec = self.deploy(token=token)
+                self.cancel.clear()
+                self.assertEqual((rec["phase"], rec["apply_started"]), ("apply", True), rec.get("reason"))
+                self.assertTrue(json.loads((self.dir / "out/deploy/deployment.json").read_text())["apply_started"])
+                self.assertEqual(K.deploy_state(self.dir / "out", rec["deployment_id"])[0], state)
+                _code, out, _ = self.export_without_window(rec["deployment_id"])
+                self.assertEqual(out["outcome"], "refused", out)
+                self.assertEqual(out["deploy_state"]["state"], state)
+                self.assertEqual(list((self.dir / "out/export").rglob("SHA256SUMS")), [])
+                self.set_status(rec["deployment_id"], "audited-clean")  # lets the next deploy start (A-78)
+
     # destroy and audit
     def deployed(self, token="cd34"):
         from pdr_lifecycle import fake
@@ -624,7 +753,7 @@ class StageTest(unittest.TestCase):
         self.assertEqual(handoff["valid_until"], K.iso(expires - dt.timedelta(seconds=K.LEASE_SAFETY_S)))
         self.assertEqual(handoff["generation"], rec["generation"])
         job_output = json.loads((self.dir / "out" / "deploy" / "deployment.json").read_text())
-        self.assertEqual(job_output, {"deployment_id": dep, "lease_valid_until": handoff["valid_until"]})
+        self.assertEqual(job_output, {"deployment_id": dep, "apply_started": True, "lease_valid_until": handoff["valid_until"]})
         self.assertEqual((rec["status"], rec["holder"]["kind"]), ("held", "campaign"))
 
     def test_a77_a_run_job_mutates_only_inside_the_window(self):

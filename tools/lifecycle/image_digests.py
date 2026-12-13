@@ -20,11 +20,13 @@ from __future__ import annotations
 
 import re
 
+from tools.release import versions
+
 SCHEMA = "pdr-image-digests/1"
 REGION = "us-east-1"
 KNOWN = ("pipeline", "api")  # images the persistent registry may hold (modules/image-registry)
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
-TAG = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?$")  # a release or an experimental candidate (B3)
+TAG = versions.RELEASE_OR_CANDIDATE  # a release or an experimental candidate (B3; ADR 0014 D1)
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 ACCOUNT = re.compile(r"^[0-9]{12}$")
@@ -37,7 +39,7 @@ def validate(doc: object, needed: tuple[str, ...] = ("pipeline",)) -> list[str]:
     problems = []
     if doc.get("schema") != SCHEMA:
         problems.append(f"digest record: schema must be {SCHEMA}")
-    if not TAG.match(str(doc.get("release", ""))):
+    if not versions.is_release_or_candidate(doc.get("release")):
         problems.append("digest record: release must be a version tag (vX.Y.Z or a candidate vX.Y.Z-rc.N)")
     if not COMMIT.match(str(doc.get("commit", ""))):
         problems.append("digest record: commit must be a full commit hash")
