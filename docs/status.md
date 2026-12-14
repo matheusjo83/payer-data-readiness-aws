@@ -207,6 +207,10 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         `prepin.py` "may be pinned", authenticated IAM replay 421 rows / 0 mismatches. `publish.yml` activated; the campaign
         manifest names rc.2. Tag, publication, digest record, O-3 enablement, go/no-go and C1 await the owner's operational
         authorization ([record](evidence/v0.8.0/rc2-authorization.md)).
+      - **2026-12-14 rc.2 tagged and published (D-96 package, steps 1 to 3):** tag at `c331c78`; `candidate.py --from-tag`
+        admitted; `publish.yml` run 49187482014 pushed digest `sha256:5d60baeb…8f82b` (scan Critical 0); full `gh attestation verify`
+        passed (chain, Rekor, four negative controls). Digest record pull request open. See
+        [rc.2 publication](evidence/v0.8.0/rc2-publication.md). Next: O-3, go/no-go, C1 cycle 1.
       - **2026-12-13 O-2 complete; O-3 (D-94):** #59 merged (`1611508`); rc.1 admitted for C1-smoke with its digest. The O-3
         records pull request (the `campaign.yml` copy and its manifest) replaces #49, which is closed
         ([O-3 record](evidence/v0.8.0/o3-activation.md)). The C1 dispatch is not authorized yet.
