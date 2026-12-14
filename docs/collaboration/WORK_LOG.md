@@ -1416,3 +1416,14 @@ Figures are measured unless marked as estimates.
 - **Record:** `images/digests.json` replaced by the run's record (byte copy); evidence
   `rc2-publication.md`; backlog 0.8-56; status; handoff.
 
+## 2026-12-14 — Claude Code (O-3, C1 go/no-go GO, session close)
+
+- **#69 merged** (`00799e5`); CI green. `candidate.py --from-tag --images`: admitted.
+- **O-3:** the owner ran `gh workflow enable campaign.yml`; state read as `active`; no new run.
+- **Go/no-go:** GO, 17 of 17, read only (registry, leases, watchdog schedule, tagging API, budgets,
+  environments). Nothing dispatched.
+- **EEF:** attempt 1 package downloaded and verified (kept outside the repository until the C1
+  evidence pull request); fixture shared as a zip marked SIMULATED. Editorial backlog 0.8-57 to 0.8-61.
+- **Interventions this session (owner):** merges #67, #68, #69; tag; `aws-publish` approval; GitHub CLI
+  download authorization; O-3 enable.
+
