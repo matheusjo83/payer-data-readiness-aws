@@ -1,5 +1,16 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-13 (Claude Code, rc.2 authorized at X2, D-96)
+
+**Start here:** [rc.2 authorization](../evidence/v0.8.0/rc2-authorization.md).
+
+- X2 `c331c789fbbff490563fecd169f8873f5cefbae1` (merge of #68): CI run 49182896578 green; lifecycle
+  49182911901 to 49182920021 verified; `prepin.py` may be pinned; IAM replay 0 mismatches.
+- Records: rc.2 `authorized` at X2, D-96, `publish.yml` active, campaign manifest on rc.2; rc.1
+  `retired` with its history.
+- **Next (owner):** merge; then the operational package (tag, publish, digest, O-3, go/no-go,
+  C1-1; C1-2 only after C1-1 and the owner's decision). Budget USD 50 / 15 / 3 unchanged.
+
 ## Verified checkpoint — 2026-12-13 (Claude Code, recovery complete, 0.8-50)
 
 **Start here:** [rc.2 authenticated validation](../evidence/v0.8.0/rc2-authenticated-validation.md) §7.

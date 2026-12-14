@@ -311,12 +311,12 @@
       "version": "v0.8.0-rc.2",
       "release": "v0.8.0",
       "kind": "experimental",
-      "status": "proposed",
-      "decision": "ADR 0014 (2026-12-13): proposed in the implementation pull request; authorization for C1-smoke needs the owner's decision at its pinned commit (ADR 0011)",
+      "status": "authorized",
+      "decision": "ADR 0014 (2026-12-13): proposed in the implementation pull request; D-96 (2026-12-13): authorized for C1-smoke at the pinned commit (the merge commit of #68: the ADR 0014 corrections, the recovery fixes #63 and #64, the pre-pin fixes #66 and #68), code identity through the tag v0.8.0-rc.2 (ADR 0011); cap USD 2.99, cumulative with rc.1 (USD 0.01 recorded)",
       "campaigns": [
         "C1-smoke"
       ],
-      "commit": null,
+      "commit": "c331c789fbbff490563fecd169f8873f5cefbae1",
       "required_tests": [
         "ci-green",
         "security-scans",

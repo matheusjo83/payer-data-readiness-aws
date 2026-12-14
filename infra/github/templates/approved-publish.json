@@ -1,0 +1,19 @@
+{
+  "file": "infra/github/templates/publish.yml",
+  "activate_as": ".github/workflows/publish.yml",
+  "sha256": "5f69889a157d081ac77c33bc8d2ef1835a2c80895a264e4da9298b9e093fa3d9",
+  "status": "approved for block O-2 of v0.8.0-rc.2 (D-96): the owner authorized the candidate at its pinned commit; merging this pull request is the activation. The tag and the publication need the owner's operational authorization",
+  "candidate": {
+    "version": "v0.8.0-rc.2",
+    "commit": "c331c789fbbff490563fecd169f8873f5cefbae1"
+  },
+  "history": [
+    {
+      "version": "v0.8.0-rc.1",
+      "commit": "da0b69f58f15cb726181a02082862d65e997e622",
+      "sha256": "c06622f57c5583b2b78cb49c1feb548740ec3c86ef8d5fd3225fcbf36b6088d9",
+      "status": "retired (ADR 0014); its copy was removed in #62 when the template changed (D3)"
+    }
+  ],
+  "note": "The SHA-256 of the template at the candidate's commit. The active file is a byte-for-byte copy; check_repo.py refuses the OIDC rules' exception otherwise (B4), and candidate.py refuses the candidate otherwise (ADR 0011)."
+}
