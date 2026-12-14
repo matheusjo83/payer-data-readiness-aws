@@ -1389,3 +1389,10 @@ Figures are measured unless marked as estimates.
   by hand with the right context: allowed, and the boundary condition still denies another
   boundary. Fixed in one pull request; X2 moves to its merge. Replay with the fix (read only,
   owner's profile): 421 rows, 0 mismatches (353 allowed, 68 denied, all as expected).
+
+## 2026-12-14 — Claude Code (state-asserting pre-pin test, 0.8-55)
+
+- The rc.2 records pull request (#67) failed CI: `test_prepin` read the live `release-gates.json`
+  and required rc.2 `proposed`. The same class as #57; the pre-pin simulation of the records,
+  done for rc.1, was skipped this time. Fixed (a pre-pin view of the gates in the test); the
+  records are now simulated on the fix (unit suite, standard library and moto) before the new X2.
