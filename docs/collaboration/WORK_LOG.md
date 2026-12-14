@@ -1402,3 +1402,17 @@ Figures are measured unless marked as estimates.
   `verify` success in all four; `prepin.py` may be pinned (18/18). Records pull request: rc.2
   authorized, publish activation, campaign manifest on rc.2, EEF record of the recovery and the
   two audit runs kept apart. See [record](../evidence/v0.8.0/rc2-authorization.md).
+
+## 2026-12-14 — Claude Code (rc.2 tagged, published, digest recorded; D-96 package steps 1 to 4)
+
+- **Tag:** the owner created `v0.8.0-rc.2` at X2 `c331c78`; `candidate.py --from-tag` at `main` `0a48e3c`:
+  admitted. The four tag-triggered workflows failed as on rc.1 (0.8-56).
+- **Publication:** run 49187482014 (owner approved `aws-publish`), both jobs green, no re-dispatch.
+  Digest `sha256:5d60baeb…8f82b` (not equal to rc.1's, as expected).
+- **Validation (read only):** manifest hash equals the digest; repository immutable; scan Critical 0;
+  archive and SBOM hashes; attestation subject, provenance, certificate identity, DSSE signature,
+  Rekor time; three negative controls. Full `gh attestation verify` pending (the installed CLI has
+  no `attestation` command).
+- **Record:** `images/digests.json` replaced by the run's record (byte copy); evidence
+  `rc2-publication.md`; backlog 0.8-56; status; handoff.
+

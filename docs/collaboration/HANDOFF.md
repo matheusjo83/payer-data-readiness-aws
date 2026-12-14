@@ -1,5 +1,16 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-14 (Claude Code, rc.2 published, D-96 steps 1 to 4)
+
+**Start here:** [rc.2 publication](../evidence/v0.8.0/rc2-publication.md).
+
+- Tag `v0.8.0-rc.2` at `c331c78` (owner); `candidate.py --from-tag` admitted.
+- `publish.yml` run 49187482014: digest `sha256:5d60baebe749b79f5e4156e219e07f7e442a8ef2b87c2d141ee191c68d58f82b`,
+  registry scan Critical 0 / High 17, SLSA v1 attestation (Rekor 4384235678). `images/digests.json` now names rc.2;
+  rc.1's record stays in git history and in `o2-publication.md`.
+- **Next:** full `gh attestation verify`; owner merges the record; O-3 (`gh workflow enable campaign.yml`);
+  go/no-go; C1 cycle 1 (owner dispatch). Cycle 2 only after cycle 1 succeeds and the owner decides.
+
 ## Verified checkpoint — 2026-12-13 (Claude Code, rc.2 authorized at X2, D-96)
 
 **Start here:** [rc.2 authorization](../evidence/v0.8.0/rc2-authorization.md).
