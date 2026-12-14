@@ -1411,8 +1411,8 @@ Figures are measured unless marked as estimates.
   Digest `sha256:5d60baeb…8f82b` (not equal to rc.1's, as expected).
 - **Validation (read only):** manifest hash equals the digest; repository immutable; scan Critical 0;
   archive and SBOM hashes; attestation subject, provenance, certificate identity, DSSE signature,
-  Rekor time; three negative controls. Full `gh attestation verify` pending (the installed CLI has
-  no `attestation` command).
+  Rekor time; three negative controls. Full `gh attestation verify` (CLI 2.107.0 on the owner's
+  authorization, checksum verified): passed; four negative controls refused.
 - **Record:** `images/digests.json` replaced by the run's record (byte copy); evidence
   `rc2-publication.md`; backlog 0.8-56; status; handoff.
 

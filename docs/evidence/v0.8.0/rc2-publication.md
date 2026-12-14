@@ -39,19 +39,45 @@ All figures are measured unless labelled otherwise. No account ID, ARN or endpoi
 | DSSE signature | verified with the certificate's P-256 key (OpenSSL) |
 | Rekor | log index 4384235678, integrated 00:57:46Z (inside the certificate's validity); inclusion proof and signed timestamp present |
 | Negative controls | a changed payload fails the signature; rc.1's digest is not the subject; an unknown digest has no attestation (HTTP 404) |
-| Full Sigstore verification (`gh attestation verify`: certificate chain to the trust root, Rekor proof) | see section 4 |
+| Full Sigstore verification (`gh attestation verify`: certificate chain to the trust root, Rekor proof) | passed (section 4) |
 
 ## 4. Full verification
 
-PENDING. The installed GitHub CLI has no `attestation` command. The rc.1 check used a GitHub CLI
-downloaded with its checksum verified (WORK_LOG, 2026-12-13); the same check is repeated for this
-digest before the record is merged.
+`gh attestation verify` with GitHub CLI 2.107.0, the official release of `github.com/cli/cli`. It was
+downloaded on the owner's specific authorization into a new temporary directory, and its SHA-256 was
+checked against the release's checksum file before extraction. The installed CLI and the PATH were
+not changed. The image was read from the registry with a temporary Docker configuration, deleted
+afterwards. The check covers the certificate chain to the Sigstore public-good trust root and the
+Rekor transparency log.
+
+Constraints: `--repo` this repository; `--signer-workflow` `publish.yml`; `--source-ref
+refs/heads/main`; `--source-digest 0a48e3c`; `--cert-oidc-issuer` GitHub Actions;
+`--deny-self-hosted-runners`; `--predicate-type` SLSA provenance v1.
+
+| Check | Result |
+|---|---|
+| Verification | **passed** (exit 0): 1 attestation, Rekor timestamp verified |
+| Subject | `sha256:5d60baebe749b79f5e4156e219e07f7e442a8ef2b87c2d141ee191c68d58f82b`, the published digest |
+| Repository | `github.com/matheusjo83/payer-data-readiness-aws` |
+| Signer workflow | `.github/workflows/publish.yml@refs/heads/main`, signer digest `0a48e3c` |
+| Operational commit | source digest `0a48e3c2c4f558aaaf0d8d111698111ce381b171`, ref `refs/heads/main` |
+| Runner, issuer, trigger | `github-hosted`; `token.actions.githubusercontent.com`; `workflow_dispatch`; run 49187482014 attempt 1 |
+| Candidate identity `c331c78` | Not a field of the provenance, which names the executing commit, as for rc.1 (source `9274e46`, candidate `da0b69f`). Established by: the run's identity check before the build (`identity.json`: pinned `c331c78`, tag `c331c78`, ancestor of `0a48e3c`, record-only delta); the record's `commit`; the registry tag `c-c331c789fbbf-49187482014`; `candidate.py --from-tag` admitted |
+
+Negative controls (each expected to fail; each failed):
+
+| Control | Result |
+|---|---|
+| Candidate commit given as the source digest | refused: expected `c331c78`, got `0a48e3c` |
+| rc.1's digest against rc.2's source commit | refused: expected `0a48e3c`, got `9274e46` |
+| Another signer workflow (`campaign.yml`) | refused (certificate identity does not match) |
+| Another repository | refused: no attestations found |
 
 ## 5. EEF indicators (step 2 and 3)
 
 | Indicator | Value |
 |---|---|
-| Owner interventions | tag creation; `aws-publish` approval; merge of this record |
+| Owner interventions | tag creation; `aws-publish` approval; authorization of the GitHub CLI download; merge of this record |
 | Re-dispatches | 0 |
 | Failures | 0 in the publication; the tag-triggered workflows failed by design (section 1) |
 | Cost (estimate) | publication: about USD 0.00 (no AWS compute; inbound transfer free). ECR storage of a second image, about 0.36 GB, about USD 0.04 a month at USD 0.10 per GB-month, inside the guardrail estimate's `registry_gb = 2` line |
