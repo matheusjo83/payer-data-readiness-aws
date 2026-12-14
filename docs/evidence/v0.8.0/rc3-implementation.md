@@ -76,7 +76,21 @@ when the empty bucket is then removed.
 | Workflows | `campaign.yml` and `cleanup.yml` inputs unchanged. Templates unchanged. |
 | Lease | outcome `retained` is informational. No reader interprets it. |
 
-## 5. Not done here (operational package, owner's authorization)
+## 5. Candidate records in this package
+
+- `release-gates.json`:
+  - **rc.3** `proposed` and unpinned, with the required tests of rc.2 and a cap of **USD 2.98**,
+    cumulative.
+  - **rc.2** `retired`, with **USD 0.01 recorded**: the conservative maximum while billing is
+    unavailable. Cycle 1 used 0.052 h of resources without an hourly list price (estimate), the
+    same rule as rc.1. The controller's USD 1.08 is a floor of its execution formula, not a cost.
+    Recording it would leave rc.3 USD 1.91, below the USD 2.47–2.49 projection. **The owner
+    confirms this record in the operational package.**
+- `tools/release/requirements.json`: the rc.3 entry, the same tests as rc.2.
+- Candidate, pre-pin and gate tests: 65 OK. Campaign and templates: 102 OK. The pre-pin check
+  itself is online and runs on X3.
+
+## 6. Not done here (operational package, owner's authorization)
 
 Guardrails plan and apply (expected: 1 policy and 1 attachment created, 1 shared policy and the
 deploy inline policy order only); rc.3 candidate records (pin, tag, publication, O-3); C1.

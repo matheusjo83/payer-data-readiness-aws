@@ -311,8 +311,8 @@
       "version": "v0.8.0-rc.2",
       "release": "v0.8.0",
       "kind": "experimental",
-      "status": "authorized",
-      "decision": "ADR 0014 (2026-12-13): proposed in the implementation pull request; D-96 (2026-12-13): authorized for C1-smoke at the pinned commit (the merge commit of #68: the ADR 0014 corrections, the recovery fixes #63 and #64, the pre-pin fixes #66 and #68), code identity through the tag v0.8.0-rc.2 (ADR 0011); cap USD 2.99, cumulative with rc.1 (USD 0.01 recorded)",
+      "status": "retired",
+      "decision": "ADR 0014 (2026-12-13): proposed in the implementation pull request; D-96 (2026-12-13): authorized for C1-smoke at the pinned commit (the merge commit of #68: the ADR 0014 corrections, the recovery fixes #63 and #64, the pre-pin fixes #66 and #68), code identity through the tag v0.8.0-rc.2 (ADR 0011); cap USD 2.99, cumulative with rc.1 (USD 0.01 recorded); retired 2026-12-14 (ADR 0015, D-97): C1 cycle 1 (run 49388094230) failed in deploy; the D-1 and S-1 corrections change Terraform and tools after the pin, so C1 continues with rc.3. Recorded USD 0.01: the conservative maximum while billing is unavailable (0.052 infrastructure hours of resources without an hourly list price; estimate)",
       "campaigns": [
         "C1-smoke"
       ],
@@ -329,6 +329,32 @@
         "deploy-blocked-by-default"
       ],
       "max_authorized_aws_spend_usd": 2.99,
+      "recorded_aws_spend_usd": 0.01,
+      "cloud_deployment_permitted": "only_with_explicit_authorization",
+      "human_approval_required": true
+    },
+    {
+      "version": "v0.8.0-rc.3",
+      "release": "v0.8.0",
+      "kind": "experimental",
+      "status": "proposed",
+      "decision": "ADR 0015 (D-97, 2026-12-14): proposed in the implementation pull request (D-1 control tags allow tagging at creation, S-1 effective evidence retention); cap USD 2.98, cumulative with rc.1 and rc.2 (USD 0.01 recorded each), pending the owner's confirmation of the rc.2 record in the operational package",
+      "campaigns": [
+        "C1-smoke"
+      ],
+      "commit": null,
+      "required_tests": [
+        "ci-green",
+        "security-scans",
+        "policy-tests",
+        "lifecycle-simulation-success",
+        "lifecycle-simulation-failure",
+        "lifecycle-simulation-cancel",
+        "lifecycle-simulation-timeout",
+        "release-gate-check",
+        "deploy-blocked-by-default"
+      ],
+      "max_authorized_aws_spend_usd": 2.98,
       "recorded_aws_spend_usd": 0,
       "cloud_deployment_permitted": "only_with_explicit_authorization",
       "human_approval_required": true
