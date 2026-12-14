@@ -1390,9 +1390,15 @@ Figures are measured unless marked as estimates.
   boundary. Fixed in one pull request; X2 moves to its merge. Replay with the fix (read only,
   owner's profile): 421 rows, 0 mismatches (353 allowed, 68 denied, all as expected).
 
-## 2026-12-13 — Claude Code (rc.2 authorized at X2 b129bfd, D-96)
+## 2026-12-14 — Claude Code (state-asserting pre-pin test, 0.8-55)
 
-- X2 = merge of #66. CI on X2 reused; lifecycle scenarios dispatched on X2 (simulator only),
+- The rc.2 records pull request (#67) failed CI: `test_prepin` read the live `release-gates.json`
+  and required rc.2 `proposed`. The same class as #57; the pre-pin simulation of the records,
+  done for rc.1, was skipped this time. Fixed (a pre-pin view of the gates in the test); the
+  records are now simulated on the fix (unit suite, standard library and moto) before the new X2.
+## 2026-12-13 — Claude Code (rc.2 authorized at X2 c331c78, D-96)
+
+- X2 = merge of #68 (the first X2, merge of #66 at b129bfd, was dropped when #67's CI failed on a state-asserting test, 0.8-55). CI on X2 reused; lifecycle scenarios dispatched on X2 (simulator only),
   `verify` success in all four; `prepin.py` may be pinned (18/18). Records pull request: rc.2
   authorized, publish activation, campaign manifest on rc.2, EEF record of the recovery and the
   two audit runs kept apart. See [record](../evidence/v0.8.0/rc2-authorization.md).

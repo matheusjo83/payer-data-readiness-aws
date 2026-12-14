@@ -8,17 +8,23 @@ enablement, go/no-go, C1) each need the owner's authorization; they are listed i
 
 | Item | Value |
 |---|---|
-| Commit (X2) | `b129bfd2ec3cad8d4cdb80ccad9812ef4d6f6e55`, the merge commit of #66 (2026-12-13 23:36:40Z) |
-| Includes | ADR 0014 corrections (#62), guardrails topic identification (#63), keyed cleanup handoff (#64), recovery records (#65), pre-pin check and IAM replay fixes (#66) |
+| Commit (X2) | `c331c789fbbff490563fecd169f8873f5cefbae1`, the merge commit of #68 (2026-12-14 00:07:28Z) |
+| Includes | ADR 0014 corrections (#62), guardrails topic identification (#63), keyed cleanup handoff (#64), recovery records (#65), pre-pin check and IAM replay fixes (#66), pre-pin view of the gates in `test_prepin` (#68) |
 | Workflow templates at X2 | `publish.yml` SHA-256 `5f69889a…3fa3d9`; `campaign.yml` SHA-256 `58e8a688…419783` (unchanged since rc.1) |
 | Image | pending: the pipeline digest from the publish run. Its digest is not assumed equal to rc.1's |
+
+**First X2, dropped (negative result).** `b129bfd` (merge of #66) passed CI, the four lifecycle
+scenarios and `prepin.py`, but this pull request's first CI failed: `test_prepin` asserted the
+live `release-gates.json` (rc.2 `proposed`). The pre-pin simulation done for rc.1 had been
+skipped. Fixed in #68; the records were then simulated on it (unit suite, standard library and
+moto: 862 OK each; `check_repo` 0 findings) before X2 moved to its merge.
 
 ## 2. Checks on X2 (reused, not repeated locally)
 
 | Check | Result |
 |---|---|
-| CI on X2 (`ci.yml`, six jobs) | run 49179765191: success (reused; not repeated locally) |
-| Lifecycle, simulator only (no AWS credential in `lifecycle.yml`) | runs 49179788834 (success), 49179791194 (failure), 49179793600 (cancel), 49179796479 (timeout): `success` ends `success`; the other three end failed or cancelled by design with `verify` success |
+| CI on X2 (`ci.yml`, six jobs) | run 49182896578: success (reused; not repeated locally) |
+| Lifecycle, simulator only (no AWS credential in `lifecycle.yml`) | runs 49182911901 (success), 49182914686 (failure), 49182917385 (cancel), 49182920021 (timeout): `success` ends `success`; the other three end failed or cancelled by design with `verify` success |
 | `tools/release/prepin.py --version v0.8.0-rc.2 --commit X2` | **may be pinned**: 18 of 18 checks pass (section 2a) |
 | Authenticated IAM replay (`iam_simulate.py`, owner's profile, read only, code of #66) | 421 rows, 0 mismatches (353 allowed, 68 denied, as expected), across the five GitHub roles |
 | Real cleanup role | 13 services read in the recovery's cleanup plans and execute (runs 49171125364, 49174396399, 49174478987) |
@@ -31,7 +37,7 @@ proposed and unpinned; spend cap cumulative (USD 2.99); required tests `ci-green
 `security-scans` (CI on X2; the images job of `1611508`, an ancestor within the 200-commit
 window), `policy-tests`, `release-gate-check`, `deploy-blocked-by-default`, and the four
 `lifecycle-simulation-*` (their `verify` jobs on X2); the four lifecycle scenarios on the exact
-commit. Result: `v0.8.0-rc.2 at b129bfd: may be pinned`.
+commit. Result: `v0.8.0-rc.2 at c331c78: may be pinned`.
 
 ## 3. Delta between X2 and this pull request (ADR 0011, records only)
 
@@ -75,9 +81,9 @@ EEF 1.0.0 stays the official experimental framework; no indicator changed.
 | Cleanup executes | 2 (49171278579 refused before any action; 49174478987 `clean`, registry `audited-clean`, lease released) |
 | Defects corrected | 3: guardrails topic tag read (#63); keyed handoff refused an empty plan and raised on a non-empty one (#64, counted as the two halves of one path: empty plan, keyed execute) |
 | Design gap | 1: plan salt visible in public step logs (0.8-53, #64) |
-| Pre-pin defects (after the recovery) | 2: `prepin.py` read lifecycle run conclusions; `iam_simulate.py` context account (#66) |
-| Owner interventions (recovery and pre-pin) | disable `campaign.yml`; merges #62 to #66; 7 cleanup dispatches; 1 guardrails apply authorization; approvals of the recovery close and of this step |
-| Rework | 4 correction pull requests after the implementation (#63, #64, #66, and the records #65); one IAM-level alternative drafted and dropped before review (#63) |
+| Pre-pin defects (after the recovery) | 3: `prepin.py` read lifecycle run conclusions; `iam_simulate.py` context account (#66); `test_prepin` asserted the live gates and failed this records pull request's first CI (#68) |
+| Owner interventions (recovery and pre-pin) | disable `campaign.yml`; merges #62 to #68; 7 cleanup dispatches; 1 guardrails apply authorization; approvals of the recovery close and of this step |
+| Rework | 5 pull requests after the implementation (#63, #64, #66, #68, and the records #65); one X2 dropped (`b129bfd`) and the four lifecycle scenarios run again; one IAM-level alternative drafted and dropped before review (#63) |
 
 **Independent audit, two runs (kept apart).**
 

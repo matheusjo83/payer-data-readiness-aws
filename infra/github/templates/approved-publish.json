@@ -5,7 +5,7 @@
   "status": "approved for block O-2 of v0.8.0-rc.2 (D-96): the owner authorized the candidate at its pinned commit; merging this pull request is the activation. The tag and the publication need the owner's operational authorization",
   "candidate": {
     "version": "v0.8.0-rc.2",
-    "commit": "b129bfd2ec3cad8d4cdb80ccad9812ef4d6f6e55"
+    "commit": "c331c789fbbff490563fecd169f8873f5cefbae1"
   },
   "history": [
     {

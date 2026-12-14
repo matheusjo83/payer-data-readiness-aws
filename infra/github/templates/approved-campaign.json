@@ -5,7 +5,7 @@
   "status": "approved for block O-3 of v0.8.0-rc.2 (D-96): the template is unchanged since rc.1 (same SHA-256), the manifest now names rc.2 at its pinned commit; enabling the workflow is the owner's step, and a C1 dispatch needs its own authorization",
   "candidate": {
     "version": "v0.8.0-rc.2",
-    "commit": "b129bfd2ec3cad8d4cdb80ccad9812ef4d6f6e55"
+    "commit": "c331c789fbbff490563fecd169f8873f5cefbae1"
   },
   "history": [
     {

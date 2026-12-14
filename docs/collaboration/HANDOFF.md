@@ -4,8 +4,8 @@
 
 **Start here:** [rc.2 authorization](../evidence/v0.8.0/rc2-authorization.md).
 
-- X2 `b129bfd2ec3cad8d4cdb80ccad9812ef4d6f6e55` (merge of #66): CI run 49179765191 green; lifecycle
-  49179788834 to 49179796479 verified; `prepin.py` may be pinned; IAM replay 0 mismatches.
+- X2 `c331c789fbbff490563fecd169f8873f5cefbae1` (merge of #68): CI run 49182896578 green; lifecycle
+  49182911901 to 49182920021 verified; `prepin.py` may be pinned; IAM replay 0 mismatches.
 - Records: rc.2 `authorized` at X2, D-96, `publish.yml` active, campaign manifest on rc.2; rc.1
   `retired` with its history.
 - **Next (owner):** merge; then the operational package (tag, publish, digest, O-3, go/no-go,
