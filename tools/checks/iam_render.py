@@ -41,6 +41,7 @@ run "render" {
     error_message = "PDRDUMP${jsonencode({
       roles     = { for k, p in aws_iam_role_policy.github : k => jsondecode(p.policy) }
       shared    = { guardrails = jsondecode(aws_iam_policy.github_guardrails.policy), network = jsondecode(aws_iam_policy.github_network_guardrails.policy) }
+      deploy_only = { tag_control = jsondecode(aws_iam_policy.deploy_tag_control.policy) }
       boundary  = jsondecode(aws_iam_policy.boundary.policy)
       watchdog  = jsondecode(aws_iam_role_policy.watchdog.policy)
       roles_with_boundary = [for k, r in aws_iam_role.github : k if r.permissions_boundary != null]

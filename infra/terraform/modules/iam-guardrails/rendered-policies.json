@@ -166,6 +166,153 @@
   ],
   "Version": "2012-10-17"
  },
+ "deploy_only": {
+  "tag_control": {
+   "Statement": [
+    {
+     "Action": [
+      "ec2:CreateTags",
+      "rds:AddTagsToResource",
+      "ecs:TagResource",
+      "logs:TagResource",
+      "logs:TagLogGroup",
+      "states:TagResource",
+      "scheduler:TagResource",
+      "lambda:TagResource",
+      "ecr:TagResource",
+      "secretsmanager:TagResource",
+      "iam:TagRole",
+      "elasticloadbalancing:AddTags",
+      "sns:TagResource",
+      "s3:PutBucketTagging",
+      "s3:PutObjectTagging"
+     ],
+     "Condition": {
+      "ForAnyValue:StringEquals": {
+       "aws:TagKeys": [
+        "pdr:project"
+       ]
+      },
+      "Null": {
+       "aws:ResourceTag/pdr:project": "false"
+      },
+      "StringNotEquals": {
+       "aws:ResourceTag/pdr:project": "${aws:RequestTag/pdr:project, 'absent'}"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyControlTagRewriteProject"
+    },
+    {
+     "Action": [
+      "ec2:CreateTags",
+      "rds:AddTagsToResource",
+      "ecs:TagResource",
+      "logs:TagResource",
+      "logs:TagLogGroup",
+      "states:TagResource",
+      "scheduler:TagResource",
+      "lambda:TagResource",
+      "ecr:TagResource",
+      "secretsmanager:TagResource",
+      "iam:TagRole",
+      "elasticloadbalancing:AddTags",
+      "sns:TagResource",
+      "s3:PutBucketTagging",
+      "s3:PutObjectTagging"
+     ],
+     "Condition": {
+      "ForAnyValue:StringEquals": {
+       "aws:TagKeys": [
+        "pdr:deployment-id"
+       ]
+      },
+      "Null": {
+       "aws:ResourceTag/pdr:deployment-id": "false"
+      },
+      "StringNotEquals": {
+       "aws:ResourceTag/pdr:deployment-id": "${aws:RequestTag/pdr:deployment-id, 'absent'}"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyControlTagRewriteDeploymentId"
+    },
+    {
+     "Action": [
+      "ec2:CreateTags",
+      "rds:AddTagsToResource",
+      "ecs:TagResource",
+      "logs:TagResource",
+      "logs:TagLogGroup",
+      "states:TagResource",
+      "scheduler:TagResource",
+      "lambda:TagResource",
+      "ecr:TagResource",
+      "secretsmanager:TagResource",
+      "iam:TagRole",
+      "elasticloadbalancing:AddTags",
+      "sns:TagResource",
+      "s3:PutBucketTagging",
+      "s3:PutObjectTagging"
+     ],
+     "Condition": {
+      "ForAnyValue:StringEquals": {
+       "aws:TagKeys": [
+        "pdr:expires-at"
+       ]
+      },
+      "Null": {
+       "aws:ResourceTag/pdr:expires-at": "false"
+      },
+      "StringNotEquals": {
+       "aws:ResourceTag/pdr:expires-at": "${aws:RequestTag/pdr:expires-at, 'absent'}"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyControlTagRewriteExpiresAt"
+    },
+    {
+     "Action": [
+      "ec2:CreateTags",
+      "rds:AddTagsToResource",
+      "ecs:TagResource",
+      "logs:TagResource",
+      "logs:TagLogGroup",
+      "states:TagResource",
+      "scheduler:TagResource",
+      "lambda:TagResource",
+      "ecr:TagResource",
+      "secretsmanager:TagResource",
+      "iam:TagRole",
+      "elasticloadbalancing:AddTags",
+      "sns:TagResource",
+      "s3:PutBucketTagging",
+      "s3:PutObjectTagging"
+     ],
+     "Condition": {
+      "ForAnyValue:StringEquals": {
+       "aws:TagKeys": [
+        "pdr:lifecycle"
+       ]
+      },
+      "Null": {
+       "aws:ResourceTag/pdr:lifecycle": "false"
+      },
+      "StringNotEquals": {
+       "aws:ResourceTag/pdr:lifecycle": "${aws:RequestTag/pdr:lifecycle, 'absent'}"
+      }
+     },
+     "Effect": "Deny",
+     "Resource": "*",
+     "Sid": "DenyControlTagRewriteLifecycle"
+    }
+   ],
+   "Version": "2012-10-17"
+  }
+ },
  "note": "Rendered offline by tools/checks/iam_render.py with the placeholder account; do not edit.",
  "roles": {
   "audit": {
@@ -1587,41 +1734,6 @@
      "Effect": "Deny",
      "Resource": "*",
      "Sid": "DenyTagRemoval"
-    },
-    {
-     "Action": [
-      "ec2:CreateTags",
-      "rds:AddTagsToResource",
-      "ecs:TagResource",
-      "logs:TagResource",
-      "logs:TagLogGroup",
-      "states:TagResource",
-      "scheduler:TagResource",
-      "lambda:TagResource",
-      "ecr:TagResource",
-      "secretsmanager:TagResource",
-      "iam:TagRole",
-      "elasticloadbalancing:AddTags",
-      "sns:TagResource",
-      "s3:PutBucketTagging",
-      "s3:PutObjectTagging"
-     ],
-     "Condition": {
-      "ForAnyValue:StringEquals": {
-       "aws:TagKeys": [
-        "pdr:project",
-        "pdr:deployment-id",
-        "pdr:expires-at",
-        "pdr:lifecycle"
-       ]
-      },
-      "Null": {
-       "aws:ResourceTag/pdr:deployment-id": "false"
-      }
-     },
-     "Effect": "Deny",
-     "Resource": "*",
-     "Sid": "DenyControlTagRewrite"
     },
     {
      "Action": [

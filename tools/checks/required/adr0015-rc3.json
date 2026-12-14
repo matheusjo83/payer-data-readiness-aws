@@ -1,0 +1,33 @@
+{
+  "group": "adr0015-rc3",
+  "decision": "ADR 0015 alternative A and the S-1 correction approved by the owner on 2026-12-14 (D-97) for one offline implementation package (rc.3)",
+  "registered_at": "rc.3 implementation pull request",
+  "required": {
+    "lease_mutations": [
+      "s1-cleanup-audited-clean-with-evidence",
+      "s1-cleanup-empty-evidence-bucket-kept",
+      "s1-cleanup-refuses-evidence-outside-the-state",
+      "s1-empty-evidence-bucket-kept",
+      "s1-kept-bucket-stays-in-the-state",
+      "s1-status-from-the-intention"
+    ],
+    "iam_mutations": [
+      "adr0015-attached-to-another-role",
+      "adr0015-deny-any-tagged-resource",
+      "adr0015-old-shared-deny-restored",
+      "adr0015-variable-without-default"
+    ],
+    "unittest": [
+      "tests.test_campaign.StageTest.test_checksum_mismatch_keeps_the_evidence",
+      "tests.test_campaign.StageTest.test_destroy_result_follows_the_observation",
+      "tests.test_campaign.StageTest.test_failed_export_with_an_empty_evidence_bucket_destroys_everything",
+      "tests.test_campaign.StageTest.test_partial_or_interrupted_export_keeps_the_evidence",
+      "tests.test_campaign.StageTest.test_retention_that_cannot_leave_the_state_skips_terraform_and_keeps_the_evidence",
+      "tests.test_cleanup.CleanupTest.test_06b_retained_evidence_outside_the_state_is_closed_by_cleanup",
+      "tests.test_iam_matrix.Evaluator.test_old_control_tag_deny_fails_tagging_at_creation",
+      "tests.test_iam_matrix.Evaluator.test_policy_variables"
+    ],
+    "terraform_test": []
+  },
+  "retired": []
+}

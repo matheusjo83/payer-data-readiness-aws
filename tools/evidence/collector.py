@@ -479,7 +479,11 @@ def indicators(d: Path, phase: str, repo: dict, digests: dict | None) -> list[di
         need("cleanup.outcome", {"outcome": st["destroy"].get("outcome"), "registry": st["destroy"].get("registry_status")
                                  or (st["destroy"].get("registry") or {}).get("status")} if st["destroy"] else None,
              "no destroy record")
-        need("cleanup.evidence_bucket", st["destroy"].get("evidence_verification"), "the destroy record does not say")
+        # ADR 0015 S-1: without a verified export, the destroy record states the retention decision
+        retention = st["destroy"].get("evidence_retention") or {}
+        need("cleanup.evidence_bucket", st["destroy"].get("evidence_verification")
+             or (f"{retention['decision']}: {retention.get('reason', '')}".rstrip(": ") if retention.get("decision") else None),
+             "the destroy record does not say")
         audit = st["audit"].get("audit") or {}
         need("audit.residual_count", len(audit["residual"]) if "residual" in audit else None, "no audit record")
         need("audit.result", {"outcome": st["audit"].get("outcome"), "agreement": st["audit"].get("agreement")}

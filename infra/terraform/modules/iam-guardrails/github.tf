@@ -99,7 +99,7 @@ resource "aws_iam_role_policy" "github" {
 
   # The shared Deny statements are attached before an inline policy changes, so a role never runs
   # with its new Allow statements and without the denies.
-  depends_on = [aws_iam_role_policy_attachment.github_guardrails, aws_iam_role_policy_attachment.github_network_guardrails]
+  depends_on = [aws_iam_role_policy_attachment.github_guardrails, aws_iam_role_policy_attachment.github_network_guardrails, aws_iam_role_policy_attachment.deploy_tag_control]
 }
 
 # The Deny statements every GitHub role carries (guardrail_denies), as one managed policy: the
@@ -110,6 +110,25 @@ resource "aws_iam_policy" "github_guardrails" {
   path        = "/pdr/"
   description = "Explicit denies shared by every GitHub OIDC role (D-73, D-76)"
   policy      = jsonencode({ Version = "2012-10-17", Statement = local.guardrail_denies })
+
+  # ADR 0015: the deploy role's control-tag denies are attached before the old shared statement
+  # leaves this policy, so no apply order leaves the deploy role without them.
+  depends_on = [aws_iam_role_policy_attachment.deploy_tag_control]
+}
+
+# ADR 0015 (D-97): the control-tag rewrite denies of the deploy role (the only role that writes
+# tags), one statement per control key. Every GitHub role is denied writing it, as for the other
+# pdr-github-* policies.
+resource "aws_iam_policy" "deploy_tag_control" {
+  name        = "pdr-github-deploy-tag-control"
+  path        = "/pdr/"
+  description = "Control tags are never rewritten with another value; tagging at creation is allowed (ADR 0015)"
+  policy      = jsonencode({ Version = "2012-10-17", Statement = local.deploy_tag_control })
+}
+
+resource "aws_iam_role_policy_attachment" "deploy_tag_control" {
+  role       = aws_iam_role.github["deploy"].name
+  policy_arn = aws_iam_policy.deploy_tag_control.arn
 }
 
 resource "aws_iam_role_policy_attachment" "github_guardrails" {

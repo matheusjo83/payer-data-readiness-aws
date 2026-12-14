@@ -31,6 +31,7 @@ locals {
 
   # G2 (D-76): the ownership and lifecycle tags read by the inventory, the cleanup and the watchdog.
   control_tag_keys = ["pdr:project", "pdr:deployment-id", "pdr:expires-at", "pdr:lifecycle"]
+  control_tag_sid  = { "pdr:project" = "Project", "pdr:deployment-id" = "DeploymentId", "pdr:expires-at" = "ExpiresAt", "pdr:lifecycle" = "Lifecycle" }
   # Every tag-removing action of the services the roles reach. No GitHub role removes a tag.
   tag_remove_actions = [
     "ec2:DeleteTags", "rds:RemoveTagsFromResource", "ecs:UntagResource", "logs:UntagResource", "logs:UntagLogGroup",
@@ -235,19 +236,8 @@ locals {
       Action   = local.tag_remove_actions
       Resource = "*"
     },
-    {
-      # G2: a control tag of a resource that already carries a deployment ID is never rewritten
-      # (no re-attribution to another deployment, no change of expiry or lifecycle). Tagging at
-      # creation is not affected: the resource has no tags yet.
-      Sid      = "DenyControlTagRewrite"
-      Effect   = "Deny"
-      Action   = local.tag_write_actions
-      Resource = "*"
-      Condition = {
-        "ForAnyValue:StringEquals" = { "aws:TagKeys" = local.control_tag_keys }
-        Null                       = { "aws:ResourceTag/pdr:deployment-id" = "false" }
-      }
-    },
+    # G2 control-tag rewrites: see deploy_tag_control (ADR 0015). Every other GitHub role keeps
+    # DenyTagWrites, which denies all tag writes.
     {
       # D2: shared or permanent resources (pdr:lifecycle = permanent) are never removed.
       Sid    = "DenyPermanentRemoval"
@@ -282,6 +272,26 @@ locals {
         Condition = { ArnEquals = { "ec2:Vpc" = local.default_vpc_arns } }
       },
   ], 0, length(local.default_vpc_arns) == 0 ? 0 : 2))
+
+  # G2, ADR 0015 (D-97): a control tag that a resource already carries is never rewritten with
+  # another value (no re-attribution to another deployment, no change of project, expiry or
+  # lifecycle). One statement per key compares the resource's tag with the request's. When a
+  # service authorizes tagging at creation, it puts the request's tags in aws:ResourceTag (measured
+  # in C1 rc.2 cycle 1 for IAM, Logs, Secrets Manager, RDS, ECS and SNS), so the two are equal
+  # there and creation is allowed. A request that omits the key resolves to 'absent' and is
+  # denied. Untagged resources (Null) stay taggable, as before. The deploy role alone writes tags,
+  # so this is its own managed policy (github.tf): the shared one is close to 6,144 characters.
+  deploy_tag_control = [for k in local.control_tag_keys : {
+    Sid      = "DenyControlTagRewrite${local.control_tag_sid[k]}"
+    Effect   = "Deny"
+    Action   = local.tag_write_actions
+    Resource = "*"
+    Condition = {
+      "ForAnyValue:StringEquals" = { "aws:TagKeys" = [k] }
+      Null                       = { "aws:ResourceTag/${k}" = "false" }
+      StringNotEquals            = { "aws:ResourceTag/${k}" = "$${aws:RequestTag/${k}, 'absent'}" }
+    }
+  }]
 
   # G2: roles other than deploy write no tag at all.
   deny_tag_writes = {
@@ -394,8 +404,8 @@ locals {
       Resource  = local.campaign_topics
       Condition = { StringEquals = { "aws:RequestTag/pdr:project" = "payer-data-readiness" }, Null = { "aws:RequestTag/pdr:deployment-id" = "false" } }
     },
-    # A later tag change (only the changed keys) needs the tags on the topic; DenyControlTagRewrite
-    # still refuses any change of a control tag.
+    # A later tag change (only the changed keys) needs the tags on the topic; the deploy role's
+    # DenyControlTagRewrite* statements (ADR 0015) still refuse any change of a control tag's value.
     { Sid = "AlertTopicChange", Effect = "Allow", Action = ["sns:SetTopicAttributes", "sns:TagResource", "sns:DeleteTopic"], Resource = local.campaign_topics, Condition = local.campaign_tagged },
     {
       # A-58: the SMART client keys' secrets of each campaign (modules/smart-keys). Created

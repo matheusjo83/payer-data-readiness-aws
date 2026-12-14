@@ -100,7 +100,7 @@ MUTATIONS = [
     Mutation("campaign-evidence-deleted-unverified", CAMPAIGN, "    keep = True\n", "    keep = False\n", CAMPAIGN_STAGES,
              moto=True),
     Mutation("campaign-clean-despite-kept-evidence", CAMPAIGN,
-             'status = "audited-clean" if clean and not (keep and evid) else "destroyed"', 'status = "audited-clean"',
+             '        return "evidence retained", "destroyed"\n', '        return "evidence retained", "audited-clean"\n',
              CAMPAIGN_STAGES, moto=True),
     Mutation("campaign-smoke-leaves-executions-running", CAMPAIGN, "        stop_executions(ctx, sfn, started)\n",
              "        pass\n", CAMPAIGN_STAGES, moto=True),
@@ -427,6 +427,30 @@ MUTATIONS += [
              "values = [x.replace(M.A, account) for x in values]", "values = values", ("tests.test_iam_simulate",)),
     Mutation("adr0014-allocation-reset-per-candidate", "tools/release/candidate.py",
              "if round(cap + prior, 2) > ceiling:", "if False:", ("tests.test_candidate", "tests.test_prepin")),
+]
+
+# ADR 0015 S-1 (D-97): evidence retention is effective and the registry follows the observation.
+S1_CAMPAIGN = ("tests.test_campaign.StageTest",)
+MUTATIONS += [
+    Mutation("s1-empty-evidence-bucket-kept", CAMPAIGN,
+             "    if keep and evid and all(C.bucket_is_empty(s3, r.id) for r in evid):\n",
+             "    if False:\n", S1_CAMPAIGN, moto=True),
+    Mutation("s1-kept-bucket-stays-in-the-state", CAMPAIGN,
+             "                retained_ok = retain_in_state(ctx)\n", "                retained_ok = True\n", S1_CAMPAIGN, moto=True),
+    Mutation("s1-status-from-the-intention", CAMPAIGN,
+             "    kept = [r.id for r in evid if keep and C.bucket_exists(s3, r.id)]\n",
+             "    kept = [r.id for r in evid if keep]\n", S1_CAMPAIGN, moto=True),
+    Mutation("s1-cleanup-audited-clean-with-evidence", CLI,
+             'status = "audited-clean" if v == "clean" and not evidence_left else',
+             'status = "audited-clean" if v == "clean" else',
+             ("tests.test_cleanup.CleanupTest.test_06b_retained_evidence_outside_the_state_is_closed_by_cleanup",), True),
+    Mutation("s1-cleanup-refuses-evidence-outside-the-state", CLEANUP,
+             "and r.kind not in CLOSED_LIST and not is_evidence_bucket(r, entry.name_prefix):",
+             "and r.kind not in CLOSED_LIST:",
+             ("tests.test_cleanup.CleanupTest.test_06b_retained_evidence_outside_the_state_is_closed_by_cleanup",), True),
+    Mutation("s1-cleanup-empty-evidence-bucket-kept", CLI,
+             "        if keep_evidence and evidence and all(C.bucket_is_empty(s3, r.id) for r in evidence):\n",
+             "        if False:\n", ("tests.test_cleanup.CleanupTest.test_02_execute_then_verify_is_clean_and_releases_the_lease",), True),
 ]
 
 

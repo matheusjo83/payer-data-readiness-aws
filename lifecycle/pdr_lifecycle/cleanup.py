@@ -292,8 +292,10 @@ def assess(entry: Entry, inv: inventory.Inventory, state: list[StateItem] | None
         elif not _named_ok(r, entry.name_prefix):
             a.inconsistencies.append(f"{r.key()}: name does not start with the registry's prefix")
             continue
+        # ADR 0015 S-1: a retained evidence bucket leaves the state before terraform destroy; it has
+        # passed the ownership, account, region and name checks above like any other resource.
         if state is not None and (r.kind, r.id) not in by_key and r.id not in state_ids \
-                and r.kind not in CLOSED_LIST:
+                and r.kind not in CLOSED_LIST and not is_evidence_bucket(r, entry.name_prefix):
             a.inconsistencies.append(f"{r.key()}: tagged, but absent from the state and the closed list")
             continue
         a.eligible.append(r)
@@ -438,6 +440,23 @@ def may_force_unlock(lease_held: bool, other_runs: list, read1: dict | None, rea
 
 
 # --- evidence bucket (5.7) ------------------------------------------------------------------------
+
+def bucket_is_empty(s3, bucket: str) -> bool:
+    """No object version and no delete marker (ADR 0015 S-1: an empty evidence bucket holds nothing
+    to keep). A listing error raises: the caller then keeps the bucket."""
+    page = s3.list_object_versions(Bucket=bucket, MaxKeys=1)
+    return not page.get("Versions") and not page.get("DeleteMarkers")
+
+
+def bucket_exists(s3, bucket: str) -> bool:
+    """Observed existence of a bucket (ADR 0015 S-1). Only "not found" means gone; any other error
+    counts as present, so a bucket is never reported gone without evidence."""
+    try:
+        s3.head_bucket(Bucket=bucket)
+        return True
+    except s3.exceptions.ClientError as exc:
+        return exc.response.get("Error", {}).get("Code") not in ("404", "NoSuchBucket", "NotFound")
+
 
 def verify_evidence(s3, bucket: str, sums_text: str | None) -> list[str]:
     """Every object of the bucket must be in SHA256SUMS with the same digest, and every listed
@@ -597,6 +616,27 @@ def terraform_init(root: str, bucket: str, deployment_id: str, terraform: str = 
            *backend_args(bucket, deployment_id)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     return {"exit": r.returncode, "stderr_tail": r.stderr[-2000:]}
+
+
+# ADR 0015 S-1: the Terraform addresses of the evidence bucket (modules/s3, for_each key "evidence").
+EVIDENCE_ADDRESS = re.compile(r'^module\.s3\.aws_s3_bucket[a-z_]*\.this\["evidence"\]$')
+
+
+def evidence_addresses(state_list_output: str) -> list[str]:
+    return [a for a in state_list_output.split() if EVIDENCE_ADDRESS.match(a)]
+
+
+def terraform_retain_evidence(root: str, terraform: str = "terraform") -> dict:
+    """Take the evidence bucket and its configuration out of the campaign state, so that terraform
+    destroy (force_destroy in experiment profiles) keeps it. The caller stops before the destroy
+    unless "exit" is 0 and "removed" is not empty."""
+    listed = subprocess.run([terraform, f"-chdir={root}", "state", "list", "-no-color"], capture_output=True, text=True)
+    addresses = evidence_addresses(listed.stdout) if listed.returncode == 0 else []
+    if not addresses:
+        return {"exit": listed.returncode or 1, "removed": [], "stderr_tail": listed.stderr[-2000:]}
+    r = subprocess.run([terraform, f"-chdir={root}", "state", "rm", "-no-color", "-lock-timeout=5m", *addresses],
+                       capture_output=True, text=True)
+    return {"exit": r.returncode, "removed": addresses if r.returncode == 0 else [], "stderr_tail": r.stderr[-2000:]}
 
 
 def terraform_force_unlock(root: str, lock_id: str, terraform: str = "terraform") -> dict:

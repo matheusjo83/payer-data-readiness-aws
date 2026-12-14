@@ -838,6 +838,13 @@ def stage_destroy(ctx: Context) -> str:
         problems = [p for r in evid for p in C.verify_evidence(s3, r.id, Path(a.evidence_sums).read_text())]
         keep = bool(problems)
         ctx.record["evidence_verification"] = problems or "verified"
+    # ADR 0015 S-1: an empty evidence bucket holds nothing to keep; a non-empty one is kept for real.
+    if keep and evid and all(C.bucket_is_empty(s3, r.id) for r in evid):
+        keep = False
+        ctx.record["evidence_retention"] = {"decision": "not retained", "reason": "the evidence bucket is empty"}
+    elif keep and evid:
+        ctx.record["evidence_retention"] = {"decision": "retained", "buckets": sorted(r.id for r in evid),
+                                            "reason": f"export {a.export_result or 'not run'}; not verified against the exported sums"}
     targets = [r for r in asm.eligible if not (keep and C.is_evidence_bucket(r, entry.name_prefix))]
     ex = C.Executor(ctx.session, lease, ctx.deadline, MIN_VALIDITY_S, monotonic=ctx.monotonic)
     stopped = None
@@ -850,7 +857,14 @@ def stage_destroy(ctx: Context) -> str:
         if state is not None and tfvars is not None:
             init = tf(ctx, "init", "-input=false", "-no-color", "-reconfigure",
                       *C.backend_args(bucket, a.deployment_id), log="init.log")
-            if init.returncode == 0:
+            retained_ok = True
+            if init.returncode == 0 and keep and evid:
+                # ADR 0015 S-1: force_destroy would delete a kept bucket with the rest. It leaves the
+                # state first, so terraform destroy leaves it in place; the sweep skips it as before.
+                retained_ok = retain_in_state(ctx)
+            if init.returncode == 0 and not retained_ok:
+                ctx.record["destroy"] = "skipped: the kept evidence bucket could not leave the state; the sweep keeps it"
+            elif init.returncode == 0:
                 with tempfile.TemporaryDirectory() as tmp:
                     vf = Path(tmp) / "campaign.tfvars.json"
                     vf.write_text(tfvars)
@@ -880,12 +894,41 @@ def stage_destroy(ctx: Context) -> str:
         raise Recovery(stopped)
     audit = wait_gone(ctx, entry, bucket, keep)
     ctx.record["audit"] = audit
-    clean = not audit["residual"] and not audit.get("listing_errors") and not ex.journal.failures
-    status = "audited-clean" if clean and not (keep and evid) else "destroyed"
+    result, status = destroy_result(audit, ex.journal.failures, keep, evid, s3)
+    ctx.record["result"] = result
     ctx.record["registry"] = {"status": status, "result": C.update_registry(s3, bucket, a.deployment_id, status)}
-    lease.release("clean" if status == "audited-clean" else "residual")
+    lease.release({"destroyed completely": "clean", "evidence retained": "retained"}.get(result, "residual"))
     ctx.record["lease"]["released"] = True
     return "success" if status == "audited-clean" else "failure"
+
+
+def retain_in_state(ctx: Context) -> bool:
+    """Remove the evidence bucket and its configuration from the campaign state, so that terraform
+    destroy keeps the bucket. False when that fails: the caller then skips terraform destroy, and the
+    tag-scoped sweep removes the rest and keeps the bucket (the same rule as cleanup.yml)."""
+    listed = tf(ctx, "state", "list", "-no-color", log="state-list.log")
+    addresses = C.evidence_addresses(listed.stdout) if listed.returncode == 0 else []
+    removed = tf(ctx, "state", "rm", "-no-color", "-lock-timeout=5m", *addresses, log="state-rm.log") if addresses else None
+    ok = removed is not None and removed.returncode == 0
+    ctx.record["evidence_retention"] = {**ctx.record.get("evidence_retention", {}), "state_removed": addresses if ok else []}
+    return ok
+
+
+def destroy_result(audit: dict, failures, keep: bool, evid: list, s3) -> tuple[str, str]:
+    """ADR 0015 S-1: the outcome follows what the audit observed, not what was intended.
+
+    - destroyed completely: no residual, no error, no kept bucket -> audited-clean;
+    - evidence retained: only a kept evidence bucket remains, and it exists -> destroyed (never
+      audited-clean while it exists; cleanup.yml closes it, A-67);
+    - cleanup incomplete: anything else -> destroyed, the recovery path applies.
+    """
+    clean = not audit["residual"] and not audit.get("listing_errors") and not failures
+    kept = [r.id for r in evid if keep and C.bucket_exists(s3, r.id)]
+    if clean and not kept:
+        return "destroyed completely", "audited-clean"
+    if clean:
+        return "evidence retained", "destroyed"
+    return "cleanup incomplete", "destroyed"
 
 
 def wait_gone(ctx: Context, entry: C.Entry, bucket: str, keep_evidence: bool, budget_s: int = 900) -> dict:

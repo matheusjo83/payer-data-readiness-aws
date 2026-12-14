@@ -132,7 +132,7 @@ run "guardrail_denies_on_every_github_role" {
   assert {
     condition = length(setsubtract(
       ["DenyIdentityOutsideCampaignRoles", "DenyIdentityEscalation", "DenyWatchdogChanges", "DenyCostAndAuditControls", "DenyAlertTopicChanges",
-      "DenyStateBucketChanges", "DenyRegistryDeletion", "DenyOtherRegions", "DenyTagRemoval", "DenyControlTagRewrite", "DenyPermanentRemoval"],
+      "DenyStateBucketChanges", "DenyRegistryDeletion", "DenyOtherRegions", "DenyTagRemoval", "DenyPermanentRemoval"],
     [for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s.Sid if s.Effect == "Deny"])) == 0
     error_message = "the shared policy carries every guardrail Deny"
   }
@@ -308,11 +308,26 @@ run "g2_control_tags_cannot_be_removed_forged_or_rewritten" {
     error_message = "G2: EC2 tags only inside the campaign's creating calls"
   }
   assert {
-    condition = (one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyControlTagRewrite"]).Condition == {
-      "ForAnyValue:StringEquals" = { "aws:TagKeys" = ["pdr:project", "pdr:deployment-id", "pdr:expires-at", "pdr:lifecycle"] }
-      Null                       = { "aws:ResourceTag/pdr:deployment-id" = "false" }
-    }) && contains(one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyControlTagRewrite"]).Action, "ec2:CreateTags")
-    error_message = "G2: a control tag of an attributed resource is never rewritten"
+    condition     = length([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if startswith(try(s.Sid, ""), "DenyControlTagRewrite")]) == 0
+    error_message = "ADR 0015: the control-tag denies are not in the shared policy (they denied tagging at creation)"
+  }
+  assert {
+    condition = [for s in jsondecode(aws_iam_policy.deploy_tag_control.policy).Statement : s.Sid] == [
+    "DenyControlTagRewriteProject", "DenyControlTagRewriteDeploymentId", "DenyControlTagRewriteExpiresAt", "DenyControlTagRewriteLifecycle"]
+    error_message = "ADR 0015: one control-tag deny per control key"
+  }
+  assert {
+    condition = alltrue([for s in jsondecode(aws_iam_policy.deploy_tag_control.policy).Statement :
+      s.Effect == "Deny" && s.Resource == "*" && contains(s.Action, "ec2:CreateTags") && contains(s.Action, "iam:TagRole") &&
+      length(s.Condition) == 3 && length(s.Condition["ForAnyValue:StringEquals"]["aws:TagKeys"]) == 1 &&
+      s.Condition.Null["aws:ResourceTag/${s.Condition["ForAnyValue:StringEquals"]["aws:TagKeys"][0]}"] == "false" &&
+      s.Condition.StringNotEquals["aws:ResourceTag/${s.Condition["ForAnyValue:StringEquals"]["aws:TagKeys"][0]}"] ==
+    "$${aws:RequestTag/${s.Condition["ForAnyValue:StringEquals"]["aws:TagKeys"][0]}, 'absent'}"])
+    error_message = "ADR 0015: a control tag is never rewritten with another value; at creation the resource tag equals the request tag"
+  }
+  assert {
+    condition     = aws_iam_role_policy_attachment.deploy_tag_control.role == aws_iam_role.github["deploy"].name && length(aws_iam_policy.deploy_tag_control.policy) < 6144
+    error_message = "ADR 0015: the control-tag policy is attached to the deploy role, within the managed-policy limit"
   }
   assert {
     condition     = one([for s in jsondecode(aws_iam_policy.github_guardrails.policy).Statement : s if s.Sid == "DenyPermanentRemoval"]).Condition.StringEquals["aws:ResourceTag/pdr:lifecycle"] == "permanent"

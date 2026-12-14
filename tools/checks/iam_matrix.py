@@ -95,6 +95,21 @@ def ctx_create(**extra) -> dict:
     return {"aws:RequestedRegion": R, **{f"aws:RequestTag/{k}": v for k, v in tags.items()}, "aws:TagKeys": sorted(tags), **extra}
 
 
+# ADR 0015: services that authorize tagging at creation put the request's tags in aws:ResourceTag/*
+# (measured in C1 rc.2 cycle 1 for IAM, Logs, Secrets Manager, RDS, ECS and SNS; modelled the same,
+# conservatively, for every other service whose creating call needs its tag action). EC2 (tags in
+# TagSpecifications, ec2:CreateTags with ec2:CreateAction) and S3 (bucket, then tagging) were
+# measured without them and keep ctx_create.
+TAG_ON_CREATE_MEASURED = ("iam", "logs", "secretsmanager", "rds", "ecs", "sns")
+TAG_ON_CREATE_MODELLED = ("states", "ecr", "lambda", "scheduler", "elasticloadbalancing")
+
+
+def ctx_create_tagged(**extra) -> dict:
+    """A creating call of a tag-on-create service: request tags, and the same tags as resource tags."""
+    c = ctx_create(**extra)
+    return {**c, **{k.replace("aws:RequestTag/", "aws:ResourceTag/"): v for k, v in c.items() if k.startswith("aws:RequestTag/")}}
+
+
 def ctx_plain(**extra) -> dict:
     return {"aws:RequestedRegion": R, **extra}
 
@@ -322,9 +337,44 @@ def code_rows() -> list[Row]:
     rows += [Row("no topic outside the campaign names", "sns", "create_topic", "sns:CreateTopic", "deploy", "other_topic", ctx_create(),
                  "campaign_topics", "deny")]
     rows += [Row("control tags of a topic never rewritten", "sns", "tag_resource", "sns:TagResource", "deploy", "topic",
-                 {**ctx_tagged(), **ctx_create()} | {"aws:ResourceTag/pdr:deployment-id": DEP}, "DenyControlTagRewrite", "deny")]
+                 {**ctx_tagged(), **ctx_create()} | {"aws:RequestTag/pdr:deployment-id": OTHER_DEP}, "DenyControlTagRewriteDeploymentId", "deny")]
+    rows += _control_tag_rows()
     rows += [Row("state bucket configuration stays protected", "s3", op, act, "cleanup", "registry", ctx_plain(), "DenyStateBucketChanges", "deny")
              for op, act in (("put_bucket_versioning", "s3:PutBucketVersioning"),)]
+    return rows
+
+
+OTHER_DEP = "smoke-99999999-0000"
+
+
+def _control_tag_rows() -> list[Row]:
+    """ADR 0015 (D-97): the deploy role tags at creation, never rewrites a control tag's value; the
+    other roles write no tag. Mirrors docs/evidence/v0.8.0/adr-0015-iam-simulation.md."""
+    tagged = ctx_tagged(**{"aws:ResourceTag/pdr:expires-at": "2026-12-14T05:00:00Z", "aws:ResourceTag/pdr:lifecycle": "temporary"})
+
+    def change(key: str, value: str) -> dict:
+        return {**tagged, f"aws:RequestTag/{key}": value, "aws:TagKeys": [key]}
+
+    rows = []
+    for svc, act, res in (("iam", "iam:TagRole", "role"), ("logs", "logs:TagResource", "loggroup"),
+                          ("secretsmanager", "secretsmanager:TagResource", "secret"), ("rds", "rds:AddTagsToResource", "db"),
+                          ("ecs", "ecs:TagResource", "cluster"), ("sns", "sns:TagResource", "topic")):
+        rows.append(Row(f"ADR 0015: {svc} tag at creation allowed", svc, "tag_on_create", act, "deploy", res, ctx_create_tagged(),
+                        "tag on create: resource tags equal the request tags", "allow"))
+        rows.append(Row(f"ADR 0015: {svc} re-attribution denied", svc, "tag_resource", act, "deploy", res,
+                        change("pdr:deployment-id", OTHER_DEP), "DenyControlTagRewriteDeploymentId", "deny"))
+    rows += [Row(f"ADR 0015: {key} change denied", "iam", "tag_role", "iam:TagRole", "deploy", "role", change(key, value),
+                 f"DenyControlTagRewrite{sid}", "deny")
+             for key, value, sid in (("pdr:expires-at", "2027-06-01T00:00:00Z", "ExpiresAt"), ("pdr:lifecycle", "permanent", "Lifecycle"),
+                                     ("pdr:project", "other", "Project"))]
+    rows += [Row("ADR 0015: idempotent rewrite allowed", "iam", "tag_role", "iam:TagRole", "deploy", "role",
+                 {**tagged, "aws:RequestTag/pdr:deployment-id": DEP, "aws:TagKeys": ["pdr:deployment-id"]}, "same value: a no-op", "allow"),
+             Row("ADR 0015: control key without its request tag denied", "iam", "tag_role", "iam:TagRole", "deploy", "role",
+                 {**tagged, "aws:TagKeys": ["pdr:deployment-id"]}, "the 'absent' default differs", "deny"),
+             Row("ADR 0015: non-control key allowed", "iam", "tag_role", "iam:TagRole", "deploy", "role",
+                 {**tagged, "aws:RequestTag/Name": "x", "aws:TagKeys": ["Name"]}, "no control key", "allow")]
+    rows += [Row(f"ADR 0015: {role} writes no tag", "iam", "tag_role", "iam:TagRole", role, "role", ctx_create_tagged(),
+                 "DenyTagWrites", "deny") for role in ("cleanup", "run", "audit")]
     return rows
 
 
@@ -333,6 +383,10 @@ def code_rows() -> list[Row]:
 # read/delete as cleanup (terraform destroy refreshes first).
 def _c(**kw):
     return ctx_create(**kw)
+
+
+def _t(**kw):
+    return ctx_create_tagged(**kw)
 
 
 EC2C = lambda action: _c(**{"ec2:CreateAction": action})
@@ -402,48 +456,48 @@ TERRAFORM = [
                                                                         ("delete", "s3:PutLifecycleConfiguration", "bucket", ctx_plain())]),
     ("aws_s3_bucket_policy", True, "provider-source", [("create", "s3:PutBucketPolicy", "bucket", ctx_plain()), ("read", "s3:GetBucketPolicy", "bucket", ctx_plain()),
                                                        ("delete", "s3:DeleteBucketPolicy", "bucket", ctx_plain())]),
-    ("aws_secretsmanager_secret", True, "provider-docs", [("create", "secretsmanager:CreateSecret", "secret", _c()), ("create", "secretsmanager:TagResource", "secret", _c()),
+    ("aws_secretsmanager_secret", True, "provider-docs", [("create", "secretsmanager:CreateSecret", "secret", _t()), ("create", "secretsmanager:TagResource", "secret", _t()),
                                                           ("read", "secretsmanager:DescribeSecret", "secret", ctx_tagged()),
                                                           ("read", "secretsmanager:GetResourcePolicy", "secret", ctx_tagged()),
                                                           ("delete", "secretsmanager:DeleteSecret", "secret", ctx_tagged())]),
-    ("aws_iam_role", True, "provider-docs", [("create", "iam:CreateRole", "role", _c(**{"iam:PermissionsBoundary": BOUNDARY})),
-                                             ("create", "iam:TagRole", "role", _c()), ("read", "iam:GetRole", "role", ctx_tagged()),
+    ("aws_iam_role", True, "provider-docs", [("create", "iam:CreateRole", "role", _t(**{"iam:PermissionsBoundary": BOUNDARY})),
+                                             ("create", "iam:TagRole", "role", _t()), ("read", "iam:GetRole", "role", ctx_tagged()),
                                              ("read", "iam:ListRolePolicies", "role", ctx_tagged()), ("read", "iam:ListAttachedRolePolicies", "role", ctx_tagged()),
                                              ("delete", "iam:ListInstanceProfilesForRole", "role", ctx_tagged()), ("delete", "iam:DeleteRole", "role", ctx_tagged())]),
     ("aws_iam_role_policy", True, "provider-docs", [("create", "iam:PutRolePolicy", "role", ctx_tagged(**{"iam:PermissionsBoundary": BOUNDARY})),
                                                     ("read", "iam:GetRolePolicy", "role", ctx_tagged()), ("delete", "iam:DeleteRolePolicy", "role", ctx_tagged())]),
-    ("aws_db_subnet_group", True, "provider-docs", [("create", "rds:CreateDBSubnetGroup", "subgrp", _c()), ("create", "rds:AddTagsToResource", "subgrp", _c()),
+    ("aws_db_subnet_group", True, "provider-docs", [("create", "rds:CreateDBSubnetGroup", "subgrp", _t()), ("create", "rds:AddTagsToResource", "subgrp", _t()),
                                                     ("read", "rds:DescribeDBSubnetGroups", "subgrp", ctx_tagged()), ("read", "rds:ListTagsForResource", "subgrp", ctx_tagged()),
                                                     ("delete", "rds:DeleteDBSubnetGroup", "subgrp", ctx_tagged())]),
-    ("aws_db_parameter_group", True, "provider-docs", [("create", "rds:CreateDBParameterGroup", "pg", _c()), ("create", "rds:ModifyDBParameterGroup", "pg", ctx_tagged()),
+    ("aws_db_parameter_group", True, "provider-docs", [("create", "rds:CreateDBParameterGroup", "pg", _t()), ("create", "rds:ModifyDBParameterGroup", "pg", ctx_tagged()),
                                                        ("read", "rds:DescribeDBParameters", "pg", ctx_tagged()), ("delete", "rds:DeleteDBParameterGroup", "pg", ctx_tagged())]),
-    ("aws_db_instance", True, "aws-docs", [("create", "rds:CreateDBInstance", "db", _c()), ("create", "rds:CreateDBInstance", "subgrp", ctx_tagged()),
-                                           ("create", "rds:CreateDBInstance", "pg", ctx_tagged()), ("create", "rds:AddTagsToResource", "db", _c()),
+    ("aws_db_instance", True, "aws-docs", [("create", "rds:CreateDBInstance", "db", _t()), ("create", "rds:CreateDBInstance", "subgrp", ctx_tagged()),
+                                           ("create", "rds:CreateDBInstance", "pg", ctx_tagged()), ("create", "rds:AddTagsToResource", "db", _t()),
                                            ("create", "secretsmanager:CreateSecret", "rds_secret", ctx_plain()),
                                            ("create", "secretsmanager:TagResource", "rds_secret", ctx_plain()),
                                            ("create", "kms:DescribeKey", "key", ctx_plain()),
                                            ("read", "rds:DescribeDBInstances", "db", ctx_tagged()),
                                            ("delete", "rds:DeleteDBInstance", "db", ctx_tagged()),
                                            ("delete", "secretsmanager:DeleteSecret", "rds_secret", ctx_plain())]),
-    ("aws_ecs_cluster", True, "provider-docs", [("create", "ecs:CreateCluster", "cluster", _c()), ("create", "ecs:TagResource", "cluster", _c()),
+    ("aws_ecs_cluster", True, "provider-docs", [("create", "ecs:CreateCluster", "cluster", _t()), ("create", "ecs:TagResource", "cluster", _t()),
                                                 ("read", "ecs:DescribeClusters", "cluster", ctx_tagged()), ("delete", "ecs:DeleteCluster", "cluster", ctx_tagged())]),
     ("aws_ecs_cluster_capacity_providers", True, "provider-source", [("create", "ecs:PutClusterCapacityProviders", "cluster", ctx_tagged()),
                                                                      ("delete", "ecs:PutClusterCapacityProviders", "cluster", ctx_tagged())]),
-    ("aws_ecs_task_definition", True, "provider-docs", [("create", "ecs:RegisterTaskDefinition", "*", ctx_plain()), ("create", "ecs:TagResource", "taskdef", _c()),
+    ("aws_ecs_task_definition", True, "provider-docs", [("create", "ecs:RegisterTaskDefinition", "*", ctx_plain()), ("create", "ecs:TagResource", "taskdef", _t()),
                                                         ("create", "iam:PassRole", "exec_role", ctx_plain(**{"iam:PassedToService": "ecs-tasks.amazonaws.com"})),
                                                         ("read", "ecs:DescribeTaskDefinition", "*", ctx_plain()),
                                                         ("delete", "ecs:DeregisterTaskDefinition", "*", ctx_plain())]),
-    ("aws_cloudwatch_log_group", True, "provider-docs", [("create", "logs:CreateLogGroup", "loggroup", _c()), ("create", "logs:TagResource", "loggroup", _c()),
+    ("aws_cloudwatch_log_group", True, "provider-docs", [("create", "logs:CreateLogGroup", "loggroup", _t()), ("create", "logs:TagResource", "loggroup", _t()),
                                                          ("create", "logs:PutRetentionPolicy", "loggroup", ctx_tagged()),
                                                          ("read", "logs:DescribeLogGroups", "*", ctx_plain()), ("read", "logs:ListTagsForResource", "loggroup", ctx_tagged()),
                                                          ("delete", "logs:DeleteLogGroup", "loggroup", ctx_tagged())]),
-    ("aws_sns_topic", True, "provider-source", [("create", "sns:CreateTopic", "topic", _c()), ("create", "sns:TagResource", "topic", _c()),
+    ("aws_sns_topic", True, "provider-source", [("create", "sns:CreateTopic", "topic", _t()), ("create", "sns:TagResource", "topic", _t()),
                                                 ("create", "sns:SetTopicAttributes", "topic", ctx_tagged()),
                                                 ("read", "sns:GetTopicAttributes", "topic", ctx_tagged()), ("read", "sns:ListTagsForResource", "topic", ctx_tagged()),
                                                 ("update", "sns:SetTopicAttributes", "topic", ctx_tagged()),
                                                 ("update", "sns:TagResource", "topic", ctx_tagged(**{"aws:RequestTag/Name": PFX + "-alerts", "aws:TagKeys": ["Name"]})),
                                                 ("delete", "sns:DeleteTopic", "topic", ctx_tagged())]),
-    ("aws_sfn_state_machine", True, "provider-docs", [("create", "states:CreateStateMachine", "statemachine", _c()), ("create", "states:TagResource", "statemachine", _c()),
+    ("aws_sfn_state_machine", True, "provider-docs", [("create", "states:CreateStateMachine", "statemachine", _t()), ("create", "states:TagResource", "statemachine", _t()),
                                                       ("create", "iam:PassRole", "role", ctx_plain(**{"iam:PassedToService": "states.amazonaws.com"})),
                                                       ("read", "states:DescribeStateMachine", "statemachine", ctx_tagged()),
                                                       ("read", "states:ListTagsForResource", "statemachine", ctx_tagged()),
@@ -453,17 +507,17 @@ TERRAFORM = [
     # the persistent registry replaces campaign repositories): evaluated and reported, not required.
     ("aws_scheduler_schedule", False, "provider-docs", [("create", "scheduler:CreateSchedule", "schedule", ctx_plain()),
                                                         ("delete", "scheduler:DeleteSchedule", "schedule", ctx_plain())]),
-    ("aws_lb", False, "provider-docs", [("create", "elasticloadbalancing:CreateLoadBalancer", "lb", _c()),
+    ("aws_lb", False, "provider-docs", [("create", "elasticloadbalancing:CreateLoadBalancer", "lb", _t()),
                                         ("delete", "elasticloadbalancing:DeleteLoadBalancer", "lb", ctx_tagged())]),
-    ("aws_lb_target_group", False, "provider-docs", [("create", "elasticloadbalancing:CreateTargetGroup", "tg", _c()),
+    ("aws_lb_target_group", False, "provider-docs", [("create", "elasticloadbalancing:CreateTargetGroup", "tg", _t()),
                                                      ("delete", "elasticloadbalancing:DeleteTargetGroup", "tg", ctx_tagged())]),
-    ("aws_lb_listener", False, "provider-docs", [("create", "elasticloadbalancing:CreateListener", "listener", _c()),
+    ("aws_lb_listener", False, "provider-docs", [("create", "elasticloadbalancing:CreateListener", "listener", _t()),
                                                  ("delete", "elasticloadbalancing:DeleteListener", "listener", ctx_tagged())]),
     ("aws_eip", False, "provider-docs", [("create", "ec2:AllocateAddress", "eip", _c()), ("create", "ec2:CreateTags", "eip", EC2C("AllocateAddress")),
                                          ("delete", "ec2:ReleaseAddress", "eip", ctx_tagged())]),
     ("aws_nat_gateway", False, "provider-docs", [("create", "ec2:CreateNatGateway", "nat", _c()), ("create", "ec2:CreateTags", "nat", EC2C("CreateNatGateway")),
                                                  ("delete", "ec2:DeleteNatGateway", "nat", _f12_ctx())]),
-    ("aws_ecr_repository", False, "provider-docs", [("create", "ecr:CreateRepository", "repo", _c()), ("create", "ecr:TagResource", "repo", _c()),
+    ("aws_ecr_repository", False, "provider-docs", [("create", "ecr:CreateRepository", "repo", _t()), ("create", "ecr:TagResource", "repo", _t()),
                                                     ("delete", "ecr:DeleteRepository", "repo", ctx_tagged())]),
     ("aws_ecr_lifecycle_policy", False, "provider-docs", [("create", "ecr:PutLifecyclePolicy", "repo", ctx_tagged()),
                                                           ("delete", "ecr:DeleteLifecyclePolicy", "repo", ctx_tagged())]),
