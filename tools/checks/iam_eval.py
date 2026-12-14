@@ -3,8 +3,9 @@
 It evaluates identity policies the way IAM documents it for one account: an explicit Deny in any
 policy wins; otherwise an Allow whose action, resource and conditions all match; otherwise an
 implicit deny. It covers what the project's policies use (Action/NotAction, Resource/NotResource,
-the string, ARN, Null and Bool operators, IfExists, ForAnyValue/ForAllValues). Anything else
-raises, so a new construct cannot be skipped silently.
+the string, ARN, Null and Bool operators, IfExists, ForAnyValue/ForAllValues, and policy variables
+`${key}` or `${key, 'default'}` in condition values (ADR 0015)). Anything else raises, so a new
+construct cannot be skipped silently.
 
 It is not IAM: it knows nothing of service control policies, resource policies, session policies,
 service-side checks (a call AWS makes on the caller's behalf) or which context keys a service
@@ -42,7 +43,35 @@ def resource_matches(pattern: str, arn: str) -> bool:
     return pattern == "*" or _glob(pattern, arn)
 
 
-def _one(op: str, policy_value: str, ctx_value: str) -> bool:
+_VARIABLE = re.compile(r"\$\{([^},]+?)(?:,\s*'([^']*)')?\}")
+
+
+def resolve(policy_value: str, ctx: dict) -> str | None:
+    """Replace policy variables with request-context values. A variable without a value takes its
+    default; without a default it matches nothing (None), which the simulator agrees with for the
+    project's negated comparisons (docs/evidence/v0.8.0/adr-0015-iam-simulation.md, 7c)."""
+    missing = False
+
+    def sub(m: re.Match) -> str:
+        nonlocal missing
+        key, default = m.group(1).strip(), m.group(2)
+        if key in ctx:
+            vals = _list(ctx[key])
+            if len(vals) != 1:
+                raise ValueError(f"policy variable {key} needs a single-valued key")
+            return str(vals[0])
+        if default is not None:
+            return default
+        missing = True
+        return ""
+
+    out = _VARIABLE.sub(sub, policy_value)
+    return None if missing else out
+
+
+def _one(op: str, policy_value: str | None, ctx_value: str) -> bool:
+    if policy_value is None:
+        return False
     if op in ("StringEquals", "StringNotEquals", "ArnEquals", "ArnNotEquals"):
         return policy_value == ctx_value if not op.startswith("Arn") else _glob(policy_value, ctx_value)
     if op in ("StringEqualsIgnoreCase", "StringNotEqualsIgnoreCase"):
@@ -77,7 +106,7 @@ def condition_holds(condition: dict | None, ctx: dict) -> bool:
                     continue
                 return False
             ctx_values = [str(v) for v in _list(ctx[key])]
-            pol_values = [str(v) for v in _list(values)]
+            pol_values = [resolve(str(v), ctx) for v in _list(values)]
             positive = op not in _NEGATED
             base = op.replace("Not", "") if not positive else op
             if qualifier == "ForAllValues":
@@ -139,8 +168,10 @@ def evaluate(policies: list[dict], action: str, arn: str, ctx: dict | None = Non
 
 
 def role_policies(rendered: dict, role: str) -> list[dict]:
-    """The identity policies of a GitHub role: its inline policy and the two shared managed policies."""
-    return [rendered["roles"][role], rendered["shared"]["guardrails"], rendered["shared"]["network"]]
+    """The identity policies of a GitHub role: its inline policy, the two shared managed policies and,
+    for deploy, its control-tag policy (ADR 0015)."""
+    own = [rendered["deploy_only"]["tag_control"]] if role == "deploy" else []
+    return [rendered["roles"][role], rendered["shared"]["guardrails"], rendered["shared"]["network"], *own]
 
 
 __all__ = ["ALLOW", "EXPLICIT_DENY", "IMPLICIT_DENY", "Decision", "evaluate", "role_policies"]

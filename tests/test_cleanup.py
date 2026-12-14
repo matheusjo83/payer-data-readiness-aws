@@ -417,9 +417,10 @@ class CleanupTest(unittest.TestCase):
         except ecs.exceptions.ClientException:
             status = "gone"
         self.assertIn(status, ("INACTIVE", "DELETE_IN_PROGRESS", "gone"))
-        # the evidence bucket is kept by default (A-67)
+        # the evidence bucket is kept by default (A-67), but an empty one holds nothing to keep (ADR 0015 S-1)
         buckets = {b["Name"] for b in boto3.client("s3").list_buckets()["Buckets"]}
-        self.assertIn(f"{PREFIX}-evidence", buckets)
+        self.assertNotIn(f"{PREFIX}-evidence", buckets)
+        self.assertEqual(self.report("execute")["evidence_retention"]["decision"], "not retained")
         self.assertNotIn(f"{PREFIX}-inputs", buckets)
 
     def test_03_second_execute_deletes_nothing(self):
@@ -461,12 +462,8 @@ class CleanupTest(unittest.TestCase):
             self.plan()
             self.execute_keyed()
         self.verify()
-        # The evidence bucket is kept by default (A-67); attempt 1 never created one. Remove it
-        # here so that nothing of the deployment is left, as in the recovery.
-        s3, bucket = boto3.client("s3", region_name=REGION), f"{PREFIX}-evidence"
-        for v in s3.list_object_versions(Bucket=bucket).get("Versions", []):
-            s3.delete_object(Bucket=bucket, Key=v["Key"], VersionId=v["VersionId"])
-        s3.delete_bucket(Bucket=bucket)
+        # The empty evidence bucket was not kept (ADR 0015 S-1), so nothing of the deployment is left.
+        self.assertNotIn(f"{PREFIX}-evidence", {b["Name"] for b in boto3.client("s3", region_name=REGION).list_buckets()["Buckets"]})
         with self.keyed():
             code, _ = self.plan()
             self.assertEqual(json.loads((self.out / "plan/handoff.json").read_text())["hashes"], [])
@@ -509,6 +506,30 @@ class CleanupTest(unittest.TestCase):
         self.plan()
         self.execute("--evidence", "delete-verified", "--evidence-run-id", "42")
         self.assertNotIn(bucket, {b["Name"] for b in self.s3.list_buckets()["Buckets"]})
+
+    def test_06b_retained_evidence_outside_the_state_is_closed_by_cleanup(self):
+        # ADR 0015 S-1: the campaign destroy took the kept evidence bucket out of the state; the
+        # cleanup must still own it (no inconsistency), verify it and close the deployment.
+        bucket = f"{PREFIX}-evidence"
+        self.put_state(state_doc({**self.ids, "buckets": [b for b in self.ids["buckets"] if b != bucket]}))
+        body = b"evidence file\n"
+        self.s3.put_object(Bucket=bucket, Key="evidence/report.md", Body=body)
+        import hashlib
+        sums = Path(self.tmp.name) / "SHA256SUMS"
+        sums.write_text(f"{hashlib.sha256(body).hexdigest()}  report.md\n")
+        os.environ["PDR_EVIDENCE_SUMS_FILE"] = str(sums)
+        code, _ = self.plan()
+        self.assertEqual(code, 0, self.report("plan", "plan-report.json"))
+        self.assertFalse(self.report("plan", "plan-report.json")["inconsistencies"])
+        self.execute()  # evidence "keep" (the default): the bucket stays
+        self.assertIn(bucket, {b["Name"] for b in self.s3.list_buckets()["Buckets"]})
+        self.verify()
+        self.assertEqual(self.reg_entry()[0]["status"], "destroyed", "never audited-clean while it is retained")
+        self.plan()
+        self.execute("--evidence", "delete-verified", "--evidence-run-id", "42")
+        self.verify()
+        self.assertNotIn(bucket, {b["Name"] for b in self.s3.list_buckets()["Buckets"]})
+        self.assertEqual(self.reg_entry()[0]["status"], "audited-clean")
 
     def test_07_partial_failure_then_rerun_converges(self):
         self.put_state()

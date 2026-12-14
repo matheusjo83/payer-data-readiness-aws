@@ -179,6 +179,36 @@ class Evaluator(unittest.TestCase):
         self.assertTrue(E.evaluate([st({"ArnLike": {"k": "arn:aws:ecs:*:111111111111:cluster/pdr-*"}})], "x:Y", "*",
                                    {"k": "arn:aws:ecs:us-east-1:111111111111:cluster/pdr-a"}).allowed)
 
+    def test_policy_variables(self):
+        # ADR 0015: ${key} and ${key, 'default'} in condition values (the simulator agrees, 7c).
+        st = {"Effect": "Deny", "Action": "x:Tag", "Resource": "*",
+              "Condition": {"Null": {"aws:ResourceTag/k": "false"},
+                            "StringNotEquals": {"aws:ResourceTag/k": "${aws:RequestTag/k, 'absent'}"}}}
+        allow = {"Effect": "Allow", "Action": "x:Tag", "Resource": "*"}
+        doc = [{"Statement": [st, allow]}]
+        self.assertEqual(E.evaluate(doc, "x:Tag", "*", {"aws:ResourceTag/k": "a", "aws:RequestTag/k": "a"}).result, E.ALLOW)
+        self.assertEqual(E.evaluate(doc, "x:Tag", "*", {"aws:ResourceTag/k": "a", "aws:RequestTag/k": "b"}).result, E.EXPLICIT_DENY)
+        self.assertEqual(E.evaluate(doc, "x:Tag", "*", {"aws:ResourceTag/k": "a"}).result, E.EXPLICIT_DENY)
+        self.assertEqual(E.evaluate(doc, "x:Tag", "*", {"aws:ResourceTag/k": "absent"}).result, E.ALLOW)
+        self.assertEqual(E.evaluate(doc, "x:Tag", "*", {"aws:RequestTag/k": "b"}).result, E.ALLOW)  # untagged
+        self.assertEqual(E.resolve("${aws:RequestTag/k}", {}), None)
+        self.assertEqual(E.resolve("p-${aws:RequestTag/k}", {"aws:RequestTag/k": "v"}), "p-v")
+        with self.assertRaises(ValueError):
+            E.resolve("${aws:TagKeys}", {"aws:TagKeys": ["a", "b"]})
+
+    def test_old_control_tag_deny_fails_tagging_at_creation(self):
+        # Negative control (ADR 0015): the pre-D-97 shared statement makes every tag-on-create row fail.
+        weak = copy.deepcopy(RENDERED)
+        weak["shared"]["guardrails"]["Statement"].append({
+            "Sid": "DenyControlTagRewrite", "Effect": "Deny", "Action": RENDERED["deploy_only"]["tag_control"]["Statement"][0]["Action"], "Resource": "*",
+            "Condition": {"ForAnyValue:StringEquals": {"aws:TagKeys": ["pdr:project", "pdr:deployment-id", "pdr:expires-at", "pdr:lifecycle"]},
+                          "Null": {"aws:ResourceTag/pdr:deployment-id": "false"}}})
+        bad = {r.path for r in M.all_rows(weak) if not r.ok and r.role == "deploy"}
+        for svc in M.TAG_ON_CREATE_MEASURED:
+            with self.subTest(svc=svc):
+                self.assertIn(f"ADR 0015: {svc} tag at creation allowed", bad)
+        self.assertIn("terraform create aws_iam_role", bad)
+
     def test_unknown_constructs_raise(self):
         for cond in ({"NumericLessThan": {"k": "1"}}, {"Foo:StringEquals": {"k": "v"}}):
             with self.assertRaises(ValueError):

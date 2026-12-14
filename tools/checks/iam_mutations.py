@@ -238,6 +238,22 @@ MUTATIONS += [
              'can(regex(".", s))', GUARDRAILS),
 ]
 
+# ADR 0015 (D-97): the control-tag denies allow tagging at creation and still refuse a rewrite.
+_TAG_CONTROL_ANCHOR = "    # G2 control-tag rewrites: see deploy_tag_control (ADR 0015). Every other GitHub role keeps\n"
+_OLD_SHARED_DENY = ('    { Sid = "DenyControlTagRewrite", Effect = "Deny", Action = local.tag_write_actions, Resource = "*",\n'
+                    '      Condition = { "ForAnyValue:StringEquals" = { "aws:TagKeys" = local.control_tag_keys }, '
+                    'Null = { "aws:ResourceTag/pdr:deployment-id" = "false" } } },\n')
+_COMPARISON = """      StringNotEquals            = { "aws:ResourceTag/${k}" = "$${aws:RequestTag/${k}, 'absent'}" }\n"""
+MUTATIONS += [
+    Mutation("adr0015-old-shared-deny-restored", f"{IAM}/main.tf", _TAG_CONTROL_ANCHOR, _OLD_SHARED_DENY + _TAG_CONTROL_ANCHOR, IAM),
+    Mutation("adr0015-deny-any-tagged-resource", f"{IAM}/main.tf", _COMPARISON, "", IAM),
+    Mutation("adr0015-variable-without-default", f"{IAM}/main.tf",
+             """"$${aws:RequestTag/${k}, 'absent'}\"""", """"$${aws:RequestTag/${k}}\"""", IAM),
+    Mutation("adr0015-attached-to-another-role", f"{IAM}/github.tf",
+             'role       = aws_iam_role.github["deploy"].name\n  policy_arn = aws_iam_policy.deploy_tag_control.arn',
+             'role       = aws_iam_role.github["run"].name\n  policy_arn = aws_iam_policy.deploy_tag_control.arn', IAM),
+]
+
 
 def check_applicable(tf_root: Path = TF) -> list[str]:
     """Problems with the mutation list against the current files (each `old` exactly once)."""

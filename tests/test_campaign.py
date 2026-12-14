@@ -56,6 +56,11 @@ if cmd == "plan":
     open(out, "w").write(open(os.environ["FAKE_PLAN"]).read())
 elif cmd == "show":
     print(open(args[-1]).read())
+elif cmd == "state" and args[1] == "list":  # ADR 0015 S-1: the addresses retain_in_state filters
+    print("\n".join(["module.network.aws_vpc.this", 'module.s3.aws_s3_bucket.this["evidence"]',
+                     'module.s3.aws_s3_bucket_versioning.this["evidence"]', 'module.s3.aws_s3_bucket.this["lakehouse"]']))
+elif cmd == "state" and args[1] == "rm" and os.environ.get("FAKE_STATE_RM") == "fail":
+    sys.exit(1)
 elif cmd in ("apply", "destroy"):
     mode = os.environ.get("FAKE_APPLY" if cmd == "apply" else "FAKE_DESTROY", "ok")
     verb = ("Creating", "Creation") if cmd == "apply" else ("Destroying", "Destruction")
@@ -402,6 +407,13 @@ class StageTest(unittest.TestCase):
                  ("session_token", "SessionToken"))
         return boto3.Session(region_name=REGION, **{f"aws_{k}": cr[v] for k, v in names})
 
+    def destroy_via_terraform(self, *extra):
+        """ADR 0015 S-1: a campaign state is present, so the destroy runs terraform; the cross-check
+        against that state is the same as without one (the fake deploy keeps no Terraform state)."""
+        orig = K.C.assess
+        with mock.patch.object(K.C, "assess", side_effect=lambda entry, inv, state, *a: orig(entry, inv, None, *a)):
+            return self.stage("destroy", *extra)
+
     def stage(self, stage, *extra, role=None, **kw):
         role = role or K.ROLES.get(stage, "pdr-github-deploy")
         argv = [stage, "--campaign", "C1-smoke", "--out", str(self.dir / "out"), *extra]
@@ -415,6 +427,10 @@ class StageTest(unittest.TestCase):
             code = K.main(argv, session=self.session(role), terraform=str(self.tf), **kw)
         rec = json.loads((self.dir / "out" / stage / f"{stage}.json").read_text())
         return code, rec, args
+
+    def tf_argv(self):
+        p = self.dir / "tf-calls"
+        return [[a for a in json.loads(x) if not a.startswith("-")] for x in p.read_text().splitlines()] if p.exists() else []
 
     def tf_calls(self):
         p = self.dir / "tf-calls"
@@ -635,14 +651,16 @@ class StageTest(unittest.TestCase):
         from pdr_lifecycle import fake
         fake.deploy(boto3.Session(region_name=REGION), REGION, dep, prefix,
                     dt.datetime.fromisoformat(rec["expires_at"]), tasks=0)
+        # something to keep (an empty evidence bucket is not kept: ADR 0015 S-1)
+        self.s3.put_object(Bucket=f"{prefix}-evidence", Key="evidence/partial.json", Body=b"{}")
         _code, gone, _ = self.stage("destroy", "--deployment-id", dep, "--export-result", "skipped")
         self.assertEqual(gone["outcome"], "failure", "the evidence bucket is kept without a verified export")
         removed = {a["id"] for a in gone["journal"]["actions"] if a["action"] == "delete"}
         self.assertIn(f"s3:bucket:{prefix}-inputs", removed, "the inventory found the leftovers without any state")
         self.assertIn(f"rds:db-instance:{prefix}-legacy", gone["journal"]["in_flight"])
         self.assertEqual(gone["registry"]["status"], "destroyed", "never audited-clean while anything is kept")
-        self.assertEqual(self.lease(dep)["status"], "released")  # the existing destroy path: released as "residual"
-        self.assertIn("residual", json.dumps(self.lease(dep)))
+        self.assertEqual(self.lease(dep)["status"], "released")  # released as "retained" (ADR 0015 S-1)
+        self.assertEqual(self.lease(dep)["outcome"], "retained")
 
     def test_d5_apply_failed_or_interrupted_still_refuses_the_export(self):
         for mode, token, state in (("fail", "ab13", "partial provisioning possible"), ("hang", "ab14", "apply interrupted")):
@@ -688,16 +706,107 @@ class StageTest(unittest.TestCase):
         self.assertEqual(audit["outcome"], "success", audit)
         self.assertEqual(audit["agreement"], "consistent")
 
-    def test_failed_export_keeps_the_evidence_bucket_and_the_deployment_unclean(self):
+    def status(self, dep):
+        return next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)["status"]
+
+    def buckets(self):
+        return {b["Name"] for b in self.s3.list_buckets()["Buckets"]}
+
+    def assert_retained(self, dep, prefix, rec):
+        """ADR 0015 S-1: kept for real (out of the state, still present), never audited-clean, and the
+        independent audit agrees with the destroy job."""
+        self.assertEqual((rec["outcome"], rec["result"]), ("failure", "evidence retained"), rec)
+        self.assertEqual(rec["evidence_retention"]["decision"], "retained")
+        self.assertEqual(rec["evidence_retention"]["state_removed"],
+                         ['module.s3.aws_s3_bucket.this["evidence"]', 'module.s3.aws_s3_bucket_versioning.this["evidence"]'])
+        self.assertIn(f"{prefix}-evidence", self.buckets())
+        self.assertEqual(self.status(dep), "destroyed")
+        self.assertEqual(self.lease(dep)["outcome"], "retained")
+        calls = self.tf_argv()
+        rm = [i for i, c in enumerate(calls) if c[:2] == ["state", "rm"]]
+        destroy = [i for i, c in enumerate(calls) if c[0] == "destroy"]
+        self.assertTrue(rm and destroy and rm[-1] < destroy[-1], "state rm precedes destroy")
+        _code, audit, _ = self.stage("audit", "--deployment-id", dep)
+        self.assertEqual((audit["outcome"], audit["agreement"]), ("failure", "consistent"), audit)
+
+    def with_evidence(self, prefix, body=b"partial export\n"):
+        self.s3.put_object(Bucket=f"{prefix}-evidence", Key="evidence/report.md", Body=body)
+        dep = prefix.removeprefix("pdr-")  # a campaign state, so the destroy runs terraform (S-1 path)
+        self.s3.put_object(Bucket=STATE_BUCKET, Key=f"campaigns/{dep}.tfstate",
+                           Body=json.dumps({"version": 4, "resources": []}).encode())
+        return body
+
+    def test_failed_export_with_an_empty_evidence_bucket_destroys_everything(self):
+        # S-1, as measured in C1 rc.2 cycle 1: nothing to keep, so nothing is kept and the deployment is clean
         dep, prefix, _ids = self.deployed()
         _code, rec, _ = self.stage("destroy", "--deployment-id", dep, "--export-result", "failure")
-        self.assertEqual(rec["outcome"], "failure")
-        buckets = {b["Name"] for b in self.s3.list_buckets()["Buckets"]}
-        self.assertIn(f"{prefix}-evidence", buckets)
-        entry = next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)
-        self.assertEqual(entry["status"], "destroyed")
+        self.assertEqual((rec["outcome"], rec["result"]), ("success", "destroyed completely"), rec)
+        self.assertEqual(rec["evidence_retention"]["decision"], "not retained")
+        self.assertNotIn(f"{prefix}-evidence", self.buckets())
+        self.assertEqual(self.status(dep), "audited-clean")
+        self.assertFalse([c for c in self.tf_argv() if c[0] == "state"])
         _code, audit, _ = self.stage("audit", "--deployment-id", dep)
-        self.assertEqual(audit["outcome"], "failure")
+        self.assertEqual((audit["outcome"], audit["agreement"]), ("success", "consistent"), audit)
+
+    def test_failed_export_keeps_the_evidence_bucket_and_the_deployment_unclean(self):
+        dep, prefix, _ids = self.deployed()
+        self.with_evidence(prefix)
+        _code, rec, _ = self.destroy_via_terraform("--deployment-id", dep, "--export-result", "failure")
+        self.assert_retained(dep, prefix, rec)
+
+    def test_partial_or_interrupted_export_keeps_the_evidence(self):
+        for result in ("cancelled", "skipped"):
+            with self.subTest(export=result):
+                dep, prefix, _ids = self.deployed(token={"cancelled": "ca11", "skipped": "5k1p"}[result])
+                self.with_evidence(prefix)
+                _code, rec, _ = self.destroy_via_terraform("--deployment-id", dep, "--export-result", result)
+                self.assert_retained(dep, prefix, rec)
+                self.set_status(dep, "audited-clean")  # lets the next deploy of the loop start (A-78)
+
+    def test_checksum_mismatch_keeps_the_evidence(self):
+        dep, prefix, _ids = self.deployed()
+        self.with_evidence(prefix, b"what the bucket holds\n")
+        sums = self.dir / "SHA256SUMS"
+        sums.write_text(f"{hashlib.sha256(b'what the export recorded').hexdigest()}  report.md\n")
+        _code, rec, _ = self.destroy_via_terraform("--deployment-id", dep, "--export-result", "success", "--evidence-sums", str(sums))
+        self.assertTrue(rec["evidence_verification"] and rec["evidence_verification"] != "verified")
+        self.assert_retained(dep, prefix, rec)
+
+    def test_retention_that_cannot_leave_the_state_skips_terraform_and_keeps_the_evidence(self):
+        # the sweep removes the rest and keeps the bucket: retention never blocks the other removals
+        dep, prefix, _ids = self.deployed()
+        self.with_evidence(prefix)
+        os.environ["FAKE_STATE_RM"] = "fail"
+        try:
+            _code, rec, _ = self.destroy_via_terraform("--deployment-id", dep, "--export-result", "failure")
+        finally:
+            os.environ.pop("FAKE_STATE_RM")
+        self.assertFalse([c for c in self.tf_argv() if c[0] == "destroy"])
+        self.assertTrue(rec["destroy"].startswith("skipped: the kept evidence bucket"), rec)
+        self.assertEqual(rec["evidence_retention"]["state_removed"], [])
+        self.assertIn(f"{prefix}-evidence", self.buckets())
+        self.assertEqual((rec["result"], self.status(dep)), ("evidence retained", "destroyed"), rec)
+        self.assertFalse(rec["audit"]["residual"], "everything else was removed")
+
+    def test_destroy_result_follows_the_observation(self):
+        class S3:
+            exceptions = boto3.client("s3", region_name=REGION).exceptions
+
+            def __init__(self, present):
+                self.present = present
+
+            def head_bucket(self, Bucket):
+                if not self.present:
+                    raise self.exceptions.ClientError({"Error": {"Code": "404"}}, "HeadBucket")
+        ev = [type("R", (), {"id": "pdr-smoke-x-evidence"})()]
+        clean = {"residual": [], "listing_errors": {}}
+        self.assertEqual(K.destroy_result(clean, {}, True, ev, S3(True)), ("evidence retained", "destroyed"))
+        # the C1 rc.2 cycle 1 case: kept by intention, gone in fact -> clean, not "destroyed"
+        self.assertEqual(K.destroy_result(clean, {}, True, ev, S3(False)), ("destroyed completely", "audited-clean"))
+        self.assertEqual(K.destroy_result({"residual": [{"id": "x"}]}, {}, False, [], S3(False)), ("cleanup incomplete", "destroyed"))
+        self.assertEqual(K.destroy_result(clean, {"x": "e"}, False, [], S3(False)), ("cleanup incomplete", "destroyed"))
+        self.assertEqual(K.destroy_result({**clean, "listing_errors": {"s3": "e"}}, {}, False, [], S3(False)),
+                         ("cleanup incomplete", "destroyed"))
 
     def test_destroy_never_fights_another_holder(self):
         dep, prefix, _ids = self.deployed()

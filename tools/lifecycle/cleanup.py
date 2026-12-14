@@ -338,6 +338,12 @@ def stage_execute(ctx: Context, terraform: str = "terraform") -> int:
             problems = [p for r in evidence for p in C.verify_evidence(s3, r.id, text)]
             keep_evidence = bool(problems)
             ctx.report["evidence_verification"] = problems or "verified"
+        # ADR 0015 S-1: an empty evidence bucket holds nothing to keep
+        if keep_evidence and evidence and all(C.bucket_is_empty(s3, r.id) for r in evidence):
+            keep_evidence = False
+            ctx.report["evidence_retention"] = {"decision": "not retained", "reason": "the evidence bucket is empty"}
+        elif keep_evidence and evidence:
+            ctx.report["evidence_retention"] = {"decision": "retained", "buckets": sorted(r.id for r in evidence)}
         targets = [r for r in asm.eligible if not (keep_evidence and C.is_evidence_bucket(r, entry.name_prefix))]
         ctx.report["retained"] += [{"resource": r.summary(), "reason": "evidence bucket kept (A-67)"}
                                    for r in asm.eligible if keep_evidence and C.is_evidence_bucket(r, entry.name_prefix)]
@@ -368,13 +374,21 @@ def stage_execute(ctx: Context, terraform: str = "terraform") -> int:
             if init["exit"] != 0:
                 ctx.report["destroy"] = "skipped: terraform init failed; the sweep continues"
             else:
-                with tempfile.TemporaryDirectory() as tmp:
-                    vf = Path(tmp) / "campaign.tfvars.json"
-                    vf.write_text(tfvars)
-                    result = ex.destroy(C.terraform_runner(root, str(vf), terraform), HEARTBEAT_S)
-                ctx.report["destroy"] = {k: result.get(k) for k in ("exit", "lease_lost")}
-                if result.get("lease_lost"):
-                    raise L.LeaseLost(result["lease_lost"])
+                if keep_evidence and evidence:
+                    # ADR 0015 S-1: force_destroy would delete the kept bucket with the rest
+                    kept = C.terraform_retain_evidence(root, terraform)
+                    ctx.report["evidence_retention"] = {**ctx.report.get("evidence_retention", {}), "state_removed": kept["removed"]}
+                    if kept["exit"] != 0 or not kept["removed"]:
+                        ctx.report["destroy"] = "skipped: the kept evidence bucket could not leave the state; the sweep keeps it"
+                        init = {"exit": "evidence-retention-failed"}
+                if init["exit"] == 0:
+                    with tempfile.TemporaryDirectory() as tmp:
+                        vf = Path(tmp) / "campaign.tfvars.json"
+                        vf.write_text(tfvars)
+                        result = ex.destroy(C.terraform_runner(root, str(vf), terraform), HEARTBEAT_S)
+                    ctx.report["destroy"] = {k: result.get(k) for k in ("exit", "lease_lost")}
+                    if result.get("lease_lost"):
+                        raise L.LeaseLost(result["lease_lost"])
 
         def refresh():
             return [r for r in inventory.collect(ctx.session, C.REGION, entry.deployment_id, entry.name_prefix).resources
@@ -424,7 +438,12 @@ def stage_verify(ctx: Context) -> int:
         v = v_exec
     else:
         v = C.verdict(False, False, False, audit, (executed or {}).get("failures", {}))
-    status = "audited-clean" if v == "clean" else "destroyed" if executed and v_exec not in (
+    # ADR 0015 S-1 (D-97): a deployment whose evidence bucket is still retained is never audited-clean;
+    # the evidence=delete-verified run closes it.
+    evidence_left = sorted(r.id for r in inv.resources if C.is_evidence_bucket(r, entry.name_prefix))
+    ctx.report["result"] = ("cleanup incomplete" if v != "clean" else
+                            "evidence retained" if evidence_left else "destroyed completely")
+    status = "audited-clean" if v == "clean" and not evidence_left else "destroyed" if executed and v_exec not in (
         "inconsistent", "refused", "locked") else None
     if status:
         ctx.report["registry"] = {"status": status, "result": C.update_registry(s3, bucket, entry.deployment_id, status)}
