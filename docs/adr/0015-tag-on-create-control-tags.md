@@ -1,8 +1,10 @@
 # ADR 0015: Control-tag guardrail that allows tagging at creation (C1 rc.2 cycle 1)
 
-Status: **proposed** (2026-12-14). Nothing in this ADR is implemented or applied. The
-implementation pull request, the guardrails apply, a new candidate and a new C1 execution each
-need the owner's authorization.
+Status: **accepted with conditions** (owner, 2026-12-14, D-97): alternative A is approved, subject to
+the real IAM semantics. Alternative B is a contingency only and is not authorized. The S-1
+correction is approved. The implementation pull request is prepared offline. The guardrails
+apply, the rc.3 tag, the publication, the activation and a new C1 each still need the owner's
+authorization.
 
 ## Context
 
@@ -126,3 +128,21 @@ and   StringNotEquals           aws:ResourceTag/<key> = ${aws:RequestTag/<key>, 
   proves the behaviour but is a mutation outside a campaign and needs its own approval. Not
   proposed. The rc.3 C1 deploy fails within about two minutes if the fix is wrong, and the
   destroy and audit paths are already proven.
+
+
+## Validation at approval (D-97, 2026-12-14)
+
+Read-only `iam:SimulateCustomPolicy` on the deploy role's applied policies: **34 scenarios, 0
+mismatches** (record: `docs/evidence/v0.8.0/adr-0015-iam-simulation.md`, PR #71).
+
+- The current configuration reproduces the incident in all six services.
+- With the old shared statement still present ("old+new"), creation stays denied. An added
+  policy cannot neutralize an existing explicit deny, so `DenyControlTagRewrite` must leave the
+  shared policy.
+- Re-attribution and changes to expiry, lifecycle and project stay denied, and so do tag removal
+  and changes to the permanent resources. Creation, idempotent rewrites, untagged resources and
+  non-control keys are allowed. The default value of the variable behaves as intended.
+- **Limit:** the simulator evaluates the context it is given. It does not prove which keys a
+  service sends at creation, so the next C1 deploy is the definitive check.
+- **Observation** (an existing gap, not caused by this ADR): `iam:CreateRole` without the control
+  tags is allowed. It is assessed in the rc.3 targeted review.
