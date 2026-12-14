@@ -1439,3 +1439,16 @@ Figures are measured unless marked as estimates.
   (redactions listed); `c1-session-close` merged into this records pull request.
 - **Interventions (owner):** dispatch, environment approval, two cleanup authorizations, D-97.
 
+## 2026-12-14 — Claude Code (rc.3 implementation, guardrails apply, rc.3 authorization records)
+
+- **rc.3 implementation** merged (#72, X3 `d701c9d`), after #70 (ADR 0015) and #71 (evidence records).
+- **Guardrails (D-98):** the plan from X3 showed a fourth change, a code-only update of the watchdog Lambda
+  (it packages `lifecycle/`). Stopped; the owner extended D-98 (alternative A, no `-target`). Apply 2 added,
+  2 changed, 0 destroyed; post-apply no changes; watchdog `DISABLED`, dry run.
+- **Authenticated IAM simulation:** 442 rows, 0 mismatches (re-run once: the output path named a directory).
+- **0.8-65:** no regression (`iam:CreateRole` decisions identical before and after rc.3); kept for after C1.
+- **Lifecycle** four scenarios on X3 verified; **prepin** may be pinned (18 of 18).
+- **Records:** rc.3 authorized at X3, manifests name rc.3, D-98 appended
+  ([record](../evidence/v0.8.0/rc3-authorization.md)).
+- **Interventions (owner):** three merges, D-98 and its Lambda extension.
+

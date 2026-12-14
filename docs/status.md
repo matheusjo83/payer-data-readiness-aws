@@ -211,6 +211,10 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         admitted; `publish.yml` run 49187482014 pushed digest `sha256:5d60baeb…8f82b` (scan Critical 0); full `gh attestation verify`
         passed (chain, Rekor, four negative controls). Digest record pull request open. See
         [rc.2 publication](evidence/v0.8.0/rc2-publication.md). Next: O-3, go/no-go, C1 cycle 1.
+      - **2026-12-14 rc.3 implemented, guardrails applied, rc.3 authorized at X3 `d701c9d` (D-98):** #70, #71 and #72
+        merged; apply 2 added, 2 changed, 0 destroyed (with a code-only watchdog Lambda update); post-apply no changes;
+        IAM simulation 442 of 442; lifecycle verified; prepin 18 of 18. Next: tag, publication, O-3, go/no-go, C1 cycle 1.
+        See [rc.3 authorization](evidence/v0.8.0/rc3-authorization.md).
       - **2026-12-14 C1 rc.2 cycle 1 failed in deploy (run 49388094230):** the guardrail `DenyControlTagRewrite` denied
         tagging at creation (47 errors, six services); destroy 45 of 45, audit clean, recovery cleanup 49390468831 to
         `audited-clean`. EEF 40 of 58. ADR 0015 alternative A approved (D-97, #70); read-only simulation 34 of 34. Next:
