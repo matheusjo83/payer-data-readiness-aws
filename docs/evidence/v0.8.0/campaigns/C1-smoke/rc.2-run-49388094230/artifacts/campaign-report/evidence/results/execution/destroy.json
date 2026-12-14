@@ -1,0 +1,126 @@
+{
+  "stage": "destroy",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-14T20:46:53Z",
+  "guards": [
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign record",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [
+    {
+      "action": "terraform destroy",
+      "exit": 0,
+      "interrupted": null,
+      "signals": [],
+      "potentially_started": []
+    }
+  ],
+  "outcome": "failure",
+  "lease": {
+    "adopted": true,
+    "generation": 1,
+    "released": true
+  },
+  "journal": {
+    "actions": [
+      {
+        "action": "delete",
+        "id": "ec2:vpc-endpoint:vpce-0c55589f95e3943dc"
+      },
+      {
+        "action": "delete",
+        "id": "s3:bucket:pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "s3:bucket:pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "ec2:security-group:sg-0479d9087889ab9a3",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "ec2:security-group:sg-0dca9622335ee7798",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "ec2:security-group:sg-0b581a5e81a1175ab",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "ec2:internet-gateway:igw-0940b6bcc0f701e66",
+        "result": "already gone"
+      }
+    ],
+    "failures": {},
+    "in_flight": [
+      "ec2:vpc-endpoint:vpce-0c55589f95e3943dc"
+    ]
+  },
+  "stopped": null,
+  "audit": {
+    "deployment_id": "smoke-12142044-8aec",
+    "region": "us-east-1",
+    "clean": true,
+    "residual": [],
+    "mandatory_waits": [],
+    "listing_errors": {},
+    "services_listed": [
+      "ec2",
+      "elbv2",
+      "rds",
+      "ecs",
+      "ecr",
+      "awslambda",
+      "s3",
+      "logs",
+      "secrets",
+      "states",
+      "scheduler",
+      "messaging",
+      "kms"
+    ],
+    "protected_not_read": [
+      {
+        "service": "lambda",
+        "kind": "function",
+        "id": "pdr-watchdog",
+        "class": "protected permanent",
+        "identified_by": "exact name and execution role",
+        "tags_read": false
+      },
+      {
+        "service": "sns",
+        "kind": "topic",
+        "id": "pdr-guardrails-alerts",
+        "class": "protected permanent",
+        "identified_by": "exact name in the listed account and region",
+        "tags_read": false
+      }
+    ],
+    "outside_campaign_space": {
+      "s3": 1
+    },
+    "retained": [],
+    "waited_s": 0
+  },
+  "registry": {
+    "status": "destroyed",
+    "result": "updated"
+  },
+  "finished_at": "2026-12-14T20:47:31Z"
+}

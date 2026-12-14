@@ -1,0 +1,90 @@
+{
+  "facts": {
+    "aws.deployment_id": {
+      "provenance": "recorded",
+      "value": "smoke-12142044-8aec"
+    },
+    "aws.region": {
+      "provenance": "recorded",
+      "value": "us-east-1"
+    },
+    "eef.contract": {
+      "provenance": "recorded",
+      "value": "pdr.cec/1.0"
+    },
+    "eef.valid": {
+      "provenance": "recorded",
+      "value": true
+    },
+    "evidence.complete": {
+      "provenance": "recorded",
+      "value": false
+    },
+    "evidence.contract": {
+      "provenance": "recorded",
+      "value": "pdr-aws-evidence-profile 2.0.1"
+    },
+    "evidence.fixture": {
+      "provenance": "recorded",
+      "value": false
+    },
+    "evidence.phase": {
+      "provenance": "recorded",
+      "value": "final"
+    }
+  },
+  "files": {
+    "logs": [],
+    "results": [
+      "audit/indicators.json",
+      "cleanup/indicators.json",
+      "contract.json",
+      "costs/indicators.json",
+      "data-quality/indicators.json",
+      "eef/MANIFEST.json",
+      "eef/cec.json",
+      "eef/chart-costs.svg",
+      "eef/chart-summary-s.svg",
+      "eef/chart-tests.svg",
+      "eef/chart-timeline.svg",
+      "eef/checkpoints.csv",
+      "eef/costs.csv",
+      "eef/diagram-planned.svg",
+      "eef/metrics.csv",
+      "eef/report.html",
+      "eef/report.md",
+      "eef/resources.csv",
+      "eef/tests.csv",
+      "environment.json",
+      "execution/audit.json",
+      "execution/deploy.json",
+      "execution/destroy.json",
+      "execution/export.json",
+      "execution/indicators.json",
+      "execution/preflight.json",
+      "execution/reconcile.json",
+      "execution/report.json",
+      "fhir/indicators.json",
+      "identity/indicators.json",
+      "infrastructure/indicators.json",
+      "infrastructure/infrastructure-observed.json",
+      "infrastructure/infrastructure-planned.json",
+      "orchestration/indicators.json",
+      "performance/indicators.json",
+      "provenance.json",
+      "security/indicators.json",
+      "summary.csv",
+      "summary.json",
+      "summary.md"
+    ]
+  },
+  "format": "payer-data-readiness evidence package 1",
+  "kind": "aws-campaign",
+  "nested": {},
+  "problems_found": [],
+  "sanitized": {
+    "binary_files_not_sanitized": [],
+    "distinct_values": {},
+    "replacements": {}
+  }
+}

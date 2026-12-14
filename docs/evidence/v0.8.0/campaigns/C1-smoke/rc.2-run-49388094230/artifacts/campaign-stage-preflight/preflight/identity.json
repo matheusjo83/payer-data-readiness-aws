@@ -1,0 +1,133 @@
+{
+  "candidate": "v0.8.0-rc.2",
+  "commit": "c331c789fbbff490563fecd169f8873f5cefbae1",
+  "campaign": "C1-smoke",
+  "ok": true,
+  "results": [
+    {
+      "condition": "candidate defined",
+      "ok": true,
+      "detail": "v0.8.0-rc.2, experimental"
+    },
+    {
+      "condition": "release not yet released",
+      "ok": true,
+      "detail": "v0.8.0: blocked"
+    },
+    {
+      "condition": "previous release released",
+      "ok": true,
+      "detail": "v0.7.0: released, tag present"
+    },
+    {
+      "condition": "authorized",
+      "ok": true,
+      "detail": "status authorized; approval row D-96"
+    },
+    {
+      "condition": "campaign listed",
+      "ok": true,
+      "detail": "C1-smoke; listed: C1-smoke"
+    },
+    {
+      "condition": "commit pinned",
+      "ok": true,
+      "detail": "pinned c331c78, checked c331c78, tag c331c78"
+    },
+    {
+      "condition": "ancestor of the executing commit",
+      "ok": true,
+      "detail": "c331c78 is an ancestor of 00799e5"
+    },
+    {
+      "condition": "record-only delta",
+      "ok": true,
+      "detail": "only records changed since c331c78"
+    },
+    {
+      "condition": "upstream pin",
+      "ok": true,
+      "detail": "upstream.lock v3.9.0 7920c4d, required v3.9.0 7920c4d"
+    },
+    {
+      "condition": "cloud permission and spend cap",
+      "ok": true,
+      "detail": "cap USD 2.99, recorded 0"
+    },
+    {
+      "condition": "test ci-green",
+      "ok": true,
+      "detail": "ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded"
+    },
+    {
+      "condition": "test security-scans",
+      "ok": true,
+      "detail": "ci run 49182896578 (c331c78): 1 job(s) succeeded; images run 49135347436 (1611508): 2 job(s) succeeded"
+    },
+    {
+      "condition": "test policy-tests",
+      "ok": true,
+      "detail": "ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded"
+    },
+    {
+      "condition": "test lifecycle-simulation-success",
+      "ok": true,
+      "detail": "lifecycle[success] run 49182911901 (c331c78): 1 job(s) succeeded"
+    },
+    {
+      "condition": "test lifecycle-simulation-failure",
+      "ok": true,
+      "detail": "lifecycle[failure] run 49182914686 (c331c78): 1 job(s) succeeded"
+    },
+    {
+      "condition": "test lifecycle-simulation-cancel",
+      "ok": true,
+      "detail": "lifecycle[cancel] run 49182917385 (c331c78): 1 job(s) succeeded"
+    },
+    {
+      "condition": "test lifecycle-simulation-timeout",
+      "ok": true,
+      "detail": "lifecycle[timeout] run 49182920021 (c331c78): 1 job(s) succeeded"
+    },
+    {
+      "condition": "test release-gate-check",
+      "ok": true,
+      "detail": "ci run 49182896578 (c331c78): 1 job(s) succeeded"
+    },
+    {
+      "condition": "test deploy-blocked-by-default",
+      "ok": true,
+      "detail": "ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded"
+    },
+    {
+      "condition": "image digests",
+      "ok": true,
+      "detail": "pipeline digest recorded for this candidate and commit"
+    }
+  ],
+  "identities": {
+    "code": {
+      "commit": "c331c789fbbff490563fecd169f8873f5cefbae1",
+      "tag": "v0.8.0-rc.2",
+      "tag_commit": "c331c789fbbff490563fecd169f8873f5cefbae1"
+    },
+    "authorization": {
+      "commit": "00799e5b5d753063b12f9a88a05d6388e15a8045",
+      "release_gates_sha256": "deedbf08941144132622cb598cf581a0bc84322a9af5f72b2ee5d852e4623fbb",
+      "approval_row": "D-96"
+    },
+    "workflow": {
+      "ref": "matheusjo83/payer-data-readiness-aws/.github/workflows/campaign.yml@refs/heads/main",
+      "sha": "00799e5b5d753063b12f9a88a05d6388e15a8045",
+      "run_id": "49388094230",
+      "run_attempt": "1"
+    },
+    "image": {
+      "pipeline": {
+        "repository": "pdr-images/pipeline",
+        "digest": "sha256:5d60baebe749b79f5e4156e219e07f7e442a8ef2b87c2d141ee191c68d58f82b"
+      }
+    },
+    "execution": null
+  }
+}

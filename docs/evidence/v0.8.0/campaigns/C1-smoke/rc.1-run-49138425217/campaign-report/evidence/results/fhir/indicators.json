@@ -1,0 +1,74 @@
+[
+  {
+    "category": "fhir",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "not printed by the C1 workload's steps in a parseable form"
+    ],
+    "method": "upstream output in the task logs, when printed",
+    "name": "fhir.resources_by_type",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "resources per type",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "fhir",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "the SMART key writer did not run"
+    ],
+    "method": "smart-key-writer execution and step result",
+    "name": "smart.key_writer",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "status",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "fhir",
+    "classification": "not_applicable",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "reserved for C2"
+    ],
+    "method": "C2",
+    "name": "fhir.validation",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "C2",
+    "tier": "c2",
+    "timestamp": null,
+    "unit": "results",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "fhir",
+    "classification": "not_applicable",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "reserved for C3"
+    ],
+    "method": "C3",
+    "name": "interop.crd_dtr_pas",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "C3",
+    "tier": "c3",
+    "timestamp": null,
+    "unit": "results",
+    "value": null,
+    "window": null
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "stage": "reconcile",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-13T17:10:56Z",
+  "guards": [
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [],
+  "outcome": "failure",
+  "audit_result": "failure",
+  "registry_status": "active",
+  "note": "the registry does not claim audited-clean (active); the recovery path applies as it is",
+  "finished_at": "2026-12-13T17:10:58Z"
+}

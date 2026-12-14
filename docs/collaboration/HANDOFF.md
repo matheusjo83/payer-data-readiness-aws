@@ -1,5 +1,21 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-14 (Claude Code, C1 rc.2 cycle 1 failed; ADR 0015, D-97)
+
+**Start here:** this checkpoint, then the [cycle 1 record](../evidence/v0.8.0/c1-rc2-cycle-1.md) and
+ADR 0015 (`docs/adr/0015-tag-on-create-control-tags.md`, PR #70).
+
+- C1 rc.2 cycle 1 (run 49388094230) failed in `deploy`: `DenyControlTagRewrite` denied tagging at creation
+  (IAM, Logs, Secrets Manager, RDS, ECS, SNS). Destroy 45 of 45; audit clean; S-1 left the registry `destroyed`.
+- Recovery (owner-authorized): cleanup plan 49390074497, execute 49390468831 → `audited-clean`. Leases 6 of 6
+  released, watchdog `DISABLED`, 0 campaign resources.
+- D-97: ADR 0015 alternative A approved (PR #70); B not authorized; S-1 approved. Read-only IAM simulation:
+  34 scenarios, 0 mismatches ([record](../evidence/v0.8.0/adr-0015-iam-simulation.md)).
+- rc.2 keeps its identity; it is refused once the fix lands (ADR 0011), so C1 needs rc.3.
+- **Next:** one offline implementation package for rc.3 (D-1, S-1, IAM matrix creation context, targeted
+  review), then one consolidated operational approval package (guardrails apply, rc.3 tag, publish, O-3, C1).
+  Not authorized yet: any of those operations, alternative B, finance changes.
+
 ## Verified checkpoint — 2026-12-14 (Claude Code, session close: C1 cycle 1 ready, GO)
 
 **Start here:** this checkpoint, then [rc.2 publication](../evidence/v0.8.0/rc2-publication.md).

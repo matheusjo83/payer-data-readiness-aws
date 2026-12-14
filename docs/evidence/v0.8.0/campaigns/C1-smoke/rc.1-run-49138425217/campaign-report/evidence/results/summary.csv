@@ -1,0 +1,73 @@
+name,category,scope,tier,classification,unit,value,source,timestamp,limitations
+run.cloud_provider,identity,common,c1-required,measured,text,"""aws""",collector,,
+run.region,identity,common,c1-required,measured,text,"""us-east-1""",campaign records,,
+run.campaign,identity,common,c1-required,measured,text,"""C1-smoke""",campaign records,,
+run.deployment_id,identity,common,c1-required,measured,text,"""smoke-12131709-1158""",deploy record,,
+run.started_at,identity,common,c1-required,measured,UTC timestamp,"""2026-12-13T17:08:18Z""",preflight record,2026-12-13T17:08:18Z,
+run.finished_at,identity,common,c1-required,measured,UTC timestamp,"""2026-12-13T17:10:58Z""",stage records,,
+code.commit,identity,common,c1-required,measured,git commit,"""da0b69f58f15cb726181a02082862d65e997e622""",preflight identity.json,,
+code.tag,identity,common,c1-required,measured,text,"""v0.8.0-rc.1""",preflight identity.json,,
+authorization.commit,identity,common,c1-required,measured,git commit,"""051c27261a3e8a9e62efa7ff1374ef3655b154c7""",preflight identity.json,,
+authorization.approval_row,identity,common,c1-required,measured,text,"""D-93""",preflight identity.json,,
+workflow.ref,identity,common,c1-required,measured,text,"""matheusjo83/payer-data-readiness-aws/.github/workflows/campaign.yml@refs/heads/main""",preflight identity.json,,
+workflow.run_id,identity,common,c1-required,measured,text,"""49138425217""",preflight identity.json,,
+image.pipeline.digest,identity,common,c1-required,measured,sha256 digest,"""sha256:15c1a61b92554aad7e02839913c0b2201a9fe9e3f83c22c86bef0f0d5385b32f""",images/digests.json,,
+upstream.version,identity,common,c1-required,measured,text,"""v3.9.0 (7920c4d)""",repository,,
+toolchain.terraform_version,identity,common,c1-required,measured,version,"""~> 1.17.0""",repository,,
+toolchain.providers,identity,common,c1-required,measured,versions,"{""hashicorp/aws"": ""6.75.0""}",repository,,
+toolchain.python_version,identity,common,c1-complementary,measured,version,"""3.12-slim""",images/pipeline/Dockerfile,,
+toolchain.dbt_version,identity,common,c1-complementary,not_available,version,null,repository (.upstream when fetched),,upstream requirements not fetched where the package was built
+dataset.generator,identity,common,c1-complementary,not_available,parameters,null,upstream pin,,C1 uses upstream's pinned generator defaults; they are not exported separately by the workload (the prepared manifest records files and hashes)
+infra.planned.resource_count,infrastructure,common,c1-required,not_available,resources,null,deploy record,,no planned infrastructure record (deploy did not reach the plan)
+infra.planned.by_type,infrastructure,aws,c1-required,not_available,resources per type,null,deploy record,,no planned infrastructure record (deploy did not reach the plan)
+infra.planned.compute,infrastructure,architecture,c1-required,not_available,vCPU units and MiB per task family,null,deploy record,,no planned infrastructure record (deploy did not reach the plan)
+infra.planned.database,infrastructure,architecture,c1-required,not_available,"class, GiB, engine",null,deploy record,,no planned infrastructure record (deploy did not reach the plan)
+infra.planned.orchestration,infrastructure,architecture,c1-required,not_available,state machines,null,deploy record,,no planned infrastructure record (deploy did not reach the plan)
+infra.planned.log_retention_days,infrastructure,aws,c1-complementary,not_available,days,null,deploy record,,no planned infrastructure record (deploy did not reach the plan)
+provision.plan_seconds,infrastructure,common,c1-required,not_available,seconds,null,deploy record,,no timing in the deploy record
+provision.apply_seconds,infrastructure,common,c1-required,not_available,seconds,null,deploy record,,no timing in the deploy record
+provision.total_seconds,infrastructure,common,c1-required,measured,seconds,11.0,deploy record,,
+orchestration.executions,orchestration,common,c1-required,not_available,list,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history)
+orchestration.states,orchestration,common,c1-required,not_available,list,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history)
+orchestration.task_exit_codes,orchestration,common,c1-required,not_available,exit codes,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history); or no task description in the history
+orchestration.task_startup_seconds,orchestration,common,c1-required,not_available,seconds,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history)
+orchestration.task_run_seconds,orchestration,common,c1-required,not_available,seconds,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history)
+orchestration.failures,orchestration,common,c1-required,not_available,count,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history)
+orchestration.retries,orchestration,common,c1-required,not_available,count,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history)
+orchestration.throttling,orchestration,common,c1-required,not_available,count,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history)
+orchestration.timeouts,orchestration,common,c1-required,not_available,count,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history)
+orchestration.cancellations,orchestration,common,c1-required,not_available,count,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history)
+campaign.workload_seconds,orchestration,common,c1-required,not_available,seconds,null,smoke records,,no orchestration record (the smoke stage did not run or could not read the history); or an execution did not finish
+campaign.stage_outcomes,execution,common,c1-required,measured,outcomes,"{""audit"": ""failure"", ""benchmark"": ""not run"", ""deploy"": ""recovery"", ""destroy"": ""recovery"", ""export"": ""refused"", ""preflight"": ""success"", ""reconcile"": ""failure"", ""report"": ""failure"", ""smoke"": ""not run""}",stage records,,
+steps.results,data-quality,common,c1-required,not_available,list,null,task logs (run role),,"no step result in the task logs (the steps did not run, or their logs were not readable)"
+quality.functional,data-quality,common,c1-required,not_available,boolean,null,smoke records,,executions or step results missing
+data.artifacts_published,data-quality,common,c1-required,not_available,files and bytes per step,null,task logs,,no producing step reported published artifacts
+quality.dbt_summary,data-quality,common,c1-complementary,not_available,tests,null,task logs,,dbt's summary line was not found in the task logs
+fhir.resources_by_type,fhir,common,c1-complementary,not_available,resources per type,null,task logs,,not printed by the C1 workload's steps in a parseable form
+smart.key_writer,fhir,common,c1-required,not_available,status,null,smoke records,,the SMART key writer did not run
+fhir.validation,fhir,common,c2,not_applicable,results,null,C2,,reserved for C2
+interop.crd_dtr_pas,fhir,common,c3,not_applicable,results,null,C3,,reserved for C3
+performance.memory_peak_mb,performance,common,c1-required,not_available,MiB,null,task logs,,"no step result in the task logs (the steps did not run, or their logs were not readable)"
+performance.cpu_mean_pct,performance,common,c1-complementary,not_available,percent,null,task logs,,no cgroup CPU sample in the step results
+performance.throughput_bytes_per_s,performance,common,c1-complementary,not_available,bytes per second,null,derived,,no published bytes
+performance.latency,performance,common,c3,not_applicable,ms percentiles,null,C3,,reserved for C3 (k6)
+performance.database_metrics,performance,aws,future,not_available,metrics,null,not collected,,"needs cloudwatch:GetMetricData, not granted to any campaign role"
+security.stage_identities,security,common,c1-required,measured,roles,"{""audit"": true, ""deploy"": true, ""destroy"": true, ""export"": true, ""preflight"": null, ""reconcile"": true}",stage records,,
+security.image_scan,security,common,c1-required,measured,findings,"{""critical"": 0, ""high"": 17, ""status"": ""COMPLETE""}",images/digests.json,,
+security.sbom_and_provenance,security,common,c1-required,measured,hashes,"{""provenance"": ""attested"", ""sbom_sha256"": ""84ba3e8ed26bb92ccf3f87cfd8a3a2d876aacdbef9e3b0c746a9b046ce8c4577""}",images/digests.json,,
+security.lease,security,common,c1-required,measured,generations,"{""audit"": ""held"", ""deploy"": null, ""destroy"": 1}","deploy, destroy and audit records",,
+security.historical_controls,security,common,c1-complementary,measured,references,"{""A1a"": ""docs/evidence/v0.8.0/a1a-results.md"", ""A1b"": ""29/29 (D-88)"", ""A2, watchdog, F-12"": ""docs/evidence/v0.8.0/o1-results.md""}",repository evidence,,"historical: validated before this run, against the controls at that time; not observed here"
+cost.estimate_usd,costs,common,c1-required,estimated,USD,2.4782,preflight record,,
+cost.guard,costs,common,c1-required,not_available,USD,null,smoke records,,no cost guard in the smoke record
+cost.infrastructure_hours,costs,common,c1-required,measured,hours,0.021,report,,
+cost.execution_estimate_usd,costs,common,c1-required,estimated,USD,1.08,report,,
+cost.billed_usd,costs,common,c1-complementary,not_available,USD,null,not available at the run,,"billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05)"
+infra.observed.resource_count,infrastructure,common,c1-required,measured,resources,0,destroy record,,
+infra.observed.by_kind,infrastructure,aws,c1-required,not_available,resources per kind,null,destroy record,,no inventory before destroy
+cleanup.seconds,cleanup,common,c1-required,measured,seconds,6.0,destroy record,,
+cleanup.outcome,cleanup,common,c1-required,measured,outcome,"{""outcome"": ""recovery"", ""registry"": null}",destroy record,,
+cleanup.evidence_bucket,cleanup,aws,c1-required,not_available,text,null,destroy record,,the destroy record does not say
+audit.residual_count,audit,common,c1-required,measured,resources,0,audit record,,
+audit.result,audit,common,c1-required,measured,outcome,"{""agreement"": ""consistent"", ""outcome"": ""failure""}",audit record,,
+audit.lease_status,audit,common,c1-required,measured,text,"""held""",audit record,,
+audit.audited_clean,audit,common,c1-required,measured,boolean,false,report,,

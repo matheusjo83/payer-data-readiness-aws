@@ -1,0 +1,51 @@
+{
+  "stage": "preflight",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-14T20:43:25Z",
+  "guards": [
+    {
+      "guard": "campaign known to the controller",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "lease covers the run jobs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "estimate within allocation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "release gate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "account and region",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "planned execution",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "no previous execution given for the first",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [],
+  "outcome": "success",
+  "costs": {
+    "allocation_usd": 3.0,
+    "window_hours": 6.0,
+    "estimate_usd": 2.4782,
+    "hourly_usd": 0.41303333333333336
+  },
+  "finished_at": "2026-12-14T20:43:25Z"
+}

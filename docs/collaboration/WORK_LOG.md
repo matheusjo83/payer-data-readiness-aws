@@ -1427,3 +1427,15 @@ Figures are measured unless marked as estimates.
 - **Interventions this session (owner):** merges #67, #68, #69; tag; `aws-publish` approval; GitHub CLI
   download authorization; O-3 enable.
 
+## 2026-12-14 — Claude Code (C1 rc.2 cycle 1, recovery, ADR 0015)
+
+- Reconciliation, read only: baseline unchanged since the session close; GO.
+- **C1 rc.2 cycle 1** (owner dispatch and `aws-campaign` approval): run 49388094230 failed in `deploy`
+  (tag on create denied by `DenyControlTagRewrite`); destroy 45 of 45; audit clean; registry `destroyed` (S-1).
+  No retry.
+- **Recovery** (owner-authorized): cleanup plan 49390074497, execute 49390468831 → `audited-clean`.
+- **ADR 0015** proposed (#70); D-97 approved alternative A. Read-only `iam:SimulateCustomPolicy`: 34 of 34.
+- **Evidence:** packages of rc.1 attempt 1 and rc.2 cycle 1 added under `docs/evidence/v0.8.0/campaigns/`
+  (redactions listed); `c1-session-close` merged into this records pull request.
+- **Interventions (owner):** dispatch, environment approval, two cleanup authorizations, D-97.
+

@@ -1,0 +1,171 @@
+{
+  "digests": {
+    "commit": "c331c789fbbff490563fecd169f8873f5cefbae1",
+    "executor": {
+      "commit": "0a48e3c2c4f558aaaf0d8d111698111ce381b171",
+      "workflow_ref": "matheusjo83/payer-data-readiness-aws/.github/workflows/publish.yml@refs/heads/main",
+      "workflow_sha": "0a48e3c2c4f558aaaf0d8d111698111ce381b171"
+    },
+    "images": {
+      "pipeline": {
+        "archive_sha256": "2545868f48239cb9f9a73f0623aa671045891dcc8de630656960061ce948d835",
+        "digest": "sha256:5d60baebe749b79f5e4156e219e07f7e442a8ef2b87c2d141ee191c68d58f82b",
+        "provenance": "attested",
+        "repository": "pdr-images/pipeline",
+        "sbom_sha256": "5eec004df2be7eea21790f052f860c19ef7b950fdbdb45622972046a0bcc47b1",
+        "scan": {
+          "critical": 0,
+          "high": 17,
+          "status": "COMPLETE"
+        },
+        "tag": "v0.8.0-rc.2"
+      }
+    },
+    "release": "v0.8.0-rc.2",
+    "run_id": "49187482014",
+    "schema": "pdr-image-digests/1",
+    "state": "pushed"
+  },
+  "identities": {
+    "campaign": "C1-smoke",
+    "candidate": "v0.8.0-rc.2",
+    "commit": "c331c789fbbff490563fecd169f8873f5cefbae1",
+    "identities": {
+      "authorization": {
+        "approval_row": "D-96",
+        "commit": "00799e5b5d753063b12f9a88a05d6388e15a8045",
+        "release_gates_sha256": "deedbf08941144132622cb598cf581a0bc84322a9af5f72b2ee5d852e4623fbb"
+      },
+      "code": {
+        "commit": "c331c789fbbff490563fecd169f8873f5cefbae1",
+        "tag": "v0.8.0-rc.2",
+        "tag_commit": "c331c789fbbff490563fecd169f8873f5cefbae1"
+      },
+      "execution": null,
+      "image": {
+        "pipeline": {
+          "digest": "sha256:5d60baebe749b79f5e4156e219e07f7e442a8ef2b87c2d141ee191c68d58f82b",
+          "repository": "pdr-images/pipeline"
+        }
+      },
+      "workflow": {
+        "ref": "matheusjo83/payer-data-readiness-aws/.github/workflows/campaign.yml@refs/heads/main",
+        "run_attempt": "1",
+        "run_id": "49388094230",
+        "sha": "00799e5b5d753063b12f9a88a05d6388e15a8045"
+      }
+    },
+    "ok": true,
+    "results": [
+      {
+        "condition": "candidate defined",
+        "detail": "v0.8.0-rc.2, experimental",
+        "ok": true
+      },
+      {
+        "condition": "release not yet released",
+        "detail": "v0.8.0: blocked",
+        "ok": true
+      },
+      {
+        "condition": "previous release released",
+        "detail": "v0.7.0: released, tag present",
+        "ok": true
+      },
+      {
+        "condition": "authorized",
+        "detail": "status authorized; approval row D-96",
+        "ok": true
+      },
+      {
+        "condition": "campaign listed",
+        "detail": "C1-smoke; listed: C1-smoke",
+        "ok": true
+      },
+      {
+        "condition": "commit pinned",
+        "detail": "pinned c331c78, checked c331c78, tag c331c78",
+        "ok": true
+      },
+      {
+        "condition": "ancestor of the executing commit",
+        "detail": "c331c78 is an ancestor of 00799e5",
+        "ok": true
+      },
+      {
+        "condition": "record-only delta",
+        "detail": "only records changed since c331c78",
+        "ok": true
+      },
+      {
+        "condition": "upstream pin",
+        "detail": "upstream.lock v3.9.0 7920c4d, required v3.9.0 7920c4d",
+        "ok": true
+      },
+      {
+        "condition": "cloud permission and spend cap",
+        "detail": "cap USD 2.99, recorded 0",
+        "ok": true
+      },
+      {
+        "condition": "test ci-green",
+        "detail": "ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded",
+        "ok": true
+      },
+      {
+        "condition": "test security-scans",
+        "detail": "ci run 49182896578 (c331c78): 1 job(s) succeeded; images run 49135347436 (1611508): 2 job(s) succeeded",
+        "ok": true
+      },
+      {
+        "condition": "test policy-tests",
+        "detail": "ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded",
+        "ok": true
+      },
+      {
+        "condition": "test lifecycle-simulation-success",
+        "detail": "lifecycle[success] run 49182911901 (c331c78): 1 job(s) succeeded",
+        "ok": true
+      },
+      {
+        "condition": "test lifecycle-simulation-failure",
+        "detail": "lifecycle[failure] run 49182914686 (c331c78): 1 job(s) succeeded",
+        "ok": true
+      },
+      {
+        "condition": "test lifecycle-simulation-cancel",
+        "detail": "lifecycle[cancel] run 49182917385 (c331c78): 1 job(s) succeeded",
+        "ok": true
+      },
+      {
+        "condition": "test lifecycle-simulation-timeout",
+        "detail": "lifecycle[timeout] run 49182920021 (c331c78): 1 job(s) succeeded",
+        "ok": true
+      },
+      {
+        "condition": "test release-gate-check",
+        "detail": "ci run 49182896578 (c331c78): 1 job(s) succeeded",
+        "ok": true
+      },
+      {
+        "condition": "test deploy-blocked-by-default",
+        "detail": "ci run 49182896578 (c331c78): 1 job(s) succeeded; ci run 49182896578 (c331c78): 1 job(s) succeeded",
+        "ok": true
+      },
+      {
+        "condition": "image digests",
+        "detail": "pipeline digest recorded for this candidate and commit",
+        "ok": true
+      }
+    ]
+  },
+  "repository": {
+    "dbt": null,
+    "providers": {
+      "hashicorp/aws": "6.75.0"
+    },
+    "python": "3.12-slim",
+    "terraform": "~> 1.17.0",
+    "upstream": "v3.9.0 (7920c4d)"
+  }
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "category": "data-quality",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no step result in the task logs (the steps did not run, or their logs were not readable)"
+    ],
+    "method": "pdr-step summary line in the task logs",
+    "name": "steps.results",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "task logs (run role)",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "list",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "data-quality",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "executions or step results missing"
+    ],
+    "method": "executions and steps",
+    "name": "quality.functional",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "boolean",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "data-quality",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no producing step reported published artifacts"
+    ],
+    "method": "pdr-step summary (artifacts_published)",
+    "name": "data.artifacts_published",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "files and bytes per step",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "data-quality",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "dbt's summary line was not found in the task logs"
+    ],
+    "method": "dbt's final line in the task logs",
+    "name": "quality.dbt_summary",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "tests",
+    "value": null,
+    "window": null
+  }
+]

@@ -1,0 +1,428 @@
+ force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "pdr-smoke-12142044-8aec/smart/admin-patient-access"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + region                         = "us-east-1"
+      + tags_all                       = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+    }
+
+  # module.smart_keys.aws_secretsmanager_secret.this["admin-provider-access"] will be created
+  + resource "aws_secretsmanager_secret" "this" {
+      + arn                            = (known after apply)
+      + description                    = "SMART client key admin-provider-access (written by the fhir-clients task; A-58)"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "pdr-smoke-12142044-8aec/smart/admin-provider-access"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + region                         = "us-east-1"
+      + tags_all                       = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+    }
+
+  # module.smart_keys.aws_secretsmanager_secret.this["failure-check"] will be created
+  + resource "aws_secretsmanager_secret" "this" {
+      + arn                            = (known after apply)
+      + description                    = "SMART client key failure-check (written by the fhir-clients task; A-58)"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "pdr-smoke-12142044-8aec/smart/failure-check"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + region                         = "us-east-1"
+      + tags_all                       = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+    }
+
+  # module.smart_keys.aws_secretsmanager_secret.this["gateway-patient-access"] will be created
+  + resource "aws_secretsmanager_secret" "this" {
+      + arn                            = (known after apply)
+      + description                    = "SMART client key gateway-patient-access (written by the fhir-clients task; A-58)"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "pdr-smoke-12142044-8aec/smart/gateway-patient-access"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + region                         = "us-east-1"
+      + tags_all                       = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+    }
+
+  # module.smart_keys.aws_secretsmanager_secret.this["gateway-provider-access"] will be created
+  + resource "aws_secretsmanager_secret" "this" {
+      + arn                            = (known after apply)
+      + description                    = "SMART client key gateway-provider-access (written by the fhir-clients task; A-58)"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "pdr-smoke-12142044-8aec/smart/gateway-provider-access"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + region                         = "us-east-1"
+      + tags_all                       = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+    }
+
+  # module.smart_keys.aws_secretsmanager_secret.this["payer-new-payer"] will be created
+  + resource "aws_secretsmanager_secret" "this" {
+      + arn                            = (known after apply)
+      + description                    = "SMART client key payer-new-payer (written by the fhir-clients task; A-58)"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "pdr-smoke-12142044-8aec/smart/payer-new-payer"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + region                         = "us-east-1"
+      + tags_all                       = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+    }
+
+  # module.smart_keys.aws_secretsmanager_secret.this["payer-other-payer"] will be created
+  + resource "aws_secretsmanager_secret" "this" {
+      + arn                            = (known after apply)
+      + description                    = "SMART client key payer-other-payer (written by the fhir-clients task; A-58)"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "pdr-smoke-12142044-8aec/smart/payer-other-payer"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + region                         = "us-east-1"
+      + tags_all                       = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+    }
+
+  # module.smart_keys.aws_secretsmanager_secret.this["providers"] will be created
+  + resource "aws_secretsmanager_secret" "this" {
+      + arn                            = (known after apply)
+      + description                    = "SMART client key providers (written by the fhir-clients task; A-58)"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "pdr-smoke-12142044-8aec/smart/providers"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 0
+      + region                         = "us-east-1"
+      + tags_all                       = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+    }
+
+  # module.step_functions.aws_sfn_state_machine.this["lakehouse-full-refresh"] will be created
+  + resource "aws_sfn_state_machine" "this" {
+      + arn                       = (known after apply)
+      + creation_date             = (known after apply)
+      + definition                = (known after apply)
+      + description               = (known after apply)
+      + id                        = (known after apply)
+      + name                      = "pdr-smoke-12142044-8aec-lakehouse-full-refresh"
+      + name_prefix               = (known after apply)
+      + publish                   = false
+      + region                    = "us-east-1"
+      + revision_id               = (known after apply)
+      + role_arn                  = "<arn-23>"
+      + state_machine_version_arn = (known after apply)
+      + status                    = (known after apply)
+      + tags_all                  = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+      + type                      = "STANDARD"
+      + version_description       = (known after apply)
+
+      + encryption_configuration (known after apply)
+
+      + logging_configuration {
+          + include_execution_data = false
+          + level                  = "ERROR"
+          + log_destination        = (known after apply)
+        }
+
+      + tracing_configuration {
+          + enabled = false
+        }
+    }
+
+  # module.step_functions.aws_sfn_state_machine.this["legacy-cdc-refresh"] will be created
+  + resource "aws_sfn_state_machine" "this" {
+      + arn                       = (known after apply)
+      + creation_date             = (known after apply)
+      + definition                = (known after apply)
+      + description               = (known after apply)
+      + id                        = (known after apply)
+      + name                      = "pdr-smoke-12142044-8aec-legacy-cdc-refresh"
+      + name_prefix               = (known after apply)
+      + publish                   = false
+      + region                    = "us-east-1"
+      + revision_id               = (known after apply)
+      + role_arn                  = "<arn-23>"
+      + state_machine_version_arn = (known after apply)
+      + status                    = (known after apply)
+      + tags_all                  = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+      + type                      = "STANDARD"
+      + version_description       = (known after apply)
+
+      + encryption_configuration (known after apply)
+
+      + logging_configuration {
+          + include_execution_data = false
+          + level                  = "ERROR"
+          + log_destination        = (known after apply)
+        }
+
+      + tracing_configuration {
+          + enabled = false
+        }
+    }
+
+  # module.step_functions.aws_sfn_state_machine.this["prepare"] will be created
+  + resource "aws_sfn_state_machine" "this" {
+      + arn                       = (known after apply)
+      + creation_date             = (known after apply)
+      + definition                = (known after apply)
+      + description               = (known after apply)
+      + id                        = (known after apply)
+      + name                      = "pdr-smoke-12142044-8aec-prepare"
+      + name_prefix               = (known after apply)
+      + publish                   = false
+      + region                    = "us-east-1"
+      + revision_id               = (known after apply)
+      + role_arn                  = "<arn-23>"
+      + state_machine_version_arn = (known after apply)
+      + status                    = (known after apply)
+      + tags_all                  = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+      + type                      = "STANDARD"
+      + version_description       = (known after apply)
+
+      + encryption_configuration (known after apply)
+
+      + logging_configuration {
+          + include_execution_data = false
+          + level                  = "ERROR"
+          + log_destination        = (known after apply)
+        }
+
+      + tracing_configuration {
+          + enabled = false
+        }
+    }
+
+  # module.step_functions.aws_sfn_state_machine.this["scale-benchmark"] will be created
+  + resource "aws_sfn_state_machine" "this" {
+      + arn                       = (known after apply)
+      + creation_date             = (known after apply)
+      + definition                = (known after apply)
+      + description               = (known after apply)
+      + id                        = (known after apply)
+      + name                      = "pdr-smoke-12142044-8aec-scale-benchmark"
+      + name_prefix               = (known after apply)
+      + publish                   = false
+      + region                    = "us-east-1"
+      + revision_id               = (known after apply)
+      + role_arn                  = "<arn-23>"
+      + state_machine_version_arn = (known after apply)
+      + status                    = (known after apply)
+      + tags_all                  = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+      + type                      = "STANDARD"
+      + version_description       = (known after apply)
+
+      + encryption_configuration (known after apply)
+
+      + logging_configuration {
+          + include_execution_data = false
+          + level                  = "ERROR"
+          + log_destination        = (known after apply)
+        }
+
+      + tracing_configuration {
+          + enabled = false
+        }
+    }
+
+  # module.step_functions.aws_sfn_state_machine.this["smart-key-writer"] will be created
+  + resource "aws_sfn_state_machine" "this" {
+      + arn                       = (known after apply)
+      + creation_date             = (known after apply)
+      + definition                = (known after apply)
+      + description               = (known after apply)
+      + id                        = (known after apply)
+      + name                      = "pdr-smoke-12142044-8aec-smart-key-writer"
+      + name_prefix               = (known after apply)
+      + publish                   = false
+      + region                    = "us-east-1"
+      + revision_id               = (known after apply)
+      + role_arn                  = "<arn-23>"
+      + state_machine_version_arn = (known after apply)
+      + status                    = (known after apply)
+      + tags_all                  = {
+          + "pdr:cost-center"   = "pdr-experiments"
+          + "pdr:deployment-id" = "smoke-12142044-8aec"
+          + "pdr:environment"   = "smoke"
+          + "pdr:experiment-id" = "12142044-8aec"
+          + "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          + "pdr:managed-by"    = "terraform"
+          + "pdr:owner"         = "matheusjo83"
+          + "pdr:project"       = "payer-data-readiness"
+          + "pdr:release"       = "v0.8.0-rc.2"
+          + "pdr:upstream"      = "v3.9.0"
+        }
+      + type                      = "STANDARD"
+      + version_description       = (known after apply)
+
+      + encryption_configuration (known after apply)
+
+      + logging_configuration {
+          + include_execution_data = false
+          + level                  = "ERROR"
+          + log_destination        = (known after apply)
+        }
+
+      + tracing_configuration {
+          + enabled = false
+        }
+    }
+
+Plan: 130 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + bucket_names    = {
+      + evidence  = (known after apply)
+      + input     = (known after apply)
+      + lakehouse = (known after apply)
+    }
+  + name_prefix     = "pdr-smoke-12142044-8aec"
+  + repository_urls = {}
+
+─────────────────────────────────────────────────────────────────────────────
+
+Saved the plan to: /tmp/tmpqvb7nm2f/campaign.tfplan
+
+To perform exactly these actions, run the following command to apply:
+    terraform apply "/tmp/tmpqvb7nm2f/campaign.tfplan"

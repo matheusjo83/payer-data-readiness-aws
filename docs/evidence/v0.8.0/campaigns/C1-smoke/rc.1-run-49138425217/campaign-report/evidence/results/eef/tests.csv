@@ -1,0 +1,13 @@
+id,title,outcome,status,duration,finding
+quality.functional,C1 functional validations,not_run,not_collected,unavailable (not recorded),
+smart.key_writer,SMART key writer execution,not_run,not_collected,unavailable (not recorded),
+audit.audited_clean,independent audit: nothing left,failed,failed,unavailable (not recorded),
+stage.audit,stage audit,failed,failed,unavailable (not recorded),
+stage.benchmark,stage benchmark,not_run,not_applicable,unavailable (not recorded),
+stage.deploy,stage deploy,failed,failed,unavailable (not recorded),
+stage.destroy,stage destroy,failed,failed,unavailable (not recorded),
+stage.export,stage export,failed,failed,unavailable (not recorded),
+stage.preflight,stage preflight,passed,observed,unavailable (not recorded),
+stage.reconcile,stage reconcile,failed,failed,unavailable (not recorded),
+stage.report,stage report,failed,failed,unavailable (not recorded),
+stage.smoke,stage smoke,not_run,not_applicable,unavailable (not recorded),

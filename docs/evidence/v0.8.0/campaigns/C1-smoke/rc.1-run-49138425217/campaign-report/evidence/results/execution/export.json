@@ -1,0 +1,21 @@
+{
+  "stage": "export",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-13T17:09:35Z",
+  "guards": [
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": false,
+      "detail": "--lease-valid-until is missing or invalid (the deploy job's output)"
+    }
+  ],
+  "actions": [],
+  "outcome": "refused",
+  "reason": "campaign lease window known: --lease-valid-until is missing or invalid (the deploy job's output)",
+  "finished_at": "2026-12-13T17:09:35Z"
+}
