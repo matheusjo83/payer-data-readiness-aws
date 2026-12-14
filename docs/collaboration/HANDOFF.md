@@ -1,5 +1,46 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-14 (Claude Code, C1 rc.2 cycle 1 failed; ADR 0015, D-97)
+
+**Start here:** this checkpoint, then the [cycle 1 record](../evidence/v0.8.0/c1-rc2-cycle-1.md) and
+ADR 0015 (`docs/adr/0015-tag-on-create-control-tags.md`, PR #70).
+
+- C1 rc.2 cycle 1 (run 49388094230) failed in `deploy`: `DenyControlTagRewrite` denied tagging at creation
+  (IAM, Logs, Secrets Manager, RDS, ECS, SNS). Destroy 45 of 45; audit clean; S-1 left the registry `destroyed`.
+- Recovery (owner-authorized): cleanup plan 49390074497, execute 49390468831 → `audited-clean`. Leases 6 of 6
+  released, watchdog `DISABLED`, 0 campaign resources.
+- D-97: ADR 0015 alternative A approved (PR #70); B not authorized; S-1 approved. Read-only IAM simulation:
+  34 scenarios, 0 mismatches ([record](../evidence/v0.8.0/adr-0015-iam-simulation.md)).
+- rc.2 keeps its identity; it is refused once the fix lands (ADR 0011), so C1 needs rc.3.
+- **Next:** one offline implementation package for rc.3 (D-1, S-1, IAM matrix creation context, targeted
+  review), then one consolidated operational approval package (guardrails apply, rc.3 tag, publish, O-3, C1).
+  Not authorized yet: any of those operations, alternative B, finance changes.
+
+## Verified checkpoint — 2026-12-14 (Claude Code, session close: C1 cycle 1 ready, GO)
+
+**Start here:** this checkpoint, then [rc.2 publication](../evidence/v0.8.0/rc2-publication.md).
+
+- `main` at `00799e5` (merge of #69), six required checks green (run 49191424746). No open pull request.
+- rc.2 `authorized` (D-96), X2 `c331c789fbbff490563fecd169f8873f5cefbae1`, tag `v0.8.0-rc.2`; digest
+  `sha256:5d60baeb…8f82b` recorded; `candidate.py --from-tag --images`: admitted. Full provenance
+  verification passed (Sigstore chain, Rekor).
+- **O-3 done:** the owner enabled `campaign.yml` (state `active`); no campaign dispatched.
+- **C1 go/no-go: GO**, 17 of 17 (read only, 2026-12-14): registry `smoke-12131709-1158`
+  `audited-clean` (the only entry); all 5 leases `released`; watchdog schedule `DISABLED`; 0 resources
+  tagged `pdr:campaign`; budgets USD 50, month spend 0.00, forecast 0.30 (AWS budget figures);
+  `aws-campaign` needs the owner's approval.
+- **Finance:** USD 50 total, USD 15 reserve, USD 3 C1 cap; rc.1 USD 0.01 recorded; rc.2 cap USD 2.99;
+  C1 projection USD 2.47 to 2.49 (estimates, gross list prices; nothing billed is confirmed).
+- **EEF 1.0.0** stays the official framework (72 indicators, 58 required for C1, 13 checkpoints,
+  K1–K9 offline). The C1 attempt 1 package (run 49138425217, `campaign-report`, expires 2027-03-13)
+  was downloaded and verified (41 checksums, EEF manifest clean, sanitizer 0 replacements) and kept
+  outside the repository for the C1 evidence pull request. NOT SHOWN EQUIVALENT unchanged.
+- Editorial backlog 0.8-57 to 0.8-61 (not C1 blockers); 0.8-56 (tag-triggered workflows).
+- **Next (owner):** `gh workflow run campaign.yml --ref main -f release=v0.8.0-rc.2 -f campaign=C1-smoke -f execution=1`,
+  then approve `aws-campaign`. Agent: follow read only, apply the stop criteria, collect the EEF
+  package, export, cleanup and audit; report; cycle 2 only after full success of cycle 1 and the
+  owner's decision. No C2 or C3.
+
 ## Verified checkpoint — 2026-12-14 (Claude Code, rc.2 published, D-96 steps 1 to 4)
 
 **Start here:** [rc.2 publication](../evidence/v0.8.0/rc2-publication.md).

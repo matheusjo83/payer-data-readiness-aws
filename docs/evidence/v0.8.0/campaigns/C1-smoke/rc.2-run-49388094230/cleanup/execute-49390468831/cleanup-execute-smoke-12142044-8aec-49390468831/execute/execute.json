@@ -1,0 +1,60 @@
+{
+  "stage": "execute",
+  "deployment_id": "smoke-12142044-8aec",
+  "guards": [
+    {
+      "guard": "inputs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "plan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "registry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "no campaign or cleanup run in progress",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "inconsistencies": [],
+  "actions": [
+    {
+      "action": "terraform destroy",
+      "exit": 0,
+      "lease_lost": null
+    }
+  ],
+  "failures": {},
+  "in_flight": [],
+  "retained": [],
+  "waits": [],
+  "lease": {
+    "deployment_id": "smoke-12142044-8aec",
+    "owner_id": "698c6990d2c64956a68ed72949a7cc14",
+    "generation": 2,
+    "acquired": true
+  },
+  "registry": null,
+  "verdict": "clean",
+  "terraform_init": {
+    "exit": 0
+  },
+  "destroy": {
+    "exit": 0,
+    "lease_lost": null
+  },
+  "stopped": null,
+  "finished_at": "2026-12-14T20:56:06.071062+00:00"
+}

@@ -1,0 +1,49 @@
+{
+  "stage": "audit",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-13T17:10:38Z",
+  "guards": [
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [],
+  "outcome": "failure",
+  "audit": {
+    "deployment_id": "smoke-12131709-1158",
+    "region": "us-east-1",
+    "clean": false,
+    "residual": [],
+    "mandatory_waits": [],
+    "listing_errors": {
+      "awslambda": "ClientError: An error occurred (AccessDeniedException) when calling the ListTags operation: User: <arn-1> is not authorized to perform: lambda:ListTags on resource: <arn-2> with an explicit deny in an identity-based policy: <arn-3>",
+      "logs": "AccessDeniedException: An error occurred (AccessDeniedException) when calling the ListTagsLogGroup operation: User: <arn-1> is not authorized to perform: logs:ListTagsLogGroup on resource: <arn-4> because no identity-based policy allows the logs:ListTagsLogGroup action",
+      "messaging": "ClientError: An error occurred (AccessDenied) when calling the ListQueues operation: User: <arn-1> is not authorized to perform: sqs:listqueues on resource: <arn-5> because no identity-based policy allows the sqs:listqueues action. Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/8rq15wh2c086g5bz6rg7u3dv8 for complete details, or call the GetRequestAuthorizatio",
+      "kms": "ClientError: An error occurred (AccessDeniedException) when calling the ListKeys operation: User: <arn-1> is not authorized to perform: kms:ListKeys on resource: * because no identity-based policy allows the kms:ListKeys action. Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/8cu509wijd7hg87hlsrc1nty1 for complete details, or call the GetRequestAuthorizationDetails API with the following"
+    },
+    "services_listed": [
+      "ec2",
+      "elbv2",
+      "rds",
+      "ecs",
+      "ecr",
+      "awslambda",
+      "s3",
+      "logs",
+      "secrets",
+      "states",
+      "scheduler",
+      "messaging",
+      "kms"
+    ]
+  },
+  "registry_status": "active",
+  "lease": {
+    "status": "held",
+    "generation": 1
+  },
+  "agreement": "consistent",
+  "finished_at": "2026-12-13T17:10:41Z"
+}

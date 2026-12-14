@@ -1,0 +1,179 @@
+{
+  "stage": "plan",
+  "deployment_id": "smoke-12142044-8aec",
+  "guards": [
+    {
+      "guard": "inputs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "registry",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "inconsistencies": [],
+  "actions": [],
+  "failures": {},
+  "in_flight": [],
+  "retained": [],
+  "waits": [],
+  "lease": {
+    "acquired_at": "2026-12-14T20:44:26Z",
+    "deployment_id": "smoke-12142044-8aec",
+    "expires_at": "2026-12-14T23:12:24Z",
+    "generation": 1,
+    "history": [
+      {
+        "at": "2026-12-14T20:44:26Z",
+        "event": "acquired",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:44:40Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:46:54Z",
+        "event": "heartbeat",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:03Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:21Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:22Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:22Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:22Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:22Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:23Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:23Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:23Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:23Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:23Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:23Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:24Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:24Z",
+        "event": "intent",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      },
+      {
+        "at": "2026-12-14T20:47:31Z",
+        "event": "released",
+        "generation": 1,
+        "kind": "campaign",
+        "run_id": "49388094230"
+      }
+    ],
+    "holder": {
+      "kind": "campaign",
+      "max_runtime_s": 22500,
+      "owner_id": "219245588201469cb32ecc2de0f13907",
+      "run_id": "49388094230"
+    },
+    "intent": null,
+    "outcome": "residual",
+    "released_at": "2026-12-14T20:47:31Z",
+    "renewed_at": "2026-12-14T20:47:24Z",
+    "schema": 1,
+    "status": "released"
+  },
+  "registry": null,
+  "verdict": "clean",
+  "runs_in_progress": [],
+  "plan_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "eligible": 0,
+  "finished_at": "2026-12-14T20:55:06.657048+00:00"
+}

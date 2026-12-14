@@ -1,0 +1,1542 @@
+terraform_data.lifetime_guard: Refreshing state... [id=bcc27be1-d446-a456-fa3a-85753137383b]
+terraform_data.image_guard[0]: Refreshing state... [id=74969a0e-27da-d02e-b428-c02b7a48bc78]
+module.network.data.aws_region.current: Reading...
+module.network.data.aws_region.current: Read complete after 0s [id=us-east-1]
+data.aws_region.current: Reading...
+data.aws_region.current: Read complete after 0s [id=us-east-1]
+module.network.aws_vpc.this: Refreshing state... [id=vpc-0257bde604c1e6f8f]
+module.s3.aws_s3_bucket.this["evidence"]: Refreshing state... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket.this["input"]: Refreshing state... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket.this["lakehouse"]: Refreshing state... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+data.aws_caller_identity.current: Reading...
+data.aws_caller_identity.current: Read complete after 0s [id=<account-1>]
+terraform_data.account_guard: Refreshing state... [id=ab6eb883-5d97-16e4-ebbb-e92f4496bae5]
+module.s3.aws_s3_bucket_ownership_controls.this["lakehouse"]: Refreshing state... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket_versioning.this["evidence"]: Refreshing state... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket_ownership_controls.this["evidence"]: Refreshing state... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket_ownership_controls.this["input"]: Refreshing state... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_versioning.this["input"]: Refreshing state... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.data.aws_iam_policy_document.tls_only["input"]: Reading...
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["input"]: Refreshing state... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["evidence"]: Refreshing state... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.data.aws_iam_policy_document.tls_only["lakehouse"]: Reading...
+module.s3.data.aws_iam_policy_document.tls_only["lakehouse"]: Read complete after 0s [id=3628602996]
+module.s3.data.aws_iam_policy_document.tls_only["input"]: Read complete after 0s [id=1790315511]
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["lakehouse"]: Refreshing state... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket_public_access_block.this["evidence"]: Refreshing state... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"]: Refreshing state... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket_public_access_block.this["input"]: Refreshing state... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_public_access_block.this["lakehouse"]: Refreshing state... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.data.aws_iam_policy_document.tls_only["evidence"]: Reading...
+module.s3.aws_s3_bucket_lifecycle_configuration.this["input"]: Refreshing state... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"]: Refreshing state... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.data.aws_iam_policy_document.tls_only["evidence"]: Read complete after 0s [id=1266802903]
+module.s3.aws_s3_bucket_policy.tls_only["input"]: Refreshing state... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_policy.tls_only["evidence"]: Refreshing state... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket_policy.tls_only["lakehouse"]: Refreshing state... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.network.aws_internet_gateway.this: Refreshing state... [id=igw-0940b6bcc0f701e66]
+module.network.aws_route_table.public: Refreshing state... [id=rtb-00a4d37effa297d6b]
+module.network.aws_subnet.public: Refreshing state... [id=subnet-0640ab7d14a245e98]
+module.security_groups.aws_security_group.tasks: Refreshing state... [id=sg-0479d9087889ab9a3]
+aws_default_security_group.locked: Refreshing state... [id=sg-0f3a97dd6f1378806]
+module.security_groups.aws_security_group.db: Refreshing state... [id=sg-0b581a5e81a1175ab]
+module.network.aws_route_table.private: Refreshing state... [id=rtb-08b05409a85835cc1]
+module.network.aws_subnet.private[1]: Refreshing state... [id=subnet-0349cf1bcadfbce32]
+module.security_groups.aws_security_group.lambda: Refreshing state... [id=sg-0dca9622335ee7798]
+module.network.aws_subnet.private[0]: Refreshing state... [id=subnet-08189dc73d9794c6a]
+module.network.aws_route.public_internet: Refreshing state... [id=r-rtb-00a4d37effa297d6b1080289494]
+module.network.aws_route_table_association.public: Refreshing state... [id=rtbassoc-0c3fb86e991dc7bbd]
+module.network.aws_vpc_endpoint.s3: Refreshing state... [id=vpce-0c55589f95e3943dc]
+module.security_groups.aws_vpc_security_group_egress_rule.https["lambda"]: Refreshing state... [id=sgr-0839fd974a1458da4]
+module.security_groups.aws_vpc_security_group_egress_rule.postgres["tasks"]: Refreshing state... [id=sgr-0eb3073c6beb3b9b7]
+module.security_groups.aws_vpc_security_group_egress_rule.https["tasks"]: Refreshing state... [id=sgr-063824b67a6ff8bf9]
+module.security_groups.aws_vpc_security_group_egress_rule.postgres["lambda"]: Refreshing state... [id=sgr-0f6cb4f6e687c7040]
+module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["tasks"]: Refreshing state... [id=sgr-0a23138eb09425cf6]
+module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["lambda"]: Refreshing state... [id=sgr-04b28a2a89ec0751f]
+module.network.aws_route_table_association.private[0]: Refreshing state... [id=rtbassoc-058940390e8764ee7]
+module.network.aws_route_table_association.private[1]: Refreshing state... [id=rtbassoc-0e219a15c6399d846]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # aws_default_security_group.locked will be destroyed
+  - resource "aws_default_security_group" "locked" {
+      - arn                    = "<arn-1>" -> null
+      - description            = "default VPC security group" -> null
+      - egress                 = [] -> null
+      - id                     = "sg-0f3a97dd6f1378806" -> null
+      - ingress                = [] -> null
+      - name                   = "default" -> null
+      - owner_id               = "<account-1>" -> null
+      - region                 = "us-east-1" -> null
+      - revoke_rules_on_delete = false -> null
+      - tags                   = {} -> null
+      - tags_all               = {} -> null
+      - vpc_id                 = "vpc-0257bde604c1e6f8f" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # terraform_data.account_guard will be destroyed
+  - resource "terraform_data" "account_guard" {
+      - id     = "ab6eb883-5d97-16e4-ebbb-e92f4496bae5" -> null
+      - input  = {
+          - account_id = "<account-1>"
+          - region     = "us-east-1"
+        } -> null
+      - output = {
+          - account_id = "<account-1>"
+          - region     = "us-east-1"
+        } -> null
+    }
+
+  # terraform_data.image_guard[0] will be destroyed
+  - resource "terraform_data" "image_guard" {
+      - id     = "74969a0e-27da-d02e-b428-c02b7a48bc78" -> null
+      - input  = [
+          - "pipeline",
+        ] -> null
+      - output = [
+          - "pipeline",
+        ] -> null
+    }
+
+  # terraform_data.lifetime_guard will be destroyed
+  - resource "terraform_data" "lifetime_guard" {
+      - id = "bcc27be1-d446-a456-fa3a-85753137383b" -> null
+    }
+
+  # module.network.aws_internet_gateway.this will be destroyed
+  - resource "aws_internet_gateway" "this" {
+      - arn      = "<arn-2>" -> null
+      - id       = "igw-0940b6bcc0f701e66" -> null
+      - owner_id = "<account-1>" -> null
+      - region   = "us-east-1" -> null
+      - tags     = {
+          - "Name" = "pdr-smoke-12142044-8aec-igw"
+        } -> null
+      - tags_all = {
+          - "Name"              = "pdr-smoke-12142044-8aec-igw"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - vpc_id   = "vpc-0257bde604c1e6f8f" -> null
+    }
+
+  # module.network.aws_route.public_internet will be destroyed
+  - resource "aws_route" "public_internet" {
+      - destination_cidr_block      = "0.0.0.0/0" -> null
+      - gateway_id                  = "igw-0940b6bcc0f701e66" -> null
+      - id                          = "r-rtb-00a4d37effa297d6b1080289494" -> null
+      - igw_firewall                = [] -> null
+      - origin                      = "CreateRoute" -> null
+      - region                      = "us-east-1" -> null
+      - route_table_id              = "rtb-00a4d37effa297d6b" -> null
+      - state                       = "active" -> null
+        # (14 unchanged attributes hidden)
+    }
+
+  # module.network.aws_route_table.private will be destroyed
+  - resource "aws_route_table" "private" {
+      - arn              = "<arn-3>" -> null
+      - id               = "rtb-08b05409a85835cc1" -> null
+      - owner_id         = "<account-1>" -> null
+      - propagating_vgws = [] -> null
+      - region           = "us-east-1" -> null
+      - route            = [] -> null
+      - tags             = {
+          - "Name" = "pdr-smoke-12142044-8aec-private"
+        } -> null
+      - tags_all         = {
+          - "Name"              = "pdr-smoke-12142044-8aec-private"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - vpc_id           = "vpc-0257bde604c1e6f8f" -> null
+    }
+
+  # module.network.aws_route_table.public will be destroyed
+  - resource "aws_route_table" "public" {
+      - arn              = "<arn-4>" -> null
+      - id               = "rtb-00a4d37effa297d6b" -> null
+      - owner_id         = "<account-1>" -> null
+      - propagating_vgws = [] -> null
+      - region           = "us-east-1" -> null
+      - route            = [
+          - {
+              - cidr_block                 = "0.0.0.0/0"
+              - gateway_id                 = "igw-0940b6bcc0f701e66"
+                # (12 unchanged attributes hidden)
+            },
+        ] -> null
+      - tags             = {
+          - "Name" = "pdr-smoke-12142044-8aec-public"
+        } -> null
+      - tags_all         = {
+          - "Name"              = "pdr-smoke-12142044-8aec-public"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - vpc_id           = "vpc-0257bde604c1e6f8f" -> null
+    }
+
+  # module.network.aws_route_table_association.private[0] will be destroyed
+  - resource "aws_route_table_association" "private" {
+      - id             = "rtbassoc-058940390e8764ee7" -> null
+      - region         = "us-east-1" -> null
+      - route_table_id = "rtb-08b05409a85835cc1" -> null
+      - subnet_id      = "subnet-08189dc73d9794c6a" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.network.aws_route_table_association.private[1] will be destroyed
+  - resource "aws_route_table_association" "private" {
+      - id             = "rtbassoc-0e219a15c6399d846" -> null
+      - region         = "us-east-1" -> null
+      - route_table_id = "rtb-08b05409a85835cc1" -> null
+      - subnet_id      = "subnet-0349cf1bcadfbce32" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.network.aws_route_table_association.public will be destroyed
+  - resource "aws_route_table_association" "public" {
+      - id             = "rtbassoc-0c3fb86e991dc7bbd" -> null
+      - region         = "us-east-1" -> null
+      - route_table_id = "rtb-00a4d37effa297d6b" -> null
+      - subnet_id      = "subnet-0640ab7d14a245e98" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.network.aws_subnet.private[0] will be destroyed
+  - resource "aws_subnet" "private" {
+      - arn                                            = "<arn-5>" -> null
+      - assign_ipv6_address_on_creation                = false -> null
+      - availability_zone                              = "us-east-1a" -> null
+      - availability_zone_id                           = "use1-az1" -> null
+      - cidr_block                                     = "10.42.128.0/20" -> null
+      - enable_dns64                                   = false -> null
+      - enable_lni_at_device_index                     = 0 -> null
+      - enable_resource_name_dns_a_record_on_launch    = false -> null
+      - enable_resource_name_dns_aaaa_record_on_launch = false -> null
+      - id                                             = "subnet-08189dc73d9794c6a" -> null
+      - ipv6_native                                    = false -> null
+      - map_customer_owned_ip_on_launch                = false -> null
+      - map_public_ip_on_launch                        = false -> null
+      - owner_id                                       = "<account-1>" -> null
+      - private_dns_hostname_type_on_launch            = "ip-name" -> null
+      - region                                         = "us-east-1" -> null
+      - tags                                           = {
+          - "Name"     = "pdr-smoke-12142044-8aec-private-0"
+          - "pdr:tier" = "private"
+        } -> null
+      - tags_all                                       = {
+          - "Name"              = "pdr-smoke-12142044-8aec-private-0"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:tier"          = "private"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - vpc_id                                         = "vpc-0257bde604c1e6f8f" -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # module.network.aws_subnet.private[1] will be destroyed
+  - resource "aws_subnet" "private" {
+      - arn                                            = "<arn-6>" -> null
+      - assign_ipv6_address_on_creation                = false -> null
+      - availability_zone                              = "us-east-1b" -> null
+      - availability_zone_id                           = "use1-az2" -> null
+      - cidr_block                                     = "10.42.144.0/20" -> null
+      - enable_dns64                                   = false -> null
+      - enable_lni_at_device_index                     = 0 -> null
+      - enable_resource_name_dns_a_record_on_launch    = false -> null
+      - enable_resource_name_dns_aaaa_record_on_launch = false -> null
+      - id                                             = "subnet-0349cf1bcadfbce32" -> null
+      - ipv6_native                                    = false -> null
+      - map_customer_owned_ip_on_launch                = false -> null
+      - map_public_ip_on_launch                        = false -> null
+      - owner_id                                       = "<account-1>" -> null
+      - private_dns_hostname_type_on_launch            = "ip-name" -> null
+      - region                                         = "us-east-1" -> null
+      - tags                                           = {
+          - "Name"     = "pdr-smoke-12142044-8aec-private-1"
+          - "pdr:tier" = "private"
+        } -> null
+      - tags_all                                       = {
+          - "Name"              = "pdr-smoke-12142044-8aec-private-1"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:tier"          = "private"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - vpc_id                                         = "vpc-0257bde604c1e6f8f" -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # module.network.aws_subnet.public will be destroyed
+  - resource "aws_subnet" "public" {
+      - arn                                            = "<arn-7>" -> null
+      - assign_ipv6_address_on_creation                = false -> null
+      - availability_zone                              = "us-east-1a" -> null
+      - availability_zone_id                           = "use1-az1" -> null
+      - cidr_block                                     = "10.42.0.0/20" -> null
+      - enable_dns64                                   = false -> null
+      - enable_lni_at_device_index                     = 0 -> null
+      - enable_resource_name_dns_a_record_on_launch    = false -> null
+      - enable_resource_name_dns_aaaa_record_on_launch = false -> null
+      - id                                             = "subnet-0640ab7d14a245e98" -> null
+      - ipv6_native                                    = false -> null
+      - map_customer_owned_ip_on_launch                = false -> null
+      - map_public_ip_on_launch                        = false -> null
+      - owner_id                                       = "<account-1>" -> null
+      - private_dns_hostname_type_on_launch            = "ip-name" -> null
+      - region                                         = "us-east-1" -> null
+      - tags                                           = {
+          - "Name"     = "pdr-smoke-12142044-8aec-public"
+          - "pdr:tier" = "public"
+        } -> null
+      - tags_all                                       = {
+          - "Name"              = "pdr-smoke-12142044-8aec-public"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:tier"          = "public"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - vpc_id                                         = "vpc-0257bde604c1e6f8f" -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # module.network.aws_vpc.this will be destroyed
+  - resource "aws_vpc" "this" {
+      - arn                                  = "<arn-8>" -> null
+      - assign_generated_ipv6_cidr_block     = false -> null
+      - cidr_block                           = "10.42.0.0/16" -> null
+      - default_network_acl_id               = "acl-03bdd964b7435bbc3" -> null
+      - default_route_table_id               = "rtb-0be5b6825efd6e672" -> null
+      - default_security_group_id            = "sg-0f3a97dd6f1378806" -> null
+      - dhcp_options_id                      = "dopt-0ede4418d831dabe7" -> null
+      - enable_dns_hostnames                 = true -> null
+      - enable_dns_support                   = true -> null
+      - enable_network_address_usage_metrics = false -> null
+      - id                                   = "vpc-0257bde604c1e6f8f" -> null
+      - instance_tenancy                     = "default" -> null
+      - ipv6_netmask_length                  = 0 -> null
+      - main_route_table_id                  = "rtb-0be5b6825efd6e672" -> null
+      - network_firewall_association         = [] -> null
+      - owner_id                             = "<account-1>" -> null
+      - region                               = "us-east-1" -> null
+      - tags                                 = {
+          - "Name" = "pdr-smoke-12142044-8aec-vpc"
+        } -> null
+      - tags_all                             = {
+          - "Name"              = "pdr-smoke-12142044-8aec-vpc"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+        # (4 unchanged attributes hidden)
+    }
+
+  # module.network.aws_vpc_endpoint.s3 will be destroyed
+  - resource "aws_vpc_endpoint" "s3" {
+      - arn                        = "<arn-9>" -> null
+      - cidr_blocks                = [
+          - "16.182.0.0/16",
+          - "54.231.0.0/16",
+          - "3.5.0.0/19",
+          - "52.216.0.0/15",
+          - "16.15.156.0/22",
+          - "16.15.96.0/20",
+          - "16.15.160.0/19",
+          - "18.34.0.0/19",
+          - "16.15.64.0/19",
+          - "3.2.103.0/24",
+          - "18.34.232.0/21",
+          - "16.15.192.0/18",
+          - "16.15.112.0/21",
+          - "16.15.120.0/22",
+        ] -> null
+      - dns_entry                  = [] -> null
+      - id                         = "vpce-0c55589f95e3943dc" -> null
+      - ip_address_type            = "ipv4" -> null
+      - network_interface_ids      = [] -> null
+      - owner_id                   = "<account-1>" -> null
+      - policy                     = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "*"
+                      - Effect    = "Allow"
+                      - Principal = "*"
+                      - Resource  = "*"
+                    },
+                ]
+              - Version   = "2008-10-17"
+            }
+        ) -> null
+      - prefix_list_id             = "pl-63a5400a" -> null
+      - private_dns_enabled        = false -> null
+      - region                     = "us-east-1" -> null
+      - requester_managed          = false -> null
+      - route_table_ids            = [
+          - "rtb-00a4d37effa297d6b",
+          - "rtb-08b05409a85835cc1",
+        ] -> null
+      - security_group_ids         = [] -> null
+      - service_name               = "com.amazonaws.us-east-1.s3" -> null
+      - service_region             = "us-east-1" -> null
+      - state                      = "available" -> null
+      - subnet_ids                 = [] -> null
+      - tags                       = {
+          - "Name" = "pdr-smoke-12142044-8aec-s3"
+        } -> null
+      - tags_all                   = {
+          - "Name"              = "pdr-smoke-12142044-8aec-s3"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - vpc_endpoint_type          = "Gateway" -> null
+      - vpc_id                     = "vpc-0257bde604c1e6f8f" -> null
+        # (2 unchanged attributes hidden)
+
+      - dns_options {
+          - dns_record_ip_type                             = "service-defined" -> null
+          - private_dns_only_for_inbound_resolver_endpoint = false -> null
+          - private_dns_specified_domains                  = [] -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.s3.aws_s3_bucket.this["evidence"] will be destroyed
+  - resource "aws_s3_bucket" "this" {
+      - arn                         = "arn:aws:s3:::pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - bucket                      = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - bucket_domain_name          = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a.s3.amazonaws.com" -> null
+      - bucket_namespace            = "global" -> null
+      - bucket_prefix               = "pdr-smoke-12142044-8aec-ev-" -> null
+      - bucket_region               = "us-east-1" -> null
+      - bucket_regional_domain_name = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a.s3.us-east-1.amazonaws.com" -> null
+      - force_destroy               = true -> null
+      - hosted_zone_id              = "Z3AQBSTGFYJSTF" -> null
+      - id                          = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - object_lock_enabled         = false -> null
+      - policy                      = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "s3:*"
+                      - Condition = {
+                          - Bool = {
+                              - "aws:SecureTransport" = "false"
+                            }
+                        }
+                      - Effect    = "Deny"
+                      - Principal = "*"
+                      - Resource  = [
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a/*",
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a",
+                        ]
+                      - Sid       = "DenyInsecureTransport"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - region                      = "us-east-1" -> null
+      - request_payer               = "BucketOwner" -> null
+      - tags                        = {
+          - "Name"       = "pdr-smoke-12142044-8aec-evidence"
+          - "pdr:bucket" = "evidence"
+        } -> null
+      - tags_all                    = {
+          - "Name"              = "pdr-smoke-12142044-8aec-evidence"
+          - "pdr:bucket"        = "evidence"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+        # (1 unchanged attribute hidden)
+
+      - grant {
+          - id          = "d67e0ecd8fa1cf586f5ffe76c9fbdf9b913c436c49979ee6cc827180f17965c4" -> null
+          - permissions = [
+              - "FULL_CONTROL",
+            ] -> null
+          - type        = "CanonicalUser" -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - lifecycle_rule {
+          - abort_incomplete_multipart_upload_days = 1 -> null
+          - enabled                                = true -> null
+          - id                                     = "expire" -> null
+          - tags                                   = {} -> null
+            # (1 unchanged attribute hidden)
+
+          - expiration {
+              - days                         = 7 -> null
+              - expired_object_delete_marker = false -> null
+                # (1 unchanged attribute hidden)
+            }
+
+          - noncurrent_version_expiration {
+              - days = 1 -> null
+            }
+        }
+
+      - server_side_encryption_configuration {
+          - rule {
+              - bucket_key_enabled = false -> null
+
+              - apply_server_side_encryption_by_default {
+                  - sse_algorithm     = "AES256" -> null
+                    # (1 unchanged attribute hidden)
+                }
+            }
+        }
+
+      - versioning {
+          - enabled    = true -> null
+          - mfa_delete = false -> null
+        }
+    }
+
+  # module.s3.aws_s3_bucket.this["input"] will be destroyed
+  - resource "aws_s3_bucket" "this" {
+      - arn                         = "arn:aws:s3:::pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - bucket                      = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - bucket_domain_name          = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136.s3.amazonaws.com" -> null
+      - bucket_namespace            = "global" -> null
+      - bucket_prefix               = "pdr-smoke-12142044-8aec-in-" -> null
+      - bucket_region               = "us-east-1" -> null
+      - bucket_regional_domain_name = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136.s3.us-east-1.amazonaws.com" -> null
+      - force_destroy               = true -> null
+      - hosted_zone_id              = "Z3AQBSTGFYJSTF" -> null
+      - id                          = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - object_lock_enabled         = false -> null
+      - policy                      = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "s3:*"
+                      - Condition = {
+                          - Bool = {
+                              - "aws:SecureTransport" = "false"
+                            }
+                        }
+                      - Effect    = "Deny"
+                      - Principal = "*"
+                      - Resource  = [
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136/*",
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136",
+                        ]
+                      - Sid       = "DenyInsecureTransport"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - region                      = "us-east-1" -> null
+      - request_payer               = "BucketOwner" -> null
+      - tags                        = {
+          - "Name"       = "pdr-smoke-12142044-8aec-input"
+          - "pdr:bucket" = "input"
+        } -> null
+      - tags_all                    = {
+          - "Name"              = "pdr-smoke-12142044-8aec-input"
+          - "pdr:bucket"        = "input"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+        # (1 unchanged attribute hidden)
+
+      - grant {
+          - id          = "d67e0ecd8fa1cf586f5ffe76c9fbdf9b913c436c49979ee6cc827180f17965c4" -> null
+          - permissions = [
+              - "FULL_CONTROL",
+            ] -> null
+          - type        = "CanonicalUser" -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - lifecycle_rule {
+          - abort_incomplete_multipart_upload_days = 1 -> null
+          - enabled                                = true -> null
+          - id                                     = "expire" -> null
+          - tags                                   = {} -> null
+            # (1 unchanged attribute hidden)
+
+          - expiration {
+              - days                         = 7 -> null
+              - expired_object_delete_marker = false -> null
+                # (1 unchanged attribute hidden)
+            }
+
+          - noncurrent_version_expiration {
+              - days = 1 -> null
+            }
+        }
+
+      - server_side_encryption_configuration {
+          - rule {
+              - bucket_key_enabled = false -> null
+
+              - apply_server_side_encryption_by_default {
+                  - sse_algorithm     = "AES256" -> null
+                    # (1 unchanged attribute hidden)
+                }
+            }
+        }
+
+      - versioning {
+          - enabled    = true -> null
+          - mfa_delete = false -> null
+        }
+    }
+
+  # module.s3.aws_s3_bucket.this["lakehouse"] will be destroyed
+  - resource "aws_s3_bucket" "this" {
+      - arn                         = "arn:aws:s3:::pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - bucket                      = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - bucket_domain_name          = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f.s3.amazonaws.com" -> null
+      - bucket_namespace            = "global" -> null
+      - bucket_prefix               = "pdr-smoke-12142044-8aec-lake-" -> null
+      - bucket_region               = "us-east-1" -> null
+      - bucket_regional_domain_name = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f.s3.us-east-1.amazonaws.com" -> null
+      - force_destroy               = true -> null
+      - hosted_zone_id              = "Z3AQBSTGFYJSTF" -> null
+      - id                          = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - object_lock_enabled         = false -> null
+      - policy                      = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "s3:*"
+                      - Condition = {
+                          - Bool = {
+                              - "aws:SecureTransport" = "false"
+                            }
+                        }
+                      - Effect    = "Deny"
+                      - Principal = "*"
+                      - Resource  = [
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f/*",
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f",
+                        ]
+                      - Sid       = "DenyInsecureTransport"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - region                      = "us-east-1" -> null
+      - request_payer               = "BucketOwner" -> null
+      - tags                        = {
+          - "Name"       = "pdr-smoke-12142044-8aec-lakehouse"
+          - "pdr:bucket" = "lakehouse"
+        } -> null
+      - tags_all                    = {
+          - "Name"              = "pdr-smoke-12142044-8aec-lakehouse"
+          - "pdr:bucket"        = "lakehouse"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+        # (1 unchanged attribute hidden)
+
+      - grant {
+          - id          = "d67e0ecd8fa1cf586f5ffe76c9fbdf9b913c436c49979ee6cc827180f17965c4" -> null
+          - permissions = [
+              - "FULL_CONTROL",
+            ] -> null
+          - type        = "CanonicalUser" -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - lifecycle_rule {
+          - abort_incomplete_multipart_upload_days = 1 -> null
+          - enabled                                = true -> null
+          - id                                     = "expire" -> null
+          - tags                                   = {} -> null
+            # (1 unchanged attribute hidden)
+
+          - expiration {
+              - days                         = 7 -> null
+              - expired_object_delete_marker = false -> null
+                # (1 unchanged attribute hidden)
+            }
+
+          - noncurrent_version_expiration {
+              - days = 1 -> null
+            }
+        }
+
+      - server_side_encryption_configuration {
+          - rule {
+              - bucket_key_enabled = false -> null
+
+              - apply_server_side_encryption_by_default {
+                  - sse_algorithm     = "AES256" -> null
+                    # (1 unchanged attribute hidden)
+                }
+            }
+        }
+
+      - versioning {
+          - enabled    = false -> null
+          - mfa_delete = false -> null
+        }
+    }
+
+  # module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"] will be destroyed
+  - resource "aws_s3_bucket_lifecycle_configuration" "this" {
+      - bucket                                 = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - id                                     = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - region                                 = "us-east-1" -> null
+      - transition_default_minimum_object_size = "all_storage_classes_128K" -> null
+        # (1 unchanged attribute hidden)
+
+      - rule {
+          - id     = "expire" -> null
+          - status = "Enabled" -> null
+            # (1 unchanged attribute hidden)
+
+          - abort_incomplete_multipart_upload {
+              - days_after_initiation = 1 -> null
+            }
+
+          - expiration {
+              - days                         = 7 -> null
+              - expired_object_delete_marker = false -> null
+            }
+
+          - filter {
+                # (1 unchanged attribute hidden)
+            }
+
+          - noncurrent_version_expiration {
+              - noncurrent_days = 1 -> null
+            }
+        }
+    }
+
+  # module.s3.aws_s3_bucket_lifecycle_configuration.this["input"] will be destroyed
+  - resource "aws_s3_bucket_lifecycle_configuration" "this" {
+      - bucket                                 = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - id                                     = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - region                                 = "us-east-1" -> null
+      - transition_default_minimum_object_size = "all_storage_classes_128K" -> null
+        # (1 unchanged attribute hidden)
+
+      - rule {
+          - id     = "expire" -> null
+          - status = "Enabled" -> null
+            # (1 unchanged attribute hidden)
+
+          - abort_incomplete_multipart_upload {
+              - days_after_initiation = 1 -> null
+            }
+
+          - expiration {
+              - days                         = 7 -> null
+              - expired_object_delete_marker = false -> null
+            }
+
+          - filter {
+                # (1 unchanged attribute hidden)
+            }
+
+          - noncurrent_version_expiration {
+              - noncurrent_days = 1 -> null
+            }
+        }
+    }
+
+  # module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"] will be destroyed
+  - resource "aws_s3_bucket_lifecycle_configuration" "this" {
+      - bucket                                 = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - id                                     = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - region                                 = "us-east-1" -> null
+      - transition_default_minimum_object_size = "all_storage_classes_128K" -> null
+        # (1 unchanged attribute hidden)
+
+      - rule {
+          - id     = "expire" -> null
+          - status = "Enabled" -> null
+            # (1 unchanged attribute hidden)
+
+          - abort_incomplete_multipart_upload {
+              - days_after_initiation = 1 -> null
+            }
+
+          - expiration {
+              - days                         = 7 -> null
+              - expired_object_delete_marker = false -> null
+            }
+
+          - filter {
+                # (1 unchanged attribute hidden)
+            }
+
+          - noncurrent_version_expiration {
+              - noncurrent_days = 1 -> null
+            }
+        }
+    }
+
+  # module.s3.aws_s3_bucket_ownership_controls.this["evidence"] will be destroyed
+  - resource "aws_s3_bucket_ownership_controls" "this" {
+      - bucket = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - id     = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - region = "us-east-1" -> null
+
+      - rule {
+          - object_ownership = "BucketOwnerEnforced" -> null
+        }
+    }
+
+  # module.s3.aws_s3_bucket_ownership_controls.this["input"] will be destroyed
+  - resource "aws_s3_bucket_ownership_controls" "this" {
+      - bucket = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - id     = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - region = "us-east-1" -> null
+
+      - rule {
+          - object_ownership = "BucketOwnerEnforced" -> null
+        }
+    }
+
+  # module.s3.aws_s3_bucket_ownership_controls.this["lakehouse"] will be destroyed
+  - resource "aws_s3_bucket_ownership_controls" "this" {
+      - bucket = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - id     = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - region = "us-east-1" -> null
+
+      - rule {
+          - object_ownership = "BucketOwnerEnforced" -> null
+        }
+    }
+
+  # module.s3.aws_s3_bucket_policy.tls_only["evidence"] will be destroyed
+  - resource "aws_s3_bucket_policy" "tls_only" {
+      - bucket = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - id     = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - policy = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "s3:*"
+                      - Condition = {
+                          - Bool = {
+                              - "aws:SecureTransport" = "false"
+                            }
+                        }
+                      - Effect    = "Deny"
+                      - Principal = "*"
+                      - Resource  = [
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a/*",
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a",
+                        ]
+                      - Sid       = "DenyInsecureTransport"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - region = "us-east-1" -> null
+    }
+
+  # module.s3.aws_s3_bucket_policy.tls_only["input"] will be destroyed
+  - resource "aws_s3_bucket_policy" "tls_only" {
+      - bucket = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - id     = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - policy = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "s3:*"
+                      - Condition = {
+                          - Bool = {
+                              - "aws:SecureTransport" = "false"
+                            }
+                        }
+                      - Effect    = "Deny"
+                      - Principal = "*"
+                      - Resource  = [
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136/*",
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136",
+                        ]
+                      - Sid       = "DenyInsecureTransport"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - region = "us-east-1" -> null
+    }
+
+  # module.s3.aws_s3_bucket_policy.tls_only["lakehouse"] will be destroyed
+  - resource "aws_s3_bucket_policy" "tls_only" {
+      - bucket = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - id     = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - policy = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = "s3:*"
+                      - Condition = {
+                          - Bool = {
+                              - "aws:SecureTransport" = "false"
+                            }
+                        }
+                      - Effect    = "Deny"
+                      - Principal = "*"
+                      - Resource  = [
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f/*",
+                          - "arn:aws:s3:::pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f",
+                        ]
+                      - Sid       = "DenyInsecureTransport"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - region = "us-east-1" -> null
+    }
+
+  # module.s3.aws_s3_bucket_public_access_block.this["evidence"] will be destroyed
+  - resource "aws_s3_bucket_public_access_block" "this" {
+      - block_public_acls       = true -> null
+      - block_public_policy     = true -> null
+      - bucket                  = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - id                      = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - ignore_public_acls      = true -> null
+      - region                  = "us-east-1" -> null
+      - restrict_public_buckets = true -> null
+    }
+
+  # module.s3.aws_s3_bucket_public_access_block.this["input"] will be destroyed
+  - resource "aws_s3_bucket_public_access_block" "this" {
+      - block_public_acls       = true -> null
+      - block_public_policy     = true -> null
+      - bucket                  = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - id                      = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - ignore_public_acls      = true -> null
+      - region                  = "us-east-1" -> null
+      - restrict_public_buckets = true -> null
+    }
+
+  # module.s3.aws_s3_bucket_public_access_block.this["lakehouse"] will be destroyed
+  - resource "aws_s3_bucket_public_access_block" "this" {
+      - block_public_acls       = true -> null
+      - block_public_policy     = true -> null
+      - bucket                  = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - id                      = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - ignore_public_acls      = true -> null
+      - region                  = "us-east-1" -> null
+      - restrict_public_buckets = true -> null
+    }
+
+  # module.s3.aws_s3_bucket_server_side_encryption_configuration.this["evidence"] will be destroyed
+  - resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
+      - bucket                = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - id                    = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - region                = "us-east-1" -> null
+        # (1 unchanged attribute hidden)
+
+      - rule {
+          - blocked_encryption_types = [
+              - "SSE-C",
+            ] -> null
+          - bucket_key_enabled       = false -> null
+
+          - apply_server_side_encryption_by_default {
+              - sse_algorithm     = "AES256" -> null
+                # (1 unchanged attribute hidden)
+            }
+        }
+    }
+
+  # module.s3.aws_s3_bucket_server_side_encryption_configuration.this["input"] will be destroyed
+  - resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
+      - bucket                = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - id                    = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - region                = "us-east-1" -> null
+        # (1 unchanged attribute hidden)
+
+      - rule {
+          - blocked_encryption_types = [
+              - "SSE-C",
+            ] -> null
+          - bucket_key_enabled       = false -> null
+
+          - apply_server_side_encryption_by_default {
+              - sse_algorithm     = "AES256" -> null
+                # (1 unchanged attribute hidden)
+            }
+        }
+    }
+
+  # module.s3.aws_s3_bucket_server_side_encryption_configuration.this["lakehouse"] will be destroyed
+  - resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
+      - bucket                = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - id                    = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f" -> null
+      - region                = "us-east-1" -> null
+        # (1 unchanged attribute hidden)
+
+      - rule {
+          - blocked_encryption_types = [
+              - "SSE-C",
+            ] -> null
+          - bucket_key_enabled       = false -> null
+
+          - apply_server_side_encryption_by_default {
+              - sse_algorithm     = "AES256" -> null
+                # (1 unchanged attribute hidden)
+            }
+        }
+    }
+
+  # module.s3.aws_s3_bucket_versioning.this["evidence"] will be destroyed
+  - resource "aws_s3_bucket_versioning" "this" {
+      - bucket                = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - id                    = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a" -> null
+      - region                = "us-east-1" -> null
+        # (1 unchanged attribute hidden)
+
+      - versioning_configuration {
+          - mfa_delete = "Disabled" -> null
+          - status     = "Enabled" -> null
+        }
+    }
+
+  # module.s3.aws_s3_bucket_versioning.this["input"] will be destroyed
+  - resource "aws_s3_bucket_versioning" "this" {
+      - bucket                = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - id                    = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136" -> null
+      - region                = "us-east-1" -> null
+        # (1 unchanged attribute hidden)
+
+      - versioning_configuration {
+          - mfa_delete = "Disabled" -> null
+          - status     = "Enabled" -> null
+        }
+    }
+
+  # module.security_groups.aws_security_group.db will be destroyed
+  - resource "aws_security_group" "db" {
+      - arn                    = "<arn-10>" -> null
+      - description            = "RDS PostgreSQL: inbound 5432 from tasks and lambda only" -> null
+      - egress                 = [] -> null
+      - id                     = "sg-0b581a5e81a1175ab" -> null
+      - ingress                = [
+          - {
+              - cidr_blocks      = []
+              - description      = "PostgreSQL from lambda"
+              - from_port        = 5432
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-0dca9622335ee7798",
+                ]
+              - self             = false
+              - to_port          = 5432
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "PostgreSQL from tasks"
+              - from_port        = 5432
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-0479d9087889ab9a3",
+                ]
+              - self             = false
+              - to_port          = 5432
+            },
+        ] -> null
+      - name                   = "pdr-smoke-12142044-8aec-db" -> null
+      - owner_id               = "<account-1>" -> null
+      - region                 = "us-east-1" -> null
+      - revoke_rules_on_delete = false -> null
+      - tags                   = {
+          - "Name" = "pdr-smoke-12142044-8aec-db"
+        } -> null
+      - tags_all               = {
+          - "Name"              = "pdr-smoke-12142044-8aec-db"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - vpc_id                 = "vpc-0257bde604c1e6f8f" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.security_groups.aws_security_group.lambda will be destroyed
+  - resource "aws_security_group" "lambda" {
+      - arn                    = "<arn-11>" -> null
+      - description            = "Lambda functions: no inbound, HTTPS and PostgreSQL outbound" -> null
+      - egress                 = [
+          - {
+              - cidr_blocks      = [
+                  - "0.0.0.0/0",
+                ]
+              - description      = "HTTPS to AWS service endpoints and public inputs"
+              - from_port        = 443
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = []
+              - self             = false
+              - to_port          = 443
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "PostgreSQL to the database group"
+              - from_port        = 5432
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-0b581a5e81a1175ab",
+                ]
+              - self             = false
+              - to_port          = 5432
+            },
+        ] -> null
+      - id                     = "sg-0dca9622335ee7798" -> null
+      - ingress                = [] -> null
+      - name                   = "pdr-smoke-12142044-8aec-lambda" -> null
+      - owner_id               = "<account-1>" -> null
+      - region                 = "us-east-1" -> null
+      - revoke_rules_on_delete = false -> null
+      - tags                   = {
+          - "Name" = "pdr-smoke-12142044-8aec-lambda"
+        } -> null
+      - tags_all               = {
+          - "Name"              = "pdr-smoke-12142044-8aec-lambda"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - vpc_id                 = "vpc-0257bde604c1e6f8f" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.security_groups.aws_security_group.tasks will be destroyed
+  - resource "aws_security_group" "tasks" {
+      - arn                    = "<arn-12>" -> null
+      - description            = "ECS tasks: no inbound, HTTPS and PostgreSQL outbound" -> null
+      - egress                 = [
+          - {
+              - cidr_blocks      = [
+                  - "0.0.0.0/0",
+                ]
+              - description      = "HTTPS to AWS service endpoints and public inputs"
+              - from_port        = 443
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = []
+              - self             = false
+              - to_port          = 443
+            },
+          - {
+              - cidr_blocks      = []
+              - description      = "PostgreSQL to the database group"
+              - from_port        = 5432
+              - ipv6_cidr_blocks = []
+              - prefix_list_ids  = []
+              - protocol         = "tcp"
+              - security_groups  = [
+                  - "sg-0b581a5e81a1175ab",
+                ]
+              - self             = false
+              - to_port          = 5432
+            },
+        ] -> null
+      - id                     = "sg-0479d9087889ab9a3" -> null
+      - ingress                = [] -> null
+      - name                   = "pdr-smoke-12142044-8aec-tasks" -> null
+      - owner_id               = "<account-1>" -> null
+      - region                 = "us-east-1" -> null
+      - revoke_rules_on_delete = false -> null
+      - tags                   = {
+          - "Name" = "pdr-smoke-12142044-8aec-tasks"
+        } -> null
+      - tags_all               = {
+          - "Name"              = "pdr-smoke-12142044-8aec-tasks"
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - vpc_id                 = "vpc-0257bde604c1e6f8f" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.security_groups.aws_vpc_security_group_egress_rule.https["lambda"] will be destroyed
+  - resource "aws_vpc_security_group_egress_rule" "https" {
+      - arn                    = "<arn-13>" -> null
+      - cidr_ipv4              = "0.0.0.0/0" -> null
+      - description            = "HTTPS to AWS service endpoints and public inputs" -> null
+      - from_port              = 443 -> null
+      - id                     = "sgr-0839fd974a1458da4" -> null
+      - ip_protocol            = "tcp" -> null
+      - region                 = "us-east-1" -> null
+      - security_group_id      = "sg-0dca9622335ee7798" -> null
+      - security_group_rule_id = "sgr-0839fd974a1458da4" -> null
+      - tags_all               = {
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - to_port                = 443 -> null
+    }
+
+  # module.security_groups.aws_vpc_security_group_egress_rule.https["tasks"] will be destroyed
+  - resource "aws_vpc_security_group_egress_rule" "https" {
+      - arn                    = "<arn-14>" -> null
+      - cidr_ipv4              = "0.0.0.0/0" -> null
+      - description            = "HTTPS to AWS service endpoints and public inputs" -> null
+      - from_port              = 443 -> null
+      - id                     = "sgr-063824b67a6ff8bf9" -> null
+      - ip_protocol            = "tcp" -> null
+      - region                 = "us-east-1" -> null
+      - security_group_id      = "sg-0479d9087889ab9a3" -> null
+      - security_group_rule_id = "sgr-063824b67a6ff8bf9" -> null
+      - tags_all               = {
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - to_port                = 443 -> null
+    }
+
+  # module.security_groups.aws_vpc_security_group_egress_rule.postgres["lambda"] will be destroyed
+  - resource "aws_vpc_security_group_egress_rule" "postgres" {
+      - arn                          = "<arn-15>" -> null
+      - description                  = "PostgreSQL to the database group" -> null
+      - from_port                    = 5432 -> null
+      - id                           = "sgr-0f6cb4f6e687c7040" -> null
+      - ip_protocol                  = "tcp" -> null
+      - referenced_security_group_id = "sg-0b581a5e81a1175ab" -> null
+      - region                       = "us-east-1" -> null
+      - security_group_id            = "sg-0dca9622335ee7798" -> null
+      - security_group_rule_id       = "sgr-0f6cb4f6e687c7040" -> null
+      - tags_all                     = {
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - to_port                      = 5432 -> null
+    }
+
+  # module.security_groups.aws_vpc_security_group_egress_rule.postgres["tasks"] will be destroyed
+  - resource "aws_vpc_security_group_egress_rule" "postgres" {
+      - arn                          = "<arn-16>" -> null
+      - description                  = "PostgreSQL to the database group" -> null
+      - from_port                    = 5432 -> null
+      - id                           = "sgr-0eb3073c6beb3b9b7" -> null
+      - ip_protocol                  = "tcp" -> null
+      - referenced_security_group_id = "sg-0b581a5e81a1175ab" -> null
+      - region                       = "us-east-1" -> null
+      - security_group_id            = "sg-0479d9087889ab9a3" -> null
+      - security_group_rule_id       = "sgr-0eb3073c6beb3b9b7" -> null
+      - tags_all                     = {
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - to_port                      = 5432 -> null
+    }
+
+  # module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["lambda"] will be destroyed
+  - resource "aws_vpc_security_group_ingress_rule" "db_from_clients" {
+      - arn                          = "<arn-17>" -> null
+      - description                  = "PostgreSQL from lambda" -> null
+      - from_port                    = 5432 -> null
+      - id                           = "sgr-04b28a2a89ec0751f" -> null
+      - ip_protocol                  = "tcp" -> null
+      - referenced_security_group_id = "sg-0dca9622335ee7798" -> null
+      - region                       = "us-east-1" -> null
+      - security_group_id            = "sg-0b581a5e81a1175ab" -> null
+      - security_group_rule_id       = "sgr-04b28a2a89ec0751f" -> null
+      - tags_all                     = {
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - to_port                      = 5432 -> null
+    }
+
+  # module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["tasks"] will be destroyed
+  - resource "aws_vpc_security_group_ingress_rule" "db_from_clients" {
+      - arn                          = "<arn-18>" -> null
+      - description                  = "PostgreSQL from tasks" -> null
+      - from_port                    = 5432 -> null
+      - id                           = "sgr-0a23138eb09425cf6" -> null
+      - ip_protocol                  = "tcp" -> null
+      - referenced_security_group_id = "sg-0479d9087889ab9a3" -> null
+      - region                       = "us-east-1" -> null
+      - security_group_id            = "sg-0b581a5e81a1175ab" -> null
+      - security_group_rule_id       = "sgr-0a23138eb09425cf6" -> null
+      - tags_all                     = {
+          - "pdr:cost-center"   = "pdr-experiments"
+          - "pdr:deployment-id" = "smoke-12142044-8aec"
+          - "pdr:environment"   = "smoke"
+          - "pdr:experiment-id" = "12142044-8aec"
+          - "pdr:expires-at"    = "2026-12-15T02:44:26Z"
+          - "pdr:managed-by"    = "terraform"
+          - "pdr:owner"         = "matheusjo83"
+          - "pdr:project"       = "payer-data-readiness"
+          - "pdr:release"       = "v0.8.0-rc.2"
+          - "pdr:upstream"      = "v3.9.0"
+        } -> null
+      - to_port                      = 5432 -> null
+    }
+
+Plan: 0 to add, 0 to change, 45 to destroy.
+
+Changes to Outputs:
+  - bucket_names    = {
+      - evidence  = "pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a"
+      - input     = "pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136"
+      - lakehouse = "pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f"
+    } -> null
+  - name_prefix     = "pdr-smoke-12142044-8aec" -> null
+  - repository_urls = {} -> null
+terraform_data.account_guard: Destroying... [id=ab6eb883-5d97-16e4-ebbb-e92f4496bae5]
+terraform_data.lifetime_guard: Destroying... [id=bcc27be1-d446-a456-fa3a-85753137383b]
+terraform_data.image_guard[0]: Destroying... [id=74969a0e-27da-d02e-b428-c02b7a48bc78]
+terraform_data.image_guard[0]: Destruction complete after 0s
+terraform_data.account_guard: Destruction complete after 1s
+terraform_data.lifetime_guard: Destruction complete after 1s
+aws_default_security_group.locked: Destroying... [id=sg-0f3a97dd6f1378806]
+aws_default_security_group.locked: Destruction complete after 0s
+module.security_groups.aws_vpc_security_group_egress_rule.https["tasks"]: Destroying... [id=sgr-063824b67a6ff8bf9]
+module.s3.aws_s3_bucket_versioning.this["input"]: Destroying... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.network.aws_route_table_association.private[0]: Destroying... [id=rtbassoc-058940390e8764ee7]
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["lakehouse"]: Destroying... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.network.aws_route_table_association.public: Destroying... [id=rtbassoc-0c3fb86e991dc7bbd]
+module.s3.aws_s3_bucket_ownership_controls.this["evidence"]: Destroying... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket_policy.tls_only["evidence"]: Destroying... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket_ownership_controls.this["lakehouse"]: Destroying... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["input"]: Destroying... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.network.aws_vpc_endpoint.s3: Destroying... [id=vpce-0c55589f95e3943dc]
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["lakehouse"]: Destruction complete after 0s
+module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["lambda"]: Destroying... [id=sgr-04b28a2a89ec0751f]
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["input"]: Destruction complete after 0s
+module.s3.aws_s3_bucket_policy.tls_only["lakehouse"]: Destroying... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket_policy.tls_only["lakehouse"]: Destruction complete after 0s
+module.security_groups.aws_vpc_security_group_egress_rule.https["lambda"]: Destroying... [id=sgr-0839fd974a1458da4]
+module.s3.aws_s3_bucket_versioning.this["input"]: Destruction complete after 0s
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["evidence"]: Destroying... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket_policy.tls_only["evidence"]: Destruction complete after 0s
+module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"]: Destroying... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.network.aws_route_table_association.private[0]: Destruction complete after 0s
+module.s3.aws_s3_bucket_policy.tls_only["input"]: Destroying... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["evidence"]: Destruction complete after 0s
+module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"]: Destroying... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.network.aws_route_table_association.public: Destruction complete after 0s
+module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["tasks"]: Destroying... [id=sgr-0a23138eb09425cf6]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"]: Destruction complete after 0s
+module.s3.aws_s3_bucket_versioning.this["evidence"]: Destroying... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["lambda"]: Destruction complete after 0s
+module.network.aws_route_table_association.private[1]: Destroying... [id=rtbassoc-0e219a15c6399d846]
+module.s3.aws_s3_bucket_policy.tls_only["input"]: Destruction complete after 0s
+module.security_groups.aws_vpc_security_group_egress_rule.postgres["lambda"]: Destroying... [id=sgr-0f6cb4f6e687c7040]
+module.security_groups.aws_vpc_security_group_egress_rule.https["tasks"]: Destruction complete after 0s
+module.s3.aws_s3_bucket_lifecycle_configuration.this["input"]: Destroying... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"]: Destruction complete after 1s
+module.security_groups.aws_vpc_security_group_egress_rule.postgres["tasks"]: Destroying... [id=sgr-0eb3073c6beb3b9b7]
+module.security_groups.aws_vpc_security_group_egress_rule.https["lambda"]: Destruction complete after 1s
+module.network.aws_route.public_internet: Destroying... [id=r-rtb-00a4d37effa297d6b1080289494]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["input"]: Destruction complete after 1s
+module.s3.aws_s3_bucket_ownership_controls.this["input"]: Destroying... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_ownership_controls.this["evidence"]: Destruction complete after 1s
+module.network.aws_subnet.public: Destroying... [id=subnet-0640ab7d14a245e98]
+module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["tasks"]: Destruction complete after 1s
+module.s3.aws_s3_bucket_public_access_block.this["evidence"]: Destroying... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.network.aws_route_table_association.private[1]: Destruction complete after 1s
+module.s3.aws_s3_bucket_public_access_block.this["lakehouse"]: Destroying... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket_versioning.this["evidence"]: Destruction complete after 1s
+module.s3.aws_s3_bucket_public_access_block.this["input"]: Destroying... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.security_groups.aws_vpc_security_group_egress_rule.postgres["lambda"]: Destruction complete after 1s
+module.network.aws_subnet.private[1]: Destroying... [id=subnet-0349cf1bcadfbce32]
+module.security_groups.aws_vpc_security_group_egress_rule.postgres["tasks"]: Destruction complete after 0s
+module.network.aws_subnet.private[0]: Destroying... [id=subnet-08189dc73d9794c6a]
+module.network.aws_route.public_internet: Destruction complete after 0s
+module.security_groups.aws_security_group.db: Destroying... [id=sg-0b581a5e81a1175ab]
+module.s3.aws_s3_bucket_ownership_controls.this["lakehouse"]: Destruction complete after 1s
+module.security_groups.aws_security_group.tasks: Destroying... [id=sg-0479d9087889ab9a3]
+module.network.aws_subnet.public: Destruction complete after 0s
+module.security_groups.aws_security_group.lambda: Destroying... [id=sg-0dca9622335ee7798]
+module.network.aws_subnet.private[1]: Destruction complete after 0s
+module.network.aws_internet_gateway.this: Destroying... [id=igw-0940b6bcc0f701e66]
+module.s3.aws_s3_bucket_ownership_controls.this["input"]: Destruction complete after 0s
+module.s3.aws_s3_bucket_public_access_block.this["evidence"]: Destruction complete after 0s
+module.network.aws_subnet.private[0]: Destruction complete after 0s
+module.s3.aws_s3_bucket_public_access_block.this["lakehouse"]: Destruction complete after 0s
+module.s3.aws_s3_bucket_public_access_block.this["input"]: Destruction complete after 0s
+module.s3.aws_s3_bucket.this["lakehouse"]: Destroying... [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket.this["evidence"]: Destroying... [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket.this["input"]: Destroying... [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.security_groups.aws_security_group.db: Destruction complete after 0s
+module.s3.aws_s3_bucket.this["input"]: Destruction complete after 1s
+module.s3.aws_s3_bucket.this["lakehouse"]: Destruction complete after 1s
+module.s3.aws_s3_bucket.this["evidence"]: Destruction complete after 1s
+module.security_groups.aws_security_group.lambda: Destruction complete after 1s
+module.network.aws_internet_gateway.this: Destruction complete after 1s
+module.security_groups.aws_security_group.tasks: Destruction complete after 1s
+module.network.aws_vpc_endpoint.s3: Still destroying... [id=vpce-0c55589f95e3943dc, 00m10s elapsed]
+module.network.aws_vpc_endpoint.s3: Destruction complete after 10s
+module.network.aws_route_table.private: Destroying... [id=rtb-08b05409a85835cc1]
+module.network.aws_route_table.public: Destroying... [id=rtb-00a4d37effa297d6b]
+module.network.aws_route_table.private: Destruction complete after 1s
+module.network.aws_route_table.public: Destruction complete after 1s
+module.network.aws_vpc.this: Destroying... [id=vpc-0257bde604c1e6f8f]
+module.network.aws_vpc.this: Destruction complete after 0s
+
+Destroy complete! Resources: 45 destroyed.

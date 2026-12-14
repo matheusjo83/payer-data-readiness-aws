@@ -1,0 +1,14 @@
+checkpoint,status,started,ended,duration,source,errors,limitations
+preflight,observed,2026-12-13T17:08:18Z,2026-12-13T17:08:18Z,unavailable (not recorded),preflight stage record,,
+lease_acquisition,observed,,,unavailable (not recorded),"security.lease (deploy, destroy and audit records)",,
+provisioning,partial,2026-12-13T17:09:09Z,2026-12-13T17:09:20Z,unavailable (not recorded),deploy stage record,,stage outcome: recovery
+post_provision_inventory,observed,,,unavailable (not recorded),infra.observed.resource_count (destroy record),,
+effective_configuration,not_collected,,,unavailable (not recorded),infra.planned.compute (deploy record),,no planned infrastructure record (deploy did not reach the plan)
+execution_start,not_collected,,,unavailable (not recorded),orchestration.executions (smoke records),,no orchestration record (the smoke stage did not run or could not read the history)
+execution_sampling,not_collected,,,unavailable (not recorded),steps.results (task logs (run role)),,"no step result in the task logs (the steps did not run, or their logs were not readable)"
+functional_tests,not_collected,,,unavailable (not recorded),quality.functional (smoke records),,executions or step results missing
+failure_recovery_tests,not_applicable,,,unavailable (not recorded),AWS Evidence Collector,,C1 injects no faults; failure and recovery tests belong to C3
+evidence_export_before_cleanup,failed,2026-12-13T17:09:35Z,2026-12-13T17:09:35Z,unavailable (not recorded),export stage record,campaign lease window known: --lease-valid-until is missing or invalid (the deploy job's output),stage outcome: refused
+cleanup,partial,2026-12-13T17:10:19Z,2026-12-13T17:10:25Z,unavailable (not recorded),destroy stage record,,stage outcome: recovery
+post_cleanup_audit,failed,2026-12-13T17:10:38Z,2026-12-13T17:10:41Z,unavailable (not recorded),audit stage record,audit: failure,stage outcome: failure
+financial_reconciliation,pending,,,unavailable (not recorded),billing (0.8-05),,billing is reconciled after the billing period closes

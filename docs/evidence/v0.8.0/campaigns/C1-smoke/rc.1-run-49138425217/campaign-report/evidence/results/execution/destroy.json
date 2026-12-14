@@ -1,0 +1,32 @@
+{
+  "stage": "destroy",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-13T17:10:19Z",
+  "guards": [
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign record",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [],
+  "outcome": "recovery",
+  "lease": {
+    "adopted": true,
+    "generation": 1
+  },
+  "inconsistencies": [
+    "listing error in awslambda: the eligible set cannot be trusted",
+    "listing error in kms: the eligible set cannot be trusted",
+    "listing error in logs: the eligible set cannot be trusted",
+    "listing error in messaging: the eligible set cannot be trusted"
+  ],
+  "reason": "the deployment is not in a consistent state; nothing was removed",
+  "next": "controlled recovery: cleanup.yml for this deployment (document 19); the state, the lease history and the evidence are kept",
+  "finished_at": "2026-12-13T17:10:25Z"
+}

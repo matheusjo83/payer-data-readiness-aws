@@ -1,0 +1,85 @@
+{
+  "stage": "verify",
+  "deployment_id": "smoke-12142044-8aec",
+  "guards": [
+    {
+      "guard": "inputs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "registry",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "inconsistencies": [],
+  "actions": [],
+  "failures": {},
+  "in_flight": [],
+  "retained": [],
+  "waits": [],
+  "lease": {
+    "deployment_id": "smoke-12142044-8aec",
+    "owner_id": "698c6990d2c64956a68ed72949a7cc14",
+    "generation": 2,
+    "released": true
+  },
+  "registry": {
+    "status": "audited-clean",
+    "result": "updated"
+  },
+  "verdict": "clean",
+  "audit": {
+    "deployment_id": "smoke-12142044-8aec",
+    "region": "us-east-1",
+    "clean": true,
+    "residual": [],
+    "mandatory_waits": [],
+    "listing_errors": {},
+    "services_listed": [
+      "ec2",
+      "elbv2",
+      "rds",
+      "ecs",
+      "ecr",
+      "awslambda",
+      "s3",
+      "logs",
+      "secrets",
+      "states",
+      "scheduler",
+      "messaging",
+      "kms"
+    ],
+    "protected_not_read": [
+      {
+        "service": "lambda",
+        "kind": "function",
+        "id": "pdr-watchdog",
+        "class": "protected permanent",
+        "identified_by": "exact name and execution role",
+        "tags_read": false
+      },
+      {
+        "service": "sns",
+        "kind": "topic",
+        "id": "pdr-guardrails-alerts",
+        "class": "protected permanent",
+        "identified_by": "exact name in the listed account and region",
+        "tags_read": false
+      }
+    ],
+    "outside_campaign_space": {
+      "s3": 1
+    },
+    "in_flight_pending": [],
+    "waited_s": 0
+  },
+  "finished_at": "2026-12-14T20:56:26.893763+00:00"
+}
