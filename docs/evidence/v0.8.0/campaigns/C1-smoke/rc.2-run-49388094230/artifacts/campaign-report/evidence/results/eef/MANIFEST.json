@@ -1,0 +1,198 @@
+{
+ "content_sha256": "62f747671154615f4b4dff5bbadbd54aa11ebcfc5f4bd370e67bab8db2a5380f",
+ "entries": [
+  {
+   "bytes": 71326,
+   "derived_from": [],
+   "path": "cec.json",
+   "role": "original",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "972b9a1509d7006f256fc1ec4db4e3c1c94618c4847112b807e9d3f2a4044245",
+   "transformation": "eef.providers.aws.collectors.to_cec"
+  },
+  {
+   "bytes": 2103,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "chart-costs.svg",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "c8b8505b6e996e5f5d0f503bee168bdeefd630f8972ced2c6b29c4a16bcf8d91",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 2077,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "chart-summary-s.svg",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "bae8ba1ddb6fd6b5724964543e108a5b8a13412da8bf0304dfd22eec5ecdbb77",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 1917,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "chart-tests.svg",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "4aabe51cb634532da1115897b7686f329aadb049ff5d0f20e0365f17d856610b",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 3468,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "chart-timeline.svg",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "a7501ef8e1c8f53fc558aab31837b22b643eca0306f4e83c172489c049ca484a",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 1978,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "checkpoints.csv",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "fea624e354fd9ee9a63933b855aad62521e03dff95080328beb3a06618a704a9",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 371,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "costs.csv",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "e52fc680ee8b9c91f875df1062982e8ecbc79e15347ac78ab271e90106183255",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 2678,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "diagram-planned.svg",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "89a40eef6b2a387e734df8b0b081834dde8bffb7d555c628c512292b7a734d69",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 2327,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "metrics.csv",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "6dd1459026e7d2ea6f708e0734e63b39ab30797de2dba5642ae51b1759024ca6",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 36745,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "report.html",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "4a654e0c05bfe4bb8229dcba3a24ebd1abbfb5577457c11a632fd249e165a9d0",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 17358,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "report.md",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "a1a7c1e66fc468f2f6bf7f5a8199859f349007be908e54e6d9519c62541b4f5a",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 3820,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "resources.csv",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "4042391aaabf19db1e03f0ecfaa1024bde215fd806abc404efabd20387bb79fc",
+   "transformation": "eef.core.report.generate"
+  },
+  {
+   "bytes": 972,
+   "derived_from": [
+    "cec.json"
+   ],
+   "path": "tests.csv",
+   "role": "derived",
+   "sanitization": {
+    "findings": [],
+    "status": "clean"
+   },
+   "sha256": "e0a0c3aad6525395bea36132f81a0a95e00aee43c193b8faaf19437eee88a40a",
+   "transformation": "eef.core.report.generate"
+  }
+ ],
+ "generated_at": "2026-12-14T20:48:15Z",
+ "generator": {
+  "name": "pdr-aws-evidence-collector",
+  "version": "2.0.1"
+ },
+ "integrity_note": "SHA-256 digests prove that each file is unchanged since this manifest was written; they do not prove that the measurements are true (integrity, not authenticity).",
+ "limitations": [],
+ "manifest_schema": "pdr.eef-manifest/1.0",
+ "nondeterministic_fields": [
+  "generated_at"
+ ],
+ "schema_version": "pdr.cec/1.0",
+ "source_commit": "c331c789fbbff490563fecd169f8873f5cefbae1"
+}

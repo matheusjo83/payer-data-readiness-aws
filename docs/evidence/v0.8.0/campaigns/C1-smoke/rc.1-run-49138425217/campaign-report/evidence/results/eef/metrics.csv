@@ -1,0 +1,24 @@
+name,unit,status,aggregation,interval_s,samples,summary,source,context
+infra.planned.resource_count,count,not_collected,last,,0,unavailable (not collected),deploy record,infrastructure
+provision.plan_seconds,s,not_collected,last,,0,unavailable (not collected),deploy record,infrastructure
+provision.apply_seconds,s,not_collected,last,,0,unavailable (not collected),deploy record,infrastructure
+provision.total_seconds,s,observed,last,,0,11 s [observed],deploy record,infrastructure
+orchestration.task_startup_seconds,s,not_collected,last,,0,unavailable (not collected),smoke records,orchestration
+orchestration.task_run_seconds,s,not_collected,last,,0,unavailable (not collected),smoke records,orchestration
+orchestration.failures,count,not_collected,last,,0,unavailable (not collected),smoke records,orchestration
+orchestration.retries,count,not_collected,last,,0,unavailable (not collected),smoke records,orchestration
+orchestration.throttling,count,not_collected,last,,0,unavailable (not collected),smoke records,orchestration
+orchestration.timeouts,count,not_collected,last,,0,unavailable (not collected),smoke records,orchestration
+orchestration.cancellations,count,not_collected,last,,0,unavailable (not collected),smoke records,orchestration
+campaign.workload_seconds,s,not_collected,last,,0,unavailable (not collected),smoke records,orchestration
+performance.memory_peak_mb,MiB,not_collected,last,,0,unavailable (not collected),task logs,performance
+performance.cpu_mean_pct,percent,not_collected,last,,0,unavailable (not collected),task logs,performance
+performance.throughput_bytes_per_s,bytes/s,not_collected,last,,0,unavailable (not collected),derived,performance
+cost.estimate_usd,USD,estimated,last,,0,2.478 USD [estimated],preflight record,costs
+cost.guard,USD,not_collected,last,,0,unavailable (not collected),smoke records,costs
+cost.infrastructure_hours,h,observed,last,,0,0.021 h [observed],report,costs
+cost.execution_estimate_usd,USD,estimated,last,,0,1.08 USD [estimated],report,costs
+cost.billed_usd,USD,not_collected,last,,0,unavailable (not collected),not available at the run,costs
+infra.observed.resource_count,count,observed,last,,0,0 count [observed],destroy record,infrastructure
+cleanup.seconds,s,observed,last,,0,6 s [observed],destroy record,cleanup
+audit.residual_count,count,observed,last,,0,0 count [observed],audit record,audit

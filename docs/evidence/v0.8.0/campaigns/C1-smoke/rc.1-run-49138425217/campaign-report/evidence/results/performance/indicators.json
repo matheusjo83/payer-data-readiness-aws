@@ -1,0 +1,92 @@
+[
+  {
+    "category": "performance",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no step result in the task logs (the steps did not run, or their logs were not readable)"
+    ],
+    "method": "cgroup memory.peak read by pdr-step",
+    "name": "performance.memory_peak_mb",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "MiB",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "performance",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no cgroup CPU sample in the step results"
+    ],
+    "method": "pdr-step cgroup sampler",
+    "name": "performance.cpu_mean_pct",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "percent",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "performance",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no published bytes"
+    ],
+    "method": "derived",
+    "name": "performance.throughput_bytes_per_s",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "derived",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "bytes per second",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "performance",
+    "classification": "not_applicable",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "reserved for C3 (k6)"
+    ],
+    "method": "k6 (C3)",
+    "name": "performance.latency",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "C3",
+    "tier": "c3",
+    "timestamp": null,
+    "unit": "ms percentiles",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "performance",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "needs cloudwatch:GetMetricData, not granted to any campaign role"
+    ],
+    "method": "needs cloudwatch:GetMetricData (not granted)",
+    "name": "performance.database_metrics",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "aws",
+    "source": "not collected",
+    "tier": "future",
+    "timestamp": null,
+    "unit": "metrics",
+    "value": null,
+    "window": null
+  }
+]

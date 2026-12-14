@@ -1,0 +1,251 @@
+{
+  "stage": "deploy",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-14T20:44:25Z",
+  "guards": [
+    {
+      "guard": "campaign known to the controller",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "images pinned by digest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "estimate within allocation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "registry allows a new deployment",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [
+    {
+      "action": "terraform apply",
+      "exit": 1,
+      "interrupted": null,
+      "signals": [],
+      "potentially_started": [
+        {
+          "address": "module.ecs.aws_ecs_cluster.this",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"exec-api\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"exec-smart-api-check\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"exec-smart-failure\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"exec-smart-prior-auth\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"exec-smart-provider-api\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"exec-smart-publish\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"exec-smart-security\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"execution\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"lambda\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"scheduler\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"states\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-api\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-load\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-pipeline\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-smart-api-check\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-smart-clients\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-smart-failure\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-smart-prior-auth\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-smart-provider-api\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-smart-publish\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-smart-security\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.iam.aws_iam_role.this[\"task-utility\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"api\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"load\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"pipeline\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"smart-api-check\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"smart-clients\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"smart-failure\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"smart-prior-auth\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"smart-provider-api\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"smart-publish\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"smart-security\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"states\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_cloudwatch_log_group.this[\"utility\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.observability.aws_sns_topic.alerts",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.rds.aws_db_parameter_group.catalog",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.rds.aws_db_parameter_group.legacy",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.rds.aws_db_subnet_group.this",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.smart_keys.aws_secretsmanager_secret.this[\"admin-patient-access\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.smart_keys.aws_secretsmanager_secret.this[\"admin-provider-access\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.smart_keys.aws_secretsmanager_secret.this[\"failure-check\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.smart_keys.aws_secretsmanager_secret.this[\"gateway-patient-access\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.smart_keys.aws_secretsmanager_secret.this[\"gateway-provider-access\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.smart_keys.aws_secretsmanager_secret.this[\"payer-new-payer\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.smart_keys.aws_secretsmanager_secret.this[\"payer-other-payer\"]",
+          "operation": "Creating"
+        },
+        {
+          "address": "module.smart_keys.aws_secretsmanager_secret.this[\"providers\"]",
+          "operation": "Creating"
+        }
+      ]
+    }
+  ],
+  "outcome": "recovery",
+  "deployment_id": "smoke-12142044-8aec",
+  "name_prefix": "pdr-smoke-12142044-8aec",
+  "expires_at": "2026-12-15T02:44:26Z",
+  "costs": {
+    "allocation_usd": 3.0,
+    "window_hours": 6.0,
+    "estimate_usd": 2.4782,
+    "hourly_usd": 0.41303333333333336
+  },
+  "phase": "apply",
+  "apply_started": true,
+  "registry": "registered",
+  "timings": {
+    "plan_seconds": 4.213,
+    "apply_seconds": 64.523
+  },
+  "plan_problems": [],
+  "reason": "terraform apply failed",
+  "next": "controlled recovery: cleanup.yml for this deployment (document 19); the state, the lease history and the evidence are kept",
+  "finished_at": "2026-12-14T20:45:45Z"
+}

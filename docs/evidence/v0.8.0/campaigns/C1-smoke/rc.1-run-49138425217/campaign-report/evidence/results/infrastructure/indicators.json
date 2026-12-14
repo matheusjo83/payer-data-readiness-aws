@@ -1,0 +1,196 @@
+[
+  {
+    "category": "infrastructure",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no planned infrastructure record (deploy did not reach the plan)"
+    ],
+    "method": "terraform plan JSON, resource_changes with create",
+    "name": "infra.planned.resource_count",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "resources",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no planned infrastructure record (deploy did not reach the plan)"
+    ],
+    "method": "terraform plan JSON",
+    "name": "infra.planned.by_type",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "aws",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "resources per type",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no planned infrastructure record (deploy did not reach the plan)"
+    ],
+    "method": "terraform plan JSON",
+    "name": "infra.planned.compute",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "architecture",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "vCPU units and MiB per task family",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no planned infrastructure record (deploy did not reach the plan)"
+    ],
+    "method": "terraform plan JSON",
+    "name": "infra.planned.database",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "architecture",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "class, GiB, engine",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no planned infrastructure record (deploy did not reach the plan)"
+    ],
+    "method": "terraform plan JSON",
+    "name": "infra.planned.orchestration",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "architecture",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "state machines",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no planned infrastructure record (deploy did not reach the plan)"
+    ],
+    "method": "terraform plan JSON",
+    "name": "infra.planned.log_retention_days",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "aws",
+    "source": "deploy record",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "days",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no timing in the deploy record"
+    ],
+    "method": "monotonic clock around the command",
+    "name": "provision.plan_seconds",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no timing in the deploy record"
+    ],
+    "method": "monotonic clock around the command",
+    "name": "provision.apply_seconds",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "stage record timestamps",
+    "name": "provision.total_seconds",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "deploy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": 11.0,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "inventory before destroy (cleanup role)",
+    "name": "infra.observed.resource_count",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "destroy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "resources",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "infrastructure",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no inventory before destroy"
+    ],
+    "method": "inventory before destroy",
+    "name": "infra.observed.by_kind",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "aws",
+    "source": "destroy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "resources per kind",
+    "value": null,
+    "window": null
+  }
+]

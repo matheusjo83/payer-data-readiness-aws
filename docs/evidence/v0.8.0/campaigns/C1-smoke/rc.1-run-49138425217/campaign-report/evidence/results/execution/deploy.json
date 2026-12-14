@@ -1,0 +1,47 @@
+{
+  "stage": "deploy",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-13T17:09:09Z",
+  "guards": [
+    {
+      "guard": "campaign known to the controller",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "images pinned by digest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "estimate within allocation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "registry allows a new deployment",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [],
+  "outcome": "recovery",
+  "deployment_id": "smoke-12131709-1158",
+  "name_prefix": "pdr-smoke-12131709-1158",
+  "expires_at": "2026-12-13T23:09:09Z",
+  "costs": {
+    "allocation_usd": 3.0,
+    "window_hours": 6.0,
+    "estimate_usd": 2.4782,
+    "hourly_usd": 0.41303333333333336
+  },
+  "registry": "registered",
+  "reason": "terraform plan failed",
+  "next": "controlled recovery: cleanup.yml for this deployment (document 19); the state, the lease history and the evidence are kept",
+  "finished_at": "2026-12-13T17:09:20Z"
+}

@@ -1,0 +1,487 @@
+terraform_data.image_guard[0]: Creating...
+terraform_data.lifetime_guard: Creating...
+terraform_data.image_guard[0]: Creation complete after 0s [id=74969a0e-27da-d02e-b428-c02b7a48bc78]
+terraform_data.lifetime_guard: Creation complete after 0s [id=bcc27be1-d446-a456-fa3a-85753137383b]
+module.iam.aws_iam_role.this["task-smart-api-check"]: Creating...
+module.iam.aws_iam_role.this["exec-smart-prior-auth"]: Creating...
+module.rds.aws_db_parameter_group.legacy: Creating...
+module.iam.aws_iam_role.this["exec-smart-security"]: Creating...
+module.rds.aws_db_parameter_group.catalog: Creating...
+module.iam.aws_iam_role.this["task-smart-clients"]: Creating...
+module.iam.aws_iam_role.this["exec-api"]: Creating...
+module.iam.aws_iam_role.this["execution"]: Creating...
+module.iam.aws_iam_role.this["exec-smart-publish"]: Creating...
+module.iam.aws_iam_role.this["task-utility"]: Creating...
+module.iam.aws_iam_role.this["exec-smart-failure"]: Creating...
+module.iam.aws_iam_role.this["task-api"]: Creating...
+module.iam.aws_iam_role.this["exec-smart-provider-api"]: Creating...
+terraform_data.account_guard: Creating...
+terraform_data.account_guard: Creation complete after 0s [id=ab6eb883-5d97-16e4-ebbb-e92f4496bae5]
+module.iam.aws_iam_role.this["scheduler"]: Creating...
+module.iam.aws_iam_role.this["states"]: Creating...
+module.iam.aws_iam_role.this["task-smart-publish"]: Creating...
+module.iam.aws_iam_role.this["exec-smart-api-check"]: Creating...
+module.iam.aws_iam_role.this["task-smart-provider-api"]: Creating...
+module.iam.aws_iam_role.this["task-load"]: Creating...
+module.iam.aws_iam_role.this["task-smart-security"]: Creating...
+module.iam.aws_iam_role.this["lambda"]: Creating...
+module.iam.aws_iam_role.this["task-smart-failure"]: Creating...
+module.network.aws_vpc.this: Creating...
+module.ecs.aws_ecs_cluster.this: Creating...
+module.observability.aws_sns_topic.alerts: Creating...
+module.iam.aws_iam_role.this["task-pipeline"]: Creating...
+module.iam.aws_iam_role.this["task-smart-prior-auth"]: Creating...
+module.smart_keys.aws_secretsmanager_secret.this["failure-check"]: Creating...
+module.smart_keys.aws_secretsmanager_secret.this["payer-other-payer"]: Creating...
+module.smart_keys.aws_secretsmanager_secret.this["providers"]: Creating...
+module.smart_keys.aws_secretsmanager_secret.this["payer-new-payer"]: Creating...
+module.smart_keys.aws_secretsmanager_secret.this["admin-provider-access"]: Creating...
+module.smart_keys.aws_secretsmanager_secret.this["gateway-provider-access"]: Creating...
+module.smart_keys.aws_secretsmanager_secret.this["gateway-patient-access"]: Creating...
+module.s3.aws_s3_bucket.this["evidence"]: Creating...
+module.smart_keys.aws_secretsmanager_secret.this["admin-patient-access"]: Creating...
+module.s3.aws_s3_bucket.this["input"]: Creating...
+module.s3.aws_s3_bucket.this["lakehouse"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["smart-clients"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["utility"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["pipeline"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["smart-api-check"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["smart-publish"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["api"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["states"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["smart-security"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["load"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["smart-provider-api"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["smart-failure"]: Creating...
+module.observability.aws_cloudwatch_log_group.this["smart-prior-auth"]: Creating...
+module.s3.aws_s3_bucket.this["input"]: Creation complete after 3s [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket.this["evidence"]: Creation complete after 3s [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.network.aws_vpc.this: Creation complete after 3s [id=vpc-0257bde604c1e6f8f]
+module.security_groups.aws_security_group.db: Creating...
+module.network.aws_subnet.public: Creating...
+module.network.aws_internet_gateway.this: Creating...
+module.security_groups.aws_security_group.tasks: Creating...
+module.network.aws_route_table.private: Creating...
+module.network.aws_subnet.private[1]: Creating...
+module.network.aws_route_table.public: Creating...
+module.network.aws_subnet.private[0]: Creating...
+aws_default_security_group.locked: Creating...
+module.s3.aws_s3_bucket.this["lakehouse"]: Creation complete after 3s [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.security_groups.aws_security_group.lambda: Creating...
+module.network.aws_internet_gateway.this: Creation complete after 1s [id=igw-0940b6bcc0f701e66]
+module.s3.aws_s3_bucket_versioning.this["input"]: Creating...
+module.network.aws_route_table.public: Creation complete after 1s [id=rtb-00a4d37effa297d6b]
+module.s3.aws_s3_bucket_versioning.this["evidence"]: Creating...
+module.network.aws_route_table.private: Creation complete after 1s [id=rtb-08b05409a85835cc1]
+module.s3.aws_s3_bucket_public_access_block.this["input"]: Creating...
+module.network.aws_subnet.private[0]: Creation complete after 1s [id=subnet-08189dc73d9794c6a]
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["input"]: Creating...
+module.network.aws_subnet.public: Creation complete after 1s [id=subnet-0640ab7d14a245e98]
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["evidence"]: Creating...
+module.network.aws_subnet.private[1]: Creation complete after 1s [id=subnet-0349cf1bcadfbce32]
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["lakehouse"]: Creating...
+module.s3.aws_s3_bucket_public_access_block.this["input"]: Creation complete after 0s [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_public_access_block.this["evidence"]: Creating...
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["input"]: Creation complete after 0s [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_public_access_block.this["lakehouse"]: Creating...
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["evidence"]: Creation complete after 0s [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"]: Creating...
+module.s3.aws_s3_bucket_server_side_encryption_configuration.this["lakehouse"]: Creation complete after 0s [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"]: Creating...
+module.s3.aws_s3_bucket_public_access_block.this["evidence"]: Creation complete after 0s [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["input"]: Creating...
+module.s3.aws_s3_bucket_public_access_block.this["lakehouse"]: Creation complete after 0s [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket_ownership_controls.this["input"]: Creating...
+aws_default_security_group.locked: Creation complete after 2s [id=sg-0f3a97dd6f1378806]
+module.s3.aws_s3_bucket_ownership_controls.this["evidence"]: Creating...
+module.s3.aws_s3_bucket_ownership_controls.this["input"]: Creation complete after 1s [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.s3.aws_s3_bucket_ownership_controls.this["lakehouse"]: Creating...
+module.s3.aws_s3_bucket_ownership_controls.this["evidence"]: Creation complete after 0s [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.data.aws_iam_policy_document.tls_only["input"]: Reading...
+module.s3.data.aws_iam_policy_document.tls_only["input"]: Read complete after 0s [id=1790315511]
+module.s3.data.aws_iam_policy_document.tls_only["lakehouse"]: Reading...
+module.s3.data.aws_iam_policy_document.tls_only["lakehouse"]: Read complete after 0s [id=3628602996]
+module.s3.data.aws_iam_policy_document.tls_only["evidence"]: Reading...
+module.s3.data.aws_iam_policy_document.tls_only["evidence"]: Read complete after 0s [id=1266802903]
+module.network.aws_route.public_internet: Creating...
+module.s3.aws_s3_bucket_versioning.this["input"]: Creation complete after 1s [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.network.aws_vpc_endpoint.s3: Creating...
+module.s3.aws_s3_bucket_versioning.this["evidence"]: Creation complete after 1s [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.network.aws_route_table_association.public: Creating...
+module.security_groups.aws_security_group.db: Creation complete after 2s [id=sg-0b581a5e81a1175ab]
+module.network.aws_route_table_association.private[1]: Creating...
+module.s3.aws_s3_bucket_ownership_controls.this["lakehouse"]: Creation complete after 0s [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.network.aws_route_table_association.private[0]: Creating...
+module.security_groups.aws_security_group.tasks: Creation complete after 2s [id=sg-0479d9087889ab9a3]
+module.security_groups.aws_security_group.lambda: Creation complete after 2s [id=sg-0dca9622335ee7798]
+module.s3.aws_s3_bucket_policy.tls_only["lakehouse"]: Creating...
+module.s3.aws_s3_bucket_policy.tls_only["evidence"]: Creating...
+module.s3.aws_s3_bucket_policy.tls_only["lakehouse"]: Creation complete after 1s [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket_policy.tls_only["input"]: Creating...
+module.s3.aws_s3_bucket_policy.tls_only["evidence"]: Creation complete after 1s [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.security_groups.aws_vpc_security_group_egress_rule.https["tasks"]: Creating...
+module.network.aws_route_table_association.public: Creation complete after 1s [id=rtbassoc-0c3fb86e991dc7bbd]
+module.security_groups.aws_vpc_security_group_egress_rule.https["lambda"]: Creating...
+module.network.aws_route_table_association.private[1]: Creation complete after 1s [id=rtbassoc-0e219a15c6399d846]
+module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["lambda"]: Creating...
+module.network.aws_route.public_internet: Creation complete after 1s [id=r-rtb-00a4d37effa297d6b1080289494]
+module.security_groups.aws_vpc_security_group_egress_rule.postgres["lambda"]: Creating...
+module.network.aws_route_table_association.private[0]: Creation complete after 1s [id=rtbassoc-058940390e8764ee7]
+module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["tasks"]: Creating...
+module.security_groups.aws_vpc_security_group_egress_rule.https["lambda"]: Creation complete after 0s [id=sgr-0839fd974a1458da4]
+module.security_groups.aws_vpc_security_group_egress_rule.postgres["tasks"]: Creating...
+module.s3.aws_s3_bucket_policy.tls_only["input"]: Creation complete after 0s [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+module.rds.aws_db_subnet_group.this: Creating...
+module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["lambda"]: Creation complete after 0s [id=sgr-04b28a2a89ec0751f]
+module.security_groups.aws_vpc_security_group_egress_rule.https["tasks"]: Creation complete after 0s [id=sgr-063824b67a6ff8bf9]
+module.security_groups.aws_vpc_security_group_egress_rule.postgres["lambda"]: Creation complete after 0s [id=sgr-0f6cb4f6e687c7040]
+module.security_groups.aws_vpc_security_group_ingress_rule.db_from_clients["tasks"]: Creation complete after 0s [id=sgr-0a23138eb09425cf6]
+module.security_groups.aws_vpc_security_group_egress_rule.postgres["tasks"]: Creation complete after 0s [id=sgr-0eb3073c6beb3b9b7]
+module.network.aws_vpc_endpoint.s3: Creation complete after 8s [id=vpce-0c55589f95e3943dc]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"]: Still creating... [00m10s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"]: Still creating... [00m10s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["input"]: Still creating... [00m10s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"]: Still creating... [00m20s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"]: Still creating... [00m20s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["input"]: Still creating... [00m20s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"]: Still creating... [00m30s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"]: Still creating... [00m30s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["input"]: Still creating... [00m30s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"]: Still creating... [00m40s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"]: Still creating... [00m40s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["input"]: Still creating... [00m40s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"]: Still creating... [00m50s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"]: Still creating... [00m50s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["input"]: Still creating... [00m50s elapsed]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["lakehouse"]: Creation complete after 56s [id=pdr-smoke-12142044-8aec-lake-8096e4afca23e25078344c3f2f]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["evidence"]: Creation complete after 57s [id=pdr-smoke-12142044-8aec-ev-c4240bbe93e9c6068f69f8f54a]
+module.s3.aws_s3_bucket_lifecycle_configuration.this["input"]: Creation complete after 57s [id=pdr-smoke-12142044-8aec-in-000c3b28dadc0e3d3362c72136]
+
+Error: creating ECS Cluster (pdr-smoke-12142044-8aec): operation error ECS: CreateCluster, https response error StatusCode: 400, RequestID: 70c957b6-2edd-4251-b040-0b220ebf2644, AccessDeniedException: User: <arn-1> is not authorized to perform: ecs:TagResource on resource: <arn-2> with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.ecs.aws_ecs_cluster.this,
+  on ../../modules/ecs/main.tf line 7, in resource "aws_ecs_cluster" "this":
+   7: resource "aws_ecs_cluster" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-exec-smart-api-check): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 4bed28af-60e9-44de-b3e8-0cac5632d254, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-4> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/3gjnynjzupuxm7ucw87wxzksi for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 3gjnynjzupuxm7ucw87wxzksi
+
+  with module.iam.aws_iam_role.this["exec-smart-api-check"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-smart-publish): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 96a2e535-98f0-4b67-8702-5d3066288b24, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-6> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/c7m14v4vdfvhra16jub9y332d for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: c7m14v4vdfvhra16jub9y332d
+
+  with module.iam.aws_iam_role.this["task-smart-publish"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-exec-smart-security): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 17d9d68a-e078-4f4d-9b74-58fc36f22f66, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-7> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/3ozlz0mjgn2f53diwatp6u5e4 for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 3ozlz0mjgn2f53diwatp6u5e4
+
+  with module.iam.aws_iam_role.this["exec-smart-security"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-smart-api-check): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 55f0150a-6733-4965-8401-d7eda1804b6a, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-8> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/d7pnltv5jwe2ymkpduz8hozvo for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: d7pnltv5jwe2ymkpduz8hozvo
+
+  with module.iam.aws_iam_role.this["task-smart-api-check"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-smart-provider-api): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: d501ed1a-26d5-4ed3-aedb-71e66ab2dde3, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-9> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/a54mhtpggxbtoxvr1snmd9z4l for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: a54mhtpggxbtoxvr1snmd9z4l
+
+  with module.iam.aws_iam_role.this["task-smart-provider-api"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-scheduler): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 2cea42ff-3feb-4b7c-93cf-c53b91a8f45e, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-10> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/7g9nayjhqyfiuxcgdp6hxa88j for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 7g9nayjhqyfiuxcgdp6hxa88j
+
+  with module.iam.aws_iam_role.this["scheduler"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-pipeline): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: f32930ca-234b-446d-af67-f74345147f56, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-11> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/27b2c2k7fb00rof1ctjls8ke for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 27b2c2k7fb00rof1ctjls8ke
+
+  with module.iam.aws_iam_role.this["task-pipeline"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-exec-smart-provider-api): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 28b59b00-cf7d-4186-812b-8670b6786f01, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-12> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/d7pnltv5jwe2ymkpduz8hozvq for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: d7pnltv5jwe2ymkpduz8hozvq
+
+  with module.iam.aws_iam_role.this["exec-smart-provider-api"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-smart-prior-auth): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 1fd237b2-1a96-44c7-bc52-f8ec273eebc5, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-13> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/b479x53hy46fxs379cs41h4er for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: b479x53hy46fxs379cs41h4er
+
+  with module.iam.aws_iam_role.this["task-smart-prior-auth"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-utility): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 05a14629-3295-4750-8e5b-81e8f1cfc5c1, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-14> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/riasjyecaxy9nb6rdhuuzhod for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: riasjyecaxy9nb6rdhuuzhod
+
+  with module.iam.aws_iam_role.this["task-utility"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-smart-clients): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: f4b03e65-afc5-4a7e-9656-5c1f982b8e00, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-15> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/7g9nayjhqyfiuxcgdp6hxa88i for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 7g9nayjhqyfiuxcgdp6hxa88i
+
+  with module.iam.aws_iam_role.this["task-smart-clients"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-smart-failure): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 9b75d737-b64f-4536-8845-fe7449a5540c, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-16> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/e59iogjlzfqdsmwnd85ob7b31 for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: e59iogjlzfqdsmwnd85ob7b31
+
+  with module.iam.aws_iam_role.this["task-smart-failure"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-lambda): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: aa5dad34-5ead-4b10-85b1-6f1b79bdddfd, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-17> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/1zgc1p91pt2n6p5iuxl8yp8ri for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 1zgc1p91pt2n6p5iuxl8yp8ri
+
+  with module.iam.aws_iam_role.this["lambda"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-exec-smart-publish): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 657ba0f8-7770-4ec9-8b87-2652477e719a, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-18> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/3gjnynjzupuxm7ucw87wxzksh for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 3gjnynjzupuxm7ucw87wxzksh
+
+  with module.iam.aws_iam_role.this["exec-smart-publish"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-api): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 30d636f3-b4eb-4c01-bbdf-574e881f9515, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-19> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/9ik88cw6ywfdspf4zd6qcbmih for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 9ik88cw6ywfdspf4zd6qcbmih
+
+  with module.iam.aws_iam_role.this["task-api"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-exec-smart-prior-auth): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 9372718d-dd50-4b1b-a23d-4e876c2fb87a, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-20> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/6uwr9131v1p7kq8m8p72kq2i9 for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 6uwr9131v1p7kq8m8p72kq2i9
+
+  with module.iam.aws_iam_role.this["exec-smart-prior-auth"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-load): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 50efd508-d7f9-4d7c-9f4b-ebed1d42ba25, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-21> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/d58s542halco6xty4evp0tjds for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: d58s542halco6xty4evp0tjds
+
+  with module.iam.aws_iam_role.this["task-load"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-exec-api): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: d01766f7-ed22-45af-95b8-c985fba8818f, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-22> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/91ki6s2xgvxmd88evzcjlqa2q for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 91ki6s2xgvxmd88evzcjlqa2q
+
+  with module.iam.aws_iam_role.this["exec-api"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-states): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 81832db6-fc7c-4ed3-a2c3-017ad69e4d21, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-23> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/f3bycleqgc2mub1z5tzuj2z6n for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: f3bycleqgc2mub1z5tzuj2z6n
+
+  with module.iam.aws_iam_role.this["states"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-exec-smart-failure): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 6512af60-8509-4830-9f78-780f3c697546, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-24> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/91ki6s2xgvxmd88evzcjlqa2r for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 91ki6s2xgvxmd88evzcjlqa2r
+
+  with module.iam.aws_iam_role.this["exec-smart-failure"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-smart-security): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: bf88fe50-832c-467a-a4bf-255e0cf9619f, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-25> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/3is2t3akyzfrn5leo7dyxy1gg for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 3is2t3akyzfrn5leo7dyxy1gg
+
+  with module.iam.aws_iam_role.this["task-smart-security"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating IAM Role (pdr-smoke-12142044-8aec-task-exec): operation error IAM: CreateRole, https response error StatusCode: 403, RequestID: 1efe74c3-f86d-468d-b307-e2a4af196ce2, api error AccessDenied: User: <arn-1> is not authorized to perform: iam:TagRole on resource: <arn-26> with an explicit deny in an identity-based policy: <arn-5> Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/1gak2nfkbd4vo3cckwd0pwl5v for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: 1gak2nfkbd4vo3cckwd0pwl5v
+
+  with module.iam.aws_iam_role.this["execution"],
+  on ../../modules/iam-campaign/main.tf line 271, in resource "aws_iam_role" "this":
+ 271: resource "aws_iam_role" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/pipeline): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: 28991e85-36d3-447e-a58b-6bf5f9e35585, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["pipeline"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/smart-api-check): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: 9f36aff9-abf9-4db9-9ce3-bc406f7ffeba, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["smart-api-check"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/utility): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: c87da057-85ea-4671-979a-7d2739f0d055, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["utility"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/smart-publish): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: 2a4c5b1e-49d2-4e32-93e1-a154ad795a6d, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["smart-publish"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/api): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: 3e819e0e-7c95-4ed1-88b8-f1e7bd6158e9, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["api"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/smart-provider-api): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: 79b78266-b1f3-475d-97af-9728280b8545, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["smart-provider-api"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/smart-prior-auth): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: ea319931-8910-44e8-a889-4129e3d36099, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["smart-prior-auth"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/states): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: 74c76aca-4f70-4587-aab8-0cea80117fd9, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["states"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/load): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: ea35f211-5101-4413-ad69-43ea8cddaf4e, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["load"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/smart-clients): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: a10f0351-d599-4908-9234-95f5c596f3c0, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["smart-clients"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/smart-security): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: a102c559-be5f-450e-83f1-8cb316eb6134, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["smart-security"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating CloudWatch Logs Log Group (/pdr/pdr-smoke-12142044-8aec/smart-failure): operation error CloudWatch Logs: CreateLogGroup, https response error StatusCode: 400, RequestID: 7249009e-0dc5-4db1-b70d-1c5147862ebb, AccessDeniedException: User with accountId: <account-1> is not authorized to perform CreateLogGroup with Tags. An additional permission "logs:TagResource" is required.
+
+  with module.observability.aws_cloudwatch_log_group.this["smart-failure"],
+  on ../../modules/observability/main.tf line 6, in resource "aws_cloudwatch_log_group" "this":
+   6: resource "aws_cloudwatch_log_group" "this" {
+
+
+Error: creating SNS Topic (pdr-smoke-12142044-8aec-alerts): operation error SNS: CreateTopic, https response error StatusCode: 403, RequestID: 13d16abe-f85e-5c97-8afb-0924af22cebe, AuthorizationError: User: <arn-1> is not authorized to perform: SNS:TagResource on resource: <arn-27> with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.observability.aws_sns_topic.alerts,
+  on ../../modules/observability/main.tf line 15, in resource "aws_sns_topic" "alerts":
+  15: resource "aws_sns_topic" "alerts" {
+
+
+Error: creating RDS DB Subnet Group (pdr-smoke-12142044-8aec-db): operation error RDS: CreateDBSubnetGroup, https response error StatusCode: 403, RequestID: fc2b9a76-4cfc-487e-9c80-8ff0bf96c933, api error AccessDenied: User: <arn-1> is not authorized to perform: rds:AddTagsToResource on resource: <arn-28> with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.rds.aws_db_subnet_group.this,
+  on ../../modules/rds/main.tf line 16, in resource "aws_db_subnet_group" "this":
+  16: resource "aws_db_subnet_group" "this" {
+
+
+Error: creating RDS DB Parameter Group (pdr-smoke-12142044-8aec-legacy-pg16): operation error RDS: CreateDBParameterGroup, https response error StatusCode: 403, RequestID: 322ae0e5-d6ce-4d5b-b752-a807cbb1e7ea, api error AccessDenied: User: <arn-1> is not authorized to perform: rds:AddTagsToResource on resource: <arn-29> with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.rds.aws_db_parameter_group.legacy,
+  on ../../modules/rds/main.tf line 22, in resource "aws_db_parameter_group" "legacy":
+  22: resource "aws_db_parameter_group" "legacy" {
+
+
+Error: creating RDS DB Parameter Group (pdr-smoke-12142044-8aec-catalog-pg16): operation error RDS: CreateDBParameterGroup, https response error StatusCode: 403, RequestID: 2a42563a-8dfb-4d8c-b984-0509fb136973, api error AccessDenied: User: <arn-1> is not authorized to perform: rds:AddTagsToResource on resource: <arn-30> with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.rds.aws_db_parameter_group.catalog,
+  on ../../modules/rds/main.tf line 47, in resource "aws_db_parameter_group" "catalog":
+  47: resource "aws_db_parameter_group" "catalog" {
+
+
+Error: creating Secrets Manager Secret (pdr-smoke-12142044-8aec/smart/payer-new-payer): operation error Secrets Manager: CreateSecret, https response error StatusCode: 400, RequestID: a6cc52db-9579-4be9-b1ba-0e7d8067699f, api error AccessDeniedException: User: <arn-1> is not authorized to perform: secretsmanager:TagResource on resource: pdr-smoke-12142044-8aec/smart/payer-new-payer with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.smart_keys.aws_secretsmanager_secret.this["payer-new-payer"],
+  on ../../modules/smart-keys/main.tf line 12, in resource "aws_secretsmanager_secret" "this":
+  12: resource "aws_secretsmanager_secret" "this" {
+
+
+Error: creating Secrets Manager Secret (pdr-smoke-12142044-8aec/smart/gateway-patient-access): operation error Secrets Manager: CreateSecret, https response error StatusCode: 400, RequestID: d0201a66-22b2-4e09-87a8-46d9e55c00dc, api error AccessDeniedException: User: <arn-1> is not authorized to perform: secretsmanager:TagResource on resource: pdr-smoke-12142044-8aec/smart/gateway-patient-access with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.smart_keys.aws_secretsmanager_secret.this["gateway-patient-access"],
+  on ../../modules/smart-keys/main.tf line 12, in resource "aws_secretsmanager_secret" "this":
+  12: resource "aws_secretsmanager_secret" "this" {
+
+
+Error: creating Secrets Manager Secret (pdr-smoke-12142044-8aec/smart/failure-check): operation error Secrets Manager: CreateSecret, https response error StatusCode: 400, RequestID: 7716c1c4-a7e2-4e77-a819-e0bbc034d41f, api error AccessDeniedException: User: <arn-1> is not authorized to perform: secretsmanager:TagResource on resource: pdr-smoke-12142044-8aec/smart/failure-check with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.smart_keys.aws_secretsmanager_secret.this["failure-check"],
+  on ../../modules/smart-keys/main.tf line 12, in resource "aws_secretsmanager_secret" "this":
+  12: resource "aws_secretsmanager_secret" "this" {
+
+
+Error: creating Secrets Manager Secret (pdr-smoke-12142044-8aec/smart/payer-other-payer): operation error Secrets Manager: CreateSecret, https response error StatusCode: 400, RequestID: b91a42b6-280d-4bdc-8127-19c0d8c04dd4, api error AccessDeniedException: User: <arn-1> is not authorized to perform: secretsmanager:TagResource on resource: pdr-smoke-12142044-8aec/smart/payer-other-payer with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.smart_keys.aws_secretsmanager_secret.this["payer-other-payer"],
+  on ../../modules/smart-keys/main.tf line 12, in resource "aws_secretsmanager_secret" "this":
+  12: resource "aws_secretsmanager_secret" "this" {
+
+
+Error: creating Secrets Manager Secret (pdr-smoke-12142044-8aec/smart/admin-patient-access): operation error Secrets Manager: CreateSecret, https response error StatusCode: 400, RequestID: f847f8be-1a2f-4fa6-ac59-6a0409dc14b7, api error AccessDeniedException: User: <arn-1> is not authorized to perform: secretsmanager:TagResource on resource: pdr-smoke-12142044-8aec/smart/admin-patient-access with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.smart_keys.aws_secretsmanager_secret.this["admin-patient-access"],
+  on ../../modules/smart-keys/main.tf line 12, in resource "aws_secretsmanager_secret" "this":
+  12: resource "aws_secretsmanager_secret" "this" {
+
+
+Error: creating Secrets Manager Secret (pdr-smoke-12142044-8aec/smart/providers): operation error Secrets Manager: CreateSecret, https response error StatusCode: 400, RequestID: eb5662ba-d1bd-44f8-a853-49c4850fd090, api error AccessDeniedException: User: <arn-1> is not authorized to perform: secretsmanager:TagResource on resource: pdr-smoke-12142044-8aec/smart/providers with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.smart_keys.aws_secretsmanager_secret.this["providers"],
+  on ../../modules/smart-keys/main.tf line 12, in resource "aws_secretsmanager_secret" "this":
+  12: resource "aws_secretsmanager_secret" "this" {
+
+
+Error: creating Secrets Manager Secret (pdr-smoke-12142044-8aec/smart/admin-provider-access): operation error Secrets Manager: CreateSecret, https response error StatusCode: 400, RequestID: 3fe83f0c-a4b4-4db8-a3ed-ac2c7d51ad37, api error AccessDeniedException: User: <arn-1> is not authorized to perform: secretsmanager:TagResource on resource: pdr-smoke-12142044-8aec/smart/admin-provider-access with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.smart_keys.aws_secretsmanager_secret.this["admin-provider-access"],
+  on ../../modules/smart-keys/main.tf line 12, in resource "aws_secretsmanager_secret" "this":
+  12: resource "aws_secretsmanager_secret" "this" {
+
+
+Error: creating Secrets Manager Secret (pdr-smoke-12142044-8aec/smart/gateway-provider-access): operation error Secrets Manager: CreateSecret, https response error StatusCode: 400, RequestID: 64be8981-175a-4ffc-893e-5f176d98df01, api error AccessDeniedException: User: <arn-1> is not authorized to perform: secretsmanager:TagResource on resource: pdr-smoke-12142044-8aec/smart/gateway-provider-access with an explicit deny in an identity-based policy: <arn-3>
+
+  with module.smart_keys.aws_secretsmanager_secret.this["gateway-provider-access"],
+  on ../../modules/smart-keys/main.tf line 12, in resource "aws_secretsmanager_secret" "this":
+  12: resource "aws_secretsmanager_secret" "this" {
+

@@ -1,0 +1,200 @@
+[
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history)"
+    ],
+    "method": "Step Functions execution history (run role)",
+    "name": "orchestration.executions",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "list",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history)"
+    ],
+    "method": "Step Functions execution history",
+    "name": "orchestration.states",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "list",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history); or no task description in the history"
+    ],
+    "method": "task description in the history (runTask.sync)",
+    "name": "orchestration.task_exit_codes",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "exit codes",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history)"
+    ],
+    "method": "task description timestamps",
+    "name": "orchestration.task_startup_seconds",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history)"
+    ],
+    "method": "task description timestamps",
+    "name": "orchestration.task_run_seconds",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history)"
+    ],
+    "method": "execution history",
+    "name": "orchestration.failures",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history)"
+    ],
+    "method": "execution history (a state scheduled again)",
+    "name": "orchestration.retries",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history)"
+    ],
+    "method": "execution history",
+    "name": "orchestration.throttling",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history)"
+    ],
+    "method": "execution history",
+    "name": "orchestration.timeouts",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history)"
+    ],
+    "method": "execution history and stage records",
+    "name": "orchestration.cancellations",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no orchestration record (the smoke stage did not run or could not read the history); or an execution did not finish"
+    ],
+    "method": "execution history",
+    "name": "campaign.workload_seconds",
+    "run": "aws/unknown/C1-smoke/smoke-12142044-8aec",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": null,
+    "window": null
+  }
+]

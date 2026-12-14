@@ -1,0 +1,9 @@
+{
+  "provider": "aws",
+  "campaign": "C1-smoke",
+  "release": "unknown",
+  "deployment_id": "smoke-12131709-1158",
+  "region": "us-east-1",
+  "phase": "final",
+  "fixture": false
+}

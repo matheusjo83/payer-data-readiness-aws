@@ -1,0 +1,69 @@
+[
+  {
+    "category": "audit",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "audit role inventory",
+    "name": "audit.residual_count",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "audit record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "resources",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "audit",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "audit record",
+    "name": "audit.result",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "audit record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "outcome",
+    "value": {
+      "agreement": "consistent",
+      "outcome": "failure"
+    },
+    "window": null
+  },
+  {
+    "category": "audit",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "audit record",
+    "name": "audit.lease_status",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "audit record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "held",
+    "window": null
+  },
+  {
+    "category": "audit",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "report",
+    "name": "audit.audited_clean",
+    "run": "aws/unknown/C1-smoke/smoke-12131709-1158",
+    "scope": "common",
+    "source": "report",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "boolean",
+    "value": false,
+    "window": null
+  }
+]

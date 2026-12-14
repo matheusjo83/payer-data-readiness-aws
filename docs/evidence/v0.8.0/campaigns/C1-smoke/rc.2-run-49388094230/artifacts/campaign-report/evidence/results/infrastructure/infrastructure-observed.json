@@ -1,0 +1,72 @@
+{
+  "resource_count": 14,
+  "by_kind": {
+    "bucket": 3,
+    "internet-gateway": 1,
+    "route-table": 2,
+    "security-group": 3,
+    "subnet": 3,
+    "vpc": 1,
+    "vpc-endpoint": 1
+  },
+  "resources": [
+    {
+      "kind": "vpc-endpoint",
+      "state": "available",
+      "type": "Gateway"
+    },
+    {
+      "kind": "vpc",
+      "state": "available",
+      "is_default": false
+    },
+    {
+      "kind": "subnet",
+      "state": "available"
+    },
+    {
+      "kind": "subnet",
+      "state": "available"
+    },
+    {
+      "kind": "subnet",
+      "state": "available"
+    },
+    {
+      "kind": "security-group",
+      "state": null
+    },
+    {
+      "kind": "security-group",
+      "state": null
+    },
+    {
+      "kind": "security-group",
+      "state": null
+    },
+    {
+      "kind": "internet-gateway",
+      "state": null
+    },
+    {
+      "kind": "route-table",
+      "state": null
+    },
+    {
+      "kind": "route-table",
+      "state": null
+    },
+    {
+      "kind": "bucket",
+      "state": null
+    },
+    {
+      "kind": "bucket",
+      "state": null
+    },
+    {
+      "kind": "bucket",
+      "state": null
+    }
+  ]
+}
