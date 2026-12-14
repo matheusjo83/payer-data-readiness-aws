@@ -1,5 +1,30 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-14 (Claude Code, session close: C1 cycle 1 ready, GO)
+
+**Start here:** this checkpoint, then [rc.2 publication](../evidence/v0.8.0/rc2-publication.md).
+
+- `main` at `00799e5` (merge of #69), six required checks green (run 49191424746). No open pull request.
+- rc.2 `authorized` (D-96), X2 `c331c789fbbff490563fecd169f8873f5cefbae1`, tag `v0.8.0-rc.2`; digest
+  `sha256:5d60baeb…8f82b` recorded; `candidate.py --from-tag --images`: admitted. Full provenance
+  verification passed (Sigstore chain, Rekor).
+- **O-3 done:** the owner enabled `campaign.yml` (state `active`); no campaign dispatched.
+- **C1 go/no-go: GO**, 17 of 17 (read only, 2026-12-14): registry `smoke-12131709-1158`
+  `audited-clean` (the only entry); all 5 leases `released`; watchdog schedule `DISABLED`; 0 resources
+  tagged `pdr:campaign`; budgets USD 50, month spend 0.00, forecast 0.30 (AWS budget figures);
+  `aws-campaign` needs the owner's approval.
+- **Finance:** USD 50 total, USD 15 reserve, USD 3 C1 cap; rc.1 USD 0.01 recorded; rc.2 cap USD 2.99;
+  C1 projection USD 2.47 to 2.49 (estimates, gross list prices; nothing billed is confirmed).
+- **EEF 1.0.0** stays the official framework (72 indicators, 58 required for C1, 13 checkpoints,
+  K1–K9 offline). The C1 attempt 1 package (run 49138425217, `campaign-report`, expires 2027-03-13)
+  was downloaded and verified (41 checksums, EEF manifest clean, sanitizer 0 replacements) and kept
+  outside the repository for the C1 evidence pull request. NOT SHOWN EQUIVALENT unchanged.
+- Editorial backlog 0.8-57 to 0.8-61 (not C1 blockers); 0.8-56 (tag-triggered workflows).
+- **Next (owner):** `gh workflow run campaign.yml --ref main -f release=v0.8.0-rc.2 -f campaign=C1-smoke -f execution=1`,
+  then approve `aws-campaign`. Agent: follow read only, apply the stop criteria, collect the EEF
+  package, export, cleanup and audit; report; cycle 2 only after full success of cycle 1 and the
+  owner's decision. No C2 or C3.
+
 ## Verified checkpoint — 2026-12-14 (Claude Code, rc.2 published, D-96 steps 1 to 4)
 
 **Start here:** [rc.2 publication](../evidence/v0.8.0/rc2-publication.md).

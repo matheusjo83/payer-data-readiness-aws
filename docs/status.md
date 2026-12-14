@@ -211,6 +211,8 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         admitted; `publish.yml` run 49187482014 pushed digest `sha256:5d60baeb…8f82b` (scan Critical 0); full `gh attestation verify`
         passed (chain, Rekor, four negative controls). Digest record pull request open. See
         [rc.2 publication](evidence/v0.8.0/rc2-publication.md). Next: O-3, go/no-go, C1 cycle 1.
+      - **2026-12-14 O-3 done and C1 go/no-go GO (17 of 17):** `campaign.yml` active; nothing dispatched; registry
+        `audited-clean`, leases released, watchdog disabled, no campaign resources. Next: C1 cycle 1 (owner dispatch).
       - **2026-12-13 O-2 complete; O-3 (D-94):** #59 merged (`1611508`); rc.1 admitted for C1-smoke with its digest. The O-3
         records pull request (the `campaign.yml` copy and its manifest) replaces #49, which is closed
         ([O-3 record](evidence/v0.8.0/o3-activation.md)). The C1 dispatch is not authorized yet.
