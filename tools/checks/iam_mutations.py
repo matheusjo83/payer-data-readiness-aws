@@ -254,6 +254,21 @@ MUTATIONS += [
              'role       = aws_iam_role.github["run"].name\n  policy_arn = aws_iam_policy.deploy_tag_control.arn', IAM),
 ]
 
+# 0.8-66 (C1 rc.3 cycle 1): the state machine definition check, alone, in the region, on the two roles
+# that run terraform plans (deploy; cleanup, whose destroy plans first) and on no other.
+_VALIDATE = '{ Sid = "ValidateStateMachines", Effect = "Allow", Action = ["states:ValidateStateMachineDefinition"], Resource = "*", Condition = local.in_region },'
+_DEPLOY_VALIDATE = '    # touched): "*" in this region is the narrowest scope AWS supports.\n    ' + _VALIDATE
+_CLEANUP_VALIDATE = "    # (cleanup execute 49459007598 stopped there). Read-only; same narrowest scope as deploy's.\n    " + _VALIDATE
+_AUDIT_READ = 'concat(local.read_only_actions, ["iam:GetRole", "iam:ListRoles", "iam:ListRoleTags"])'
+MUTATIONS += [
+    Mutation("rc4-validate-any-region", f"{IAM}/main.tf", _DEPLOY_VALIDATE, _DEPLOY_VALIDATE.replace(", Condition = local.in_region", ""), IAM),
+    Mutation("rc4-validate-widened", f"{IAM}/main.tf", _DEPLOY_VALIDATE,
+             _DEPLOY_VALIDATE.replace('["states:ValidateStateMachineDefinition"]', '["states:ValidateStateMachineDefinition", "states:CreateStateMachine"]'), IAM),
+    Mutation("rc4-validate-cleanup-any-region", f"{IAM}/main.tf", _CLEANUP_VALIDATE, _CLEANUP_VALIDATE.replace(", Condition = local.in_region", ""), IAM),
+    Mutation("rc4-validate-on-audit", f"{IAM}/main.tf", _AUDIT_READ,
+             _AUDIT_READ.replace('"iam:ListRoleTags"]', '"iam:ListRoleTags", "states:ValidateStateMachineDefinition"]'), IAM),
+]
+
 
 def check_applicable(tf_root: Path = TF) -> list[str]:
     """Problems with the mutation list against the current files (each `old` exactly once)."""

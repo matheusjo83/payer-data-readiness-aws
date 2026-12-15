@@ -1,0 +1,24 @@
+{
+  "group": "roles-left",
+  "decision": "Owner's rc.4 preparation authorization of 2026-12-15 after cleanup execute 49459007598 (0.8-70): a campaign IAM role left in the Terraform state is residual in the cleanup verify and the campaign destroy, so a failed terraform destroy is never audited clean; the plan leaves roles to terraform destroy",
+  "registered_at": "rc.4 preparation pull request",
+  "required": {
+    "lease_mutations": [
+      "roles-left-ignored-by-campaign-destroy",
+      "roles-left-ignored-by-verify",
+      "roles-left-never-found",
+      "roles-left-planned-as-inconsistent"
+    ],
+    "iam_mutations": [],
+    "unittest": [
+      "tests.test_campaign.StageTest.test_destroy_with_roles_left_in_the_state_is_not_audited_clean",
+      "tests.test_cleanup.CleanupTest.test_07a_roles_left_in_the_state_are_never_audited_clean",
+      "tests.test_roles_left.RolesLeftTest.test_after_a_successful_destroy_nothing_is_left",
+      "tests.test_roles_left.RolesLeftTest.test_other_state_items_are_not_counted_here",
+      "tests.test_roles_left.RolesLeftTest.test_roles_in_the_state_are_residual",
+      "tests.test_roles_left.RolesLeftTest.test_the_plan_leaves_roles_to_terraform_destroy"
+    ],
+    "terraform_test": []
+  },
+  "retired": []
+}

@@ -221,6 +221,12 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         `DISABLED`, 0 campaign resources. Estimate about USD 0.25 (billing pending); C1 balance about USD 2.73. Not a
         functional success; NOT SHOWN EQUIVALENT unchanged. See [rc.3 cycle 1](evidence/v0.8.0/c1-rc3-cycle-1.md).
         Next: the rc.4 package (0.8-66 to 0.8-69, CloudTrail and contract review), not started.
+      - **2026-12-15 rc.4 prepared offline:** preventive review (CloudTrail of the campaign and both cleanup executes,
+        provider 6.75.0 source, AWS references). Fixed: 0.8-66 the state machine definition check for deploy **and**
+        cleanup (the cleanup's destroy plan stopped on it), 0.8-70 campaign roles left in the state are residual.
+        Backlog: 0.8-69, 0.8-71 (observed, not blocking), 0.8-72 (hypothesis). rc.3 retired (USD 0.25 recorded), rc.4
+        proposed, cap USD 2.73. See [rc.4 implementation](evidence/v0.8.0/rc4-implementation.md). Next: the owner's
+        merge, then one operational package (guardrails apply from X4, rc.4 records, tag, publication, O-3, C1).
       - **2026-12-14 rc.3 implemented, guardrails applied, rc.3 authorized at X3 `d701c9d` (D-98):** #70, #71 and #72
         merged; apply 2 added, 2 changed, 0 destroyed (with a code-only watchdog Lambda update); post-apply no changes;
         IAM simulation 442 of 442; lifecycle verified; prepin 18 of 18. Next: tag, publication, O-3, go/no-go, C1 cycle 1.

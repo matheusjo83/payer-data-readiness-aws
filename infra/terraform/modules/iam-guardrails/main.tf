@@ -424,6 +424,10 @@ locals {
     },
     # The official reference lists no resource type for these two: they cannot be scoped below "*".
     { Sid = "TaskDefinitionRevisions", Effect = "Allow", Action = ["ecs:RegisterTaskDefinition", "ecs:DeregisterTaskDefinition"], Resource = "*", Condition = local.in_region },
+    # 0.8-66 (C1 rc.3 cycle 1): the provider validates a state machine definition before creating it.
+    # The reference lists no resource type and no condition key for it (read-only, no resource is
+    # touched): "*" in this region is the narrowest scope AWS supports.
+    { Sid = "ValidateStateMachines", Effect = "Allow", Action = ["states:ValidateStateMachineDefinition"], Resource = "*", Condition = local.in_region },
     {
       # The watchdog's function, schedule and log group match these patterns too; DenyWatchdogChanges excludes them.
       Sid    = "LogsStatesSchedulesFunctions"
@@ -473,6 +477,9 @@ locals {
   # Every action here is also one of the deploy role's (tested), so the two cannot drift apart.
   cleanup_allow = [
     { Sid = "ReadOnly", Effect = "Allow", Action = local.read_only_actions, Resource = "*" },
+    # 0.8-66: terraform destroy plans first, and the plan validates a known state machine definition
+    # (cleanup execute 49459007598 stopped there). Read-only; same narrowest scope as deploy's.
+    { Sid = "ValidateStateMachines", Effect = "Allow", Action = ["states:ValidateStateMachineDefinition"], Resource = "*", Condition = local.in_region },
     { Sid = "NetworkRemove", Effect = "Allow", Action = local.ec2_remove_actions, Resource = "*", Condition = local.campaign_tagged },
     {
       Sid    = "RemoveTagged"

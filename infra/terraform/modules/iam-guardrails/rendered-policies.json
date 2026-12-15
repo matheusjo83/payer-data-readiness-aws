@@ -491,6 +491,19 @@
     },
     {
      "Action": [
+      "states:ValidateStateMachineDefinition"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "ValidateStateMachines"
+    },
+    {
+     "Action": [
       "ec2:DeleteVpc",
       "ec2:DeleteSubnet",
       "ec2:DeleteInternetGateway",
@@ -1147,6 +1160,19 @@
      "Effect": "Allow",
      "Resource": "*",
      "Sid": "TaskDefinitionRevisions"
+    },
+    {
+     "Action": [
+      "states:ValidateStateMachineDefinition"
+     ],
+     "Condition": {
+      "StringEquals": {
+       "aws:RequestedRegion": "us-east-1"
+      }
+     },
+     "Effect": "Allow",
+     "Resource": "*",
+     "Sid": "ValidateStateMachines"
     },
     {
      "Action": [

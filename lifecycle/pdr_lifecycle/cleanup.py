@@ -69,6 +69,9 @@ TF_KINDS = {
     "aws_secretsmanager_secret": ("secret", "name"), "aws_scheduler_schedule_group": ("schedule-group", "name"),
     "aws_lb": ("load-balancer", "arn"), "aws_lb_target_group": ("target-group", "arn"),
     "aws_sqs_queue": ("queue", "name"), "aws_sns_topic": ("topic", "arn"), "aws_kms_key": ("key", "key_id"),
+    # Not in the inventory (it lists no IAM): removed by terraform destroy only, and checked in the
+    # state after it (roles_left), so a failed destroy can never be audited clean (0.8-70).
+    "aws_iam_role": ("role", "name"),
 }
 
 
@@ -167,6 +170,17 @@ def parse_state(text: str) -> list[StateItem]:
             out.append(StateItem(kind, str(ident), addr, tags, a.get("arn")))
     return out
 
+
+def roles_left(state: list[StateItem] | None) -> list[dict]:
+    """IAM roles still in the campaign state after the destroy: residual (0.8-70).
+
+    The inventory lists no IAM and the sweep removes no role, so only terraform destroy removes
+    them, from AWS and from the state together. After a failed destroy the sweep could remove every
+    listed resource and the audit find nothing while the campaign roles stayed (cleanup execute
+    49459007598). A role left in the state is residual until a destroy succeeds; no AWS call."""
+    return [{"service": "iam", "kind": "role", "id": item.id, "address": item.address,
+             "state": "in the Terraform state: removed only by terraform destroy"}
+            for item in state or [] if item.kind == "role"]
 
 # --- cross-check ---------------------------------------------------------------------------------
 
@@ -338,7 +352,7 @@ def assess(entry: Entry, inv: inventory.Inventory, state: list[StateItem] | None
     if state is not None:
         listed = {(r.kind, r.id) for r in inv.resources}
         for item in state:
-            if item.kind == "task-definition":
+            if item.kind in ("task-definition", "role"):  # roles: terraform destroy, then roles_left
                 continue
             if (item.kind, item.id) in listed or any(r.id == item.id for r in inv.resources):
                 continue

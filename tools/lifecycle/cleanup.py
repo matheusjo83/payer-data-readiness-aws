@@ -440,7 +440,11 @@ def stage_verify(ctx: Context) -> int:
         waited += 30
     residual = [r for r in audit["residual"] if r["id"] not in kept]
     residual += [{"id": k, "state": "deletion still in progress"} for k in pending]
-    audit = {**audit, "residual": residual, "in_flight_pending": pending, "waited_s": waited}
+    # 0.8-70: the inventory lists no IAM; a role left in the state was not destroyed
+    state_text = read_text(s3, bucket, f"campaigns/{entry.deployment_id}.tfstate")
+    roles = C.roles_left(C.parse_state(state_text) if state_text else None)
+    residual += roles
+    audit = {**audit, "residual": residual, "in_flight_pending": pending, "waited_s": waited, "roles_left": roles}
     ctx.report.update(audit=audit, in_flight=pending, retained=[{"resource": {"id": k}, "reason": "retained"}
                                                                 for k in sorted(kept)])
     v_exec = (executed or {}).get("verdict")

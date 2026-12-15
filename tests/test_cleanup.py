@@ -551,6 +551,31 @@ class CleanupTest(unittest.TestCase):
         self.assertEqual(self.report("verify")["verdict"], "clean")
         self.assertTrue(self.foreign_intact())
 
+    def test_07a_roles_left_in_the_state_are_never_audited_clean(self):
+        """0.8-70 (cleanup execute 49459007598): terraform destroy did not run to the end, the sweep
+        removed everything the inventory lists, and the campaign roles (not listed) stayed. A role
+        still in the state is residual; the registry is not audited-clean until a destroy removes it."""
+        role = {"mode": "managed", "type": "aws_iam_role", "name": "this", "module": "module.iam",
+                "instances": [{"attributes": {"id": f"{PREFIX}-states", "name": f"{PREFIX}-states"}}]}
+        doc = json.loads(state_doc(self.ids))
+        self.put_state(json.dumps({**doc, "resources": doc["resources"] + [role]}))
+        self.plan()
+        self.assertEqual(self.report("plan")["inconsistencies"], [], "the plan leaves roles to terraform destroy")
+        self.execute()
+        self.verify()
+        rep = self.report("verify")
+        self.assertEqual(rep["verdict"], "residual", rep)
+        self.assertEqual([r["id"] for r in rep["audit"]["roles_left"]], [f"{PREFIX}-states"])
+        self.assertEqual(self.reg_entry()[0]["status"], "destroyed")
+        self.assertEqual(self.lease()["status"], "released")
+        # a later destroy that succeeds leaves no role in the state: then, and only then, clean
+        self.put_state(json.dumps({**doc, "resources": []}))
+        self.plan()
+        self.execute()
+        self.verify()
+        self.assertEqual(self.report("verify")["verdict"], "clean")
+        self.assertEqual(self.reg_entry()[0]["status"], "audited-clean")
+
     def test_08_registry_conflict_is_reread_without_losing_entries(self):
         self.put_state()
         self.plan()

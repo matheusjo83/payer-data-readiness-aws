@@ -706,6 +706,20 @@ class StageTest(unittest.TestCase):
         self.assertEqual(audit["outcome"], "success", audit)
         self.assertEqual(audit["agreement"], "consistent")
 
+    def test_destroy_with_roles_left_in_the_state_is_not_audited_clean(self):
+        # 0.8-70: the sweep removes what the inventory lists; a campaign role still in the state was
+        # not destroyed (the fake terraform here removes nothing), so the deployment is not clean.
+        dep, prefix, _ = self.deployed()
+        role = {"mode": "managed", "type": "aws_iam_role", "name": "this", "module": "module.iam",
+                "instances": [{"attributes": {"id": f"{prefix}-states", "name": f"{prefix}-states"}}]}
+        self.s3.put_object(Bucket=STATE_BUCKET, Key=f"campaigns/{dep}.tfstate",
+                           Body=json.dumps({"version": 4, "resources": [role]}).encode())
+        _code, rec, _ = self.destroy_via_terraform("--deployment-id", dep, "--export-result", "success")
+        self.assertEqual((rec["outcome"], rec["result"]), ("failure", "cleanup incomplete"), rec)
+        self.assertEqual([r["id"] for r in rec["audit"]["roles_left"]], [f"{prefix}-states"])
+        self.assertEqual(self.status(dep), "destroyed")
+        self.assertEqual(self.lease(dep)["status"], "released")
+
     def status(self, dep):
         return next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)["status"]
 
