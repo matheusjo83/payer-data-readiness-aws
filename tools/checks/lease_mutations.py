@@ -454,6 +454,24 @@ MUTATIONS += [
 ]
 
 
+# C1 rc.3 cycle 1: the RDS-managed master secret is accepted only with its association proven.
+RDS_SECRET = ("tests.test_rds_managed_secret",)
+MUTATIONS += [
+    Mutation("rds-secret-accepted-by-name", CLEANUP,
+             '    if r.attrs.get("owning_service") != "rds" or r.tags.get("aws:secretsmanager:owningService") != "rds":\n',
+             '    if False:\n', RDS_SECRET),
+    Mutation("rds-secret-instance-not-checked", CLEANUP,
+             '    if len(dbs) != 1:\n', '    if False:\n', RDS_SECRET),
+    Mutation("rds-secret-instance-name-not-checked", CLEANUP,
+             '    if not _named_ok(dbs[0], prefix):\n', '    if False:\n', RDS_SECRET),
+    Mutation("rds-secret-master-link-not-checked", CLEANUP,
+             '    if not r.attrs.get("arn") or dbs[0].attrs.get("master_secret_arn") != r.attrs["arn"]:\n',
+             '    if False:\n', RDS_SECRET),
+    Mutation("rds-secret-made-eligible", CLEANUP,
+             '                a.waits.append((s, "RDS-managed master secret of a deployment instance: removed by RDS with it"))\n',
+             '                a.eligible.append(r)\n', RDS_SECRET),
+]
+
 def tracked_and_new() -> list[str]:
     """The repository's own files: tracked, plus untracked ones that are not ignored."""
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
