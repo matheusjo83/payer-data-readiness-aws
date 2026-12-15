@@ -1,5 +1,15 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-15 (Claude Code, rc.3 published; digest recorded)
+
+**Start here:** this checkpoint, then the [rc.3 publication record](../evidence/v0.8.0/rc3-publication.md).
+
+- Tag `v0.8.0-rc.3` on X3 `d701c9d`; `main` `a951831` (records only since X3).
+- Digest `sha256:826aa04db5bab03b63d8c2439f7cd18abf79ca74a32c43511d42fdd742a13e70` (publish run 49428521400),
+  Critical 0, provenance attested; `candidate.py --images` admitted with the digest record.
+- **Next (D-98 step 7):** after the owner merges the digest record, O-3 (the campaign manifest already names rc.3;
+  `campaign.yml` state checked) and the go/no-go, then the owner's C1 cycle 1 dispatch.
+
 ## Verified checkpoint — 2026-12-14 (Claude Code, rc.3 authorized at X3; guardrails applied, D-98)
 
 **Start here:** this checkpoint, then the [rc.3 authorization record](../evidence/v0.8.0/rc3-authorization.md).

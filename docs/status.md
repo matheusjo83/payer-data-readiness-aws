@@ -211,6 +211,9 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         admitted; `publish.yml` run 49187482014 pushed digest `sha256:5d60baeb…8f82b` (scan Critical 0); full `gh attestation verify`
         passed (chain, Rekor, four negative controls). Digest record pull request open. See
         [rc.2 publication](evidence/v0.8.0/rc2-publication.md). Next: O-3, go/no-go, C1 cycle 1.
+      - **2026-12-15 rc.3 tagged and published (D-98 step 6):** tag at `d701c9d`; publish run 49428521400 pushed digest
+        `sha256:826aa04d…13e70` (Critical 0, provenance attested); digest recorded; `candidate.py --images` admitted. See
+        [rc.3 publication](evidence/v0.8.0/rc3-publication.md). Next: O-3, go/no-go, C1 cycle 1.
       - **2026-12-14 rc.3 implemented, guardrails applied, rc.3 authorized at X3 `d701c9d` (D-98):** #70, #71 and #72
         merged; apply 2 added, 2 changed, 0 destroyed (with a code-only watchdog Lambda update); post-apply no changes;
         IAM simulation 442 of 442; lifecycle verified; prepin 18 of 18. Next: tag, publication, O-3, go/no-go, C1 cycle 1.
