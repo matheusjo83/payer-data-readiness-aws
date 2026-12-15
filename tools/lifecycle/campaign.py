@@ -954,6 +954,27 @@ def wait_gone(ctx: Context, entry: C.Entry, bucket: str, keep_evidence: bool, bu
     return {**audit, "residual": residual, "retained": sorted(kept), "waited_s": waited}
 
 
+CAMPAIGN_ROLE_PATH = "/pdr/"  # modules/iam-campaign: local.role_path
+
+
+def campaign_roles(session, name_prefix: str) -> tuple[list[dict], dict[str, str]]:
+    """The deployment's IAM roles still present in AWS, read from IAM itself (0.8-73).
+
+    The inventory lists no IAM, and 0.8-70 reads the roles left from the Terraform state, so a
+    missing, stale or inconsistent state (an interrupted apply) would hide them. The independent
+    audit lists them instead: the campaign path and the deployment's name prefix (the permanent
+    roles, pdr-github-* and pdr-watchdog*, never match it). Read only. A failed listing is a listing
+    error, so the audit is never clean without having read IAM (fail-closed)."""
+    found: list[dict] = []
+    try:
+        for page in session.client("iam").get_paginator("list_roles").paginate(PathPrefix=CAMPAIGN_ROLE_PATH):
+            found += [{"service": "iam", "kind": "role", "id": r["RoleName"], "state": "present in IAM"}
+                      for r in page.get("Roles", []) if r["RoleName"].startswith(name_prefix + "-")]
+    except Exception as exc:  # noqa: BLE001 - any failure leaves the audit unclean
+        return [], {"iam": f"{type(exc).__name__}: {error_code(exc) or exc}"[:500]}
+    return found, {}
+
+
 def stage_audit(ctx: Context) -> str:
     """Audit role (read only): an independent residual check by tag, the registry status and the
     lease released. It writes nothing in AWS; it never makes a deployment clean by itself."""
@@ -964,6 +985,9 @@ def stage_audit(ctx: Context) -> str:
     doc, _ = s3_json(s3, bucket, C.REGISTRY_KEY)
     entry = C.registry_entry(doc or {}, a.deployment_id)
     audit = teardown.audit(ctx.session, REGION, entry.deployment_id, entry.name_prefix)
+    roles, role_errors = campaign_roles(ctx.session, entry.name_prefix)  # 0.8-73: from IAM, not the state
+    audit = {**audit, "residual": audit["residual"] + roles, "roles_present": roles,
+             "listing_errors": {**(audit.get("listing_errors") or {}), **role_errors}}
     rec = L.read(L.S3Store(s3, bucket), a.deployment_id)
     ctx.record.update(audit=audit, registry_status=entry.status,
                       lease={k: (rec or {}).get(k) for k in ("status", "generation")})

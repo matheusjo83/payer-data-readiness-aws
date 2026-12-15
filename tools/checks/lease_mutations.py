@@ -104,6 +104,16 @@ MUTATIONS = [
              CAMPAIGN_STAGES, moto=True),
     Mutation("campaign-smoke-leaves-executions-running", CAMPAIGN, "        stop_executions(ctx, sfn, started)\n",
              "        pass\n", CAMPAIGN_STAGES, moto=True),
+    # --- 0.8-73: the independent audit reads the campaign roles from IAM, not from the state --------
+    Mutation("audit-roles-not-listed", CAMPAIGN,
+             "roles, role_errors = campaign_roles(ctx.session, entry.name_prefix)", "roles, role_errors = [], {}",
+             CAMPAIGN_STAGES, moto=True),
+    Mutation("audit-roles-listing-error-ignored", CAMPAIGN,
+             'return [], {"iam": f"{type(exc).__name__}: {error_code(exc) or exc}"[:500]}', "return [], {}",
+             CAMPAIGN_PURE),
+    Mutation("audit-roles-match-every-campaign", CAMPAIGN,
+             'if r["RoleName"].startswith(name_prefix + "-")]', 'if r["RoleName"].startswith("pdr-")]',
+             CAMPAIGN_STAGES, moto=True),
     # --- lease: acquisition and takeover --------------------------------------------------------
     Mutation("expiry-alone-authorizes-takeover", LEASE,
              "if external is not True and not proven_inactive_by_runtime(rec, now):", "if False:", LEASE_TESTS),

@@ -1,0 +1,19 @@
+{
+  "group": "audit-roles",
+  "decision": "D-99 validation (2026-12-15, 0.8-73): the independent audit lists the deployment's IAM roles from IAM itself (campaign path and name prefix), so a missing, stale or inconsistent state cannot hide a live campaign role; a failed listing leaves the audit unclean",
+  "registered_at": "rc.4 independent audit pull request",
+  "required": {
+    "lease_mutations": [
+      "audit-roles-listing-error-ignored",
+      "audit-roles-match-every-campaign",
+      "audit-roles-not-listed"
+    ],
+    "iam_mutations": [],
+    "unittest": [
+      "tests.test_campaign.PureTest.test_campaign_roles_fail_closed_when_iam_cannot_be_read",
+      "tests.test_campaign.StageTest.test_a_campaign_role_missing_from_the_state_fails_the_independent_audit"
+    ],
+    "terraform_test": []
+  },
+  "retired": []
+}

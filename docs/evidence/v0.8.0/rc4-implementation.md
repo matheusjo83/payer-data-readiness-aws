@@ -105,3 +105,33 @@ Local verification (impact-based):
   Any other change stops the run.
 - The authenticated IAM simulation of the new rows, the lifecycle scenarios and the pre-pin check on X4.
 - The rc.4 authorization records, tag, publication, provenance verification, digest record, O-3, go/no-go and C1.
+
+## 7. Addendum: D-99 validation findings (2026-12-15)
+
+The D-99 validation at X4 (`6278f15`) asked whether the audit can declare `audited-clean` while campaign IAM roles remain, **including** when the state fails or is inconsistent:
+
+| Case | At X4 | After this addendum |
+|---|---|---|
+| State unreadable, corrupt or another version | the destroy or verify fails (fail-closed) | unchanged |
+| A role left in the state | residual (0.8-70) | unchanged |
+| **State missing, stale or inconsistent, with a live role** | **not seen**: the inventory lists no IAM | the independent audit lists the roles from IAM itself and fails, and the reconcile demotes `audited-clean` (0.8-73) |
+| IAM listing refused or failing | — | listing error, audit unclean (fail-closed) |
+
+The fix lives in `tools/lifecycle/campaign.py`. It needs no change to IAM (the audit role's `ReadOnly` already has `iam:ListRoles`; authenticated simulation: allowed), to any workflow, or to `lifecycle/`, the watchdog package, so the guardrails apply at X4 stays valid.
+
+**Limit:** `cleanup.yml` has no audit-role job; its verify reads the roles from the state (0.8-70). The campaign's independent audit is the backstop for the campaign path.
+
+Checks:
+- 1 IAM matrix row (479 rows, 0 mismatches);
+- 2 tests (one moto);
+- 3 lease mutations, all detected;
+- register `audit-roles`;
+- campaign suite 64 OK and lifecycle suites 29 OK.
+
+**Cost guard (D-99 item 5, confirmed by code inspection and computed with the code):**
+- The guard compares the projected spend with 90 % of the **campaign allocation** (USD 3, so USD 2.70), not with the candidate cap (USD 2.73, whose 90 % would be USD 2.457).
+- It projects from the start of the current execution, at USD 0.413 an hour: the USD 2.48 estimate is for the **two** planned executions, 6 h.
+- Cycle 1 (3 h budgeted) projects USD 1.24, and the guard would trip only at 6.54 h, after the window.
+- The candidate cap is enforced at admission: estimate USD 2.48 ≤ cap USD 2.73.
+
+**Conclusion:** no premature stop, and no conflict for cycle 1. No limit or threshold changed. **0.8-74:** the second-execution gate is not cumulative across candidates; to fix before any cycle 2 authorization.
