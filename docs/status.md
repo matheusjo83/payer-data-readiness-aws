@@ -214,6 +214,13 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
       - **2026-12-15 rc.3 tagged and published (D-98 step 6):** tag at `d701c9d`; publish run 49428521400 pushed digest
         `sha256:826aa04d…13e70` (Critical 0, provenance attested); digest recorded; `candidate.py --images` admitted. See
         [rc.3 publication](evidence/v0.8.0/rc3-publication.md). Next: O-3, go/no-go, C1 cycle 1.
+      - **2026-12-15 C1 rc.3 cycle 1 failed; recovery complete:** run 49437070391 created 125 of 130 resources with no tag
+        error (D-1 proven in AWS); the five state machines failed on `states:ValidateStateMachineDefinition` (implicit deny,
+        0.8-66); destroy refused on the RDS-managed secrets (fixed #75). Recovery under the owner's authorization: fixes #75
+        and #76, five cleanup runs, final execute 49514855560 clean, registry `audited-clean`, lease released, watchdog
+        `DISABLED`, 0 campaign resources. Estimate about USD 0.25 (billing pending); C1 balance about USD 2.73. Not a
+        functional success; NOT SHOWN EQUIVALENT unchanged. See [rc.3 cycle 1](evidence/v0.8.0/c1-rc3-cycle-1.md).
+        Next: the rc.4 package (0.8-66 to 0.8-69, CloudTrail and contract review), not started.
       - **2026-12-14 rc.3 implemented, guardrails applied, rc.3 authorized at X3 `d701c9d` (D-98):** #70, #71 and #72
         merged; apply 2 added, 2 changed, 0 destroyed (with a code-only watchdog Lambda update); post-apply no changes;
         IAM simulation 442 of 442; lifecycle verified; prepin 18 of 18. Next: tag, publication, O-3, go/no-go, C1 cycle 1.
