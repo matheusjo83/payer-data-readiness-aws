@@ -1452,3 +1452,15 @@ Figures are measured unless marked as estimates.
   ([record](../evidence/v0.8.0/rc3-authorization.md)).
 - **Interventions (owner):** three merges, D-98 and its Lambda extension.
 
+## 2026-12-15 — Claude Code (rc.3 tag, publication, digest record; D-98 step 6)
+
+- Tag `v0.8.0-rc.3` on X3 by the owner; `candidate.py --from-tag` admitted for C1-smoke and publication.
+- `publish.yml` run 49428521400 (owner approved `aws-publish`): digest `sha256:826aa04d…13e70`; reproducible;
+  registry scan Critical 0; Grype blocking 0; SBOM and archive match the record.
+- Provenance: DSSE signature, certificate, Rekor entry and three negative controls verified; full
+  `gh attestation verify` passed (CLI 2.107.0 downloaded and checksum-checked by the owner); a fourth negative
+  control (the candidate commit as source digest) fails as designed.
+- Tag-triggered `release`, `k6`, `ducklake-stress`, `equivalence`: not required tests; same as rc.1 and rc.2 (0.8-56).
+- `images/digests.json` is the run's record (byte copy); `candidate.py --images` admitted.
+  ([record](../evidence/v0.8.0/rc3-publication.md)).
+
