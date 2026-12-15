@@ -1464,3 +1464,15 @@ Figures are measured unless marked as estimates.
 - `images/digests.json` is the run's record (byte copy); `candidate.py --images` admitted.
   ([record](../evidence/v0.8.0/rc3-publication.md)).
 
+## 2026-12-15 — Claude Code (C1 rc.3 cycle 1 and its recovery)
+
+- **Go/no-go GO**; the owner dispatched C1 rc.3 cycle 1 (run 49437070391) and approved `aws-campaign`.
+- **Deploy:** 125 of 130, no tag error (D-1 proven); five state machines denied `states:ValidateStateMachineDefinition`
+  (0.8-66). Destroy refused on the RDS-managed secrets (0.8-67); 2 × `db.t4g.small` left running.
+- **Recovery (owner's R2 authorization):** #75 merged; plan 49443301857 clean; execute 49443457388 refused by the
+  campaign run's lease (0.8-68); scheduled execute 49459007598 residual (sweep did not wait for RDS, 0.8-69); plan
+  49506504743 inconsistent (no topic probe); #76 merged; plan 49514695392 clean; execute 49514855560 clean,
+  `audited-clean`. No automatic retries; each step owner-authorized.
+- **Cost:** about USD 0.25 (estimate; billing pending); C1 balance about USD 2.73.
+- **Interventions (owner):** dispatch and approval, R2, two merges, scheduled-dispatch authorization, recovery choice,
+  AWS session renewal. ([record](../evidence/v0.8.0/c1-rc3-cycle-1.md)).

@@ -1,5 +1,25 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-15 (Claude Code, C1 rc.3 cycle 1 failed; recovery complete)
+
+**Start here:** this checkpoint, then the [rc.3 cycle 1 record](../evidence/v0.8.0/c1-rc3-cycle-1.md) and
+backlog rows 0.8-66 to 0.8-69 in `docs/04-release-plan.md`.
+
+- C1 rc.3 cycle 1 (run 49437070391): 125 of 130 created, no tag error (D-1 proven); five state machines failed on
+  `states:ValidateStateMachineDefinition` (implicit deny); destroy refused on the RDS-managed secrets.
+- Recovery: #75 (RDS-managed secret, proven association) and #76 (state probe for SNS topics) merged; final cleanup
+  execute 49514855560 clean; registry `audited-clean`; lease released; watchdog `DISABLED`; independent read-only
+  check: 0 campaign resources; permanent resources present.
+- Cost: about USD 0.25 for rc.3 cycle 1 (estimate, list prices; billing pending); C1 balance about USD 2.73.
+- Evidence originals (sanitized, checksummed) are in the owner's local evidence store, not in the repository.
+- **Not authorized:** IAM apply, rc.4 tag or publication, a new C1, cycle 2, C2, C3, watchdog activation, finance
+  changes, GCP or Azure changes.
+- **Resume (Claude and Codex), next session:** rc.4 preparation, offline first: 0.8-66 (the narrowest scope for the
+  validation call), a read-only CloudTrail review of the deploy role's calls and the contract review (provider
+  operations, validation calls, implicit resources, destroy dependencies, recovery permissions, export and retention,
+  post-provision operations), separating observed, offline-validated and unproven; 0.8-68 and 0.8-69 reviews. Then
+  one consolidated operational package for the owner's approval.
+
 ## Verified checkpoint — 2026-12-15 (Claude Code, rc.3 published; digest recorded)
 
 **Start here:** this checkpoint, then the [rc.3 publication record](../evidence/v0.8.0/rc3-publication.md).
