@@ -482,6 +482,23 @@ MUTATIONS += [
              '                    if page.get("Topics"):\n', TOPIC_PROBE),
 ]
 
+# 0.8-70 (cleanup execute 49459007598): a campaign role left in the state is residual, in the
+# cleanup verify and the campaign destroy alike; the plan leaves roles to terraform destroy.
+ROLES_LEFT = ("tests.test_roles_left",)
+ROLES_LEFT_CLEANUP = ("tests.test_cleanup.CleanupTest.test_07a_roles_left_in_the_state_are_never_audited_clean",)
+ROLES_LEFT_CAMPAIGN = ("tests.test_campaign.StageTest.test_destroy_with_roles_left_in_the_state_is_not_audited_clean",)
+MUTATIONS += [
+    Mutation("roles-left-never-found", CLEANUP, '            for item in state or [] if item.kind == "role"]\n',
+             '            for item in state or [] if False]\n', ROLES_LEFT),
+    Mutation("roles-left-planned-as-inconsistent", CLEANUP, '            if item.kind in ("task-definition", "role"):',
+             '            if item.kind in ("task-definition",):', ROLES_LEFT),
+    Mutation("roles-left-ignored-by-verify", CLI, "    residual += roles\n", "", ROLES_LEFT_CLEANUP, moto=True),
+    Mutation("roles-left-ignored-by-campaign-destroy", CAMPAIGN,
+             '    audit = {**audit, "residual": audit["residual"] + roles, "roles_left": roles}\n',
+             '    audit = {**audit, "roles_left": roles}\n', ROLES_LEFT_CAMPAIGN, moto=True),
+]
+
+
 def tracked_and_new() -> list[str]:
     """The repository's own files: tracked, plus untracked ones that are not ignored."""
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,

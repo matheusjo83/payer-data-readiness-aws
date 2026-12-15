@@ -1,5 +1,21 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-15 (Claude Code, rc.4 prepared offline)
+
+**Start here:** this checkpoint, then the [rc.4 implementation record](../evidence/v0.8.0/rc4-implementation.md).
+
+- R2 recovery confirmed live: `smoke-12150119-3eff` `audited-clean`, lease released, no residual, watchdog
+  `DISABLED` (dry-run by default).
+- rc.4 implementation pull request (branch `rc4-sfn-validation`): 0.8-66 (deploy and cleanup), 0.8-70 (roles left
+  in the state), rc.3 retired with USD 0.25, rc.4 proposed with a USD 2.73 cap.
+- **Next:**
+  1. The owner merges the pull request; its merge commit is X4.
+  2. The single operational package: guardrails plan from X4 (expected 0/3/0, including a code-only watchdog
+     update), apply, authenticated IAM simulation, lifecycle on X4, pre-pin, rc.4 authorization records, tag,
+     publication, provenance verification, digest record, O-3, go/no-go, C1 cycle 1.
+- **Not authorized:** applies, IAM changes, the rc.4 tag, publication, C1, cycle 2, C2, C3, watchdog activation,
+  budget changes, GCP or Azure.
+
 ## Verified checkpoint — 2026-12-15 (Claude Code, C1 rc.3 cycle 1 failed; recovery complete)
 
 **Start here:** this checkpoint, then the [rc.3 cycle 1 record](../evidence/v0.8.0/c1-rc3-cycle-1.md) and

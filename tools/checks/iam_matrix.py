@@ -497,10 +497,15 @@ TERRAFORM = [
                                                 ("update", "sns:SetTopicAttributes", "topic", ctx_tagged()),
                                                 ("update", "sns:TagResource", "topic", ctx_tagged(**{"aws:RequestTag/Name": PFX + "-alerts", "aws:TagKeys": ["Name"]})),
                                                 ("delete", "sns:DeleteTopic", "topic", ctx_tagged())]),
-    ("aws_sfn_state_machine", True, "provider-docs", [("create", "states:CreateStateMachine", "statemachine", _t()), ("create", "states:TagResource", "statemachine", _t()),
+    # provider-source (v6.75.0 internal/service/sfn/state_machine.go): CustomizeDiff validates a changed,
+    # known definition in every plan (C1 rc.3 cycle 1 deploy and cleanup execute 49459007598, 0.8-66),
+    # and the read lists the versions.
+    ("aws_sfn_state_machine", True, "provider-source", [("plan", "states:ValidateStateMachineDefinition", "*", ctx_plain()),
+                                                        ("create", "states:CreateStateMachine", "statemachine", _t()), ("create", "states:TagResource", "statemachine", _t()),
                                                       ("create", "iam:PassRole", "role", ctx_plain(**{"iam:PassedToService": "states.amazonaws.com"})),
                                                       ("read", "states:DescribeStateMachine", "statemachine", ctx_tagged()),
                                                       ("read", "states:ListTagsForResource", "statemachine", ctx_tagged()),
+                                                      ("read", "states:ListStateMachineVersions", "statemachine", ctx_tagged()),
                                                       ("delete", "states:DeleteStateMachine", "statemachine", ctx_tagged())]),
     ("terraform_data", True, "provider-docs", []),
     # Not created by the C1 smoke profile (schedules = {}, enable_alb = false, enable_nat = false,
@@ -523,7 +528,9 @@ TERRAFORM = [
                                                           ("delete", "ecr:DeleteLifecyclePolicy", "repo", ctx_tagged())]),
 ]
 
-PHASE_ROLES = {"create": ("deploy",), "read": ("deploy", "cleanup"), "update": ("deploy",), "delete": ("cleanup",)}
+# plan: the provider's plan-time checks (CustomizeDiff), run by every plan, the one terraform destroy
+# makes first included (cleanup execute 49459007598: the destroy stopped there, 0.8-66).
+PHASE_ROLES = {"plan": ("deploy", "cleanup"), "create": ("deploy",), "read": ("deploy", "cleanup"), "update": ("deploy",), "delete": ("cleanup",)}
 
 
 def terraform_rows() -> list[Row]:

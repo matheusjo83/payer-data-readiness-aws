@@ -390,7 +390,9 @@ run "least_privilege_per_role" {
     condition = alltrue(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : [for a in flatten([s.Action]) :
       can(regex(":(Delete|Detach|Disassociate|Revoke|Release|Deregister|Describe|List|Get|View|Stop)", a)) || (a == "s3:PutObject" && contains(["CampaignStateAndRegistry", "Leases"], s.Sid)) ||
       # ADR 0014: removals that AWS authorizes with a Put action (bucket configuration, capacity providers)
-    (s.Sid == "BucketConfigurationRemoval" && startswith(a, "s3:Put")) || (s.Sid == "RemoveTagged" && a == "ecs:PutClusterCapacityProviders")] if s.Effect == "Allow"]))
+      (s.Sid == "BucketConfigurationRemoval" && startswith(a, "s3:Put")) || (s.Sid == "RemoveTagged" && a == "ecs:PutClusterCapacityProviders") ||
+      # 0.8-66: a read-level check the destroy's plan makes; it touches no resource
+    (s.Sid == "ValidateStateMachines" && a == "states:ValidateStateMachineDefinition")] if s.Effect == "Allow"]))
     error_message = "the cleanup role may only read, stop and remove (and write state and the registry)"
   }
   assert {
@@ -456,6 +458,19 @@ run "roles_created_only_with_boundary" {
     condition = alltrue([for sid in ["CreateBoundedRoles", "ManageCampaignRoles", "PassCampaignRoles"] :
     alltrue([for r in one([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : s if s.Sid == sid]).Resource : can(regex("^arn:aws:iam::111111111111:role/pdr/pdr-(local|smoke|standard|benchmark|ha)-\\*$", r))])])
     error_message = "role administration and PassRole only on campaign role patterns"
+  }
+  assert {
+    # 0.8-66: the provider validates a state machine definition before creating it; the action has no
+    # resource type, so "*" in the region, and nothing else in the statement.
+    condition = alltrue([for k in ["deploy", "cleanup"] : one([for s in jsondecode(aws_iam_role_policy.github[k].policy).Statement : s if s.Sid == "ValidateStateMachines"]) == {
+      Sid       = "ValidateStateMachines", Effect = "Allow", Action = ["states:ValidateStateMachineDefinition"], Resource = "*"
+      Condition = { StringEquals = { "aws:RequestedRegion" = "us-east-1" } }
+    }])
+    error_message = "0.8-66: ValidateStateMachineDefinition alone, on \"*\" in the region, for deploy and cleanup"
+  }
+  assert {
+    condition     = length([for k, p in aws_iam_role_policy.github : k if !contains(["deploy", "cleanup"], k) && strcontains(p.policy, "states:ValidateStateMachineDefinition")]) == 0
+    error_message = "0.8-66: only the roles that run terraform plans validate state machine definitions"
   }
   assert {
     condition = alltrue([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s.Effect == "Deny" ||

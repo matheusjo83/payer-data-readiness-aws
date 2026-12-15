@@ -893,6 +893,10 @@ def stage_destroy(ctx: Context) -> str:
     if stopped:
         raise Recovery(stopped)
     audit = wait_gone(ctx, entry, bucket, keep)
+    # 0.8-70: the campaign roles leave with terraform destroy only, and the inventory lists no IAM.
+    after = cli.read_text(s3, bucket, f"campaigns/{a.deployment_id}.tfstate")
+    roles = C.roles_left(C.parse_state(after) if after else None)
+    audit = {**audit, "residual": audit["residual"] + roles, "roles_left": roles}
     ctx.record["audit"] = audit
     result, status = destroy_result(audit, ex.journal.failures, keep, evid, s3)
     ctx.record["result"] = result

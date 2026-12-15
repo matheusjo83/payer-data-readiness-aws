@@ -130,7 +130,24 @@ class NeverAReleaseTest(unittest.TestCase):
             self.assertIsNone(rc2["commit"])
             self.assertFalse(preflight.gate_condition(g, "v0.8.0-rc.2", "aws", "C1-smoke")[0])
         self.assertLessEqual(round(rc2["max_authorized_aws_spend_usd"] + rc1["recorded_aws_spend_usd"], 2), 3)
-        self.assertEqual(C.spend_problems(rc2, MODEL, g), [])
+        if rc2["status"] != "retired":  # retired: it spends nothing more; its record counts for the later ones
+            self.assertEqual(C.spend_problems(rc2, MODEL, g), [])
+
+    def test_repository_rc4_proposed_with_the_balance_left(self):
+        """rc.4 is defined at its own commit as proposed with no commit (ADR 0011); its cap is what the
+        earlier C1 candidates left of the USD 3 allocation (rc.1, rc.2 and rc.3 recorded)."""
+        g = json.loads((ROOT / "release-gates.json").read_text())
+        rc3 = next(c for c in g["candidates"] if c["version"] == "v0.8.0-rc.3")
+        rc4 = next(c for c in g["candidates"] if c["version"] == "v0.8.0-rc.4")
+        self.assertEqual((rc4["campaigns"], rc4["required_tests"]), (["C1-smoke"], rc3["required_tests"]))
+        self.assertEqual(rc3["status"], "retired")
+        if rc4["status"] == "proposed":
+            self.assertIsNone(rc4["commit"])
+            self.assertFalse(preflight.gate_condition(g, "v0.8.0-rc.4", "aws", "C1-smoke")[0])
+        recorded = sum(c.get("recorded_aws_spend_usd", 0) for c in g["candidates"]
+                       if c["version"] != "v0.8.0-rc.4" and "C1-smoke" in c["campaigns"])
+        self.assertLessEqual(round(rc4["max_authorized_aws_spend_usd"] + recorded, 2), 3)
+        self.assertEqual(C.spend_problems(rc4, MODEL, g), [])
 
 
 class CumulativeCapTest(unittest.TestCase):

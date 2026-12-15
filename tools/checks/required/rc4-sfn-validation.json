@@ -1,0 +1,19 @@
+{
+  "group": "rc4-sfn-validation",
+  "decision": "Owner's rc.4 preparation authorization of 2026-12-15 after C1 rc.3 cycle 1 (run 49437070391) and cleanup execute 49459007598 (0.8-66): the deploy and cleanup roles may validate state machine definitions, on \"*\" in the region only (no resource type exists), and no other role may",
+  "registered_at": "rc.4 Step Functions validation pull request",
+  "required": {
+    "lease_mutations": [],
+    "iam_mutations": [
+      "rc4-validate-any-region",
+      "rc4-validate-cleanup-any-region",
+      "rc4-validate-on-audit",
+      "rc4-validate-widened"
+    ],
+    "unittest": [
+      "tests.test_iam_matrix.Evaluator.test_rc3_policies_fail_state_machine_validation"
+    ],
+    "terraform_test": []
+  },
+  "retired": []
+}

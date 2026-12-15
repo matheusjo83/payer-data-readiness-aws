@@ -209,6 +209,19 @@ class Evaluator(unittest.TestCase):
                 self.assertIn(f"ADR 0015: {svc} tag at creation allowed", bad)
         self.assertIn("terraform create aws_iam_role", bad)
 
+    def test_rc3_policies_fail_state_machine_validation(self):
+        # Negative control (0.8-66): without ValidateStateMachines the matrix reproduces what CloudTrail
+        # recorded: the deploy role's plan in C1 rc.3 cycle 1 (run 49437070391) and the cleanup role's
+        # destroy plan in cleanup execute 49459007598 were both refused (implicit deny).
+        weak = copy.deepcopy(RENDERED)
+        for role in ("deploy", "cleanup"):
+            statements = weak["roles"][role]["Statement"]
+            weak["roles"][role]["Statement"] = [s for s in statements if s.get("Sid") != "ValidateStateMachines"]
+            self.assertEqual(len(statements) - 1, len(weak["roles"][role]["Statement"]))
+        bad = sorted((r.path, r.action, r.role, r.decision) for r in M.all_rows(weak) if not r.ok)
+        self.assertEqual(bad, [("terraform plan aws_sfn_state_machine", "states:ValidateStateMachineDefinition", role, "implicit-deny")
+                               for role in ("cleanup", "deploy")])
+
     def test_unknown_constructs_raise(self):
         for cond in ({"NumericLessThan": {"k": "1"}}, {"Foo:StringEquals": {"k": "v"}}):
             with self.assertRaises(ValueError):

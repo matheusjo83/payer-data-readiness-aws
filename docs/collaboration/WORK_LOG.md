@@ -1476,3 +1476,16 @@ Figures are measured unless marked as estimates.
 - **Cost:** about USD 0.25 (estimate; billing pending); C1 balance about USD 2.73.
 - **Interventions (owner):** dispatch and approval, R2, two merges, scheduled-dispatch authorization, recovery choice,
   AWS session renewal. ([record](../evidence/v0.8.0/c1-rc3-cycle-1.md)).
+
+## 2026-12-15 — Claude Code (rc.4 preparation, offline)
+
+- **Reconciliation:** `main` `580e423`, recovery R2 confirmed live (registry `audited-clean`, lease released, no
+  residual, watchdog `DISABLED`), Budgets USD 0.00 actual (billing delay).
+- **Preventive review:** CloudTrail of run 49437070391 and cleanup executes 49459007598 and 49514855560; provider
+  6.75.0 source; AWS references. The unexplained destroy exit 1 of 49459007598 was the cleanup role's plan-time
+  `states:ValidateStateMachineDefinition` denial.
+- **Fixed:** 0.8-66 (deploy and cleanup, `"*"` in the region), 0.8-70 (campaign roles left in the state are residual).
+  Backlog: 0.8-69, 0.8-71, 0.8-72.
+- **Checks:** matrix 478/0; 8 new mutations detected; module tests 27; unit 889 OK; moto suites 146 OK.
+- **Rework:** a prepin fixture and a candidate test assumed the live gates file (frozen at the rc.2 view).
+- **Interventions (owner):** AWS session renewal. ([record](../evidence/v0.8.0/rc4-implementation.md)).
