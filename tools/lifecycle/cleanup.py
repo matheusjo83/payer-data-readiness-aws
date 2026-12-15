@@ -170,6 +170,16 @@ def probe_factory(session, region: str = C.REGION):
             if k == "schedule-group":
                 c("scheduler").get_schedule_group(Name=item.id)
                 return True
+            if k == "topic":
+                # Listed, not read: a read of a deleted topic is authorized against tags it no longer has.
+                sns, kw = c("sns"), {}
+                while True:
+                    page = sns.list_topics(**kw)
+                    if any(t.get("TopicArn") == item.id for t in page.get("Topics", [])):
+                        return True
+                    if not page.get("NextToken"):
+                        return False
+                    kw = {"NextToken": page["NextToken"]}
         except Exception as exc:  # noqa: BLE001
             code = _code(exc)
             if "NotFound" in code or "DoesNotExist" in code or code.startswith("NoSuch") or code in ("404", "ResourceNotFoundException",
