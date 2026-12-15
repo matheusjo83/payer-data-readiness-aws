@@ -187,7 +187,9 @@ class Lister:
                 out.append(Resource("rds", "db-instance", it["DBInstanceIdentifier"], tags, it.get("DBInstanceStatus"),
                                     parse_time(it.get("InstanceCreateTime")),
                                     attrs={"class": it.get("DBInstanceClass"), "multi_az": bool(it.get("MultiAZ")),
-                                           "storage_gb": it.get("AllocatedStorage"), "arn": it.get("DBInstanceArn")}))
+                                           "storage_gb": it.get("AllocatedStorage"), "arn": it.get("DBInstanceArn"),
+                                           # the secret RDS manages for this instance (cleanup.rds_managed_secret)
+                                           "master_secret_arn": (it.get("MasterUserSecret") or {}).get("SecretArn")}))
         for it in _pages(rds, "describe_db_snapshots", "DBSnapshots"):
             tags = _tags(it.get("TagList") or rds.list_tags_for_resource(ResourceName=it["DBSnapshotArn"])["TagList"])
             if self.keep(tags):
@@ -312,7 +314,8 @@ class Lister:
         for s in _pages(sm, "list_secrets", "SecretList"):
             tags = _tags(s.get("Tags"))
             if self.keep(tags):
-                out.append(Resource("secretsmanager", "secret", s["Name"], tags))
+                out.append(Resource("secretsmanager", "secret", s["Name"], tags,
+                                    attrs={"arn": s.get("ARN"), "owning_service": s.get("OwningService")}))
         return out
 
     # --- Orchestration and messaging -------------------------------------------------------------

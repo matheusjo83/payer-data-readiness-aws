@@ -200,6 +200,32 @@ def _name_of(r: inventory.Resource) -> str:
     return r.id
 
 
+# A master secret RDS creates for an instance (manage_master_user_password): its name is RDS's, not
+# the deployment's. Accepted only with the association proven both ways (C1 rc.3 cycle 1).
+RDS_SECRET_NAME = re.compile(r"^rds!(db|cluster)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def rds_managed_secret(r: inventory.Resource, resources: list, prefix: str) -> str | None:
+    """None when `r` is proven to be the master secret RDS manages for one of the deployment's
+    instances; otherwise why not. Proof: RDS's name form, owning service `rds` (the API field and
+    AWS's reserved tag), the reserved `aws:rds:primaryDBInstanceArn` naming an instance in this
+    deployment's inventory that is named for the deployment, and that instance naming this secret's
+    ARN as its master secret. The name alone, or tags alone, prove nothing."""
+    if r.kind != "secret" or not RDS_SECRET_NAME.match(r.id):
+        return "not an RDS-managed secret name"
+    if r.attrs.get("owning_service") != "rds" or r.tags.get("aws:secretsmanager:owningService") != "rds":
+        return "not owned by RDS"
+    primary = r.tags.get("aws:rds:primaryDBInstanceArn")
+    dbs = [d for d in resources if d.kind == "db-instance" and primary and d.attrs.get("arn") == primary]
+    if len(dbs) != 1:
+        return "its RDS instance is not one of the deployment's"
+    if not _named_ok(dbs[0], prefix):
+        return "its RDS instance is not named for the deployment"
+    if not r.attrs.get("arn") or dbs[0].attrs.get("master_secret_arn") != r.attrs["arn"]:
+        return "the instance does not name it as its master secret"
+    return None
+
+
 def _named_ok(r: inventory.Resource, prefix: str) -> bool:
     name = _name_of(r)
     if r.kind == "log-group":
@@ -280,6 +306,13 @@ def assess(entry: Entry, inv: inventory.Inventory, state: list[StateItem] | None
         parts = _arn_parts(r.attrs.get("arn") or (r.id if r.id.startswith("arn:") else ""))
         if parts and (parts[0] not in ("", REGION) or (parts[1] and parts[1] != account)):
             a.inconsistencies.append(f"{r.key()}: account or region of the ARN is not this campaign's")
+            continue
+        if r.kind == "secret" and not _named_ok(r, entry.name_prefix):
+            why = rds_managed_secret(r, inv.resources, entry.name_prefix)
+            if why is None:  # removed by RDS with its instance; never deleted here
+                a.waits.append((s, "RDS-managed master secret of a deployment instance: removed by RDS with it"))
+            else:
+                a.inconsistencies.append(f"{r.key()}: name does not start with the registry's prefix ({why})")
             continue
         unnamed = r.kind in UNNAMED_EC2 or r.kind in ("vpc", "elastic-ip")
         if unnamed:
