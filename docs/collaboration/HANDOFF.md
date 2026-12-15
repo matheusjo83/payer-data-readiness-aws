@@ -1,5 +1,18 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-14 (Claude Code, rc.3 authorized at X3; guardrails applied, D-98)
+
+**Start here:** this checkpoint, then the [rc.3 authorization record](../evidence/v0.8.0/rc3-authorization.md).
+
+- `main` at X3 `d701c9d` (merge of #72; #70 and #71 merged before), six required checks green (run 49416113936).
+- Guardrails applied from X3 (2 added, 2 changed, 0 destroyed, including a code-only watchdog Lambda update);
+  post-apply no changes; watchdog `DISABLED`, dry run. Authenticated IAM simulation 442 rows, 0 mismatches.
+- Lifecycle four scenarios verified on X3; `prepin.py` may be pinned (18 of 18). 0.8-65: no regression.
+- **Next (D-98, the owner's steps in bold):** **merge this records pull request**, **create the tag
+  `v0.8.0-rc.3`** on X3, then publication and digest validation, the digest record, O-3 and go/no-go, and **the C1
+  cycle 1 dispatch and `aws-campaign` approval**. Not authorized: cycle 2, C2, C3, alternative B, watchdog
+  activation, more IAM changes, retries, finance changes.
+
 ## Verified checkpoint — 2026-12-14 (Claude Code, C1 rc.2 cycle 1 failed; ADR 0015, D-97)
 
 **Start here:** this checkpoint, then the [cycle 1 record](../evidence/v0.8.0/c1-rc2-cycle-1.md) and
