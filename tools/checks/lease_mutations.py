@@ -472,6 +472,16 @@ MUTATIONS += [
              '                a.eligible.append(r)\n', RDS_SECRET),
 ]
 
+TOPIC_PROBE = ("tests.test_cleanup_topic_probe",)
+MUTATIONS += [
+    Mutation("topic-probe-missing", CLI, '            if k == "topic":\n', '            if False:\n', TOPIC_PROBE),
+    Mutation("topic-probe-first-page-only", CLI, '                    if not page.get("NextToken"):\n',
+             '                    if True:\n', TOPIC_PROBE),
+    Mutation("topic-probe-any-topic", CLI,
+             '                    if any(t.get("TopicArn") == item.id for t in page.get("Topics", [])):\n',
+             '                    if page.get("Topics"):\n', TOPIC_PROBE),
+]
+
 def tracked_and_new() -> list[str]:
     """The repository's own files: tracked, plus untracked ones that are not ignored."""
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
