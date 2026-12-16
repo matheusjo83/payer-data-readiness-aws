@@ -9,16 +9,20 @@ from pathlib import Path
 
 from tools.ci import classify as C
 
-CRITICAL = [
-    "release-gates.json", "images/digests.json", "upstream.lock", "docs/05-approvals.md",
+RECORDS = [
+    "release-gates.json", "images/digests.json", "docs/05-approvals.md",
     "infra/github/templates/approved-campaign.json", "infra/github/templates/approved-publish.json",
-    "infra/github/templates/campaign.yml", ".github/workflows/ci.yml", ".github/workflows/campaign.yml",
-    "tools/ci/classify.py", "tools/checks/lease_mutations.py", "tools/requirements-dev.txt",
-    "tools/release/candidate.py", "tests/test_ci_classify.py", "eef/contracts/aws.json", "eef/GOVERNANCE.md",
-    "docs/evidence/v0.8.0/campaigns/C1-smoke/run-1/SHA256SUMS",
+    "docs/releases/v0.8.0.md", "docs/evidence/v0.8.0/campaigns/C1-smoke/run-1/SHA256SUMS",
     "docs/evidence/v0.8.0/campaigns/C1-smoke/run-1/summary.md",
     "docs/evidence/v0.8.0/evidence-collector/results/summary.md",
-    "docs/evidence/v0.8.0/rc4-provenance.json", "docs/releases/v0.7.0.md",
+]
+CRITICAL = [
+    "upstream.lock", "eef.lock", "tools/inputs/inputs.lock.json",
+    "infra/github/templates/campaign.yml", "infra/github/templates/publish.yml", ".github/workflows/ci.yml", ".github/workflows/campaign.yml",
+    "tools/ci/classify.py", "tools/checks/lease_mutations.py", "tools/requirements-dev.txt",
+    "tools/release/candidate.py", "tests/test_ci_classify.py", "eef/contracts/aws.json", "eef/GOVERNANCE.md",
+    "docs/evidence/v0.8.0/rc4-provenance.json", "docs/evidence/v0.8.0/other-package/summary.md",
+    "docs/releases/sub/v0.7.0.md", "docs/releases/v0.7.0.json",
     "README.md", "CLAUDE.md", "AGENTS.md", "docs/figure.png", "docs/notes.txt", "Makefile",
     "patches/upstream/0001.patch", "lifecycle/pdr_lifecycle/cleanup.py", "infra/terraform/modules/ecs/main.tf",
 ]
@@ -42,6 +46,44 @@ class LaneTest(unittest.TestCase):
     def test_one_critical_path_among_editorial_ones_forces_full(self):
         for p in CRITICAL:
             self.assertEqual(C.decide("pull_request", EDITORIAL + [p])[0], C.FULL, p)
+
+    def test_records_take_the_records_lane(self):
+        for p in RECORDS:
+            self.assertEqual(C.lane_of(p)[0], C.RECORDS, p)
+        self.assertEqual(C.decide("pull_request", RECORDS)[0], C.RECORDS)
+        self.assertEqual(C.decide("pull_request", RECORDS + EDITORIAL)[0], C.RECORDS)
+
+    def test_one_full_path_among_records_forces_full(self):
+        for p in CRITICAL:
+            self.assertEqual(C.decide("pull_request", RECORDS + [p])[0], C.FULL, p)
+
+    def test_records_never_reach_the_editorial_lane(self):
+        for p in RECORDS:
+            self.assertEqual(C.decide("pull_request", EDITORIAL + [p])[0], C.RECORDS, p)
+
+    def test_the_lane_machinery_itself_is_never_a_record(self):
+        for p in ("tools/ci/classify.py", ".github/workflows/ci.yml", "tests/test_ci_classify.py",
+                  "tools/checks/lease_mutations.py", "tools/requirements-dev.txt", "tools/release/candidate.py",
+                  "tests/test_candidate.py", "tools/release/prepin.py", "tools/lifecycle/image_digests.py"):
+            self.assertEqual(C.lane_of(p)[0], C.FULL, p)
+
+    def test_every_test_that_reads_a_record_runs_in_the_records_lane(self):
+        """A test module that names a record file must be in RECORD_TESTS (whole, or the class that
+        names it). Fails when a new test starts reading a record and nobody adds it to the lane."""
+        import ast
+        root = Path(__file__).resolve().parent
+        names = [*C.RECORD_FILES, "docs/releases/", "docs/evidence/"]
+        missing = []
+        for f in sorted(root.glob("test_*.py")):
+            mod = f"tests.{f.stem}"
+            if mod == "tests.test_ci_classify" or mod in C.RECORD_TESTS:
+                continue
+            tree = ast.parse(f.read_text())
+            for cls in (n for n in tree.body if isinstance(n, ast.ClassDef)):
+                text = ast.get_source_segment(f.read_text(), cls) or ""
+                if any(n in text for n in names) and f"{mod}.{cls.name}" not in C.RECORD_TESTS:
+                    missing.append(f"{mod}.{cls.name}")
+        self.assertEqual(missing, [])
 
     def test_unusual_names_are_full(self):
         for p in ("docs/../release-gates.json", "/docs/x.md", "docs/a b.md", "docs/x.md\n", "docs/é.md", ""):
@@ -107,13 +149,24 @@ class GitTest(unittest.TestCase):
         self.assertNotIn("docs/other.md", C.changed_paths(self.repo))
 
     def test_critical_pull_request(self):
-        self.merge(lambda: self.write("release-gates.json", '{"x": 1}\n'))
+        self.merge(lambda: self.write("upstream.lock", '{"x": 1}\n'))
         self.assertEqual(self.run_main(), "lane=full")
 
-    def test_rename_of_a_critical_file_into_docs_counts_both_paths(self):
+    def test_records_pull_request(self):
+        self.merge(lambda: self.write("release-gates.json", '{"x": 1}\n'))
+        self.assertEqual(self.run_main(), "lane=records")
+
+    def test_records_with_a_tool_change_is_full(self):
+        def change():
+            self.write("release-gates.json", '{"x": 2}\n')
+            self.write("tools/ci/classify.py", "print('editorial')\n")
+        self.merge(change)
+        self.assertEqual(self.run_main(), "lane=full")
+
+    def test_rename_of_a_record_into_docs_counts_both_paths(self):
         self.merge(lambda: self.git("mv", "release-gates.json", "docs/gates.md"))
         self.assertEqual(sorted(C.changed_paths(self.repo)), ["docs/gates.md", "release-gates.json"])
-        self.assertEqual(self.run_main(), "lane=full")
+        self.assertEqual(self.run_main(), "lane=records")
 
     def test_no_merge_commit_is_full(self):
         self.write("docs/status.md", "c\n")
@@ -155,6 +208,12 @@ class WorkflowTest(unittest.TestCase):
             j = self.job(name)
             self.assertIn("needs: classify", j, name)
             self.assertIn("if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' }}", j, name)
+
+    def test_records_job_runs_only_in_the_records_lane(self):
+        j = self.job("records")
+        self.assertIn("if: ${{ !cancelled() && needs.classify.outputs.lane == 'records' }}", j)
+        self.assertIn("tools/ci/classify.py --record-tests", j)
+        self.assertIn("lease_mutations.py --within", j)
 
     def test_cheap_jobs_do_not_depend_on_the_classifier(self):
         for name in ("checks", "lint", "security"):

@@ -658,6 +658,11 @@ def shard(items: list, spec: str | None) -> list:
     return [m for i, m in enumerate(items) if i % n == k - 1]
 
 
+def within(items: list, scopes: tuple[str, ...]) -> list:
+    """The mutations whose every test is one of `scopes` or inside one of them."""
+    return [m for m in items if m.tests and all(any(t == s or t.startswith(s + ".") for s in scopes) for t in m.tests)]
+
+
 def tracked_and_new() -> list[str]:
     """The repository's own files: tracked, plus untracked ones that are not ignored."""
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
@@ -705,6 +710,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stdlib-only", action="store_true", help="skip the mutations that need moto")
     ap.add_argument("--shard", help="run only part K of N (K/N, 1-based)")
     ap.add_argument("--list-shard", metavar="K/N", help="print the names in part K of N and exit")
+    ap.add_argument("--within", help="comma-separated test modules or classes: run only the mutations whose "
+                                     "tests all lie inside them (the records lane of tools/ci/classify.py)")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1,
                     help="mutations run at the same time, each in its own copy of the tree (default: CPUs)")
     a = ap.parse_args(argv)
@@ -717,6 +724,12 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(m.name for m in shard(MUTATIONS, a.list_shard)))
         return 0
     chosen = [m for m in shard(MUTATIONS, a.shard) if not a.only or m.name == a.only]
+    if a.within:
+        chosen = within(chosen, tuple(x for x in a.within.split(",") if x))
+        print(f"within {a.within}: {len(chosen)} of {len(MUTATIONS)} mutations")
+        if not chosen:
+            print("no mutation lies inside these tests", file=sys.stderr)
+            return 1
     if a.shard:
         print(f"shard {a.shard}: {len(chosen)} of {len(MUTATIONS)} mutations")
     moto = has_moto()

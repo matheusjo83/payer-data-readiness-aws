@@ -124,6 +124,34 @@ jobs:
           fi
           python3 -I "$judge" --repo "$PWD" --event "$EVENT" --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
 
+  records:
+    name: records
+    # Records lane (backlog 0.8-75 phase 2): a pull request made only of operational records runs
+    # their semantic, integrity, authorization, identity and admission tests (RECORD_TESTS in
+    # tools/ci/classify.py, with moto) and the mutations whose tests all lie inside them. In this
+    # lane tools/ci is unchanged by definition (any change there is `full`), so the tree's list is
+    # the base commit's. checks, lint and security run as always.
+    needs: classify
+    if: ${{ !cancelled() && needs.classify.outputs.lane == 'records' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check -r tools/requirements-dev.txt
+      - name: Record tests (semantic, integrity, authorization, identity, admission)
+        run: |
+          mapfile -t tests < <(python3 -I tools/ci/classify.py --record-tests)
+          test "${#tests[@]}" -gt 0
+          python -m unittest -v "${tests[@]}"
+      - name: Mutations inside the record tests
+        run: python tools/checks/lease_mutations.py --within "$(python3 -I tools/ci/classify.py --record-tests | paste -sd, -)"
+
   terraform:
     name: terraform
     needs: classify

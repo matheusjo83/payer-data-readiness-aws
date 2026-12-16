@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""CI lane of a pull request: `editorial` (checks, lint and security only) or `full` (every job).
+"""CI lane of a pull request: `editorial` (checks, lint and security only), `records` (those plus
+the semantic, integrity, authorization, identity and admission tests of operational records) or
+`full` (every job).
 
 Backlog 0.8-75, phase 1. The workflow runs the copy of this file from the pull request's base
 commit (`git archive HEAD^1`), so a pull request cannot change the code or the policy that decides
@@ -21,6 +23,15 @@ Collector fixture), and everything outside `docs/` (release-gates.json, images/d
 upstream.lock, manifests, EEF, code, tests, workflows, requirements). Those keep every semantic,
 integrity and admission test.
 
+Records (phase 2): the files ADR 0011 lets change after a candidate's commit, and the evidence
+packages: release-gates.json, images/digests.json, docs/05-approvals.md, the approved workflow
+manifests, release notes, campaign packages and the Evidence Collector fixture. A pull request made
+only of records (and editorial Markdown) runs RECORD_TESTS and the mutations whose tests all lie
+inside them, besides checks, lint and security; terraform, adapters and the other mutations do not
+run, because no record is an input to them (tests/test_ci_classify.py fails if a test that reads a
+record is missing from RECORD_TESTS). A push to main still runs every job, and the candidate and
+release gates re-read the records when they are used.
+
 Standard library only.
 
     python3 -I tools/ci/classify.py --repo . --event pull_request [--github-output FILE] [--summary FILE]
@@ -34,7 +45,26 @@ import subprocess
 import sys
 from pathlib import Path
 
-FULL, EDITORIAL = "full", "editorial"
+FULL, RECORDS, EDITORIAL = "full", "records", "editorial"
+ORDER = {EDITORIAL: 0, RECORDS: 1, FULL: 2}
+
+RECORD_FILES = (
+    "release-gates.json", "images/digests.json", "docs/05-approvals.md",
+    "infra/github/templates/approved-campaign.json", "infra/github/templates/approved-publish.json",
+)
+RECORD_PATTERNS = (
+    re.compile(r"docs/releases/[A-Za-z0-9._-]+\.md"),
+    re.compile(r"docs/evidence/[^/]+/campaigns/.+"),
+    re.compile(r"docs/evidence/[^/]+/evidence-collector/.+"),
+)
+# The tests of the records, run with the pinned dependencies (moto included) in the records lane.
+RECORD_TESTS = (
+    "tests.test_candidate", "tests.test_candidate_identity", "tests.test_prepin", "tests.test_release_gate",
+    "tests.test_image_digests", "tests.test_campaign_template", "tests.test_eef_aws",
+    "tests.test_evidence_collector", "tests.test_check_repo", "tests.test_ci_classify",
+    "tests.test_lifecycle.DestroyWrapperTest", "tests.test_lifecycle_simulation.PreflightUnitTest",
+    "tests.test_campaign.PureTest",
+)
 
 # Markdown under docs/ that tools read as contracts or inputs: never editorial.
 CONTRACT_MARKDOWN = (
@@ -52,10 +82,12 @@ def lane_of(path: str) -> tuple[str, str]:
     """The lane one changed path allows, with the reason."""
     if not SAFE_PATH.fullmatch(path) or "/../" in f"/{path}/" or path.startswith("/"):
         return FULL, "unusual path name"
+    if path in RECORD_FILES or any(p.fullmatch(path) for p in RECORD_PATTERNS):
+        return RECORDS, "operational record"
     if not (path.startswith("docs/") and path.endswith(".md")):
         return FULL, "not Markdown under docs/"
     if path in CONTRACT_MARKDOWN or path.startswith(CONTRACT_PREFIXES):
-        return FULL, "Markdown read as a contract"
+        return FULL, "Markdown read as a contract, not a known record"
     if path.startswith("docs/evidence/") and not EVIDENCE_NARRATIVE.fullmatch(path):
         return FULL, "inside an evidence package"
     return EDITORIAL, "editorial Markdown"
@@ -70,9 +102,10 @@ def decide(event: str, paths: list[str] | None) -> tuple[str, list[tuple[str, st
     if not paths:
         return FULL, [], "empty change list"
     rows = [(p, *lane_of(p)) for p in sorted(set(paths))]
-    if all(lane == EDITORIAL for _, lane, _ in rows):
-        return EDITORIAL, rows, "editorial Markdown only"
-    return FULL, rows, "at least one path needs every job"
+    lane = max((lane for _, lane, _ in rows), key=ORDER.__getitem__)
+    reason = {EDITORIAL: "editorial Markdown only", RECORDS: "operational records (and editorial Markdown) only",
+              FULL: "at least one path needs every job"}[lane]
+    return lane, rows, reason
 
 
 def changed_paths(repo: Path) -> list[str] | None:
@@ -97,7 +130,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--event", default="")
     ap.add_argument("--github-output", type=Path)
     ap.add_argument("--summary", type=Path)
+    ap.add_argument("--record-tests", action="store_true", help="print RECORD_TESTS, one per line, and exit")
     a = ap.parse_args(argv)
+    if a.record_tests:
+        print("\n".join(RECORD_TESTS))
+        return 0
     try:
         lane, rows, reason = decide(a.event, changed_paths(a.repo) if a.event == "pull_request" else [])
     except Exception as exc:  # noqa: BLE001 - fail closed on anything unexpected
