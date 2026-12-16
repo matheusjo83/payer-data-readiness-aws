@@ -227,6 +227,9 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         Backlog: 0.8-69, 0.8-71 (observed, not blocking), 0.8-72 (hypothesis). rc.3 retired (USD 0.25 recorded), rc.4
         proposed, cap USD 2.73. See [rc.4 implementation](evidence/v0.8.0/rc4-implementation.md). Next: the owner's
         merge, then one operational package (guardrails apply from X4, rc.4 records, tag, publication, O-3, C1).
+      - **2026-12-16 rc.4 tagged and published (D-99):** tag at `505032b`; publish run 49695437989 pushed digest
+        `sha256:692a35f9…2c366` (Critical 0, provenance attested); digest recorded; `candidate.py --images` admitted. See
+        [rc.4 publication](evidence/v0.8.0/rc4-publication.md). Next: O-3, go/no-go, C1 cycle 1.
       - **2026-12-16 D-99 under way:** guardrails applied from X4 (0/3/0, post-apply no changes); 0.8-73 found and fixed
         (#81); rc.4 authorized at **X4' `505032b`**, cap USD 2.73. Lifecycle on X4' 4/4, guardrails plan at X4' no changes.
         Next: the owner's tag `v0.8.0-rc.4`, publication, provenance, digest record, O-3, go/no-go, C1 cycle 1. After the

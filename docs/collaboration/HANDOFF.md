@@ -1,5 +1,15 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-16 (Claude Code, rc.4 published; digest recorded)
+
+**Start here:** this checkpoint, then the [rc.4 publication record](../evidence/v0.8.0/rc4-publication.md).
+
+- Tag `v0.8.0-rc.4` on X4' `505032b`; `main` `b5bf6ea` (records only since X4').
+- Digest `sha256:692a35f99de72fb46a61f6263b631b7d7dfdebd5c9e742830770d721e4a2c366` (publish run 49695437989),
+  Critical 0, provenance attested; `candidate.py --images` admitted with the digest record.
+- **Next:** after the owner merges the digest record, O-3 and the go/no-go, then the owner's C1 cycle 1 dispatch.
+  After that attempt and its cleanup: CI/CD optimization first (0.8-75).
+
 ## Verified checkpoint — 2026-12-16 (Claude Code, D-99: rc.4 authorized at X4')
 
 **Start here:** this checkpoint, then the [rc.4 authorization record](../evidence/v0.8.0/rc4-authorization.md).
