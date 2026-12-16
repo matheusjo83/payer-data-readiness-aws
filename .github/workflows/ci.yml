@@ -205,6 +205,16 @@ jobs:
         env:
           PG_IMAGE: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         run: |
+          # Docker Hub refuses anonymous pulls from shared runner IPs at times (toomanyrequests, run
+          # 49897280313). Only this pull is retried, with backoff, for the same image by the same digest;
+          # the legacy-db build below uses this very digest (upstream pins it in legacy_db/Dockerfile), so
+          # it finds the image locally. No test, scan or integrity step is ever retried.
+          for wait in 15 45 90 0; do
+            docker pull -q "$PG_IMAGE" && break
+            [ "$wait" -eq 0 ] && { echo "::error::postgres pull refused four times"; exit 1; }
+            echo "pull refused; retrying in ${wait}s"; sleep "$wait"
+          done
+          docker image inspect "$PG_IMAGE" --format '{{index .RepoDigests 0}}' | grep -qF "${PG_IMAGE#*@}"
           docker run -d --name legacy -e POSTGRES_USER=lakehouse -e POSTGRES_PASSWORD=lakehouse \
             -e POSTGRES_DB=lakehouse -p 127.0.0.1:55434:5432 "$PG_IMAGE" -c wal_level=logical -c max_replication_slots=4
           docker run -d --name catalog -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55435:5432 "$PG_IMAGE"
