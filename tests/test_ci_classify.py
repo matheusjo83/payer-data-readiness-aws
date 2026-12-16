@@ -1,0 +1,167 @@
+"""CI lane classifier (backlog 0.8-75 phase 1): only editorial Markdown takes the fast lane;
+everything critical, unknown or cross-cutting gets every job, and any doubt is `full`."""
+
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.ci import classify as C
+
+CRITICAL = [
+    "release-gates.json", "images/digests.json", "upstream.lock", "docs/05-approvals.md",
+    "infra/github/templates/approved-campaign.json", "infra/github/templates/approved-publish.json",
+    "infra/github/templates/campaign.yml", ".github/workflows/ci.yml", ".github/workflows/campaign.yml",
+    "tools/ci/classify.py", "tools/checks/lease_mutations.py", "tools/requirements-dev.txt",
+    "tools/release/candidate.py", "tests/test_ci_classify.py", "eef/contracts/aws.json", "eef/GOVERNANCE.md",
+    "docs/evidence/v0.8.0/campaigns/C1-smoke/run-1/SHA256SUMS",
+    "docs/evidence/v0.8.0/campaigns/C1-smoke/run-1/summary.md",
+    "docs/evidence/v0.8.0/evidence-collector/results/summary.md",
+    "docs/evidence/v0.8.0/rc4-provenance.json", "docs/releases/v0.7.0.md",
+    "README.md", "CLAUDE.md", "AGENTS.md", "docs/figure.png", "docs/notes.txt", "Makefile",
+    "patches/upstream/0001.patch", "lifecycle/pdr_lifecycle/cleanup.py", "infra/terraform/modules/ecs/main.tf",
+]
+EDITORIAL = [
+    "docs/status.md", "docs/collaboration/HANDOFF.md", "docs/collaboration/WORK_LOG.md",
+    "docs/04-release-plan.md", "docs/adr/0015-tag-on-create.md", "docs/evidence/v0.8.0/rc4-publication.md",
+    "docs/evidence/v0.8.0/c1-rc4-go-no-go.md", "docs/17-oidc-iam-roles.md",
+]
+
+
+class LaneTest(unittest.TestCase):
+    def test_editorial_markdown_takes_the_fast_lane(self):
+        for p in EDITORIAL:
+            self.assertEqual(C.lane_of(p)[0], C.EDITORIAL, p)
+        self.assertEqual(C.decide("pull_request", EDITORIAL)[0], C.EDITORIAL)
+
+    def test_no_critical_path_is_editorial(self):
+        for p in CRITICAL:
+            self.assertEqual(C.lane_of(p)[0], C.FULL, p)
+
+    def test_one_critical_path_among_editorial_ones_forces_full(self):
+        for p in CRITICAL:
+            self.assertEqual(C.decide("pull_request", EDITORIAL + [p])[0], C.FULL, p)
+
+    def test_unusual_names_are_full(self):
+        for p in ("docs/../release-gates.json", "/docs/x.md", "docs/a b.md", "docs/x.md\n", "docs/é.md", ""):
+            self.assertEqual(C.lane_of(p)[0], C.FULL, repr(p))
+
+    def test_fail_closed_decisions(self):
+        self.assertEqual(C.decide("push", EDITORIAL)[0], C.FULL)
+        self.assertEqual(C.decide("workflow_dispatch", EDITORIAL)[0], C.FULL)
+        self.assertEqual(C.decide("", EDITORIAL)[0], C.FULL)
+        self.assertEqual(C.decide("pull_request_target", EDITORIAL)[0], C.FULL)
+        self.assertEqual(C.decide("pull_request", None)[0], C.FULL)
+        self.assertEqual(C.decide("pull_request", [])[0], C.FULL)
+
+
+class GitTest(unittest.TestCase):
+    """The change list comes from the merge commit, renames count twice, no merge commit is full."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self.tmp.name)
+        self.env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+                    "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+        self.git("init", "-q", "-b", "main")
+        self.write("docs/status.md", "a\n")
+        self.write("release-gates.json", "{}\n")
+        self.commit("base")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.repo), *args], env=self.env, check=True, capture_output=True)
+
+    def write(self, rel, text):
+        (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / rel).write_text(text)
+
+    def commit(self, msg):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", msg)
+
+    def merge(self, change):
+        self.git("checkout", "-q", "-b", "pr")
+        change()
+        self.commit("pr")
+        self.git("checkout", "-q", "main")
+        self.write("docs/other.md", "main moved on\n")
+        self.commit("main")
+        self.git("merge", "-q", "--no-ff", "-m", "merge", "pr")
+
+    def run_main(self, event="pull_request"):
+        out = self.repo / "out.txt"
+        self.assertEqual(C.main(["--repo", str(self.repo), "--event", event, "--github-output", str(out)]), 0)
+        return out.read_text().strip()
+
+    def test_editorial_pull_request(self):
+        self.merge(lambda: self.write("docs/status.md", "b\n"))
+        self.assertEqual(C.changed_paths(self.repo), ["docs/status.md"])
+        self.assertEqual(self.run_main(), "lane=editorial")
+
+    def test_main_side_changes_are_not_the_pull_requests(self):
+        self.merge(lambda: self.write("docs/status.md", "b\n"))
+        self.assertNotIn("docs/other.md", C.changed_paths(self.repo))
+
+    def test_critical_pull_request(self):
+        self.merge(lambda: self.write("release-gates.json", '{"x": 1}\n'))
+        self.assertEqual(self.run_main(), "lane=full")
+
+    def test_rename_of_a_critical_file_into_docs_counts_both_paths(self):
+        self.merge(lambda: self.git("mv", "release-gates.json", "docs/gates.md"))
+        self.assertEqual(sorted(C.changed_paths(self.repo)), ["docs/gates.md", "release-gates.json"])
+        self.assertEqual(self.run_main(), "lane=full")
+
+    def test_no_merge_commit_is_full(self):
+        self.write("docs/status.md", "c\n")
+        self.commit("direct")
+        self.assertIsNone(C.changed_paths(self.repo))
+        self.assertEqual(self.run_main(), "lane=full")
+
+    def test_push_is_full(self):
+        self.merge(lambda: self.write("docs/status.md", "b\n"))
+        self.assertEqual(self.run_main("push"), "lane=full")
+
+    def test_not_a_repository_is_full(self):
+        out = self.repo / "o.txt"
+        C.main(["--repo", str(self.repo / "nowhere"), "--event", "pull_request", "--github-output", str(out)])
+        self.assertEqual(out.read_text().strip(), "lane=full")
+
+
+class WorkflowTest(unittest.TestCase):
+    """The workflow wiring: the judge comes from the base commit, the skippable jobs run unless
+    the answer is exactly `editorial`, and the cheap jobs never depend on the classifier."""
+
+    ci = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text()
+
+    def job(self, name):
+        start = self.ci.index(f"\n  {name}:\n")
+        nxt = self.ci.find("\n  ", start + 1)
+        while nxt != -1 and self.ci[nxt + 3] == " ":
+            nxt = self.ci.find("\n  ", nxt + 1)
+        return self.ci[start:nxt if nxt != -1 else None]
+
+    def test_judge_from_the_base_commit(self):
+        j = self.job("classify")
+        self.assertIn("git archive 'HEAD^1' tools/ci/classify.py", j)
+        self.assertIn("python3 -I", j)
+        self.assertIn("fetch-depth: 2", j)
+
+    def test_skippable_jobs_run_unless_editorial(self):
+        for name in ("terraform", "adapters"):
+            j = self.job(name)
+            self.assertIn("needs: classify", j, name)
+            self.assertIn("if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' }}", j, name)
+
+    def test_cheap_jobs_do_not_depend_on_the_classifier(self):
+        for name in ("checks", "lint", "security"):
+            j = self.job(name)
+            self.assertNotIn("needs:", j, name)
+            self.assertNotIn("if:", j.split("steps:")[0], name)
+
+
+if __name__ == "__main__":
+    unittest.main()

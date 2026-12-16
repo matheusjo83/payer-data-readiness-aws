@@ -7,7 +7,11 @@ that should catch it. A mutation is *detected* when those tests fail; the run fa
 mutation survives. Mutations marked `moto` need the fake cloud (the `adapters` CI job); without
 moto they are reported as not run and the run fails unless `--stdlib-only` is given.
 
-    python tools/checks/lease_mutations.py [--only NAME] [--stdlib-only]
+    python tools/checks/lease_mutations.py [--only NAME] [--stdlib-only] [--shard K/N] [--list-shard K/N]
+
+`--shard K/N` runs the K-th of N disjoint parts (backlog 0.8-75): mutation i, in the declared order,
+belongs to part (i mod N) + 1, so the N parts together are exactly the list, each mutation once.
+CI runs each part on its own runner and fails if any part fails.
 """
 
 from __future__ import annotations
@@ -22,7 +26,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -509,6 +513,151 @@ MUTATIONS += [
 ]
 
 
+# Backlog 0.8-75: the StageTest tests that fail with each mutation, measured on 2026-12-16 (each mutation
+# applied in a private copy, the whole StageTest run, every failing test kept). A mutation keeps every
+# test that detected it, not one. A StageTest mutation missing here runs the whole StageTest (fail-safe);
+# tests/test_mutation_shards.py checks that every named test exists.
+STAGE_DETECTORS = {
+    'a77-export-ignores-the-lease-window': (
+        'test_a77_export_refuses_outside_the_window',
+    ),
+    'a77-run-job-ignores-the-lease-window': (
+        'test_a77_a_run_job_mutates_only_inside_the_window',
+    ),
+    'a77-window-margin-ignored': (
+        'test_a77_a_run_job_mutates_only_inside_the_window',
+    ),
+    'a77-window-without-the-safety-margin': (
+        'test_a77_deploy_hands_the_lease_window_to_the_run_jobs',
+    ),
+    'a78-reconcile-trusts-a-failed-audit': (
+        'test_a78_reconcile_demotes_when_the_audit_did_not_confirm',
+        'test_a_campaign_role_missing_from_the_state_fails_the_independent_audit',
+    ),
+    'a78-refused-deploy-leaves-a-lease': (
+        'test_a77_a_run_job_mutates_only_inside_the_window',
+        'test_a77_deploy_hands_the_lease_window_to_the_run_jobs',
+        'test_a77_destroy_adopts_and_never_acquires',
+        'test_a77_destroy_refuses_a_lease_taken_over',
+        'test_a77_export_refuses_outside_the_window',
+        'test_a77_no_other_holder_while_the_run_jobs_work',
+        'test_a78_no_new_deployment_while_an_earlier_one_is_not_audited_clean',
+        'test_a78_reconcile_demotes_when_the_audit_did_not_confirm',
+        'test_a78_reconcile_leaves_a_confirmed_result_alone',
+        'test_a_campaign_role_missing_from_the_state_fails_the_independent_audit',
+        'test_a_failed_apply_goes_to_recovery_with_the_lease_held',
+        'test_a_plan_that_deletes_is_never_applied',
+        'test_cancellation_during_apply',
+        'test_checksum_mismatch_keeps_the_evidence',
+        'test_d5_a_resource_left_by_a_pre_apply_failure_is_still_found',
+        'test_d5_apply_failed_or_interrupted_still_refuses_the_export',
+        'test_d5_failure_before_apply_is_recorded_and_cleaned_by_the_usual_path',
+        'test_deploy_refuses_while_another_deployment_is_active',
+        'test_deploy_registers_leases_and_applies_the_checked_plan',
+        'test_deploy_with_the_persistent_registry_record',
+        'test_destroy_never_fights_another_holder',
+        'test_destroy_never_force_unlocks',
+        'test_destroy_removes_everything_and_releases_the_lease',
+        'test_destroy_with_roles_left_in_the_state_is_not_audited_clean',
+        'test_failed_export_keeps_the_evidence_bucket_and_the_deployment_unclean',
+        'test_failed_export_with_an_empty_evidence_bucket_destroys_everything',
+        'test_lease_loss_during_apply_interrupts_terraform',
+        'test_lease_lost_before_apply_means_no_apply',
+        'test_partial_or_interrupted_export_keeps_the_evidence',
+        'test_retention_that_cannot_leave_the_state_skips_terraform_and_keeps_the_evidence',
+        'test_smoke_cancelled_stops_its_execution',
+        'test_smoke_refuses_without_the_state_bucket_and_without_the_state_machine',
+    ),
+    'a78-report-ignores-the-agreement': (
+        'test_a78_report_is_not_clean_after_a_demotion_or_a_disagreement',
+        'test_report_is_clean_only_when_destroy_and_audit_agree',
+    ),
+    'a78-report-ignores-the-demotion': (
+        'test_a78_report_is_not_clean_after_a_demotion_or_a_disagreement',
+        'test_report_is_clean_only_when_destroy_and_audit_agree',
+    ),
+    'a78-unresolved-deployment-accepted': (
+        'test_a78_no_new_deployment_while_an_earlier_one_is_not_audited_clean',
+    ),
+    'audit-roles-match-every-campaign': (
+        'test_a_campaign_role_missing_from_the_state_fails_the_independent_audit',
+        'test_d5_failure_before_apply_is_recorded_and_cleaned_by_the_usual_path',
+        'test_destroy_removes_everything_and_releases_the_lease',
+        'test_failed_export_with_an_empty_evidence_bucket_destroys_everything',
+    ),
+    'audit-roles-not-listed': (
+        'test_a_campaign_role_missing_from_the_state_fails_the_independent_audit',
+    ),
+    'campaign-apply-without-intent': (
+        'test_lease_lost_before_apply_means_no_apply',
+    ),
+    'campaign-clean-despite-kept-evidence': (
+        'test_checksum_mismatch_keeps_the_evidence',
+        'test_d5_a_resource_left_by_a_pre_apply_failure_is_still_found',
+        'test_destroy_result_follows_the_observation',
+        'test_failed_export_keeps_the_evidence_bucket_and_the_deployment_unclean',
+        'test_partial_or_interrupted_export_keeps_the_evidence',
+        'test_retention_that_cannot_leave_the_state_skips_terraform_and_keeps_the_evidence',
+    ),
+    'campaign-concurrent-deployments': (
+        'test_deploy_refuses_while_another_deployment_is_active',
+    ),
+    'campaign-destroy-ignores-terraform-lock': (
+        'test_destroy_never_force_unlocks',
+    ),
+    'campaign-digest-release-mismatch-accepted': (
+        'test_deploy_refuses_a_record_for_another_release_or_with_k6',
+    ),
+    'campaign-evidence-deleted-unverified': (
+        'test_d5_a_resource_left_by_a_pre_apply_failure_is_still_found',
+        'test_failed_export_keeps_the_evidence_bucket_and_the_deployment_unclean',
+        'test_failed_export_with_an_empty_evidence_bucket_destroys_everything',
+        'test_partial_or_interrupted_export_keeps_the_evidence',
+        'test_retention_that_cannot_leave_the_state_skips_terraform_and_keeps_the_evidence',
+    ),
+    'campaign-persistent-registry-not-required': (
+        'test_deploy_with_the_persistent_registry_record',
+    ),
+    'campaign-report-clean-without-audit': (
+        'test_report_is_clean_only_when_destroy_and_audit_agree',
+    ),
+    'campaign-smoke-leaves-executions-running': (
+        'test_smoke_cancelled_stops_its_execution',
+    ),
+    's1-empty-evidence-bucket-kept': (
+        'test_a_campaign_role_missing_from_the_state_fails_the_independent_audit',
+        'test_failed_export_with_an_empty_evidence_bucket_destroys_everything',
+    ),
+    's1-kept-bucket-stays-in-the-state': (
+        'test_checksum_mismatch_keeps_the_evidence',
+        'test_failed_export_keeps_the_evidence_bucket_and_the_deployment_unclean',
+        'test_partial_or_interrupted_export_keeps_the_evidence',
+        'test_retention_that_cannot_leave_the_state_skips_terraform_and_keeps_the_evidence',
+    ),
+    's1-status-from-the-intention': (
+        'test_destroy_result_follows_the_observation',
+    ),
+}
+
+MUTATIONS = [
+    replace(m, tests=tuple(f"tests.test_campaign.StageTest.{t}" for t in STAGE_DETECTORS[m.name]))
+    if m.tests == CAMPAIGN_STAGES and m.name in STAGE_DETECTORS else m
+    for m in MUTATIONS
+]
+
+def shard(items: list, spec: str | None) -> list:
+    """The K-th of N disjoint parts of `items` (declared order, round robin); all of them for None."""
+    if spec is None:
+        return list(items)
+    try:
+        k, n = (int(x) for x in spec.split("/"))
+    except ValueError:
+        raise SystemExit(f"--shard {spec!r}: expected K/N") from None
+    if not 1 <= k <= n:
+        raise SystemExit(f"--shard {spec!r}: K must be between 1 and N")
+    return [m for i, m in enumerate(items) if i % n == k - 1]
+
+
 def tracked_and_new() -> list[str]:
     """The repository's own files: tracked, plus untracked ones that are not ignored."""
     out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
@@ -554,6 +703,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--only")
     ap.add_argument("--stdlib-only", action="store_true", help="skip the mutations that need moto")
+    ap.add_argument("--shard", help="run only part K of N (K/N, 1-based)")
+    ap.add_argument("--list-shard", metavar="K/N", help="print the names in part K of N and exit")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1,
                     help="mutations run at the same time, each in its own copy of the tree (default: CPUs)")
     a = ap.parse_args(argv)
@@ -562,7 +713,12 @@ def main(argv: list[str] | None = None) -> int:
     if any(k in os.environ for k in ("AWS_ACCESS_KEY_ID", "AWS_PROFILE", "AWS_SESSION_TOKEN")):
         print("refusing to run with AWS credentials in the environment", file=sys.stderr)
         return 2
-    chosen = [m for m in MUTATIONS if not a.only or m.name == a.only]
+    if a.list_shard:
+        print("\n".join(m.name for m in shard(MUTATIONS, a.list_shard)))
+        return 0
+    chosen = [m for m in shard(MUTATIONS, a.shard) if not a.only or m.name == a.only]
+    if a.shard:
+        print(f"shard {a.shard}: {len(chosen)} of {len(MUTATIONS)} mutations")
     moto = has_moto()
     runnable = [m for m in chosen if not m.moto or moto]
     jobs = max(1, min(a.jobs, len(runnable)))
