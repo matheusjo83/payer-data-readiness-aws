@@ -328,6 +328,9 @@ def code_rows() -> list[Row]:
     rows += [Row("inventory skips the guardrails topic's tags", "sns", "list_tags_for_resource", "sns:ListTagsForResource",
                  role, "guard_topic", ctx_plain(), "DenyAlertTopicChanges (kept): the code identifies it instead", "deny")
              for role in ("cleanup", "audit")]
+    # 0.8-73: the independent audit lists the campaign roles from IAM (not from the state)
+    rows += [Row("independent audit lists the campaign roles", "iam", "list_roles", "iam:ListRoles", "audit", "*",
+                 ctx_plain(), "ReadOnly", "allow")]
     rows += [Row("untagged topic not removable", "sns", "delete_topic", "sns:DeleteTopic", role, "topic", ctx_plain(),
                  "G1: removals need the project tags", "deny") for role in ("deploy", "cleanup")]
     rows += [Row("topic created only with the project tags", "sns", op, act, "deploy", "topic", ctx_plain(),

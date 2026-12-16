@@ -108,6 +108,22 @@ class PureTest(unittest.TestCase):
         ids = {K.new_deployment_id("smoke", AT)[0] for _ in range(50)}
         self.assertGreater(len(ids), 40)  # random suffix
 
+    def test_campaign_roles_fail_closed_when_iam_cannot_be_read(self):
+        # 0.8-73: a failed IAM listing is a listing error, so the independent audit is never clean
+        class Denied:
+            def client(self, _service):
+                return self
+
+            def get_paginator(self, _op):
+                return self
+
+            def paginate(self, **_kw):
+                raise RuntimeError("AccessDenied")
+
+        roles, errors = K.campaign_roles(Denied(), "pdr-smoke-12111540-ab12")
+        self.assertEqual(roles, [])
+        self.assertIn("AccessDenied", errors.get("iam", ""))
+
     def test_deployment_id_refuses_an_invalid_profile(self):
         with self.assertRaises(K.Refused):
             K.new_deployment_id("Smoke_Profile", AT, "ab12")
@@ -719,6 +735,24 @@ class StageTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in rec["audit"]["roles_left"]], [f"{prefix}-states"])
         self.assertEqual(self.status(dep), "destroyed")
         self.assertEqual(self.lease(dep)["status"], "released")
+
+    def test_a_campaign_role_missing_from_the_state_fails_the_independent_audit(self):
+        # 0.8-73: the destroy reads the roles left from the state (0.8-70); with no state (or an
+        # inconsistent one) a live campaign role is still found by the independent audit, from IAM
+        dep, prefix, _ = self.deployed()
+        _code, rec, _ = self.stage("destroy", "--deployment-id", dep, "--export-result", "failure")
+        self.assertEqual(self.status(dep), "audited-clean", rec)
+        iam = boto3.client("iam", region_name=REGION)
+        # this deployment's (under the campaign path) and another deployment's; the simulator's own
+        # {prefix}-states sits at "/", a path the deploy role can never create a campaign role in
+        for name in (f"{prefix}-task-pipeline", "pdr-smoke-12312359-ffff-task-pipeline"):
+            iam.create_role(RoleName=name, Path="/pdr/", AssumeRolePolicyDocument="{}")
+        _code, audit, _ = self.stage("audit", "--deployment-id", dep)
+        self.assertEqual((audit["outcome"], audit["agreement"]), ("failure", "disagrees with the destroy job"), audit)
+        self.assertEqual([r["id"] for r in audit["audit"]["roles_present"]], [f"{prefix}-task-pipeline"],
+                         "only this deployment's roles; the permanent pdr-github-* roles never match")
+        _code, out, _ = self.stage("reconcile", "--deployment-id", dep, "--audit-result", audit["outcome"])
+        self.assertEqual(self.status(dep), "audit-failed", out)
 
     def status(self, dep):
         return next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)["status"]
