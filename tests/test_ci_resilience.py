@@ -64,5 +64,21 @@ class PullRetryTest(unittest.TestCase):
             self.assertEqual((bin_ / "calls").read_text().count("pull"), 2)
 
 
+LIFECYCLE_MODULES = ['tests.test_lifecycle', 'tests.test_lifecycle_simulation', 'tests.test_campaign_template', 'tests.test_campaign', 'tests.test_cleanup', 'tests.test_cleanup_template', 'tests.test_lease', 'tests.test_failures', 'tests.test_api_task', 'tests.test_smart_keys']
+
+
+class LifecycleGroupsTest(unittest.TestCase):
+    """The lifecycle step runs every module it ran before 0.8-75, each exactly once."""
+
+    def test_every_module_once(self):
+        step = CI[CI.index("tools/checks/parallel_tests.py --jobs 4"):]
+        step = step[:step.index("\n\n")]
+        groups = re.findall(r'--group "([^"]+)"', step)
+        flat = [m for g in groups for m in g.split()]
+        self.assertEqual(sorted(flat), sorted(LIFECYCLE_MODULES))
+        self.assertEqual(len(flat), len(set(flat)))
+        self.assertTrue(all(m.startswith("tests.") for m in flat), flat)
+
+
 if __name__ == "__main__":
     unittest.main()

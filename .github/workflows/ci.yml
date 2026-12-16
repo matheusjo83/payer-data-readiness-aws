@@ -246,7 +246,15 @@ jobs:
       - name: Identity lineage of the pinned release matches dbt ls (tools/regression/lineage.json)
         run: python tools/regression/lineage.py --check
       - name: Lifecycle controls and the RDS outage adapter against the fake cloud (need moto, skipped in the unit job)
-        run: python -m unittest tests.test_lifecycle tests.test_lifecycle_simulation tests.test_campaign_template tests.test_campaign tests.test_cleanup tests.test_cleanup_template tests.test_lease tests.test_failures tests.test_api_task tests.test_smart_keys -v
+        # Backlog 0.8-75 phase 2: the same modules, in four groups run at the same time, each in its
+        # own copy of the tree and its own process (tools/checks/parallel_tests.py); the step fails if
+        # any group fails. tests/test_ci_resilience.py checks that no module was dropped.
+        run: >-
+          python tools/checks/parallel_tests.py --jobs 4
+          --group "tests.test_cleanup"
+          --group "tests.test_campaign"
+          --group "tests.test_lifecycle_simulation"
+          --group "tests.test_lifecycle tests.test_campaign_template tests.test_cleanup_template tests.test_lease tests.test_failures tests.test_api_task tests.test_smart_keys"
 
   mutations-shard:
     name: mutations (${{ matrix.shard }}/2)
