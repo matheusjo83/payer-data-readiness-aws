@@ -103,3 +103,10 @@ OIDC, trust policies, permissions boundaries, permanent policies, regional restr
 | Human interventions | merges of #80 and #81, D-99, its X4' extension, AWS session renewal | measured |
 | Rework | X4 → X4' revalidation (lifecycle, pre-pin, CI); one failed local filter on the simulation output, not repeated | measured |
 | Campaign results | after C1 cycle 1 of rc.4 | not yet available |
+
+## 9. Tag and admission (2026-12-16)
+
+- The tag `v0.8.0-rc.4` → X4' `505032b` was pushed after the `main` CI on the records merge (`c1a18f2`, run 49688869068, six jobs green).
+- `candidate.py --from-tag --campaign C1-smoke`: 17 of 18 passed. **One failure:** the D-99 row ended in `| Owner | date |`, not the required `| Approved by <name>, <date> |` (records defect, #82). Fixed in the row; the decision itself is unchanged.
+- With the fix, the candidate is **admitted** (local check). The tag stays valid: ADR 0011 puts the authorization in a later commit.
+- Rework: one records pull request.
