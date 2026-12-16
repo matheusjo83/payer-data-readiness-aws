@@ -12,6 +12,7 @@ name: ducklake-stress
 
 on:
   push:
+    branches: ["**"]  # branches only: never on tag pushes (candidate tags, 0.8-56)
     paths:
       - .github/workflows/ducklake-stress.yml
   workflow_dispatch:

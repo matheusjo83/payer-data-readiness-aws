@@ -13,6 +13,7 @@ name: k6
 
 on:
   push:  # every branch: a k6 change is checked where it is made
+    branches: ["**"]  # branches only: never on tag pushes (candidate tags, 0.8-56)
     paths:
       - images/k6/**
       - upstream.lock
