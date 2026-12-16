@@ -1,5 +1,18 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-16 (Claude Code, D-99: rc.4 authorized at X4')
+
+**Start here:** this checkpoint, then the [rc.4 authorization record](../evidence/v0.8.0/rc4-authorization.md).
+
+- Guardrails applied from X4 (0/3/0). The X4' plan has no changes. Watchdog `DISABLED`, dry run.
+- rc.4 is `authorized` at X4' = `505032b` (the merge commit of #81), with a USD 2.73 cap.
+- **Next:**
+  1. The owner merges this records pull request and creates the tag `v0.8.0-rc.4` on X4'.
+  2. Then `candidate.py --from-tag`, `publish.yml` (approved in `aws-publish`), the provenance verification, the digest record pull request, O-3, go/no-go and C1 cycle 1, dispatched by the owner.
+- **Recovery rule:** a `cleanup.yml` recovery is complete only after an independent read-only audit that reads IAM directly (D-99).
+- **Priority after the next C1 attempt** (whatever its result, once cleanup and recovery are complete): **CI/CD optimization first** (backlog 0.8-75). Do not start it before.
+- **Blocked:** cycle 2 (0.8-74), C2, C3, watchdog activation, budget changes, GCP or Azure.
+
 ## Verified checkpoint — 2026-12-15 (Claude Code, rc.4 prepared offline)
 
 **Start here:** this checkpoint, then the [rc.4 implementation record](../evidence/v0.8.0/rc4-implementation.md).

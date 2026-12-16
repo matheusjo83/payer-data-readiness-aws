@@ -363,12 +363,12 @@
       "version": "v0.8.0-rc.4",
       "release": "v0.8.0",
       "kind": "experimental",
-      "status": "proposed",
-      "decision": "Proposed in the rc.4 implementation pull request (2026-12-15; 0.8-66 the state machine definition check for the deploy and cleanup roles, 0.8-70 campaign roles left in the state are residual); cap USD 2.73, cumulative with rc.1 and rc.2 (USD 0.01 recorded each) and rc.3 (USD 0.25 recorded), provisional estimates subject to billing reconciliation, pending the owner's confirmation in the operational package",
+      "status": "authorized",
+      "decision": "Proposed in the rc.4 implementation pull request (2026-12-15; 0.8-66 the state machine definition check for the deploy and cleanup roles, 0.8-70 campaign roles left in the state are residual); cap USD 2.73, cumulative with rc.1 and rc.2 (USD 0.01 recorded each) and rc.3 (USD 0.25 recorded), provisional estimates subject to billing reconciliation, D-99 (2026-12-15): authorized for C1-smoke at the pinned commit (the merge commit of #81, after #80; X4' replaces X4 by the owner's decision), code identity through the tag v0.8.0-rc.4 (ADR 0011); the owner confirmed the USD 0.25 recorded for rc.3 and the USD 2.73 balance",
       "campaigns": [
         "C1-smoke"
       ],
-      "commit": null,
+      "commit": "505032b25527b97d05c77fa76d57b1b8713150a9",
       "required_tests": [
         "ci-green",
         "security-scans",

@@ -227,6 +227,11 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         Backlog: 0.8-69, 0.8-71 (observed, not blocking), 0.8-72 (hypothesis). rc.3 retired (USD 0.25 recorded), rc.4
         proposed, cap USD 2.73. See [rc.4 implementation](evidence/v0.8.0/rc4-implementation.md). Next: the owner's
         merge, then one operational package (guardrails apply from X4, rc.4 records, tag, publication, O-3, C1).
+      - **2026-12-16 D-99 under way:** guardrails applied from X4 (0/3/0, post-apply no changes); 0.8-73 found and fixed
+        (#81); rc.4 authorized at **X4' `505032b`**, cap USD 2.73. Lifecycle on X4' 4/4, guardrails plan at X4' no changes.
+        Next: the owner's tag `v0.8.0-rc.4`, publication, provenance, digest record, O-3, go/no-go, C1 cycle 1. After the
+        next C1 attempt and its cleanup: CI/CD optimization first (0.8-75). Cycle 2 blocked by 0.8-74.
+        See [rc.4 authorization](evidence/v0.8.0/rc4-authorization.md).
       - **2026-12-14 rc.3 implemented, guardrails applied, rc.3 authorized at X3 `d701c9d` (D-98):** #70, #71 and #72
         merged; apply 2 added, 2 changed, 0 destroyed (with a code-only watchdog Lambda update); post-apply no changes;
         IAM simulation 442 of 442; lifecycle verified; prepin 18 of 18. Next: tag, publication, O-3, go/no-go, C1 cycle 1.

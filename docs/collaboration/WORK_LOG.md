@@ -1489,3 +1489,13 @@ Figures are measured unless marked as estimates.
 - **Checks:** matrix 478/0; 8 new mutations detected; module tests 27; unit 889 OK; moto suites 146 OK.
 - **Rework:** a prepin fixture and a candidate test assumed the live gates file (frozen at the rc.2 view).
 - **Interventions (owner):** AWS session renewal. ([record](../evidence/v0.8.0/rc4-implementation.md)).
+
+## 2026-12-16 — Claude Code (D-99: guardrails, validation, rc.4 records)
+
+- **Guardrails:** applied from X4 `6278f15` (0/3/0, 16 s, post-apply no changes); IAM simulation 447/0.
+- **Lifecycle and pre-pin on X4:** 4 scenarios; pre-pin 18/18.
+- **0.8-73:** found by the D-99 validation (roles invisible when the state is missing), fixed in #81. The owner moved the pin to X4' `505032b`. X4' plan: no changes. Lifecycle re-run on X4' in parallel.
+- **Cost guard:** analysed (no conflict for cycle 1). 0.8-74 blocks cycle 2.
+- **Priority recorded:** 0.8-75 (CI/CD optimization first after the next C1 attempt).
+- **CI time:** about 20 to 30 min a required run; the X4 → X4' revalidation was the main wait.
+- **Interventions (owner):** merges of #80 and #81, D-99 and its extension.
