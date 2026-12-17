@@ -64,6 +64,31 @@ class PullRetryTest(unittest.TestCase):
             self.assertEqual((bin_ / "calls").read_text().count("pull"), 2)
 
 
+class ParallelGroupsFailureTest(unittest.TestCase):
+    """tools/checks/parallel_tests.py fails when any group fails, and refuses overlapping groups."""
+
+    def run_groups(self, *groups):
+        import sys
+        root = Path(__file__).resolve().parents[1]
+        args = [sys.executable, str(root / "tools/checks/parallel_tests.py"), "--jobs", "2"]
+        for g in groups:
+            args += ["--group", g]
+        return subprocess.run(args, capture_output=True, text=True, cwd=root)
+
+    def test_a_failing_group_fails_the_run(self):
+        r = self.run_groups("tests.test_ci_classify.LaneTest", "tests.no_such_module_for_this_check")
+        self.assertEqual(r.returncode, 1, r.stdout[-500:])
+        self.assertIn("1 of 2 groups passed; failed: [2]", r.stdout)
+
+    def test_all_groups_passing_passes(self):
+        r = self.run_groups("tests.test_ci_classify.LaneTest", "tests.test_mutation_shards.ShardTest")
+        self.assertEqual(r.returncode, 0, r.stdout[-500:])
+
+    def test_a_target_in_two_groups_is_refused(self):
+        r = self.run_groups("tests.test_ci_classify.LaneTest", "tests.test_ci_classify.LaneTest")
+        self.assertNotEqual(r.returncode, 0)
+
+
 LIFECYCLE_MODULES = ['tests.test_lifecycle', 'tests.test_lifecycle_simulation', 'tests.test_campaign_template', 'tests.test_campaign', 'tests.test_cleanup', 'tests.test_cleanup_template', 'tests.test_lease', 'tests.test_failures', 'tests.test_api_task', 'tests.test_smart_keys']
 
 

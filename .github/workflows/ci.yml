@@ -97,8 +97,10 @@ jobs:
     # Lane of a pull request (backlog 0.8-75): `editorial` skips terraform, adapters and mutations;
     # anything else, any doubt and every push or manual run is `full`. The judge is the copy of
     # tools/ci/classify.py from the base commit, so a pull request cannot change what decides its
-    # own lane. The skippable jobs run unless the answer is exactly `editorial`, so a failure here
-    # (no output) runs every job. checks, lint and security never depend on this job.
+    # own lane. terraform and the mutations run unless the answer is exactly `editorial` or `records`;
+    # adapters (required) runs unless it is exactly `editorial`, with only the record tests in the
+    # records lane. A failure here (no output) runs every job. checks, lint and security never
+    # depend on this job.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -124,38 +126,10 @@ jobs:
           fi
           python3 -I "$judge" --repo "$PWD" --event "$EVENT" --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
 
-  records:
-    name: records
-    # Records lane (backlog 0.8-75 phase 2): a pull request made only of operational records runs
-    # their semantic, integrity, authorization, identity and admission tests (RECORD_TESTS in
-    # tools/ci/classify.py, with moto) and the mutations whose tests all lie inside them. In this
-    # lane tools/ci is unchanged by definition (any change there is `full`), so the tree's list is
-    # the base commit's. checks, lint and security run as always.
-    needs: classify
-    if: ${{ !cancelled() && needs.classify.outputs.lane == 'records' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: "3.12"
-      - name: Install pinned dependencies
-        run: python -m pip install --disable-pip-version-check -r tools/requirements-dev.txt
-      - name: Record tests (semantic, integrity, authorization, identity, admission)
-        run: |
-          mapfile -t tests < <(python3 -I tools/ci/classify.py --record-tests)
-          test "${#tests[@]}" -gt 0
-          python -m unittest -v "${tests[@]}"
-      - name: Mutations inside the record tests
-        run: python tools/checks/lease_mutations.py --within "$(python3 -I tools/ci/classify.py --record-tests | paste -sd, -)"
-
   terraform:
     name: terraform
     needs: classify
-    if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' }}
+    if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' && needs.classify.outputs.lane != 'records' }}
     # Offline Infrastructure as Code validation (ADR 0009): mocked providers, no backend,
     # no credentials. The toolchain is the pinned, checksum-verified one (D-24).
     runs-on: ubuntu-24.04
@@ -198,10 +172,13 @@ jobs:
           command -v psql || { sudo apt-get update -q && sudo apt-get install -y -q postgresql-client; }
           psql --version
       - name: Fetch pinned upstream and apply the listed patches
+        if: needs.classify.outputs.lane != 'records'
         run: tools/upstream/fetch.sh && tools/upstream/prepare.sh
       - name: Slot check Lambda package (arm64, reproducible)
+        if: needs.classify.outputs.lane != 'records'
         run: tools/lambda/build_slot_check.sh
       - name: Start PostgreSQL 16 (legacy and catalog) and the S3 emulator
+        if: needs.classify.outputs.lane != 'records'
         env:
           PG_IMAGE: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         run: |
@@ -233,6 +210,7 @@ jobs:
           done
           exit 1
       - name: Integration tests
+        if: needs.classify.outputs.lane != 'records'
         env:
           PDR_INTEGRATION: "1"
           PDR_TEST_CATALOG: host=127.0.0.1 port=55434 dbname=lakehouse user=lakehouse password=lakehouse
@@ -242,10 +220,13 @@ jobs:
           PDR_TEST_DRILL_LEGACY: host=127.0.0.1 port=55433 dbname=payer_legacy user=legacy password=legacy
         run: python -m unittest discover -s tests/integration -t . -v
       - name: Equivalence, regression and patch tests (need duckdb or the prepared upstream, skipped in the unit job)
+        if: needs.classify.outputs.lane != 'records'
         run: python -m unittest tests.test_equivalence tests.test_regression tests.test_patches tests.test_sanitize -v
       - name: Identity lineage of the pinned release matches dbt ls (tools/regression/lineage.json)
+        if: needs.classify.outputs.lane != 'records'
         run: python tools/regression/lineage.py --check
       - name: Lifecycle controls and the RDS outage adapter against the fake cloud (need moto, skipped in the unit job)
+        if: needs.classify.outputs.lane != 'records'
         # Backlog 0.8-75 phase 2: the same modules, in four groups run at the same time, each in its
         # own copy of the tree and its own process (tools/checks/parallel_tests.py); the step fails if
         # any group fails. tests/test_ci_resilience.py checks that no module was dropped.
@@ -255,6 +236,19 @@ jobs:
           --group "tests.test_campaign"
           --group "tests.test_lifecycle_simulation"
           --group "tests.test_lifecycle tests.test_campaign_template tests.test_cleanup_template tests.test_lease tests.test_failures tests.test_api_task tests.test_smart_keys"
+      # Records lane (0.8-75 phase 2): this required job runs the records' semantic, integrity,
+      # authorization, identity and admission tests (RECORD_TESTS in tools/ci/classify.py, with moto)
+      # and the mutations whose tests all lie inside them, instead of the steps above. In this lane
+      # tools/ci is unchanged by definition (a change there is full), so the tree's list is the base's.
+      - name: Record tests (records lane)
+        if: needs.classify.outputs.lane == 'records'
+        run: |
+          mapfile -t tests < <(python3 -I tools/ci/classify.py --record-tests)
+          test "${#tests[@]}" -gt 0
+          python -m unittest -v "${tests[@]}"
+      - name: Mutations inside the record tests (records lane)
+        if: needs.classify.outputs.lane == 'records'
+        run: python tools/checks/lease_mutations.py --within "$(python3 -I tools/ci/classify.py --record-tests | paste -sd, -)"
 
   mutations-shard:
     name: mutations (${{ matrix.shard }}/2)
@@ -268,7 +262,7 @@ jobs:
     # critical path, 20 to 25 minutes, measured on 2026-12-16). Measured locally with 4 workers after
     # the change: one part 5.3 min, two parts 4.2, four parts 3.9; two keep the job under adapters.
     needs: classify
-    if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' }}
+    if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' && needs.classify.outputs.lane != 'records' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -292,9 +286,9 @@ jobs:
   mutations:
     name: mutations
     # The one result of the two parts: success only if every part succeeded (a failed, cancelled
-    # or skipped part fails it). Skipped, like the parts, only in the editorial lane.
+    # or skipped part fails it). Skipped, like the parts, only in the editorial and records lanes.
     needs: [classify, mutations-shard]
-    if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' }}
+    if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' && needs.classify.outputs.lane != 'records' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

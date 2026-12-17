@@ -203,17 +203,40 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("python3 -I", j)
         self.assertIn("fetch-depth: 2", j)
 
-    def test_skippable_jobs_run_unless_editorial(self):
-        for name in ("terraform", "adapters"):
-            j = self.job(name)
-            self.assertIn("needs: classify", j, name)
-            self.assertIn("if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' }}", j, name)
+    REQUIRED = ("checks", "lint", "security", "terraform", "adapters")  # ruleset protect-main
 
-    def test_records_job_runs_only_in_the_records_lane(self):
-        j = self.job("records")
-        self.assertIn("if: ${{ !cancelled() && needs.classify.outputs.lane == 'records' }}", j)
+    def test_full_only_jobs_skip_in_the_editorial_and_records_lanes_only(self):
+        cond = ("if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' "
+                "&& needs.classify.outputs.lane != 'records' }}")
+        for name in ("terraform", "mutations-shard", "mutations"):
+            j = self.job(name)
+            self.assertIn("needs:", j, name)
+            self.assertIn(cond, j, name)
+
+    def test_adapters_runs_in_every_lane_but_editorial(self):
+        j = self.job("adapters")
+        self.assertIn("needs: classify", j)
+        self.assertIn("if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' }}", j)
+
+    def test_record_tests_run_in_a_required_job(self):
+        """A failure of the record tests must block the merge: they run in adapters (required),
+        never in a job of their own, which the ruleset would not require."""
+        self.assertNotIn("\n  records:\n", self.ci)
+        self.assertIn("adapters", self.REQUIRED)
+        j = self.job("adapters")
+        for step in ("Record tests (records lane)", "Mutations inside the record tests (records lane)"):
+            block = j[j.index(step):].split("\n      - ", 1)[0]
+            self.assertIn("if: needs.classify.outputs.lane == 'records'", block, step)
         self.assertIn("tools/ci/classify.py --record-tests", j)
         self.assertIn("lease_mutations.py --within", j)
+
+    def test_heavy_adapters_steps_never_run_in_the_records_lane(self):
+        steps = self.job("adapters").split("\n      - ")[1:]
+        heavy = [st for st in steps if st.startswith("name: ") and "records lane" not in st.split("\n")[0]
+                 and not st.startswith("name: Install pinned")]
+        self.assertGreaterEqual(len(heavy), 7)
+        for st in heavy:
+            self.assertIn("if: needs.classify.outputs.lane != 'records'", st, st.split("\n")[0])
 
     def test_cheap_jobs_do_not_depend_on_the_classifier(self):
         for name in ("checks", "lint", "security"):

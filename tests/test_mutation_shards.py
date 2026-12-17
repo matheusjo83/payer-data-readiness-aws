@@ -70,5 +70,23 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn('test "$SHARDS" = success', self.ci)
 
 
+class ConsolidationTest(unittest.TestCase):
+    """The consolidated `mutations` step passes only when the parts' result is `success`."""
+
+    def run_step(self, result: str) -> int:
+        import subprocess
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        body = ci[ci.index("      - name: Every part succeeded"):]
+        script = body[body.index("run: |") + len("run: |"):].split("\n\n")[0]
+        script = "\n".join(line[10:] for line in script.splitlines() if line.strip())
+        return subprocess.run(["bash", "-ec", script], env={"SHARDS": result, "PATH": "/usr/bin:/bin"},
+                              capture_output=True).returncode
+
+    def test_only_success_passes(self):
+        self.assertEqual(self.run_step("success"), 0)
+        for result in ("failure", "cancelled", "skipped", ""):
+            self.assertNotEqual(self.run_step(result), 0, result)
+
+
 if __name__ == "__main__":
     unittest.main()
