@@ -53,6 +53,12 @@ Owner-authorized recovery through `cleanup.yml` (`evidence=keep`), dispatched by
 **Retained intentionally:** the evidence bucket (39 object versions, about 0.27 MB; its lifecycle expires objects
 after 7 days and noncurrent versions after 1 day). The owner keeps a copy of the evidence package with checksums.
 
+**Evidence copies (checked 2026-12-17, read-only):** the bucket's 39 objects (38 files and their `SHA256SUMS`) are
+byte-identical to the campaign run's `campaign-evidence` artifact (kept until 2027-03-16) and to the owner's copy,
+which verifies against its `SHA256SUMS` and is also kept as a sealed archive with its own checksum that restores and
+verifies. The bucket can therefore expire or be removed without loss. Its safe removal is backlog 0.8-79, after the
+0.8-77 fix (`delete-verified`), under authorization.
+
 ## 5. EEF 1.0.0
 
 | Item | Value | Class |
@@ -61,12 +67,21 @@ after 7 days and noncurrent versions after 1 day). The owner keeps a copy of the
 | Deploy | 130/130, apply 7.8 min | measured |
 | Seed attempts | 3 (state machine `Retry`), startup 35 to 56 s, run 24 to 28 s each | measured |
 | Infrastructure active | from 22:14:48Z (apply start) to 01:03:27Z (destroy end): about 2.8 h | measured |
+| Campaign run (execution) | 22:09:03Z to 22:31:09Z: about 22 min, of which the deploy apply 7.8 min | measured |
 | Wait for the lease | from 22:30:20Z (destroy refused) to 00:58:02Z (recovery dispatched): about 2.5 h | measured |
+| Recovery (execution) | 00:56Z pre-checks and a fresh plan, 00:58:02Z to 01:04:02Z execute and verify (about 6 min), 01:04Z to 01:07Z independent audit | measured |
 | Defects found | 0.8-76, 0.8-77 (both new, both found only in AWS) | measured |
 | Retries | none by the campaign or the agent | measured |
 | Human interventions | dispatch authorization, `aws-campaign` approval, recovery authorization | measured |
 
-## 6. Finance
+## 6. Consequences
+
+- **Admission blocked:** no new candidate is admitted until 0.8-76 and 0.8-77 are fixed, with their fidelity tests
+  (prepared offline in 0.8-75 as contracts expected to fail) passing.
+- Backlog: 0.8-76, 0.8-77, 0.8-78 (vacuous IAM mutation detections, found and fixed offline in 0.8-75), 0.8-79
+  (the retained bucket). Cycle 2, C2 and C3 stay blocked.
+
+## 7. Finance
 
 | Item | Value |
 |---|---|
