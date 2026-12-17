@@ -92,8 +92,44 @@ jobs:
           path: scan/
           retention-days: 90
 
+  classify:
+    name: classify
+    # Lane of a pull request (backlog 0.8-75): `editorial` skips terraform, adapters and mutations;
+    # anything else, any doubt and every push or manual run is `full`. The judge is the copy of
+    # tools/ci/classify.py from the base commit, so a pull request cannot change what decides its
+    # own lane. terraform and the mutations run unless the answer is exactly `editorial` or `records`;
+    # adapters (required) runs unless it is exactly `editorial`, with only the record tests in the
+    # records lane. A failure here (no output) runs every job. checks, lint and security never
+    # depend on this job.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      lane: ${{ steps.lane.outputs.lane }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Lane (judge from the base commit; fail closed)
+        id: lane
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          judge="$PWD/tools/ci/classify.py"
+          mkdir -p "$RUNNER_TEMP/judge"
+          if git rev-parse --verify -q 'HEAD^2' > /dev/null \
+             && git archive 'HEAD^1' tools/ci/classify.py 2> /dev/null | tar -x -C "$RUNNER_TEMP/judge" 2> /dev/null \
+             && [ -f "$RUNNER_TEMP/judge/tools/ci/classify.py" ]; then
+            judge="$RUNNER_TEMP/judge/tools/ci/classify.py"; echo "judge: base commit copy"
+          else
+            echo "judge: this tree (bootstrap: the base has no classifier; this pull request changes tools/ci, so full)"
+          fi
+          python3 -I "$judge" --repo "$PWD" --event "$EVENT" --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+
   terraform:
     name: terraform
+    needs: classify
+    if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' && needs.classify.outputs.lane != 'records' }}
     # Offline Infrastructure as Code validation (ADR 0009): mocked providers, no backend,
     # no credentials. The toolchain is the pinned, checksum-verified one (D-24).
     runs-on: ubuntu-24.04
@@ -116,6 +152,8 @@ jobs:
 
   adapters:
     name: adapters
+    needs: classify
+    if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' }}
     # Object-storage patches (D-33) and the docker shim (D-27) against two PostgreSQL 16 servers
     # (legacy with logical decoding, catalog) and the moto S3 emulator. Local services only: no
     # cloud credentials, no AWS calls.
@@ -134,13 +172,26 @@ jobs:
           command -v psql || { sudo apt-get update -q && sudo apt-get install -y -q postgresql-client; }
           psql --version
       - name: Fetch pinned upstream and apply the listed patches
+        if: needs.classify.outputs.lane != 'records'
         run: tools/upstream/fetch.sh && tools/upstream/prepare.sh
       - name: Slot check Lambda package (arm64, reproducible)
+        if: needs.classify.outputs.lane != 'records'
         run: tools/lambda/build_slot_check.sh
       - name: Start PostgreSQL 16 (legacy and catalog) and the S3 emulator
+        if: needs.classify.outputs.lane != 'records'
         env:
           PG_IMAGE: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         run: |
+          # Docker Hub refuses anonymous pulls from shared runner IPs at times (toomanyrequests, run
+          # 49897280313). Only this pull is retried, with backoff, for the same image by the same digest;
+          # the legacy-db build below uses this very digest (upstream pins it in legacy_db/Dockerfile), so
+          # it finds the image locally. No test, scan or integrity step is ever retried.
+          for wait in 15 45 90 0; do
+            docker pull -q "$PG_IMAGE" && break
+            [ "$wait" -eq 0 ] && { echo "::error::postgres pull refused four times"; exit 1; }
+            echo "pull refused; retrying in ${wait}s"; sleep "$wait"
+          done
+          docker image inspect "$PG_IMAGE" --format '{{index .RepoDigests 0}}' | grep -qF "${PG_IMAGE#*@}"
           docker run -d --name legacy -e POSTGRES_USER=lakehouse -e POSTGRES_PASSWORD=lakehouse \
             -e POSTGRES_DB=lakehouse -p 127.0.0.1:55434:5432 "$PG_IMAGE" -c wal_level=logical -c max_replication_slots=4
           docker run -d --name catalog -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55435:5432 "$PG_IMAGE"
@@ -159,6 +210,7 @@ jobs:
           done
           exit 1
       - name: Integration tests
+        if: needs.classify.outputs.lane != 'records'
         env:
           PDR_INTEGRATION: "1"
           PDR_TEST_CATALOG: host=127.0.0.1 port=55434 dbname=lakehouse user=lakehouse password=lakehouse
@@ -168,23 +220,55 @@ jobs:
           PDR_TEST_DRILL_LEGACY: host=127.0.0.1 port=55433 dbname=payer_legacy user=legacy password=legacy
         run: python -m unittest discover -s tests/integration -t . -v
       - name: Equivalence, regression and patch tests (need duckdb or the prepared upstream, skipped in the unit job)
+        if: needs.classify.outputs.lane != 'records'
         run: python -m unittest tests.test_equivalence tests.test_regression tests.test_patches tests.test_sanitize -v
       - name: Identity lineage of the pinned release matches dbt ls (tools/regression/lineage.json)
+        if: needs.classify.outputs.lane != 'records'
         run: python tools/regression/lineage.py --check
       - name: Lifecycle controls and the RDS outage adapter against the fake cloud (need moto, skipped in the unit job)
-        run: python -m unittest tests.test_lifecycle tests.test_lifecycle_simulation tests.test_campaign_template tests.test_campaign tests.test_cleanup tests.test_cleanup_template tests.test_lease tests.test_failures tests.test_api_task tests.test_smart_keys -v
+        if: needs.classify.outputs.lane != 'records'
+        # Backlog 0.8-75 phase 2: the same modules, in four groups run at the same time, each in its
+        # own copy of the tree and its own process (tools/checks/parallel_tests.py); the step fails if
+        # any group fails. tests/test_ci_resilience.py checks that no module was dropped.
+        run: >-
+          python tools/checks/parallel_tests.py --jobs 4
+          --group "tests.test_cleanup"
+          --group "tests.test_campaign"
+          --group "tests.test_lifecycle_simulation"
+          --group "tests.test_lifecycle tests.test_campaign_template tests.test_cleanup_template tests.test_lease tests.test_failures tests.test_api_task tests.test_smart_keys"
+      # Records lane (0.8-75 phase 2): this required job runs the records' semantic, integrity,
+      # authorization, identity and admission tests (RECORD_TESTS in tools/ci/classify.py, with moto)
+      # and the mutations whose tests all lie inside them, instead of the steps above. In this lane
+      # tools/ci is unchanged by definition (a change there is full), so the tree's list is the base's.
+      - name: Record tests (records lane)
+        if: needs.classify.outputs.lane == 'records'
+        run: |
+          mapfile -t tests < <(python3 -I tools/ci/classify.py --record-tests)
+          test "${#tests[@]}" -gt 0
+          python -m unittest -v "${tests[@]}"
+      - name: Mutations inside the record tests (records lane)
+        if: needs.classify.outputs.lane == 'records'
+        run: python tools/checks/lease_mutations.py --within "$(python3 -I tools/ci/classify.py --record-tests | paste -sd, -)"
 
-  mutations:
-    name: mutations
+  mutations-shard:
+    name: mutations (${{ matrix.shard }}/2)
     # Lease, cleanup, campaign, watchdog and break-glass mutation runs: every weakened safeguard
-    # must fail a test. Its own job, in parallel with adapters: the runs need only the pinned
-    # Python dependencies (moto in process), not PostgreSQL, the upstream copy or the emulator.
-    # Measured on 2026-12-11: about 11 minutes, which had brought adapters to its 20-minute limit.
-    # Run one after another, the 109 mutations of PR #29 took 28.5 of these 30 minutes (22 campaign
-    # mutations at about 60 s each), so the runner works on all the runner's CPUs, each worker in its
-    # own copy of the tree, after an unmutated baseline of every test set under the same load.
+    # must fail a test. Backlog 0.8-75: two disjoint parts of the one list (tools/checks/
+    # lease_mutations.py --shard; tests/test_mutation_shards.py proves they cover every mutation
+    # once), each on its own runner, so no two parts share a tree, a temporary directory or an
+    # artifact. Inside a part, each worker still has its own copy of the tree after an unmutated
+    # baseline of every test set under the same load. Each mutation names the tests that detect
+    # it (no longer the whole StageTest: 23 mutations at about 210 s each had made this job the
+    # critical path, 20 to 25 minutes, measured on 2026-12-16). Measured locally with 4 workers after
+    # the change: one part 5.3 min, two parts 4.2, four parts 3.9; two keep the job under adapters.
+    needs: classify
+    if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' && needs.classify.outputs.lane != 'records' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -194,5 +278,23 @@ jobs:
           python-version: "3.12"
       - name: Install pinned dependencies
         run: python -m pip install --disable-pip-version-check -r tools/requirements-dev.txt
-      - name: Lease and cleanup mutation runs (every weakened safeguard must fail a test)
-        run: python tools/checks/lease_mutations.py
+      - name: Lease and cleanup mutation runs, one part (every weakened safeguard must fail a test)
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python tools/checks/lease_mutations.py --shard "$SHARD/2"
+
+  mutations:
+    name: mutations
+    # The one result of the two parts: success only if every part succeeded (a failed, cancelled
+    # or skipped part fails it). Skipped, like the parts, only in the editorial and records lanes.
+    needs: [classify, mutations-shard]
+    if: ${{ !cancelled() && needs.classify.outputs.lane != 'editorial' && needs.classify.outputs.lane != 'records' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every part succeeded
+        env:
+          SHARDS: ${{ needs.mutations-shard.result }}
+        run: |
+          echo "mutation parts: $SHARDS"
+          test "$SHARDS" = success

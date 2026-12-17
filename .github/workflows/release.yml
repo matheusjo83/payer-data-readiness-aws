@@ -9,7 +9,9 @@ run-name: release gate ${{ github.ref_name }}
 
 on:
   push:
-    tags: ["v*"]
+    # Not on candidate tags (v*-rc.*; 0.8-56): their gate is candidate.py --from-tag, and these runs
+    # failed on every candidate tag by design. Final release tags still run.
+    tags: ["v*", "!v*-rc.*"]
 
 concurrency:
   group: release-${{ github.ref }}

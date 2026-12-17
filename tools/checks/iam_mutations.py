@@ -6,7 +6,13 @@ Each mutation weakens one safeguard in a scratch copy of infra/terraform, then r
 fails if any mutation survives. No credentials and no AWS calls: like tools/terraform/check.sh,
 it refuses to start with AWS credentials in the environment.
 
-    tools/terraform/install.sh && python tools/checks/iam_mutations.py [--only NAME]
+    tools/terraform/install.sh && python tools/checks/iam_mutations.py [--only NAME] [--jobs N]
+
+Backlog 0.8-75 phase 2: `terraform init` runs once per test directory, in a prepared copy, before
+any mutation (the shared plugin cache is not safe for concurrent installs); each mutation then gets
+its own copy of that prepared tree, mutated, and runs only `terraform test`, several at a time. No
+two mutations share a directory; the providers come from the one prepared `.terraform` per
+directory, read only.
 """
 
 from __future__ import annotations
@@ -17,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -282,28 +289,53 @@ def check_applicable(tf_root: Path = TF) -> list[str]:
     return problems
 
 
-def run(m: Mutation, env: dict) -> bool:
-    """True when the mutation is detected (the tests fail)."""
+def prepare(test_dirs: set[str], base: Path, env: dict) -> str | None:
+    """One copy of infra/ with `terraform init` done in every test directory; None or an error."""
+    # The whole infra/ tree (the campaign root reads infra/smart-keys.json) and lifecycle/, which the
+    # watchdog module archives (budget-guardrails: source_dir ../../../../lifecycle). Without it those
+    # tests fail whatever the mutation, so a "detection" there proved nothing (0.8-78); the baseline
+    # below now refuses such a run.
+    shutil.copytree(TF.parent, base / "infra", ignore=shutil.ignore_patterns(".terraform"))
+    shutil.copytree(ROOT / "lifecycle", base / "lifecycle", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    for t in sorted(test_dirs):
+        d = base / "infra" / "terraform" / t
+        init = subprocess.run(["terraform", f"-chdir={d}", "init", "-backend=false", "-input=false", "-no-color"],
+                              capture_output=True, text=True, env=env)
+        if init.returncode != 0:
+            return f"init failed in {t}: {init.stderr[-500:]}"
+    return None
+
+
+def run(m: Mutation, env: dict, prepared: Path) -> bool:
+    """True when the mutation is detected (the tests fail). Runs in a private copy of `prepared`."""
     with tempfile.TemporaryDirectory(prefix=f"pdr-mut-{m.name}-") as tmp:
-        # The whole infra/ tree: the campaign root reads infra/smart-keys.json.
-        shutil.copytree(TF.parent, Path(tmp) / "infra", ignore=shutil.ignore_patterns(".terraform"))
+        shutil.copytree(prepared / "infra", Path(tmp) / "infra", symlinks=True)
+        shutil.copytree(prepared / "lifecycle", Path(tmp) / "lifecycle")
         copy = Path(tmp) / "infra" / "terraform"
         target = copy / m.path
         target.write_text(target.read_text().replace(m.old, m.new, 1))
         d = copy / m.test_dir
-        init = subprocess.run(["terraform", f"-chdir={d}", "init", "-backend=false", "-input=false", "-no-color"],
-                              capture_output=True, text=True, env=env)
-        if init.returncode != 0:
-            print(f"   init failed: {init.stderr[-500:]}")
-            return False
         filters = ["-filter=tests/guard.tftest.hcl"] if m.test_dir == CAMPAIGN else []
         test = subprocess.run(["terraform", f"-chdir={d}", "test", "-no-color", *filters], capture_output=True, text=True, env=env)
         return test.returncode != 0
 
 
+def baseline(test_dirs: set[str], env: dict, prepared: Path) -> list[str]:
+    """Test directories whose tests fail without any mutation (a detection would mean nothing)."""
+    broken = []
+    for t in sorted(test_dirs):
+        filters = ["-filter=tests/guard.tftest.hcl"] if t == CAMPAIGN else []
+        r = subprocess.run(["terraform", f"-chdir={prepared / 'infra' / 'terraform' / t}", "test", "-no-color", *filters],
+                           capture_output=True, text=True, env=env)
+        if r.returncode != 0:
+            broken.append(t)
+    return broken
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--only", help="run one mutation by name")
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="mutations at the same time (default: CPUs)")
     args = ap.parse_args(argv)
     for v in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE"):
         if os.environ.get(v):
@@ -318,11 +350,24 @@ def main(argv=None) -> int:
                PATH=f"{ROOT / '.tools' / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}")
     selected = [m for m in MUTATIONS if not args.only or m.name == args.only]
     survived = []
-    for m in selected:
-        ok = run(m, env)
-        print(f"{'detected' if ok else 'SURVIVED'}  {m.name}")
-        if not ok:
-            survived.append(m.name)
+    with tempfile.TemporaryDirectory(prefix="pdr-mut-prepared-") as base:
+        prepared = Path(base)
+        dirs = {m.test_dir for m in selected}
+        err = prepare(dirs, prepared, env)
+        if err:
+            print(err, file=sys.stderr)
+            return 2
+        broken = baseline(dirs, env, prepared)
+        if broken:
+            print(f"BASELINE FAILED in {', '.join(broken)} (fails without any mutation)", file=sys.stderr)
+            return 1
+        with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, len(selected)))) as pool:
+            futures = [(m, pool.submit(run, m, env, prepared)) for m in selected]
+            for m, f in futures:  # results in the declared order
+                ok = f.result()
+                print(f"{'detected' if ok else 'SURVIVED'}  {m.name}", flush=True)
+                if not ok:
+                    survived.append(m.name)
     print(f"{len(selected) - len(survived)} of {len(selected)} mutations detected")
     return 1 if survived else 0
 
