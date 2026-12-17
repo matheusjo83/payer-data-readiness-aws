@@ -1,5 +1,21 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-16 (Claude Code, C1 rc.4 cycle 1 and recovery)
+
+**Start here:** this checkpoint, then the [rc.4 cycle 1 record](../evidence/v0.8.0/c1-rc4-cycle-1.md).
+
+- C1 rc.4 cycle 1 (run 49917263176) failed in smoke (0.8-76) and its destroy was refused (0.8-77). Recovered:
+  cleanup execute 49946278042 with `evidence=keep`; lease released; registry `destroyed`, not `audited-clean`; the
+  evidence bucket is the only retained resource (0.8-79). Independent audit clean of compute, network and temporary
+  IAM. Watchdog `DISABLED`, dry run. C1 balance about USD 2.48 (estimate).
+- `main` `3fae87b`; this records pull request is the only open one.
+- **Next, in order:**
+  1. The owner merges this records pull request.
+  2. 0.8-75: revalidate the eight-patch package on the new `main`, then the owner applies it (`git am`) in a draft pull request; acceptance runs (full, editorial, records, a negative mix).
+  3. Only after the real CI proof and the owner's final authorization: `mutations` and `classify` required.
+  4. Then the rc.5 design for 0.8-76 and 0.8-77, for approval.
+- **Blocked:** any new candidate until 0.8-76 and 0.8-77 are fixed; cycle 2 (0.8-74), C2, C3, watchdog activation, GCP or Azure.
+
 ## Verified checkpoint — 2026-12-16 (Claude Code, rc.4 published; digest recorded)
 
 **Start here:** this checkpoint, then the [rc.4 publication record](../evidence/v0.8.0/rc4-publication.md).

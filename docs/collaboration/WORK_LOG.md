@@ -1512,3 +1512,16 @@ Figures are measured unless marked as estimates.
 - `images/digests.json` is the run's record (byte copy); `candidate.py --images` admitted.
   ([record](../evidence/v0.8.0/rc4-publication.md)).
 - **Interventions (owner):** `aws-publish` approval, merge of #83, CLI 2.107.0 download.
+
+## 2026-12-16 — Claude Code (C1 rc.4 cycle 1, recovery, CI optimization offline; D-99)
+
+- O-3 and the go/no-go (17 of 17, independent IAM audit) reused valid evidence; GO. The automation account dispatched
+  one C1 cycle 1 on the owner's authorization (run 49917263176; `aws-campaign` approved by the owner).
+- Deploy 130 of 130; first successful export; smoke failed (0.8-76); destroy refused (0.8-77); EEF 51 of 58.
+- Recovery on the owner's authorization after the lease expired: two read-only plans (54 eligible, 0 inconsistencies,
+  same digest), cleanup execute 49946278042 `evidence=keep`; lease released; registry `destroyed`; independent
+  read-only audit. Evidence bucket retained (0.8-79); its 39 objects byte-identical to the run artifact and the
+  owner's copy.
+- 0.8-75 phases 1 and 2 prepared offline (owner-only package, not applied); 0.8-78 found and fixed there.
+- No retry, no apply, no IAM, ruleset, workflow or environment change. NOT SHOWN EQUIVALENT unchanged.
+- **Interventions (owner):** dispatch authorization, `aws-campaign` approval, recovery authorization.

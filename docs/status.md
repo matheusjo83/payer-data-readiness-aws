@@ -227,6 +227,16 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         Backlog: 0.8-69, 0.8-71 (observed, not blocking), 0.8-72 (hypothesis). rc.3 retired (USD 0.25 recorded), rc.4
         proposed, cap USD 2.73. See [rc.4 implementation](evidence/v0.8.0/rc4-implementation.md). Next: the owner's
         merge, then one operational package (guardrails apply from X4, rc.4 records, tag, publication, O-3, C1).
+      - **2026-12-16 C1 rc.4 cycle 1 failed; recovery complete (D-99):** go/no-go GO; run 49917263176 created **130 of
+        130** (D-1 and 0.8-66 proven in AWS) and exported the evidence for the first time; smoke failed on 0.8-76
+        (results directory on the read-only root filesystem) and the destroy was refused on 0.8-77 (no
+        `s3:GetObjectVersion` for the cleanup role). EEF 51 of 58. Recovery under the owner's authorization: cleanup
+        execute 49946278042 (`evidence=keep`) after the lease expired and the holder was proven completed; lease
+        released; registry `destroyed`, **not audited-clean** (evidence bucket retained, 0.8-79); independent audit: no
+        compute, network or temporary IAM role, watchdog `DISABLED`. Estimate USD 0.25 (billing pending); C1 balance
+        about USD 2.48. **No new candidate until 0.8-76 and 0.8-77 are fixed.** NOT SHOWN EQUIVALENT unchanged. See
+        [rc.4 go/no-go](evidence/v0.8.0/c1-rc4-go-no-go.md), [rc.4 cycle 1](evidence/v0.8.0/c1-rc4-cycle-1.md).
+        Next: 0.8-75 (package prepared offline, eight patches, applied by the owner), then the rc.5 fixes design.
       - **2026-12-16 rc.4 tagged and published (D-99):** tag at `505032b`; publish run 49695437989 pushed digest
         `sha256:692a35f9…2c366` (Critical 0, provenance attested); digest recorded; `candidate.py --images` admitted. See
         [rc.4 publication](evidence/v0.8.0/rc4-publication.md). Next: O-3, go/no-go, C1 cycle 1.
