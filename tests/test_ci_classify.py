@@ -247,3 +247,5 @@ class WorkflowTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+# CI acceptance (0.8-75), throwaway
