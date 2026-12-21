@@ -36,9 +36,11 @@ patched upstream). It is a simulation, neither the image nor Fargate:
 | `/scratch` not writable | exit 2: "working copy not made ... result not written", no traceback |
 | `dbt` | not proven: needs PostgreSQL (the earlier `dbt parse` in a copy passed) |
 
-**Not run here:** `images/smoke.sh`, which has two new read-only checks. Docker was not running on this machine. They run
-in the `images` workflow, which must be green on both architectures before a tag. On Fargate the volume ownership is still
-the documented behaviour, not measured.
+**The built images** (`images` run 50897166850, dispatched on this branch at `75c8635`, amd64 and arm64): every smoke
+check passed on both architectures, including the two new ones. With a read-only root, `pdr-step views` ran in the working
+copy under `/scratch` (owned by 10001, mode 700, from the declared volume). With a root-owned `/scratch`, the step exited 2.
+The run failed afterwards only in Grype, on perl (0.8-81), as expected. Measured on GitHub-hosted runners with Docker. On
+Fargate the volume ownership is still the documented behaviour, not measured.
 
 ## 3. Financial reconciliation, read only (2026-12-21)
 
@@ -60,7 +62,7 @@ needed** (design, section 6, item 4).
 ## 4. Still needed before rc.5
 
 1. Merge of this work after #92, through the pull request's CI.
-2. The `images` workflow on this branch: build plus the read-only smoke checks, on both architectures.
+2. The `images` workflow green on the tagged commit (today it fails only on 0.8-81).
 3. 0.8-81 (perl): the owner's choice.
 4. The C1 allocation or the gross billed amounts.
 5. The operational package, under authorization: guardrails plan and apply, IAM simulation, rc.5 records, tag,
