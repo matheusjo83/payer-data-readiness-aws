@@ -32,6 +32,23 @@ are unchanged and repeats no test without a reason. **No AWS operation.** NOT SH
   the campaign allocation. The admission gate and the second-execution gate already count earlier spend. A small change
   in `tools/lifecycle/campaign.py`, proposed for the rc.5 pull request. Not done here, to keep this change contained.
 
+## 0.8-81 (perl): status and safe alternatives
+
+**Status, read 2026-12-21 23:40Z:** the Debian tracker still lists both CVEs as vulnerable in bookworm, bookworm-security,
+trixie, forky and sid, with no DSA. Publication stays blocked and no exception is granted (D-100, D-102).
+
+Alternatives, evaluated on paper only:
+
+| Option | Removes the finding? | Function, reproducibility, provenance | Verdict |
+|---|---|---|---|
+| Wait for the Debian fix, then rebuild on the new base digest | yes, when it ships | nothing else changes; the existing evidence stays valid apart from the rebuild | **recommended** |
+| Remove `perl`, `libperl` or `perl-modules` from the image | no: `perl-base` is Essential in every Debian image and carries the same source-package finding | forcing it out breaks `dpkg` and hides the package from the SBOM rather than fixing it | rejected |
+| Another Debian release (bookworm) | no: also vulnerable | — | rejected |
+| A non-Debian base (Wolfi-style glibc, distroless, Alpine) | probably | changes the C library or Python build, `postgresql-client` and the system libraries under the pipeline. It needs an ADR, the image contracts again, the equivalence and regression evidence again, and the upstream's pins checked for wheels | only if the fix is not out by an agreed date; an ADR first |
+
+Proposal: wait. If Debian has no fix by 2027-01-05, prepare an ADR on a non-Debian base, as a design decision for the
+owner, with no implementation before approval.
+
 ## Still blocking
 
 - 0.8-81: perl. All Debian releases are vulnerable with no fixed version (tracker read 2026-12-21). No exception.
