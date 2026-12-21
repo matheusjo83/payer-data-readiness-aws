@@ -70,7 +70,8 @@ There is no automatic rollback. Reverting the statement would be another IAM app
 
 ## 2. Authenticated policy validation (read only)
 
-- `tools/checks/iam_simulate.py` against the applied policies. **Expected: 485 rows, 0 mismatches.**
+- `tools/checks/iam_simulate.py` against the applied policies. **Expected: 0 mismatches.** The matrix has 485 rows: the 454
+  asserted ones are simulated, and the 31 `not-required` rows are not. Corrected after execution: the first version said 485.
 - Targeted `simulate-principal-policy` for `s3:GetObjectVersion`, without naming the bucket in any record:
 
   | Role | Object under `evidence/` of the retained bucket | Object outside `evidence/` | State bucket object |
