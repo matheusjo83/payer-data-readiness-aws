@@ -227,6 +227,10 @@ Last updated: 2026-12-11 (AWS v0.7.0 released; C1 authorized under D-72; D-73 ac
         Backlog: 0.8-69, 0.8-71 (observed, not blocking), 0.8-72 (hypothesis). rc.3 retired (USD 0.25 recorded), rc.4
         proposed, cap USD 2.73. See [rc.4 implementation](evidence/v0.8.0/rc4-implementation.md). Next: the owner's
         merge, then one operational package (guardrails apply from X4, rc.4 records, tag, publication, O-3, C1).
+      - **2026-12-21 0.8-75 accepted; rc.5 design proposed:** full CI 7.4 to 8.0 min against 20.2 (measured), seven required
+        checks ([acceptance](evidence/v0.8.0/ci-075-acceptance.md)). Scheduled pipeline runs removed (0.8-80). New blockers
+        for rc.5: 0.8-81 (Critical findings in perl) and 0.8-83 (upstream's working tree on the read-only root).
+        Next: the owner's decisions on the [rc.5 design](evidence/v0.8.0/rc5-design.md).
       - **2026-12-16 C1 rc.4 cycle 1 failed; recovery complete (D-99):** go/no-go GO; run 49917263176 created **130 of
         130** (D-1 and 0.8-66 proven in AWS) and exported the evidence for the first time; smoke failed on 0.8-76
         (results directory on the read-only root filesystem) and the destroy was refused on 0.8-77 (no

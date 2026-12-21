@@ -1,5 +1,16 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-21 (Claude Code, 0.8-75 accepted; rc.5 design proposed)
+
+**Start here:** this checkpoint, then the [rc.5 design proposal](../evidence/v0.8.0/rc5-design.md).
+
+- `main` `e5663aa` (#86, 0.8-75), accepted in the real CI; `protect-main` requires seven checks.
+- Branch `acceptance-075-records`: the acceptance record, 0.8-80 (no scheduled runs), 0.8-82 (`cryptography` pin), the
+  backlog and the rc.5 proposal. The owner pushes its workflow commit (the automation account has no workflow scope).
+- **Next:** the owner's decisions in section 6 of the proposal, then the offline implementation of rc.5.
+- **Blocked:** any new candidate until 0.8-76, 0.8-77, 0.8-81 and 0.8-83 are resolved; cycle 2 (0.8-74), C2, C3, watchdog
+  activation, GCP or Azure. The evidence bucket stays retained (0.8-79).
+
 ## Verified checkpoint — 2026-12-16 (Claude Code, C1 rc.4 cycle 1 and recovery)
 
 **Start here:** this checkpoint, then the [rc.4 cycle 1 record](../evidence/v0.8.0/c1-rc4-cycle-1.md).

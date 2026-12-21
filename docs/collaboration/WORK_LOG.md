@@ -1525,3 +1525,13 @@ Figures are measured unless marked as estimates.
 - 0.8-75 phases 1 and 2 prepared offline (owner-only package, not applied); 0.8-78 found and fixed there.
 - No retry, no apply, no IAM, ruleset, workflow or environment change. NOT SHOWN EQUIVALENT unchanged.
 - **Interventions (owner):** dispatch authorization, `aws-campaign` approval, recovery authorization.
+
+## 2026-12-21 — Claude Code (0.8-75 acceptance record, schedules removed, rc.5 design)
+
+- 0.8-75 acceptance recorded from the runs of 2026-12-16 ([record](../evidence/v0.8.0/ci-075-acceptance.md)).
+- 0.8-80: weekly triggers of `images` and `k6` removed (owner's request). 0.8-82: `cryptography` pin restored; the
+  conflict and the fix reproduced with pip.
+- 0.8-81 recorded from the scheduled `images` run 50834442778. `k6` is red by design (D-65), not a regression.
+- rc.5: the read-only task conditions simulated with `bwrap`; 0.8-76 found wider (0.8-83). Design proposed, not implemented.
+- No AWS call, apply, tag or publication.
+- **Interventions (owner):** request to remove the schedules.
