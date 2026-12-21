@@ -31,8 +31,15 @@ class RunnerTest(unittest.TestCase):
         self.assertNotIn("ThreadPoolExecutor", prep)
 
     def test_every_mutation_is_still_listed_and_applicable(self):
-        self.assertEqual(len(R["MUTATIONS"]), 77)
+        self.assertEqual(len(R["MUTATIONS"]), 81)
         self.assertEqual(R["check_applicable"](), [])
+
+
+    def test_an_unknown_name_is_refused_not_passed(self):
+        # found 2026-12-21: --only with an unknown name ran nothing and exited 0 ("0 of 0 detected")
+        self.assertEqual(R["main"](["--only", "no-such-mutation"]), 2)
+        lease = runpy.run_path(str(ROOT / "tools/checks/lease_mutations.py"), run_name="lease_mutations")
+        self.assertEqual(lease["main"](["--only", "no-such-mutation"]), 2)
 
 
 if __name__ == "__main__":

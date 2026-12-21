@@ -8,6 +8,9 @@ PATH. Writes results/<step>.json and returns the contract's exit codes: 0 succes
 
   PDR_UPSTREAM_DIR   the prepared upstream copy (tools/upstream/prepare.sh), default: current dir
   PDR_RESULTS_DIR    where results go (default: results/ in the current directory)
+  PDR_WORK_DIR       a writable working copy of PDR_UPSTREAM_DIR, made before the step and run in
+                     (AWS: the task's root filesystem is read-only and upstream writes into its own
+                     tree, 0.8-76 and 0.8-83); mount points inside are linked, never copied
   PDR_STEP_TIMEOUT   seconds before the step is stopped (default: none)
   PDR_PLATFORM       local (reference run) or aws (see docker_shim)
   PDR_LOG_FORMAT     plain (default) or json: every output line as a JSON object on stdout
@@ -27,6 +30,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -193,6 +197,41 @@ def now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+WORK_MARK = ".pdr-working-copy"
+
+
+def working_copy(src: Path, dest: Path, is_mount=os.path.ismount) -> list[str]:
+    """Copy the upstream tree to `dest` and return the mount points linked instead of copied (the
+    SMART key volumes: their files are never duplicated). `dest` must be absent or an earlier
+    working copy (it then is replaced): any other existing directory is refused, never removed."""
+    src, dest = src.resolve(), dest.resolve()
+    if dest == src or src in dest.parents or dest in src.parents:
+        raise ConfigError(f"PDR_WORK_DIR {dest} overlaps PDR_UPSTREAM_DIR {src}")
+    if dest.exists() or dest.is_symlink():
+        if not (dest.is_dir() and not dest.is_symlink() and (dest / WORK_MARK).is_file()):
+            raise ConfigError(f"PDR_WORK_DIR {dest} exists and is not a working copy; not replaced")
+        shutil.rmtree(dest)
+    linked: list[str] = []
+
+    def skip_mounts(directory: str, names: list[str]) -> set[str]:
+        skipped = {n for n in names if is_mount(os.path.join(directory, n))}
+        linked.extend(os.path.join(directory, n) for n in sorted(skipped))
+        return skipped
+
+    shutil.copytree(src, dest, symlinks=True, ignore=skip_mounts)
+    # The copy keeps the source's modes; a read-only source would give a read-only copy.
+    for root, dirs, files in os.walk(dest):
+        for name in (*dirs, *files):
+            path = os.path.join(root, name)
+            if not os.path.islink(path):
+                os.chmod(path, os.lstat(path).st_mode | 0o200)
+    os.chmod(dest, os.lstat(dest).st_mode | 0o200)
+    for path in linked:
+        os.symlink(path, dest / Path(path).relative_to(src))
+    (dest / WORK_MARK).write_text(f"copy of {src}\n")
+    return [Path(p).relative_to(src).as_posix() for p in linked]
+
+
 def write_result(results: Path, step: str, record: dict) -> None:
     results.mkdir(parents=True, exist_ok=True)
     (results / f"{step}.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
@@ -223,7 +262,11 @@ def run(step: str, args: list[str]) -> int:
     def finish(code: int, **extra) -> int:
         record.update(exit_code=code, ended_at=now(), **extra)
         if step in STEPS:  # never a file named after an unchecked argument
-            write_result(results, step, record)
+            try:
+                write_result(results, step, record)
+            except OSError as exc:  # 0.8-83: e.g. a volume the step user cannot write
+                code = code if code != OK else CONFIG_ERROR
+                extra = {**extra, "error": f"{extra['error'] + '; ' if 'error' in extra else ''}result not written: {exc}"}
         print(json.dumps({"pdr_step": step, "exit_code": code, **{k: v for k, v in extra.items()
                                                                      if k != "error"}}, sort_keys=True))
         if "error" in extra:
@@ -238,6 +281,13 @@ def run(step: str, args: list[str]) -> int:
         return finish(CONFIG_ERROR, error=str(exc))
     if not (upstream / "Makefile").is_file():
         return finish(CONFIG_ERROR, error=f"no upstream Makefile in {upstream} (PDR_UPSTREAM_DIR)")
+    work = os.environ.get("PDR_WORK_DIR")
+    if work:
+        try:
+            record["working_copy"] = {"linked": working_copy(upstream, Path(work))}
+        except (ConfigError, OSError) as exc:
+            return finish(CONFIG_ERROR, error=f"working copy not made: {exc}")
+        upstream = Path(work).resolve()
     insecure = plain_http_settings(plat, os.environ)
     if insecure:
         return finish(CONFIG_ERROR, error=insecure)

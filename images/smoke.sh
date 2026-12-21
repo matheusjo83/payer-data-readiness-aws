@@ -30,6 +30,19 @@ check "pipeline: no real Docker CLI in the image" 0 $P sh -c 'test "$(command -v
 check "pipeline: key init and the key spec present; key directories owned by 10001 (A-58)" 0 $P sh -c \
   'python -I /opt/adapters/pdr_adapters/key_init.py --help > /dev/null && test -f /opt/adapters/smart-keys.json && test "$(stat -c %u:%a /opt/upstream/data/fhir_auth/keys)" = 10001:700 && test "$(stat -c %u:%a /opt/upstream/data/fhir_auth/gateway)" = 10001:700'
 check "pipeline: key init refuses a missing key (A-58)" 3 $P python -I /opt/adapters/pdr_adapters/key_init.py --root /tmp/k --file PDR_KEY_X=keys/x.pem
+# 0.8-76, 0.8-83: as the ECS task runs it, read-only root and only the declared volumes writable.
+# `views` writes into upstream's tree (dbt/macros), so it passes only in the working copy; with a
+# root-owned /scratch (Fargate's default for an undeclared volume) the step must fail cleanly (exit 2).
+ro_check() {  # ro_check NAME EXPECTED_EXIT DOCKER_OPTION... -- CMD...
+  local name="$1" want="$2" opts=() out rc=0; shift 2
+  while [[ "$1" != -- ]]; do opts+=("$1"); shift; done; shift
+  out="$(docker run --rm --network none --read-only "${opts[@]}" --entrypoint sh $P -c "$*" 2>&1)" || rc=$?
+  if [[ "$rc" == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (exit $rc, expected $want): ${out: -400}"; fail=1; fi
+}
+ro_check "pipeline: read-only root, a step runs in the working copy under /scratch (0.8-83)" 0 -- \
+  'test "$(stat -c %u:%a /scratch)" = 10001:700 && pdr-step views > /dev/null && test -f /scratch/results/views.json && test -f /scratch/upstream/.pdr-working-copy'
+ro_check "pipeline: read-only root, a root-owned /scratch fails cleanly (exit 2)" 2 \
+  --mount type=tmpfs,destination=/scratch,tmpfs-mode=0755 -- 'test "$(stat -c %u /scratch)" = 0 && pdr-step seed > /dev/null'
 A=pdr-api:local
 check "api: non-root, packages import" 0 $A sh -c 'test "$(id -u)" = 10001 && python -c "import jwt, cryptography, psycopg"'
 check "api: gateway and authorization server present" 0 $A sh -c 'test -f /opt/gateway/gateway.py && test -f /opt/auth/server.py'

@@ -1535,3 +1535,13 @@ Figures are measured unless marked as estimates.
 - rc.5: the read-only task conditions simulated with `bwrap`; 0.8-76 found wider (0.8-83). Design proposed, not implemented.
 - No AWS call, apply, tag or publication.
 - **Interventions (owner):** request to remove the schedules.
+
+## 2026-12-21 — Claude Code (rc.5 offline implementation; read-only reconciliation)
+
+- #92 ready after the owner pushed `959c0e1`: CI 7 of 7 green on that commit; no `schedule` trigger left.
+- Branch `rc5-fixes`: 0.8-76, 0.8-77, 0.8-83 implemented offline, 0.8-84 found and fixed
+  ([record](../evidence/v0.8.0/rc5-implementation.md)). Read-only simulation of the task's filesystem.
+- Reconciliation: budgets read (free calls). December net USD 0.00 with credits included, so no gross figure. No Cost
+  Explorer query.
+- No apply, tag, publication or campaign. NOT SHOWN EQUIVALENT unchanged.
+- **Interventions (owner):** push of `959c0e1`.

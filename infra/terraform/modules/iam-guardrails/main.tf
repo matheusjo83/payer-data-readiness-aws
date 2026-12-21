@@ -71,6 +71,8 @@ locals {
   campaign_role_arns    = [for c in local.campaign_prefixes : "arn:${local.p}:iam::${local.acct}:role/pdr/${c}*"]
   campaign_buckets      = flatten([for c in local.campaign_prefixes : ["arn:${local.p}:s3:::${c}*", "arn:${local.p}:s3:::${c}*/*"]])
   campaign_bucket_arns  = [for c in local.campaign_prefixes : "arn:${local.p}:s3:::${c}*"] # buckets, not objects
+  # The evidence package objects of campaign evidence buckets (modules/s3: <name prefix>-ev-<suffix>, keys evidence/...).
+  campaign_evidence_objects = [for c in local.campaign_prefixes : "arn:${local.p}:s3:::${c}*-ev-*/evidence/*"]
   # ADR 0014 D2c: the campaign's alert topic (modules/observability, <name prefix>-alerts). The
   # guardrails topic (pdr-guardrails-*) is outside these prefixes and keeps its Deny.
   campaign_topics = [for c in local.campaign_prefixes : "arn:${local.p}:sns:${local.reg}:${local.acct}:${c}*-alerts"]
@@ -539,6 +541,15 @@ locals {
       Effect   = "Allow"
       Action   = ["s3:PutBucketPublicAccessBlock", "s3:PutBucketOwnershipControls", "s3:PutEncryptionConfiguration", "s3:PutLifecycleConfiguration", "s3:PutBucketVersioning"]
       Resource = local.campaign_bucket_arns
+    },
+    {
+      # 0.8-77 (C1 rc.4 cycle 1, run 49917263176): before removing an exported evidence bucket, the
+      # destroy checks every object version against the exported sums (verify_evidence reads by
+      # VersionId). Read only, evidence objects only.
+      Sid      = "EvidenceVersionReads"
+      Effect   = "Allow"
+      Action   = ["s3:GetObjectVersion"]
+      Resource = local.campaign_evidence_objects
     },
     { Sid = "TaskDefinitionRevisions", Effect = "Allow", Action = ["ecs:DeregisterTaskDefinition"], Resource = "*", Condition = local.in_region },
     { Sid = "StateBucketList", Effect = "Allow", Action = ["s3:ListBucket", "s3:GetBucketVersioning"], Resource = [local.state_bucket] },

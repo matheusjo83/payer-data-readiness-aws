@@ -342,6 +342,14 @@ def code_rows() -> list[Row]:
     rows += [Row("control tags of a topic never rewritten", "sns", "tag_resource", "sns:TagResource", "deploy", "topic",
                  {**ctx_tagged(), **ctx_create()} | {"aws:RequestTag/pdr:deployment-id": OTHER_DEP}, "DenyControlTagRewriteDeploymentId", "deny")]
     rows += _control_tag_rows()
+    # 0.8-77: verify_evidence (lifecycle/pdr_lifecycle/cleanup.py) reads each version it is about to
+    # delete (get_object with VersionId; tests/test_fidelity_rc4.py checks the call is still there).
+    rows += [Row("evidence verification reads by version", "s3", "get_object", "s3:GetObjectVersion", "cleanup", "ev_objects",
+                 ctx_plain(), "destroy of an exported evidence bucket (run 49917263176)", "allow", c1=True)]
+    rows += [Row("no versioned read outside the evidence objects", "s3", "get_object", "s3:GetObjectVersion", "cleanup", "objects",
+                 ctx_plain(), "least privilege", "deny")]
+    rows += [Row("no versioned read of evidence by other roles", "s3", "get_object", "s3:GetObjectVersion", role, "ev_objects",
+                 ctx_plain(), "least privilege", "deny") for role in ("deploy", "run", "audit", "publish")]
     rows += [Row("state bucket configuration stays protected", "s3", op, act, "cleanup", "registry", ctx_plain(), "DenyStateBucketChanges", "deny")
              for op, act in (("put_bucket_versioning", "s3:PutBucketVersioning"),)]
     return rows

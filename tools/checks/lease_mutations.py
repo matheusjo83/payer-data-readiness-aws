@@ -724,6 +724,9 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(m.name for m in shard(MUTATIONS, a.list_shard)))
         return 0
     chosen = [m for m in shard(MUTATIONS, a.shard) if not a.only or m.name == a.only]
+    if a.only and not chosen:  # a run that tests nothing proves nothing
+        print(f"no mutation named {a.only!r} in this selection", file=sys.stderr)
+        return 2
     if a.within:
         chosen = within(chosen, tuple(x for x in a.within.split(",") if x))
         print(f"within {a.within}: {len(chosen)} of {len(MUTATIONS)} mutations")

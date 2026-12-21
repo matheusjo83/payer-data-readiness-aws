@@ -24,6 +24,8 @@ COPY adapters/pdr_adapters/outage_proxy.py /opt/pdr/outage_proxy.py
 COPY adapters/pdr_adapters/key_init.py /opt/pdr/key_init.py
 RUN mkdir -p /run/pdr/fhir_auth/keys /run/pdr/fhir_auth/gateway \
     && chown -R 10001:10001 /run/pdr && chmod 0700 /run/pdr/fhir_auth/keys /run/pdr/fhir_auth/gateway
+# Fargate gives an empty volume to root unless the image declares the path (0.8-83).
+VOLUME ["/run/pdr/fhir_auth/keys", "/run/pdr/fhir_auth/gateway"]
 USER 10001
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8080
