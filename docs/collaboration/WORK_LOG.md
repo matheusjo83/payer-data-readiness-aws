@@ -1583,3 +1583,11 @@ Figures are measured unless marked as estimates.
   together goes to the new `cost/campaign-ledger.json`, not split.
 - `cost/cost-model.json`: C1 USD 4 (C2 12 → 11). Total 50 and reserve 15 unchanged. 2.48 covers both C1 lifecycles.
 - Effective with the owner's merge. No AWS operation.
+
+## 2026-12-21 — Claude Code (0.8-74 offline, simulation fixes, rc.5 contract review)
+
+- 0.8-74 (D-102): cumulative financial control of the second execution; 8 tests, 5 mutations detected; integrity 0 problems.
+- 0.8-87: `iam_simulate.py` checks `--out` first and retries throttling; 3 tests.
+- [rc.5 contract review](../evidence/v0.8.0/rc5-contract-review.md): evidence reused (inputs unchanged since `14a4c0d`);
+  gap R-1 (dbt under a read-only root); finding 0.8-86 (in-run guard not cumulative).
+- No AWS operation. NOT SHOWN EQUIVALENT unchanged.

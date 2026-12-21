@@ -1,0 +1,27 @@
+{
+  "group": "c1-cumulative-finance",
+  "decision": "0.8-74, offline implementation authorized by the owner on 2026-12-21 (D-102): the second execution of a campaign counts every earlier attempt (booked figures as a floor, billed gross amounts when higher), the next execution and a reserve, against the campaign allocation, the candidate's cap and the overall budget without its contingency reserve; missing or inconsistent evidence refuses",
+  "registered_at": "0.8-74 pull request",
+  "required": {
+    "lease_mutations": [
+      "c74-earlier-spend-ignored",
+      "c74-billing-lowers-earlier-spend",
+      "c74-open-candidate-accepted",
+      "c74-global-reserve-ignored",
+      "c74-net-ledger-accepted"
+    ],
+    "iam_mutations": [],
+    "unittest": [
+      "tests.test_campaign.CumulativeFinanceTest.test_today_c1_passes_under_both_caps_at_the_planned_hours",
+      "tests.test_campaign.CumulativeFinanceTest.test_a_costlier_first_execution_passes_only_under_the_higher_cap",
+      "tests.test_campaign.CumulativeFinanceTest.test_boundary_equal_passes_one_cent_over_refuses",
+      "tests.test_campaign.CumulativeFinanceTest.test_billing_above_the_booked_figures_raises_the_count",
+      "tests.test_campaign.CumulativeFinanceTest.test_billing_below_the_booked_figures_never_lowers_the_count",
+      "tests.test_campaign.CumulativeFinanceTest.test_insufficient_evidence_refuses",
+      "tests.test_campaign.CumulativeFinanceTest.test_missing_files_refuse",
+      "tests.test_campaign.CumulativeFinanceTest.test_the_candidate_cap_and_the_global_reserve"
+    ],
+    "terraform_test": []
+  },
+  "retired": []
+}

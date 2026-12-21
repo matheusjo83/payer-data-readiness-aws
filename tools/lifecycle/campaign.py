@@ -394,7 +394,7 @@ def stage_preflight(ctx: Context) -> str:
               f"execution {a.execution}: at most two planned executions; a retry needs a new authorization")
     if a.execution == 2:
         gate = second_execution_gate(Path(a.previous_dir) if a.previous_dir else None, costs["allocation_usd"],
-                                     billed_usd=a.previous_billed_usd)
+                                     billed_usd=a.previous_billed_usd, finance=load_finance(a.release, a.campaign))
         ctx.record["second_execution"] = gate
         for name, ok, detail in gate["conditions"]:
             ctx.guard(f"second execution: {name}", ok, detail)
@@ -432,7 +432,114 @@ def infrastructure_hours(stages: dict) -> float | None:
     return max(0.0, (end - start).total_seconds() / 3600)
 
 
-def second_execution_gate(prev: Path | None, allocation_usd: float, billed_usd: float | None = None) -> dict:
+# --- cumulative financial control across candidates (0.8-74, D-102) -------------------------------
+LEDGER = ROOT / "cost" / "campaign-ledger.json"
+CLOSED = ("retired", "consumed")  # an earlier candidate's spend is final only when it is closed
+
+
+def _usd(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0
+
+
+def load_finance(version: str, campaign: str) -> dict:
+    """The financial evidence the cumulative control reads: release gates (each candidate's recorded
+    spend), the cost model (allocations) and the campaign ledger (billed gross amounts). A missing or
+    unreadable file is kept as None: the control then refuses."""
+    def read(path):
+        try:
+            return json.loads(path.read_text())
+        except (OSError, ValueError):
+            return None
+    return {"version": version, "campaign": campaign, "gates": read(ROOT / "release-gates.json"),
+            "model": read(ROOT / "cost" / "cost-model.json"), "ledger": read(LEDGER)}
+
+
+def cumulative_finance(e1: float | None, finance: dict | None, billed_usd: float | None = None) -> dict:
+    """0.8-74: the second execution only within every limit, counting what every earlier attempt cost.
+
+    - Earlier attempts: each earlier candidate of the campaign must be closed (retired or consumed)
+      with a recorded spend; that booked figure is a floor. A billed gross amount in the ledger
+      replaces the booked figures of the candidates it covers only when it is higher: billing that
+      cannot be split, or that arrives low (credits, a partial month), never lowers the count.
+    - The next execution: max(USD 1.08, E1); a reserve of USD 0.30 for cleanup, audit and
+      reconciliation.
+    - Limits: the campaign's allocation (the C1 cap), the candidate's own cap, and the overall
+      budget without its contingency reserve (all campaigns' recorded spend plus project operations).
+    - Gross only: the ledger must say `basis: gross`; credits are never deducted. Missing or
+      inconsistent evidence refuses."""
+    f = finance or {}
+    gates, model, ledger = f.get("gates"), f.get("model"), f.get("ledger")
+    version, campaign = f.get("version"), f.get("campaign")
+    problems = []
+    if not all(isinstance(x, dict) for x in (gates, model, ledger)):
+        problems.append("release gates, cost model or campaign ledger missing or unreadable")
+        gates, model, ledger = gates or {}, model or {}, ledger or {}
+    alloc = (model.get("budget") or {}).get("allocations_usd") or {}
+    camp = next((c for c in model.get("campaigns", []) if c.get("id") == campaign), None)
+    cap_campaign = alloc.get(camp["allocation"]) if camp else None
+    total, reserve_global = alloc.get("total"), alloc.get("contingency")
+    if not (_usd(cap_campaign) and _usd(total) and _usd(reserve_global)):
+        problems.append(f"no allocation, total or contingency for {campaign} in the cost model")
+    elif round(sum(v for k, v in alloc.items() if k != "total"), 2) != round(total, 2):
+        problems.append("the allocations do not add up to the total")
+    cands = gates.get("candidates", [])
+    mine = [c for c in cands if c.get("version") == version]
+    if len(mine) != 1 or mine[0].get("status") != "authorized" or campaign not in mine[0].get("campaigns", []):
+        problems.append(f"{version} is not one authorized candidate of {campaign}")
+    cap_candidate = mine[0].get("max_authorized_aws_spend_usd") if len(mine) == 1 else None
+    if not _usd(cap_candidate):
+        problems.append(f"{version} has no spend cap")
+    others = [c for c in cands if c.get("version") != version]
+    unrecorded = [str(c.get("version")) for c in others if not _usd(c.get("recorded_aws_spend_usd"))]
+    if unrecorded:
+        problems.append(f"recorded spend missing or negative: {', '.join(unrecorded)}")
+    earlier = {c["version"]: c.get("recorded_aws_spend_usd") for c in others if campaign in c.get("campaigns", [])}
+    still_open = sorted(c["version"] for c in others if campaign in c.get("campaigns", []) and c.get("status") not in CLOSED)
+    if still_open:
+        problems.append(f"earlier candidates not closed, their spend is not final: {', '.join(still_open)}")
+    if ledger.get("basis") != "gross":
+        problems.append("the campaign ledger is not gross (credits are never deducted)")
+    if billed_usd is not None and not _usd(billed_usd):
+        problems.append(f"billed amount {billed_usd!r} is not a gross amount")
+    groups, covered = [], set()
+    for g in ledger.get("billed", []):
+        if g.get("campaign") != campaign:
+            continue
+        cov = g.get("covers") or []
+        if not _usd(g.get("billed_gross_usd")) or not cov or any(v not in earlier for v in cov) or covered & set(cov):
+            problems.append(f"ledger entry {g.get('id')!r}: needs a gross amount and earlier candidates covered once")
+            continue
+        covered |= set(cov)
+        groups.append((g["billed_gross_usd"], cov))
+    out = {"prior_usd": None, "next_usd": None, "reserve_usd": RESERVE_USD, "campaign_total_usd": None,
+           "global_total_usd": None, "problems": problems}
+    if not problems and e1 is not None:
+        def booked(vs):
+            return sum(earlier[v] for v in vs)
+        above = sum(max(0.0, b - booked(cov)) for b, cov in groups)  # billing above the booked figures
+        prior = round(sum(max(b, booked(cov)) for b, cov in groups) + booked(set(earlier) - covered), 2)
+        nxt = max(EXECUTION_USD_AT_3H, e1)
+        run = round(e1 + nxt + RESERVE_USD, 2)
+        everyone = sum(c.get("recorded_aws_spend_usd") for c in others)
+        operations = sum(x.get("gross_usd", 0) for x in ledger.get("outside_campaigns", []) if _usd(x.get("gross_usd")))
+        out.update(prior_usd=prior, next_usd=nxt, campaign_total_usd=round(prior + run, 2),
+                   global_total_usd=round(everyone + above + operations + run, 2), run_usd=run)
+    computed = out["campaign_total_usd"] is not None
+    out["conditions"] = [
+        ("financial evidence complete", not problems, "; ".join(problems) or "complete"),
+        ("cumulative spend within the campaign allocation", computed and out["campaign_total_usd"] <= cap_campaign,
+         (f"earlier {out['prior_usd']} + this run and the next with the reserve {out.get('run_usd')} = "
+          f"{out['campaign_total_usd']} against USD {cap_campaign}")),
+        ("within the candidate's cap", computed and out["run_usd"] <= cap_candidate,
+         f"{out.get('run_usd')} against the cap USD {cap_candidate}"),
+        ("overall budget outside the reserve", computed and out["global_total_usd"] <= round(total - reserve_global, 2),
+         f"{out['global_total_usd']} against USD {total} less the USD {reserve_global} reserve"),
+    ]
+    return out
+
+
+def second_execution_gate(prev: Path | None, allocation_usd: float, billed_usd: float | None = None,
+                          finance: dict | None = None) -> dict:
     """Every condition the owner set for the second execution, from the first execution's records
     (its report, destroy, audit and reconcile stage records). Fail-closed: a missing record is a
     failed condition. E1 is the larger of the model's estimate at the measured hours and the billed
@@ -461,7 +568,10 @@ def second_execution_gate(prev: Path | None, allocation_usd: float, billed_usd: 
         ("projection within the allocation", projection is not None and projection <= allocation_usd,
          f"E1 {e1} + max(1.08, E1) + {RESERVE_USD} = {projection} against USD {allocation_usd:.2f}"),
     ]
-    return {"infrastructure_hours": None if hours is None else round(hours, 3), "e1_usd": e1,
+    # 0.8-74: the same projection, counting every earlier attempt, against every limit
+    cumulative = cumulative_finance(e1, finance, billed_usd)
+    conditions += cumulative.pop("conditions")
+    return {"infrastructure_hours": None if hours is None else round(hours, 3), "e1_usd": e1, "cumulative": cumulative,
             "e1_basis": "billed" if billed_usd and e1 == billed_usd else "estimate (model at the measured hours)",
             "projection_usd": projection, "allocation_usd": allocation_usd, "reserve_usd": RESERVE_USD,
             "conditions": conditions, "eligible": all(ok for _, ok, _ in conditions)}

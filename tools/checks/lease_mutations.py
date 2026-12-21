@@ -348,6 +348,21 @@ MUTATIONS += [
              "EXTRA_HOUR_USD, PLANNED_HOURS = 1.08, 0.09, 3.0", CAMPAIGN_PURE),
 ]
 
+# --- 0.8-74 (D-102): the cumulative financial control of the second execution ----------------------
+C74_TESTS = ("tests.test_campaign.CumulativeFinanceTest",)
+MUTATIONS += [
+    Mutation("c74-earlier-spend-ignored", CAMPAIGN, "prior = round(sum(max(b, booked(cov)) for b, cov in groups) + booked(set(earlier) - covered), 2)",
+             "prior = 0.0", C74_TESTS),
+    Mutation("c74-billing-lowers-earlier-spend", CAMPAIGN, "max(b, booked(cov)) for b, cov in groups) + booked(",
+             "b for b, cov in groups) + booked(", C74_TESTS),
+    Mutation("c74-open-candidate-accepted", CAMPAIGN, "    if still_open:\n",
+             "    if False:\n", C74_TESTS),
+    Mutation("c74-global-reserve-ignored", CAMPAIGN, "<= round(total - reserve_global, 2),",
+             "<= total,", C74_TESTS),
+    Mutation('c74-net-ledger-accepted', CAMPAIGN, '    if ledger.get("basis") != "gross":\n',
+             '    if False:\n', C74_TESTS),
+]
+
 # --- F-12: NAT gateways and VPC endpoints (no ec2:Vpc key; the code keeps them, fail closed) --------
 F12_TESTS = ("tests.test_f12_nat_endpoint", "tests.test_watchdog_lease")
 MUTATIONS += [

@@ -27,6 +27,7 @@ import argparse
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,13 +39,39 @@ from tools.security import patterns
 DECISIONS = {"allowed": "allow", "explicitDeny": "explicit-deny", "implicitDeny": "implicit-deny"}
 
 
+# IAM throttles the simulator (D-101: parallel runs, one per role, got 17 Throttling errors). A
+# throttled call is retried with growing waits; any other error, or a throttle that lasts, stays an
+# error (a mismatch), never a pass. Run the replay as one sequential process.
+THROTTLE_WAITS_S = (1, 2, 4, 8, 16, 30)
+SLEEP = time.sleep
+
+
 def aws(profile: str, *args: str) -> dict:
-    out = subprocess.run(["aws", *args, "--profile", profile, "--output", "json"], capture_output=True, text=True)
-    if out.returncode != 0:
+    for wait in (*THROTTLE_WAITS_S, None):
+        out = subprocess.run(["aws", *args, "--profile", profile, "--output", "json"], capture_output=True, text=True)
+        if out.returncode == 0:
+            return json.loads(out.stdout or "{}")
         # the CLI's message may carry an ARN: only the error code leaves this function
         code = next((w.strip("()") for w in out.stderr.split() if w.startswith("(") and w.endswith(")")), "error")
-        raise RuntimeError(f"aws {args[0]} {args[1]}: {code}")
-    return json.loads(out.stdout or "{}")
+        if code != "Throttling" or wait is None:
+            raise RuntimeError(f"aws {args[0]} {args[1]}: {code}")
+        SLEEP(wait)
+    raise AssertionError("unreachable")
+
+
+def out_problem(path: Path) -> str | None:
+    """--out is the report FILE; checked before any AWS call (D-101: a folder given as --out lost a
+    complete run when the report could not be written)."""
+    if path.is_dir():
+        return f"--out {path} is a folder: give the report file, e.g. {path}/simulate.json"
+    if not path.parent.is_dir():
+        return f"--out {path}: the folder {path.parent} does not exist"
+    try:
+        with path.open("a"):
+            pass
+    except OSError as exc:
+        return f"--out {path} is not writable: {exc.strerror}"
+    return None
 
 
 def context_entries(ctx: dict, account: str | None = None) -> list[dict]:
@@ -99,6 +126,10 @@ def main(argv=None) -> int:
     ap.add_argument("--only-c1", action="store_true")
     ap.add_argument("--role", choices=("deploy", "cleanup", "audit", "run", "publish"))
     a = ap.parse_args(argv)
+    problem = out_problem(a.out)
+    if problem:
+        print(problem, file=sys.stderr)
+        return 2
     rows = [r for r in M.all_rows() if (r.c1 or not a.only_c1) and (a.role is None or r.role == a.role)]
     account = aws(a.profile, "sts", "get-caller-identity")["Account"]
 
