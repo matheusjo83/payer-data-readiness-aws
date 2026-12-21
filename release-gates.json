@@ -363,8 +363,8 @@
       "version": "v0.8.0-rc.4",
       "release": "v0.8.0",
       "kind": "experimental",
-      "status": "authorized",
-      "decision": "Proposed in the rc.4 implementation pull request (2026-12-15; 0.8-66 the state machine definition check for the deploy and cleanup roles, 0.8-70 campaign roles left in the state are residual); cap USD 2.73, cumulative with rc.1 and rc.2 (USD 0.01 recorded each) and rc.3 (USD 0.25 recorded), provisional estimates subject to billing reconciliation, D-99 (2026-12-15): authorized for C1-smoke at the pinned commit (the merge commit of #81, after #80; X4' replaces X4 by the owner's decision), code identity through the tag v0.8.0-rc.4 (ADR 0011); the owner confirmed the USD 0.25 recorded for rc.3 and the USD 2.73 balance",
+      "status": "retired",
+      "decision": "Proposed in the rc.4 implementation pull request (2026-12-15; 0.8-66 the state machine definition check for the deploy and cleanup roles, 0.8-70 campaign roles left in the state are residual); cap USD 2.73, cumulative with rc.1 and rc.2 (USD 0.01 recorded each) and rc.3 (USD 0.25 recorded), provisional estimates subject to billing reconciliation, D-99 (2026-12-15): authorized for C1-smoke at the pinned commit (the merge commit of #81, after #80; X4' replaces X4 by the owner's decision), code identity through the tag v0.8.0-rc.4 (ADR 0011); the owner confirmed the USD 0.25 recorded for rc.3 and the USD 2.73 balance; retired 2026-12-21 (D-102): C1 cycle 1 (run 49917263176) failed in the smoke (0.8-76, 0.8-83) and its destroy was refused (0.8-77); recovered by the cleanup runs 49946278042 and 50923599757 (D-101), registry audited-clean. The fixes change images and IAM after the pin, so C1 continues with rc.5. Recorded USD 0.25: the booked estimate of its record (about 2.8 h of two db.t4g.small with storage and secrets). Billing 2026-12-21 attributes USD 0.41 gross (RDS, Secrets Manager, Fargate) to rc.3 and rc.4 together, provisional and not split (cost/campaign-ledger.json); shared account costs are not attributed",
       "campaigns": [
         "C1-smoke"
       ],
@@ -381,7 +381,7 @@
         "deploy-blocked-by-default"
       ],
       "max_authorized_aws_spend_usd": 2.73,
-      "recorded_aws_spend_usd": 0,
+      "recorded_aws_spend_usd": 0.25,
       "cloud_deployment_permitted": "only_with_explicit_authorization",
       "human_approval_required": true
     }

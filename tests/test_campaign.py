@@ -156,9 +156,9 @@ class PureTest(unittest.TestCase):
 
     def test_c1_costs_from_the_model(self):
         costs = K.campaign_costs("C1-smoke")
-        self.assertEqual(costs["allocation_usd"], 3.0)
+        self.assertEqual(costs["allocation_usd"], 4.0)  # D-102 (USD 3 under D-72)
         self.assertEqual(costs["window_hours"], 6.0)
-        self.assertLessEqual(costs["estimate_usd"], 3.0)
+        self.assertLessEqual(costs["estimate_usd"], 4.0)
 
     # The second planned execution (owner's financial controls, 2026-12-11)
     def first_execution(self, hours=3.0, outcome="success", clean=True, audit="success", agreement="consistent",
