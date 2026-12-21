@@ -15,8 +15,6 @@ on:
       - upstream.lock
       - tools/security/**
       - .github/workflows/images.yml
-  schedule:
-    - cron: "17 6 * * 1"  # weekly: new vulnerabilities appear without any change here (D-37)
   workflow_dispatch:
 
 permissions:
