@@ -1,0 +1,479 @@
+{
+ "description": "EEF cost entries (cec-v1 $defs/cost) for the account, December 2026 to 2026-12-21. Account scope, provisional billing; not attributed to campaigns here (see billing-2026-12-21.md).",
+ "entries": [
+  {
+   "kind": "provisional_observation",
+   "currency": "USD",
+   "service": "AWS Key Management Service",
+   "value": {
+    "value": 0.88,
+    "status": "observed",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "credits",
+   "currency": "USD",
+   "service": "AWS Key Management Service",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "credits not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "discounts",
+   "currency": "USD",
+   "service": "AWS Key Management Service",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "discounts not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "net",
+   "currency": "USD",
+   "service": "AWS Key Management Service",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "net not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "provisional_observation",
+   "currency": "USD",
+   "service": "Amazon Relational Database Service",
+   "value": {
+    "value": 0.37,
+    "status": "observed",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "credits",
+   "currency": "USD",
+   "service": "Amazon Relational Database Service",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "credits not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "discounts",
+   "currency": "USD",
+   "service": "Amazon Relational Database Service",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "discounts not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "net",
+   "currency": "USD",
+   "service": "Amazon Relational Database Service",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "net not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "provisional_observation",
+   "currency": "USD",
+   "service": "Amazon EC2 (NAT gateway)",
+   "value": {
+    "value": 0.05,
+    "status": "observed",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "credits",
+   "currency": "USD",
+   "service": "Amazon EC2 (NAT gateway)",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "credits not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "discounts",
+   "currency": "USD",
+   "service": "Amazon EC2 (NAT gateway)",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "discounts not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "net",
+   "currency": "USD",
+   "service": "Amazon EC2 (NAT gateway)",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "net not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "provisional_observation",
+   "currency": "USD",
+   "service": "AWS Secrets Manager",
+   "value": {
+    "value": 0.03,
+    "status": "observed",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "credits",
+   "currency": "USD",
+   "service": "AWS Secrets Manager",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "credits not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "discounts",
+   "currency": "USD",
+   "service": "AWS Secrets Manager",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "discounts not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "net",
+   "currency": "USD",
+   "service": "AWS Secrets Manager",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "net not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "provisional_observation",
+   "currency": "USD",
+   "service": "Amazon Elastic Container Registry",
+   "value": {
+    "value": 0.02,
+    "status": "observed",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "credits",
+   "currency": "USD",
+   "service": "Amazon Elastic Container Registry",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "credits not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "discounts",
+   "currency": "USD",
+   "service": "Amazon Elastic Container Registry",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "discounts not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "net",
+   "currency": "USD",
+   "service": "Amazon Elastic Container Registry",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "net not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "provisional_observation",
+   "currency": "USD",
+   "service": "Amazon ECS (Fargate)",
+   "value": {
+    "value": 0.01,
+    "status": "observed",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "credits",
+   "currency": "USD",
+   "service": "Amazon ECS (Fargate)",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "credits not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "discounts",
+   "currency": "USD",
+   "service": "Amazon ECS (Fargate)",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "discounts not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "net",
+   "currency": "USD",
+   "service": "Amazon ECS (Fargate)",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "net not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "provisional_observation",
+   "currency": "USD",
+   "service": "Amazon S3",
+   "value": {
+    "value": 0.01,
+    "status": "observed",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "credits",
+   "currency": "USD",
+   "service": "Amazon S3",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "credits not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "discounts",
+   "currency": "USD",
+   "service": "Amazon S3",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "discounts not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "net",
+   "currency": "USD",
+   "service": "Amazon S3",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "net not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "provisional_observation",
+   "currency": "USD",
+   "service": "AWS Cost Explorer",
+   "value": {
+    "value": 0.01,
+    "status": "observed",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "credits",
+   "currency": "USD",
+   "service": "AWS Cost Explorer",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "credits not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "discounts",
+   "currency": "USD",
+   "service": "AWS Cost Explorer",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "discounts not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "net",
+   "currency": "USD",
+   "service": "AWS Cost Explorer",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "net not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "provisional_observation",
+   "currency": "USD",
+   "service": "Account total",
+   "value": {
+    "value": 1.36,
+    "status": "observed",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "credits",
+   "currency": "USD",
+   "service": "Account total",
+   "value": {
+    "value": 1.36,
+    "status": "partial",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "discounts",
+   "currency": "USD",
+   "service": "Account total",
+   "value": {
+    "value": null,
+    "status": "pending",
+    "note": "discounts not in the imported report"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "net",
+   "currency": "USD",
+   "service": "Account total",
+   "value": {
+    "value": 0.0,
+    "status": "partial",
+    "unit": "USD",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "period_note": "2026-12-01 to 2026-12-21"
+  },
+  {
+   "kind": "credits",
+   "currency": "BRL",
+   "service": "Account total",
+   "source": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed",
+   "value": {
+    "value": 7.81,
+    "status": "partial",
+    "unit": "BRL",
+    "note": "from an incomplete reading; provisional",
+    "evidence": "AWS Billing console (Bills, Charges by service, Savings), read by the owner on 2026-12-21; December not closed"
+   },
+   "fx": {
+    "rate": 5.7426,
+    "pair": "BRL/USD",
+    "source": "derived from the console's USD 1.36 and BRL 7.81",
+    "date": "2026-12-21",
+    "status": "estimated"
+   }
+  }
+ ]
+}

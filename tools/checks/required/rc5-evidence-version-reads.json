@@ -1,0 +1,22 @@
+{
+  "group": "rc5-evidence-version-reads",
+  "decision": "rc.5 design (docs/evidence/v0.8.0/rc5-design.md, option A of section 3), offline implementation on the owner's instruction of 2026-12-21 (0.8-77, C1 rc.4 cycle 1 run 49917263176): the cleanup role reads object versions of campaign evidence packages only, and no other role reads object versions",
+  "registered_at": "rc.5 fixes pull request",
+  "required": {
+    "lease_mutations": [],
+    "iam_mutations": [
+      "rc5-evidence-version-read-removed",
+      "rc5-evidence-version-read-any-campaign-object",
+      "rc5-evidence-version-read-any-key",
+      "rc5-deploy-reads-object-versions"
+    ],
+    "unittest": [
+      "tests.test_fidelity_rc4.VersionedReadTest.test_contract_a_versioned_read_is_allowed_to_the_cleanup_role",
+      "tests.test_fidelity_rc4.VersionedReadTest.test_the_cleanup_path_reads_by_version"
+    ],
+    "terraform_test": [
+      "infra/terraform/modules/iam-guardrails/tests/iam-guardrails.tftest.hcl::rc5_evidence_version_reads"
+    ]
+  },
+  "retired": []
+}

@@ -676,6 +676,20 @@
     },
     {
      "Action": [
+      "s3:GetObjectVersion"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+      "arn:aws:s3:::pdr-local-*-ev-*/evidence/*",
+      "arn:aws:s3:::pdr-smoke-*-ev-*/evidence/*",
+      "arn:aws:s3:::pdr-standard-*-ev-*/evidence/*",
+      "arn:aws:s3:::pdr-benchmark-*-ev-*/evidence/*",
+      "arn:aws:s3:::pdr-ha-*-ev-*/evidence/*"
+     ],
+     "Sid": "EvidenceVersionReads"
+    },
+    {
+     "Action": [
       "ecs:DeregisterTaskDefinition"
      ],
      "Condition": {

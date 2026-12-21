@@ -12,15 +12,23 @@ updates:
       default-days: 7
     open-pull-requests-limit: 5
   - package-ecosystem: pip
+    # /tools already covers tools/security (#94 and #98 were the same ruff bump twice).
     directories:
       - /tools
-      - /tools/security
       - /images/pipeline
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    # boto3, botocore and s3transfer move in step (tests/test_requirements_aws.py): one pull request,
+    # not three that each fail alone (#95 to #97).
+    groups:
+      aws-sdk:
+        patterns:
+          - boto3
+          - botocore
+          - s3transfer
     ignore:
       # tools/requirements-dev.txt repeats upstream's pins (requirements.txt at upstream.lock):
       # they move only with an approved upstream upgrade.
