@@ -1566,3 +1566,13 @@ Figures are measured unless marked as estimates.
   authenticated simulation, `delete-verified` of the retained bucket, independent audit, registry. Estimated under
   USD 0.01. Timing: the bucket's lifecycle expires its objects from 2026-12-24 00:00 UTC.
 - No AWS operation. NOT SHOWN EQUIVALENT unchanged.
+
+## 2026-12-21 — Claude Code (D-101 executed: 0.8-77 and 0.8-79)
+
+- Guardrails apply 0/1/0 (cleanup `EvidenceVersionReads`), post-apply `No changes`, watchdog `DISABLED`.
+- IAM simulation 454 rows, 0 mismatches; targeted checks on the real bucket as expected.
+- `cleanup.yml` 50923325171 (plan) and 50923599757 (execute): evidence verified, bucket deleted, verdict `clean`,
+  registry `audited-clean`. The independent audit agrees.
+- Rework: a throttled parallel simulation; one sequential run lost to a wrong `--out`.
+- **Interventions (owner):** authorization D-101.
+([results](../evidence/v0.8.0/cleanup-079-results.md))
