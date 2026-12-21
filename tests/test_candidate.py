@@ -150,6 +150,21 @@ class NeverAReleaseTest(unittest.TestCase):
         self.assertEqual(C.spend_problems(rc4, MODEL, g), [])
 
 
+    def test_repository_rc4_retired_and_never_reused(self):
+        """D-102: rc.4 is retired with its USD 0.25 recorded; the preflight refuses it, and every
+        C1 candidate's recorded spend stays within the C1 allocation of the cost model."""
+        g = json.loads((ROOT / "release-gates.json").read_text())
+        model = json.loads((ROOT / "cost/cost-model.json").read_text())
+        rc4 = next(c for c in g["candidates"] if c["version"] == "v0.8.0-rc.4")
+        self.assertEqual((rc4["status"], rc4["recorded_aws_spend_usd"]), ("retired", 0.25))
+        ok, msg = preflight.gate_condition(g, "v0.8.0-rc.4", "aws", "C1-smoke")
+        self.assertFalse(ok)
+        self.assertIn("retired", msg)
+        c1 = [c for c in g["candidates"] if "C1-smoke" in c["campaigns"]]
+        self.assertTrue(all(c["status"] in ("retired", "consumed") for c in c1))
+        self.assertEqual(round(sum(c["recorded_aws_spend_usd"] for c in c1), 2), 0.52)
+        self.assertLessEqual(sum(c["recorded_aws_spend_usd"] for c in c1), model["budget"]["allocations_usd"]["smoke_test"])
+
 class CumulativeCapTest(unittest.TestCase):
     def test_a_new_candidate_cannot_reset_the_campaign_allocation(self):
         g = copy.deepcopy(GATES)

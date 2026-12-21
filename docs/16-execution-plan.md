@@ -30,7 +30,7 @@ requires separate authorization for v0.8.0 or later.
 
 | Campaign | Workload and control | Recorded estimate with contingency | Planning allocation |
 |---|---|---:|---:|
-| C1 smoke | [Smoke profile](../infra/terraform/profiles/smoke.tfvars.json), synthetic 1×. Pipeline workload and the SMART key writer; live permissions; first cleanup and independent audit (A-79) | USD 2.48 | USD 3 |
+| C1 smoke | [Smoke profile](../infra/terraform/profiles/smoke.tfvars.json), synthetic 1×. Pipeline workload and the SMART key writer; live permissions; first cleanup and independent audit (A-79) | USD 2.48 | USD 4 (D-102; USD 3 under D-72) |
 | C2 benchmark | [Benchmark profile](../infra/terraform/profiles/benchmark.tfvars.json), 1×, 10× and 30×, three runs each on x86 On-Demand; three 1× PostgreSQL sidecar controls | USD 9.83 | USD 12 |
 | C3 reliability and load | API workloads at 1×, authorization, **HAPI restart persistence for Patient Access and Provider Access (mandatory, moved from C1 by A-79)**, failure/recovery and k6; separate authorization and validated fixed k6 digest required | USD 8.70 | USD 10 |
 | C4 optimization | ARM64 and Spot, one factor changed at a time after the baseline is accepted, under its own authorization | USD 8.85 | USD 10 |
@@ -84,8 +84,8 @@ when every condition holds:
   the measured hours and the billed amount.
 
 The controller enforces these conditions at preflight ([document 22, section 8](22-campaign-controller.md)).
-Any further run is a retry and needs a new authorization. The USD 3 C1 allocation and the
-USD 50 total do not change. All figures are estimates at list prices until reconciled with
+Any further run is a retry and needs a new authorization. The C1 allocation is USD 4 since D-102
+(USD 3 under D-72; C2 USD 12 to 11), and the USD 50 total and USD 15 reserve do not change. All figures are estimates at list prices until reconciled with
 billing.
 
 For C2, follow the [experimental methodology](09-experimental-methodology.md)

@@ -8,7 +8,7 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
 ## Rules (from the approved version-gated plan)
 
 - AWS v0.1.0–v0.7.0 are released. D-72 authorizes only C1 smoke under the
-  approved us-east-1 plan, with a USD 3 allocation. Live deployment stays
+  approved us-east-1 plan, with a USD 4 allocation (D-102 amends D-72's USD 3). Live deployment stays
   blocked until the protected OIDC lifecycle, registry, watchdog and cleanup
   prerequisites are ready. C2, C3, C4 and release v0.8.0 require separate
   approval. See [C1 readiness](docs/evidence/v0.8.0/c1-preflight.md).

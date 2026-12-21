@@ -19,8 +19,8 @@
     "suspend_optional_at_usd": 20,
     "preventive_shutdown_at_estimated_usd": 35,
     "allocations_usd": {
-      "smoke_test": 3,
-      "main_benchmark": 12,
+      "smoke_test": 4,
+      "main_benchmark": 11,
       "optimization": 10,
       "reliability_load": 10,
       "contingency": 15,

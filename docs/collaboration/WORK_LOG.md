@@ -1576,3 +1576,10 @@ Figures are measured unless marked as estimates.
 - Rework: a throttled parallel simulation; one sequential run lost to a wrong `--out`.
 - **Interventions (owner):** authorization D-101.
 ([results](../evidence/v0.8.0/cleanup-079-results.md))
+
+## 2026-12-21 — Claude Code (D-102: rc.4 retirement and the C1 allocation, records)
+
+- `release-gates.json`: rc.4 `retired`, USD 0.25 recorded (booked estimate). The USD 0.41 billed gross for rc.3 and rc.4
+  together goes to the new `cost/campaign-ledger.json`, not split.
+- `cost/cost-model.json`: C1 USD 4 (C2 12 → 11). Total 50 and reserve 15 unchanged. 2.48 covers both C1 lifecycles.
+- Effective with the owner's merge. No AWS operation.

@@ -121,7 +121,8 @@ class PrePin(unittest.TestCase):
         self.assertFalse(result(GitHub(), pinned)["proposed and unpinned"]["ok"])
         self.assertFalse({r["check"]: r for r in prepin.check("v0.8.0-rc.0", X2, Repo(), GitHub())}["candidate form"]["ok"])
         over = json.loads(json.dumps(GATES))
-        next(c for c in over["candidates"] if c["version"] == "v0.8.0-rc.2")["max_authorized_aws_spend_usd"] = 3
+        alloc = json.loads((ROOT / "cost/cost-model.json").read_text())["budget"]["allocations_usd"]["smoke_test"]
+        next(c for c in over["candidates"] if c["version"] == "v0.8.0-rc.2")["max_authorized_aws_spend_usd"] = alloc
         self.assertFalse(result(GitHub(), over)["spend cap cumulative"]["ok"], "rc.1's recorded spend counts")
 
 
