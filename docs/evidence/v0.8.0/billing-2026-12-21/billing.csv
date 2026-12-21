@@ -1,0 +1,10 @@
+service,currency,gross,credits,discounts,net,period_from,period_to
+AWS Key Management Service,USD,0.88,,,,2026-12-01,2026-12-21
+Amazon Relational Database Service,USD,0.37,,,,2026-12-01,2026-12-21
+Amazon EC2 (NAT gateway),USD,0.05,,,,2026-12-01,2026-12-21
+AWS Secrets Manager,USD,0.03,,,,2026-12-01,2026-12-21
+Amazon Elastic Container Registry,USD,0.02,,,,2026-12-01,2026-12-21
+Amazon ECS (Fargate),USD,0.01,,,,2026-12-01,2026-12-21
+Amazon S3,USD,0.01,,,,2026-12-01,2026-12-21
+AWS Cost Explorer,USD,0.01,,,,2026-12-01,2026-12-21
+Account total,USD,1.36,1.36,,0.00,2026-12-01,2026-12-21
