@@ -1,7 +1,7 @@
 # The AWS SDK for the credentialed GitHub jobs (D-85 A1b; F-13 campaign template), installed with
 # pip --require-hashes --only-binary=:all: --no-deps (D-36): every package, transitive ones
 # included, is listed with the SHA-256 of its wheel (pure-Python, one wheel each). Versions equal
-# the development environment (tools/requirements-dev.txt: boto3==1.44.20); a test keeps them in
+# the development environment (tools/requirements-dev.txt: boto3==1.45.0); a test keeps them in
 # step. Hashes from PyPI, 2026-12-12.
 boto3==1.44.20 \
     --hash=sha256:265f2d884f19486b4f809183a9d8a495b4f0559b4274bbc05b34466acea50274
