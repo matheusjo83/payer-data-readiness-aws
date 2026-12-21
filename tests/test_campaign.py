@@ -99,6 +99,29 @@ def plan_doc(dep: str, prefix: str, actions=("create",), rtype="aws_vpc", tags=N
 
 # --- pure functions -----------------------------------------------------------------------------
 
+
+def finance_fixture(cap=3.0, alloc=3.0, earlier=(), billed=(), ledger_basis="gross", operations=(), other_campaigns=(),
+                    allocations=None, version="v0.8.0-rc.9", status="authorized"):
+    """Financial evidence for the cumulative control (0.8-74): earlier C1 candidates as
+    (version, status, recorded), billed groups as (gross, covers), other campaigns' candidates as recorded."""
+    cands = [{"version": v, "campaigns": ["C1-smoke"], "status": s, "recorded_aws_spend_usd": r} for v, s, r in earlier]
+    cands += [{"version": f"v0.9.0-rc.{i}", "campaigns": ["C2-benchmark"], "status": "retired", "recorded_aws_spend_usd": r}
+              for i, r in enumerate(other_campaigns, 1)]
+    cands.append({"version": version, "campaigns": ["C1-smoke"], "status": status, "max_authorized_aws_spend_usd": cap,
+                  "recorded_aws_spend_usd": 0})
+    alloc_all = allocations or {"smoke_test": alloc, "main_benchmark": 15.0 - alloc, "optimization": 10,
+                                "reliability_load": 10, "contingency": 15, "total": 50}
+    model = {"budget": {"allocations_usd": alloc_all},
+             "campaigns": [{"id": "C1-smoke", "allocation": "smoke_test"}, {"id": "C2-benchmark", "allocation": "main_benchmark"}]}
+    ledger = {"basis": ledger_basis, "billed": [{"id": f"b{i}", "campaign": "C1-smoke", "billed_gross_usd": b, "covers": list(c)}
+                                                for i, (b, c) in enumerate(billed)],
+              "outside_campaigns": [{"item": f"o{i}", "gross_usd": x} for i, x in enumerate(operations)]}
+    return {"version": version, "campaign": "C1-smoke", "gates": {"candidates": cands}, "model": model, "ledger": ledger}
+
+
+C1_SO_FAR = (("v0.8.0-rc.1", "retired", 0.01), ("v0.8.0-rc.2", "retired", 0.01), ("v0.8.0-rc.3", "retired", 0.25),
+             ("v0.8.0-rc.4", "retired", 0.25))
+
 class PureTest(unittest.TestCase):
     def test_deployment_id_fits_every_constraint(self):
         dep, exp = K.new_deployment_id("smoke", AT, "ab12")
@@ -181,8 +204,8 @@ class PureTest(unittest.TestCase):
             (d / name / f"{name}.json").write_text(json.dumps(rec))
         return d
 
-    def gate(self, d, billed=None):
-        g = K.second_execution_gate(d, 3.0, billed_usd=billed)
+    def gate(self, d, billed=None, finance=None):
+        g = K.second_execution_gate(d, 3.0, billed_usd=billed, finance=finance or finance_fixture())
         return g, [name for name, ok, _ in g["conditions"] if not ok]
 
     def test_second_execution_the_approved_examples(self):
@@ -191,7 +214,8 @@ class PureTest(unittest.TestCase):
                 (3.0, None, 1.08, 2.46, []),
                 (5.0, None, 1.28, 2.86, []),
                 (5.5, None, 1.33, 2.96, ["at most 5 infrastructure hours"]),
-                (4.0, 1.68, 1.68, 3.66, ["projection within the allocation"])):  # costlier activity, before 5 h
+                (4.0, 1.68, 1.68, 3.66, ["projection within the allocation",  # costlier activity, before 5 h
+                                         "cumulative spend within the campaign allocation", "within the candidate's cap"])):
             with self.subTest(hours=hours, billed=billed):
                 g, bad = self.gate(self.first_execution(hours), billed)
                 self.assertEqual((g["e1_usd"], g["projection_usd"], bad), (e1, projection, failed))
@@ -1089,3 +1113,84 @@ class StageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CumulativeFinanceTest(unittest.TestCase):
+    """0.8-74 (D-102): the second execution counts every earlier attempt against every limit."""
+
+    def run_gate(self, e1=1.08, e1_billed=None, **kw):
+        r = K.cumulative_finance(e1, finance_fixture(**kw), e1_billed)
+        return r, [name for name, ok, _ in r.pop("conditions") if not ok]
+
+    def test_today_c1_passes_under_both_caps_at_the_planned_hours(self):
+        """rc.1 to rc.4 booked USD 0.52; billed 0.41 for rc.3 and rc.4 together (billing 2026-12-21)."""
+        for alloc, cap in ((3.0, 2.48), (4.0, 3.48)):
+            with self.subTest(alloc=alloc):
+                r, bad = self.run_gate(cap=cap, alloc=alloc, earlier=C1_SO_FAR,
+                                       billed=((0.41, ("v0.8.0-rc.3", "v0.8.0-rc.4")),))
+                self.assertEqual(bad, [])
+                self.assertEqual((r["prior_usd"], r["campaign_total_usd"]), (0.52, 2.98))
+
+    def test_a_costlier_first_execution_passes_only_under_the_higher_cap(self):
+        """E1 = 1.12 (3.4 h): 0.52 + 1.12 + 1.12 + 0.30 = 3.06."""
+        _, bad3 = self.run_gate(e1=1.12, cap=2.48, earlier=C1_SO_FAR)
+        self.assertIn("cumulative spend within the campaign allocation", bad3)
+        _, bad4 = self.run_gate(e1=1.12, cap=3.48, alloc=4.0, earlier=C1_SO_FAR)
+        self.assertEqual(bad4, [])
+
+    def test_boundary_equal_passes_one_cent_over_refuses(self):
+        at = (("v0.8.0-rc.1", "retired", 0.54),)  # 0.54 + 1.08 + 1.08 + 0.30 = 3.00
+        self.assertEqual(self.run_gate(earlier=at)[1], [])
+        over = (("v0.8.0-rc.1", "retired", 0.55),)
+        self.assertEqual(self.run_gate(earlier=over)[1], ["cumulative spend within the campaign allocation"])
+
+    def test_billing_above_the_booked_figures_raises_the_count(self):
+        r, _ = self.run_gate(cap=3.48, alloc=4.0, earlier=C1_SO_FAR, billed=((0.80, ("v0.8.0-rc.3", "v0.8.0-rc.4")),))
+        self.assertEqual(r["prior_usd"], 0.82)
+
+    def test_billing_below_the_booked_figures_never_lowers_the_count(self):
+        r, _ = self.run_gate(earlier=C1_SO_FAR, billed=((0.0, ("v0.8.0-rc.3", "v0.8.0-rc.4")),))
+        self.assertEqual(r["prior_usd"], 0.52)
+
+    def test_insufficient_evidence_refuses(self):
+        cases = {
+            "earlier candidate still open": {"earlier": (("v0.8.0-rc.4", "authorized", 0),)},
+            "recorded spend missing": {"earlier": (("v0.8.0-rc.4", "retired", None),)},
+            "net ledger": {"ledger_basis": "net"},
+            "negative billing": {"earlier": C1_SO_FAR, "billed": ((-0.1, ("v0.8.0-rc.4",)),)},
+            "billing covers no earlier candidate": {"billed": ((0.1, ("v0.8.0-rc.99",)),)},
+            "billing covers a candidate twice": {"earlier": C1_SO_FAR, "billed": ((0.3, ("v0.8.0-rc.3",)), (0.3, ("v0.8.0-rc.3",)))},
+            "allocations off the total": {"allocations": {"smoke_test": 3, "contingency": 15, "total": 50}},
+            "candidate not authorized": {"status": "retired"},
+        }
+        for name, kw in cases.items():
+            with self.subTest(name):
+                r, bad = self.run_gate(**kw)
+                self.assertIn("financial evidence complete", bad)
+                self.assertIsNone(r["campaign_total_usd"])
+                self.assertEqual(len(bad), 4, "every limit refuses when it cannot be computed")
+        r, bad = self.run_gate(e1_billed=-0.5)
+        self.assertIn("financial evidence complete", bad)
+
+    def test_missing_files_refuse(self):
+        f = finance_fixture()
+        for key in ("gates", "model", "ledger"):
+            with self.subTest(key):
+                r = K.cumulative_finance(1.08, {**f, key: None})
+                self.assertFalse(r["conditions"][0][1])
+        self.assertFalse(K.cumulative_finance(1.08, None)["conditions"][0][1])
+        self.assertFalse(K.cumulative_finance(None, f)["conditions"][1][1])  # no E1: nothing computed
+
+    def test_the_candidate_cap_and_the_global_reserve(self):
+        _, bad = self.run_gate(cap=2.40)  # 1.08 + 1.08 + 0.30 = 2.46
+        self.assertEqual(bad, ["within the candidate's cap"])
+        _, bad = self.run_gate(other_campaigns=(32.0,), operations=(0.10,))  # 32.10 + 2.46 = 34.56 <= 35
+        self.assertEqual(bad, [])
+        _, bad = self.run_gate(other_campaigns=(32.5,), operations=(0.10,))  # 35.06 > 35
+        self.assertEqual(bad, ["overall budget outside the reserve"])
+
+    def test_the_preflight_reads_the_repository_evidence(self):
+        f = K.load_finance("v0.8.0-rc.4", "C1-smoke")
+        self.assertIsInstance(f["gates"], dict)
+        self.assertIsInstance(f["model"], dict)
+

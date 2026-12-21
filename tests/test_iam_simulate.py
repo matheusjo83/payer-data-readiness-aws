@@ -3,9 +3,12 @@ simulator. It never runs against AWS here."""
 
 from __future__ import annotations
 
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -83,3 +86,40 @@ class Simulate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RunGuards(unittest.TestCase):
+    """D-101 rework: the report path is checked before any AWS call, and IAM throttling is retried."""
+
+    def test_a_folder_or_a_missing_folder_as_out_stops_before_any_call(self):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
+        for out in (d, d / "missing" / "simulate.json"):
+            with self.subTest(out=out), mock.patch.object(S.subprocess, "run") as run:
+                self.assertEqual(S.main(["--profile", "p", "--out", str(out)]), 2)
+                run.assert_not_called()
+        self.assertIsNone(S.out_problem(d / "simulate.json"))
+
+    def cli(self, *codes):
+        """Fake CLI results: an error code, or None for success."""
+        return [subprocess.CompletedProcess([], 0, stdout='{"ok": 1}', stderr="") if c is None else
+                subprocess.CompletedProcess([], 254, stdout="", stderr=f"An error occurred ({c}) when calling ...")
+                for c in codes]
+
+    def test_throttling_is_retried_then_succeeds(self):
+        waits = []
+        with mock.patch.object(S.subprocess, "run", side_effect=self.cli("Throttling", "Throttling", None)), \
+                mock.patch.object(S, "SLEEP", waits.append):
+            self.assertEqual(S.aws("p", "iam", "simulate-principal-policy"), {"ok": 1})
+        self.assertEqual(waits, [1, 2])
+
+    def test_lasting_throttling_and_other_errors_stay_errors(self):
+        n = len(S.THROTTLE_WAITS_S) + 1
+        with mock.patch.object(S.subprocess, "run", side_effect=self.cli(*["Throttling"] * n)), \
+                mock.patch.object(S, "SLEEP", lambda s: None), self.assertRaisesRegex(RuntimeError, "Throttling"):
+            S.aws("p", "iam", "simulate-principal-policy")
+        with mock.patch.object(S.subprocess, "run", side_effect=self.cli("AccessDenied")) as run, \
+                self.assertRaisesRegex(RuntimeError, "AccessDenied"):
+            S.aws("p", "iam", "simulate-principal-policy")
+        self.assertEqual(run.call_count, 1, "only throttling is retried")
+
