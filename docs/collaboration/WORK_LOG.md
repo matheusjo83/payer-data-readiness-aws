@@ -1545,3 +1545,11 @@ Figures are measured unless marked as estimates.
   Explorer query.
 - No apply, tag, publication or campaign. NOT SHOWN EQUIVALENT unchanged.
 - **Interventions (owner):** push of `959c0e1`.
+## 2026-12-21 — Claude Code (billing reconciliation, read only)
+- The owner read the Billing console: gross USD 1.36, credits 1.36, net 0.00, month open.
+- Read-only checks (free calls): KMS 0.88 is Identity Center's multi-Region key (account, not project); RDS 10.478
+  instance-hours match rc.3 and rc.4 (11.1 expected); NAT 1 h is the F-12 validation; no other hourly resource left.
+- C1 scenarios for caps 3.00 and 4.00 on three spend bases; EEF cost entries; backlog 0.8-85
+  ([record](../evidence/v0.8.0/billing-2026-12-21.md)).
+- No new paid query, no change to resources or budgets.
+- **Interventions (owner):** Billing console reading.
