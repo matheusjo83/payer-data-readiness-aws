@@ -252,10 +252,11 @@ run "g1_cleanup_removals_need_project_tags" {
     error_message = "G1: the unconditioned network statement removes nothing (revokes only lock the VPC's own default group)"
   }
   # Every cleanup action is also a deploy action (literally or through a deploy wildcard), stops
-  # work, or is an inventory read (ADR 0014: the deploy role does not run the inventory).
+  # work, is an inventory read (ADR 0014: the deploy role does not run the inventory) or verifies
+  # evidence before its removal (0.8-77: the deploy role never removes evidence).
   assert {
     condition = length([for a in toset(flatten([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : flatten([s.Action]) if s.Effect == "Allow"])) : a
-      if !contains(["ecs:StopTask", "states:StopExecution", "kms:ListKeys", "kms:ListResourceTags", "sqs:ListQueues", "sqs:ListQueueTags"], a) && !anytrue([
+      if !contains(["ecs:StopTask", "states:StopExecution", "kms:ListKeys", "kms:ListResourceTags", "sqs:ListQueues", "sqs:ListQueueTags", "s3:GetObjectVersion"], a) && !anytrue([
         for d in flatten([for s in jsondecode(aws_iam_role_policy.github["deploy"].policy).Statement : flatten([s.Action]) if s.Effect == "Allow"]) :
         d == a || (endswith(d, "*") && startswith(a, trimsuffix(d, "*")))
     ])]) == 0
@@ -844,5 +845,26 @@ run "adr0014_destroy_of_bucket_configuration" {
   assert {
     condition     = !contains(one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == "BucketConfigurationRemoval"]).Action, "s3:PutBucketPolicy") && !contains(one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == "BucketConfigurationRemoval"]).Action, "s3:PutBucketAcl")
     error_message = "the cleanup role never writes a bucket policy or ACL"
+  }
+}
+
+run "rc5_evidence_version_reads" {
+  command = plan
+
+  assert {
+    condition = one([for s in jsondecode(aws_iam_role_policy.github["cleanup"].policy).Statement : s if s.Sid == "EvidenceVersionReads"]) == {
+      Sid      = "EvidenceVersionReads", Effect = "Allow", Action = ["s3:GetObjectVersion"]
+      Resource = [for e in ["local", "smoke", "standard", "benchmark", "ha"] : "arn:aws:s3:::pdr-${e}-*-ev-*/evidence/*"]
+    }
+    error_message = "0.8-77: the cleanup role reads object versions of campaign evidence packages only"
+  }
+  assert {
+    condition = !anytrue(flatten([for k, p in aws_iam_role_policy.github : [for s in jsondecode(p.policy).Statement :
+    contains(flatten([s.Action]), "s3:GetObjectVersion") || contains(flatten([s.Action]), "s3:GetObject*") || contains(flatten([s.Action]), "s3:*") if s.Effect == "Allow" && s.Sid != "EvidenceVersionReads"]]))
+    error_message = "0.8-77: no other statement of any role reads object versions"
+  }
+  assert {
+    condition     = length([for k, p in aws_iam_role_policy.github : k if anytrue([for s in jsondecode(p.policy).Statement : s.Sid == "EvidenceVersionReads"])]) == 1
+    error_message = "0.8-77: only the cleanup role verifies evidence before its removal"
   }
 }

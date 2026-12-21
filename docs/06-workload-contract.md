@@ -15,6 +15,11 @@ pinned release (`seed`, `pbm`, `synthea`, `ingest`, `slot-drill`, `dbt`, `cdc-ch
   1 failure, 2 configuration error, 3 precondition not met, 124 timeout.
 - **Result:** `results/<step>.json` with start and end time, exit code, peak memory, CPU model,
   and the step's own outputs, written to the evidence location.
+- **Filesystem (0.8-76, 0.8-83):** the image is read-only at run time. Upstream writes into its own
+  tree, so each step runs in a fresh working copy (`PDR_WORK_DIR`, `/scratch/upstream` on AWS)
+  and writes its result under `/scratch/results`. Writable paths are declared volumes owned by the
+  step user. Mounted key directories are linked into the copy, never copied. `HOME` stays read-only,
+  so the HL7 validator steps need a fix before they run on AWS.
 - **Idempotence:** each step either is idempotent upstream (publish by PUT, CDC peek/advance,
   incremental models) or declares that it must start from empty (the scale benchmark), in which
   case the orchestrator resets the environment first.

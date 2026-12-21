@@ -276,6 +276,20 @@ MUTATIONS += [
              _AUDIT_READ.replace('"iam:ListRoleTags"]', '"iam:ListRoleTags", "states:ValidateStateMachineDefinition"]'), IAM),
 ]
 
+# 0.8-77 (C1 rc.4 cycle 1): versioned reads of campaign evidence objects by the cleanup role only.
+_EV_READ = '      Action   = ["s3:GetObjectVersion"]\n      Resource = local.campaign_evidence_objects'
+MUTATIONS += [
+    Mutation("rc5-evidence-version-read-removed", f"{IAM}/main.tf", _EV_READ,
+             '      Action   = ["s3:GetObject"]\n      Resource = local.campaign_evidence_objects', IAM),
+    Mutation("rc5-evidence-version-read-any-campaign-object", f"{IAM}/main.tf", _EV_READ,
+             '      Action   = ["s3:GetObjectVersion"]\n      Resource = local.campaign_buckets', IAM),
+    Mutation("rc5-evidence-version-read-any-key", f"{IAM}/main.tf",
+             '"arn:${local.p}:s3:::${c}*-ev-*/evidence/*"', '"arn:${local.p}:s3:::${c}*-ev-*/*"', IAM),
+    Mutation("rc5-deploy-reads-object-versions", f"{IAM}/main.tf",
+             '"s3:DeleteObject", "s3:DeleteObjectVersion", "s3:GetObject", "s3:PutObject"]',
+             '"s3:DeleteObject", "s3:DeleteObjectVersion", "s3:GetObject", "s3:GetObjectVersion", "s3:PutObject"]', IAM),
+]
+
 
 def check_applicable(tf_root: Path = TF) -> list[str]:
     """Problems with the mutation list against the current files (each `old` exactly once)."""
@@ -349,6 +363,9 @@ def main(argv=None) -> int:
                TF_PLUGIN_CACHE_DIR=os.environ.get("TF_PLUGIN_CACHE_DIR", str(ROOT / ".tools" / "plugin-cache")),
                PATH=f"{ROOT / '.tools' / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}")
     selected = [m for m in MUTATIONS if not args.only or m.name == args.only]
+    if not selected:  # a run that tests nothing proves nothing
+        print(f"no mutation named {args.only!r}", file=sys.stderr)
+        return 2
     survived = []
     with tempfile.TemporaryDirectory(prefix="pdr-mut-prepared-") as base:
         prepared = Path(base)
@@ -374,3 +391,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+

@@ -37,6 +37,9 @@ COPY images/pipeline/requirements.txt /tmp/adapter-requirements.txt
 RUN pip install --no-cache-dir -r /tmp/upstream-requirements.txt -r /tmp/adapter-requirements.txt
 
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin pdr
+# 0.8-76, 0.8-83: the task's root filesystem is read-only; /scratch is its only writable volume, and
+# Fargate gives an empty volume to root (mode 0755) unless the image declares the path (VOLUME below).
+RUN mkdir -p /scratch && chown 10001:10001 /scratch && chmod 0700 /scratch
 COPY --from=upstream --chown=10001:10001 . /opt/upstream
 COPY --chown=0:0 adapters /opt/adapters
 # The SMART client keys' families and secrets (A-58, D-68), read by pdr_adapters.smart_keys.
@@ -49,10 +52,16 @@ RUN mkdir -p /opt/upstream/data/fhir_auth/keys /opt/upstream/data/fhir_auth/gate
 # DuckDB extensions in the user's extension directory, so a step needs no extension download.
 RUN python -c "import duckdb; c = duckdb.connect(); [c.execute(f'INSTALL {e}') for e in ('ducklake', 'postgres', 'httpfs', 'aws')]"
 
+# Declared last: the volumes start with these directories' owners and modes (ECS bind mounts).
+VOLUME ["/scratch", "/opt/upstream/data/fhir_auth/keys", "/opt/upstream/data/fhir_auth/gateway"]
+
 WORKDIR /opt/upstream
+# Upstream writes into its own tree (data/, tools/, dbt/target, dbt/logs): every step runs in a
+# working copy under /scratch (pdr-step, PDR_WORK_DIR), and its result goes there too.
 ENV PDR_UPSTREAM_DIR=/opt/upstream \
     PDR_PLATFORM=aws \
     PDR_LOG_FORMAT=json \
-    PDR_RESULTS_DIR=/opt/upstream/results
+    PDR_WORK_DIR=/scratch/upstream \
+    PDR_RESULTS_DIR=/scratch/results
 ENTRYPOINT ["pdr-step"]
 CMD ["--help"]

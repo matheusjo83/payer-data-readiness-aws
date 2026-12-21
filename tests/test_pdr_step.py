@@ -140,6 +140,86 @@ class PdrStepTest(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
 
 
+class WorkingCopyTest(unittest.TestCase):
+    """0.8-76, 0.8-83: on a read-only root every step runs in a writable copy of upstream."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self.tmp.name)
+        self.up = self.base / "upstream"
+        self.up.mkdir()
+        # as synthea and dbt do: write into upstream's own tree
+        (self.up / "Makefile").write_text("seed:\n\t@mkdir -p data/synthea && echo x > data/synthea/out\n")
+        (self.up / "UPSTREAM").write_text("v3.5.0 fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8\n")
+        self.work = self.base / "scratch" / "upstream"
+
+    def tearDown(self):
+        for p in sorted(self.base.rglob("*"), reverse=True):  # restore write access before cleanup
+            if not p.is_symlink():
+                p.chmod(0o700)
+        self.tmp.cleanup()
+
+    def step(self, *args, **env):
+        e = {**os.environ, "PDR_UPSTREAM_DIR": str(self.up), "PDR_RESULTS_DIR": str(self.base / "scratch" / "results"),
+             "PDR_WORK_DIR": str(self.work), "PDR_DBT_LOCK": "off", **env}
+        e.pop("PDR_DOCKER_LOG", None)
+        return subprocess.run([str(STEP), *args], env=e, capture_output=True, text=True, timeout=120)
+
+    def test_the_step_writes_in_the_copy_and_never_in_upstream(self):
+        for p in [self.up, *self.up.rglob("*")]:
+            p.chmod(0o500 if p.is_dir() else 0o400)  # upstream read-only, as on the task's root
+        r = self.step("seed")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.work / "data/synthea/out").is_file())
+        self.assertFalse((self.up / "data").exists())
+        res = json.loads((self.base / "scratch/results/seed.json").read_text())
+        self.assertEqual(res["working_copy"], {"linked": []})
+        self.assertEqual(res["upstream"]["commit"], "fb4d00535af4422fb8297bc9f24aa3a24bcc0dd8")
+
+    def test_a_retry_replaces_an_earlier_copy(self):
+        self.assertEqual(self.step("seed").returncode, 0)
+        (self.work / "leftover").write_text("x")
+        self.assertEqual(self.step("seed").returncode, 0)
+        self.assertFalse((self.work / "leftover").exists())
+
+    def test_a_directory_that_is_not_a_copy_is_refused_and_kept(self):
+        self.work.mkdir(parents=True)
+        (self.work / "precious").write_text("x")
+        r = self.step("seed")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("not a working copy", r.stderr)
+        self.assertTrue((self.work / "precious").is_file())
+
+    def test_an_unwritable_scratch_fails_cleanly(self):
+        # 0.8-83: on Fargate an undeclared volume belongs to root; the step must say so, not crash
+        (self.base / "scratch").mkdir()
+        (self.base / "scratch").chmod(0o500)
+        r = self.step("seed")
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("working copy not made", r.stderr)
+        self.assertIn("result not written", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+
+    def test_overlapping_directories_are_refused(self):
+        r = self.step("seed", PDR_WORK_DIR=str(self.up / "copy"))
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("overlaps", r.stderr)
+
+    def test_mount_points_are_linked_not_copied(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "adapters"))
+        from pdr_adapters.step import working_copy
+        keys = self.up / "data" / "fhir_auth" / "keys"
+        keys.mkdir(parents=True)
+        (keys / "k.pem").write_text("secret")
+        linked = working_copy(self.up, self.work, is_mount=lambda p: Path(p) == keys)
+        self.assertEqual(linked, ["data/fhir_auth/keys"])
+        copy = self.work / "data" / "fhir_auth" / "keys"
+        self.assertTrue(copy.is_symlink())
+        self.assertEqual(os.readlink(copy), str(keys.resolve()))
+        self.assertEqual((copy / "k.pem").read_text(), "secret")  # read through the link
+
+
 if __name__ == "__main__":
     unittest.main()
 
