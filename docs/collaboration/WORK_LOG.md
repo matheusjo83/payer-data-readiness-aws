@@ -1553,3 +1553,7 @@ Figures are measured unless marked as estimates.
   ([record](../evidence/v0.8.0/billing-2026-12-21.md)).
 - No new paid query, no change to resources or budgets.
 - **Interventions (owner):** Billing console reading.
+- Owner's review (D-100): USD 2.48 is the two-lifecycle C1 projection, not one cycle; margins recomputed. 0.41 billed
+  beside 0.52 booked (guardrails keep 0.52). KMS key kept as an account cost (0.8-85 closed). Cap 4.00 prepared, not
+  applied. 0.8-81: no exception; Debian has no fixed perl in any release.
+- Dependabot: AWS SDK pins grouped; the duplicate tools/security entry removed (#94/#98, #95 to #97).
