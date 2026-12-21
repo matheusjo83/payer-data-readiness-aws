@@ -1,10 +1,11 @@
 # The AWS SDK for the credentialed GitHub jobs (D-85 A1b; F-13 campaign template), installed with
 # pip --require-hashes --only-binary=:all: --no-deps (D-36): every package, transitive ones
 # included, is listed with the SHA-256 of its wheel (pure-Python, one wheel each). Versions equal
-# the development environment (tools/requirements-dev.txt: boto3==1.45.0); a test keeps them in
-# step. Hashes from PyPI, 2026-12-12.
-boto3==1.44.20 \
-    --hash=sha256:265f2d884f19486b4f809183a9d8a495b4f0559b4274bbc05b34466acea50274
+# the development environment (tools/requirements-dev.txt, the boto3 pin); a test keeps them in
+# step. Hashes from PyPI; boto3 1.45.0 checked 2026-12-21. No version in this comment: Dependabot
+# rewrote one here instead of the requirement (#101).
+boto3==1.45.0 \
+    --hash=sha256:20f5ccf84e3d75503cd15ecd8a2a4406aed0b2afcacf6fa254c02ca91f8358c1
 botocore==1.45.0 \
     --hash=sha256:7e6e691d806f1e055689cd11a2933669ed2fc92ca1e531d9b837db0d44684a6b \
     --hash=sha256:d959866a2b95c403766dbf6fc3be36f7d9c08cb05bdf400d90e5e3d7adff81f7
