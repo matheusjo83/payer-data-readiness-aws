@@ -19,8 +19,6 @@ on:
       - upstream.lock
       - tools/security/**
       - .github/workflows/k6.yml
-  schedule:
-    - cron: "27 6 * * 1"  # weekly, as the images workflow
   workflow_dispatch:
 
 permissions:
