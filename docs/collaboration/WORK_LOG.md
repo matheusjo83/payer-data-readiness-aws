@@ -1557,3 +1557,12 @@ Figures are measured unless marked as estimates.
   beside 0.52 booked (guardrails keep 0.52). KMS key kept as an account cost (0.8-85 closed). Cap 4.00 prepared, not
   applied. 0.8-81: no exception; Debian has no fixed perl in any release.
 - Dependabot: AWS SDK pins grouped; the duplicate tools/security entry removed (#94/#98, #95 to #97).
+
+## 2026-12-21 — Claude Code (authorization package 0.8-77 and 0.8-79, offline)
+
+- #99, #100, #101 merged; Dependabot: #98 closed (duplicate), #93 and #95 to #97 superseded by #101 (boto3 line fixed
+  in the hashed requirements). `images` on `main` fails only on 0.8-81 (perl), as expected; no exception (D-100).
+- [Package](../evidence/v0.8.0/cleanup-079-authorization.md): cleanup role plan and apply (expected 0/1/0),
+  authenticated simulation, `delete-verified` of the retained bucket, independent audit, registry. Estimated under
+  USD 0.01. Timing: the bucket's lifecycle expires its objects from 2026-12-24 00:00 UTC.
+- No AWS operation. NOT SHOWN EQUIVALENT unchanged.
