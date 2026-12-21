@@ -28,3 +28,5 @@ updates:
       - dependency-name: dbt-core
       - dependency-name: dbt-duckdb
       - dependency-name: psycopg
+      - dependency-name: pyjwt
+      - dependency-name: cryptography
