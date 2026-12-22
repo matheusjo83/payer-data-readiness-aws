@@ -145,9 +145,10 @@ class NeverAReleaseTest(unittest.TestCase):
             self.assertIsNone(rc4["commit"])
             self.assertFalse(preflight.gate_condition(g, "v0.8.0-rc.4", "aws", "C1-smoke")[0])
         recorded = sum(c.get("recorded_aws_spend_usd", 0) for c in g["candidates"]
-                       if c["version"] != "v0.8.0-rc.4" and "C1-smoke" in c["campaigns"])
+                       if c["version"] in ("v0.8.0-rc.1", "v0.8.0-rc.2", "v0.8.0-rc.3"))  # the earlier ones only
         self.assertLessEqual(round(rc4["max_authorized_aws_spend_usd"] + recorded, 2), 3)
-        self.assertEqual(C.spend_problems(rc4, MODEL, g), [])
+        if rc4["status"] != "retired":  # as rc.2 above: its record counts for the later ones
+            self.assertEqual(C.spend_problems(rc4, MODEL, g), [])
 
 
     def test_repository_rc4_retired_and_never_reused(self):
@@ -161,15 +162,35 @@ class NeverAReleaseTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("retired", msg)
         c1 = [c for c in g["candidates"] if "C1-smoke" in c["campaigns"]]
-        earlier = [c for c in c1 if c["version"] != "v0.8.0-rc.5"]
-        self.assertTrue(all(c["status"] in ("retired", "consumed") for c in earlier))
-        self.assertEqual(round(sum(c["recorded_aws_spend_usd"] for c in earlier), 2), 0.52)
         self.assertLessEqual(sum(c["recorded_aws_spend_usd"] for c in c1), model["budget"]["allocations_usd"]["smoke_test"])
-        # 0.8-86: rc.5, the one open C1 candidate, may spend what the allocation leaves (4.00 - 0.52)
-        rc5 = next(c for c in c1 if c["version"] == "v0.8.0-rc.5")
-        self.assertIn(rc5["status"], ("proposed", "authorized"))
-        self.assertEqual(rc5["max_authorized_aws_spend_usd"],
-                         round(model["budget"]["allocations_usd"]["smoke_test"] - sum(c["recorded_aws_spend_usd"] for c in earlier), 2))
+
+    def test_repository_rc5_retired_and_never_reused(self):
+        """D-105: rc.5 is retired with its estimate of USD 0.16; rc.1 to rc.5 booked USD 0.68, which
+        leaves USD 3.32 of the C1 allocation. A later candidate may take no more than what is left."""
+        g = json.loads((ROOT / "release-gates.json").read_text())
+        model = json.loads((ROOT / "cost/cost-model.json").read_text())
+        by = {c["version"]: c for c in g["candidates"] if "C1-smoke" in c["campaigns"]}
+        self.assertEqual((by["v0.8.0-rc.5"]["status"], by["v0.8.0-rc.5"]["recorded_aws_spend_usd"]), ("retired", 0.16))
+        ok, msg = preflight.gate_condition(g, "v0.8.0-rc.5", "aws", "C1-smoke")
+        self.assertFalse(ok)
+        self.assertIn("retired", msg)
+        closed = [by[f"v0.8.0-rc.{n}"] for n in range(1, 6)]
+        self.assertTrue(all(c["status"] in ("retired", "consumed") for c in closed))
+        booked = round(sum(c["recorded_aws_spend_usd"] for c in closed), 2)
+        self.assertEqual((booked, round(model["budget"]["allocations_usd"]["smoke_test"] - booked, 2)), (0.68, 3.32))
+        self.assertEqual((model["budget"]["allocations_usd"]["total"], model["budget"]["allocations_usd"]["contingency"],
+                          model["budget"]["allocations_usd"]["smoke_test"]), (50, 15, 4))
+
+    def test_ledger_keeps_estimated_and_billed_apart(self):
+        """D-105: the ledger's estimates repeat the booked figures of the release gates; a billed
+        amount is only in `billed`."""
+        g = json.loads((ROOT / "release-gates.json").read_text())
+        ledger = json.loads((ROOT / "cost/campaign-ledger.json").read_text())
+        booked = {c["version"]: c["recorded_aws_spend_usd"] for c in g["candidates"] if c["status"] in ("retired", "consumed")}
+        self.assertEqual({e["candidate"]: e["estimated_usd"] for e in ledger["estimated"]}, booked)
+        self.assertTrue(all("billed_gross_usd" not in e for e in ledger["estimated"]))
+        self.assertNotIn("v0.8.0-rc.5", [v for b in ledger["billed"] for v in b["covers"]], "no bill yet")
+
 
 class CumulativeCapTest(unittest.TestCase):
     def test_a_new_candidate_cannot_reset_the_campaign_allocation(self):

@@ -38,6 +38,9 @@ Not reached: Synthea generation, `lakehouse-full-refresh` (loads, CDC, dbt) and 
 - **The local validation hid it.** [R-1](r1-readonly-dbt.md) mounted the staged inputs and set `PDR_INPUTS`, so it did not run
   under the deployed task's environment. Its "10 of 10 steps" does not hold for that part of the contract.
 
+**Classification:** a known integration gap (0.8-24, recorded before rc.1) that the local validation did not detect. It is not
+a new defect, an AWS fault or an upstream fault.
+
 ## 4. Proven in AWS by this run
 
 - The read-only root filesystem with `/scratch` (0.8-76, 0.8-83), for `seed` and `pbm`.
@@ -75,7 +78,7 @@ dbt and FHIR counts are complementary, so a run that never reached the lakehouse
 |---|---|
 | Execution estimate | about **USD 0.16** (0.376 h × USD 0.413/h, the cost model's rate). The report's USD 1.08 is the planned 3 h |
 | Run budget | USD 3.18, stop at 2.86; projected USD 0.05 at the guard's check: never near the limit |
-| Billing | pending (0.8-05). `release-gates.json` is unchanged: recording the amount and retiring rc.5 are the owner's decisions |
+| Billing | pending (0.8-05). USD 0.16 recorded as an estimate and rc.5 retired (D-105): C1 booked USD 0.68, balance USD 3.32, subject to reconciliation |
 
 ## 8. Consequences
 

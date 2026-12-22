@@ -389,8 +389,8 @@
       "version": "v0.8.0-rc.5",
       "release": "v0.8.0",
       "kind": "experimental",
-      "status": "authorized",
-      "decision": "Proposed in the rc.5 preparation pull request (#106, 2026-12-22; 0.8-86 the run budget, 0.8-89 the DSN fix found by R-1, 0.8-81 the perl removal approved as D-103 subject to the security, function and reproducibility checks); cap USD 3.48, cumulative with rc.1 to rc.4 (USD 0.52 recorded) under the C1 allocation of USD 4.00 (D-102); authorization, commit and tag only with the owner's consolidated authorization; D-104 (2026-12-22): authorized for C1-smoke, execution 1 only, at the pinned commit 7b035126f7f3 (the merge commit of #106), code identity through the tag v0.8.0-rc.5 (ADR 0011)",
+      "status": "retired",
+      "decision": "Proposed in the rc.5 preparation pull request (#106, 2026-12-22; 0.8-86 the run budget, 0.8-89 the DSN fix found by R-1, 0.8-81 the perl removal approved as D-103 subject to the security, function and reproducibility checks); cap USD 3.48, cumulative with rc.1 to rc.4 (USD 0.52 recorded) under the C1 allocation of USD 4.00 (D-102); authorization, commit and tag only with the owner's consolidated authorization; D-104 (2026-12-22): authorized for C1-smoke, execution 1 only, at the pinned commit 7b035126f7f3 (the merge commit of #106), code identity through the tag v0.8.0-rc.5 (ADR 0011); retired 2026-12-22 (D-105): C1 execution 1 (run 51160080592) failed functionally in the smoke, step synthea: the staged inputs never reach the task (0.8-24). Export, destroy and audit succeeded; registry audited-clean, no recovery needed. The fix changes code and infrastructure after the pin, so C1 needs a new candidate. Recorded USD 0.16: an estimate (0.376 h at the model's USD 0.413 an hour), billing pending",
       "campaigns": [
         "C1-smoke"
       ],
@@ -407,7 +407,7 @@
         "deploy-blocked-by-default"
       ],
       "max_authorized_aws_spend_usd": 3.48,
-      "recorded_aws_spend_usd": 0,
+      "recorded_aws_spend_usd": 0.16,
       "cloud_deployment_permitted": "only_with_explicit_authorization",
       "human_approval_required": true
     }

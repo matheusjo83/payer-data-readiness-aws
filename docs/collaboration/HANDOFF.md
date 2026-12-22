@@ -6,7 +6,8 @@
 
 - Run 51160080592 failed in `prepare`, state `Synthea`: the staged inputs never reach the task (0.8-24, now blocking).
   Export, destroy and audit succeeded; registry `audited-clean`, lease released, independent audit clean. No retry.
-- **Next:** the owner's decisions on the 0.8-24 design, and on retiring rc.5 and the amount to record.
+- rc.5 retired with USD 0.16 recorded (D-105); C1 balance USD 3.32.
+- **Next:** the 0.8-24 implementation, the preventive review of the C1 chain and the new R-1, all offline (D-105).
 - **Blocked:** any new candidate until 0.8-24 is fixed and R-1 is repeated with the deployed environment; execution 2, C2, C3.
 
 ## Verified checkpoint — 2026-12-21 (Claude Code, 0.8-75 accepted; rc.5 design proposed)
