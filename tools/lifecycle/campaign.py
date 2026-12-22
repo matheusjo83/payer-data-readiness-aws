@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
 import os
 import re
 import secrets
@@ -157,14 +158,17 @@ def campaign_costs(campaign: str, model: dict | None = None, estimate: dict | No
             "estimate_usd": float(total), "hourly_usd": float(total) / hours}
 
 
-def cost_guard(costs: dict, deployed_at: dt.datetime, at: dt.datetime) -> dict:
+def cost_guard(costs: dict, deployed_at: dt.datetime, at: dt.datetime, limit_usd: float | None = None) -> dict:
     """Projected spend from elapsed time and the estimated hourly rate. An estimate: the billed
-    amount arrives later (Cost Explorer, 0.8-05), and an AWS budget alert is not a hard cap."""
+    amount arrives later (Cost Explorer, 0.8-05), and an AWS budget alert is not a hard cap.
+    0.8-86: the limit is this run's budget (run_budget, recorded by the preflight and the deploy),
+    which counts every earlier attempt; the campaign allocation applies only when no limit is given."""
     hours = max(0.0, (at - deployed_at).total_seconds() / 3600)
     projected = hours * costs["hourly_usd"]
-    state = "stop" if projected >= 0.9 * costs["allocation_usd"] else "ok"
+    limit = costs["allocation_usd"] if limit_usd is None else limit_usd
+    state = "stop" if projected >= STOP_FRACTION * limit else "ok"
     return {"elapsed_hours": round(hours, 3), "projected_usd": round(projected, 4),
-            "allocation_usd": costs["allocation_usd"], "state": state, "basis": "estimate"}
+            "allocation_usd": costs["allocation_usd"], "limit_usd": limit, "state": state, "basis": "estimate"}
 
 
 # --- deployment identity, variables and plan checks -------------------------------------------------
@@ -311,7 +315,8 @@ def unresolved_deployments(doc: dict | None) -> str:
     return ""
 
 
-def register(s3, bucket: str, dep: str, prefix: str, expires: dt.datetime, attempts: int = 3) -> str:
+def register(s3, bucket: str, dep: str, prefix: str, expires: dt.datetime, attempts: int = 3,
+             run_limit_usd: float | None = None) -> str:
     """Add this deployment to the registry before any resource exists (ADR 0008), with a
     conditional write; refuse if another deployment is active."""
     for _ in range(attempts):
@@ -322,8 +327,11 @@ def register(s3, bucket: str, dep: str, prefix: str, expires: dt.datetime, attem
             raise Refused(refusal)
         if any(d.get("deployment_id") == dep for d in doc["deployments"]):
             raise Refused("the deployment ID is already in the registry")
-        doc["deployments"].append({"project": PROJECT, "deployment_id": dep, "region": REGION, "name_prefix": prefix,
-                                   "expires_at": iso(expires), "status": "active"})
+        entry = {"project": PROJECT, "deployment_id": dep, "region": REGION, "name_prefix": prefix,
+                 "expires_at": iso(expires), "status": "active"}
+        if run_limit_usd is not None:
+            entry["run_limit_usd"] = run_limit_usd  # 0.8-86: read by the in-run cost guard
+        doc["deployments"].append(entry)
         try:
             put_json(s3, bucket, C.REGISTRY_KEY, doc, if_match=etag, create=etag is None)
             return "registered"
@@ -401,6 +409,12 @@ def stage_preflight(ctx: Context) -> str:
     else:
         ctx.guard("no previous execution given for the first", not a.previous_dir,
                   "--previous-dir is only for --execution 2")
+    # 0.8-86: this run's budget, handed to the deploy (registry entry) and used by the in-run guard
+    budget = run_budget(load_finance(a.release, a.campaign), a.execution,
+                        e1=(ctx.record.get("second_execution") or {}).get("e1_usd"), billed_usd=a.previous_billed_usd)
+    ctx.record["run_budget"] = budget
+    name, ok, detail = budget["condition"]
+    ctx.guard(name, ok, detail)
     return "success"
 
 
@@ -438,7 +452,8 @@ CLOSED = ("retired", "consumed")  # an earlier candidate's spend is final only w
 
 
 def _usd(x) -> bool:
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0
+    """A non-negative, finite amount (NaN and infinity are never a limit or a spend)."""
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x >= 0
 
 
 def load_finance(version: str, campaign: str) -> dict:
@@ -454,19 +469,11 @@ def load_finance(version: str, campaign: str) -> dict:
             "model": read(ROOT / "cost" / "cost-model.json"), "ledger": read(LEDGER)}
 
 
-def cumulative_finance(e1: float | None, finance: dict | None, billed_usd: float | None = None) -> dict:
-    """0.8-74: the second execution only within every limit, counting what every earlier attempt cost.
-
-    - Earlier attempts: each earlier candidate of the campaign must be closed (retired or consumed)
-      with a recorded spend; that booked figure is a floor. A billed gross amount in the ledger
-      replaces the booked figures of the candidates it covers only when it is higher: billing that
-      cannot be split, or that arrives low (credits, a partial month), never lowers the count.
-    - The next execution: max(USD 1.08, E1); a reserve of USD 0.30 for cleanup, audit and
-      reconciliation.
-    - Limits: the campaign's allocation (the C1 cap), the candidate's own cap, and the overall
-      budget without its contingency reserve (all campaigns' recorded spend plus project operations).
-    - Gross only: the ledger must say `basis: gross`; credits are never deducted. Missing or
-      inconsistent evidence refuses."""
+def finance_basis(finance: dict | None, billed_usd: float | None = None) -> dict:
+    """The evidence every financial limit reads (0.8-74, 0.8-86): the limits, what earlier candidates
+    of the campaign cost, and what the whole project has spent. Shared by the second-execution gate,
+    the preflight's run budget and, through it, the in-run cost guard. Fail-closed: any problem
+    leaves the figures None."""
     f = finance or {}
     gates, model, ledger = f.get("gates"), f.get("model"), f.get("ledger")
     version, campaign = f.get("version"), f.get("campaign")
@@ -511,19 +518,41 @@ def cumulative_finance(e1: float | None, finance: dict | None, billed_usd: float
             continue
         covered |= set(cov)
         groups.append((g["billed_gross_usd"], cov))
-    out = {"prior_usd": None, "next_usd": None, "reserve_usd": RESERVE_USD, "campaign_total_usd": None,
-           "global_total_usd": None, "problems": problems}
-    if not problems and e1 is not None:
+    b = {"problems": problems, "cap_campaign": cap_campaign, "cap_candidate": cap_candidate, "prior_usd": None,
+         "global_prior_usd": None, "global_free_usd": None}
+    if not problems:
         def booked(vs):
             return sum(earlier[v] for v in vs)
-        above = sum(max(0.0, b - booked(cov)) for b, cov in groups)  # billing above the booked figures
-        prior = round(sum(max(b, booked(cov)) for b, cov in groups) + booked(set(earlier) - covered), 2)
+        above = sum(max(0.0, g - booked(cov)) for g, cov in groups)  # billing above the booked figures
+        operations = sum(x.get("gross_usd", 0) for x in ledger.get("outside_campaigns", []) if _usd(x.get("gross_usd")))
+        b.update(prior_usd=round(sum(max(g, booked(cov)) for g, cov in groups) + booked(set(earlier) - covered), 2),
+                 global_prior_usd=round(sum(c.get("recorded_aws_spend_usd") for c in others) + above + operations, 2),
+                 global_free_usd=round(total - reserve_global, 2), total_usd=total, reserve_global_usd=reserve_global)
+    return b
+
+
+def cumulative_finance(e1: float | None, finance: dict | None, billed_usd: float | None = None) -> dict:
+    """0.8-74: the second execution only within every limit, counting what every earlier attempt cost.
+
+    - Earlier attempts: each earlier candidate of the campaign must be closed (retired or consumed)
+      with a recorded spend; that booked figure is a floor. A billed gross amount in the ledger
+      replaces the booked figures of the candidates it covers only when it is higher: billing that
+      cannot be split, or that arrives low (credits, a partial month), never lowers the count.
+    - The next execution: max(USD 1.08, E1); a reserve of USD 0.30 for cleanup, audit and
+      reconciliation.
+    - Limits: the campaign's allocation (the C1 cap), the candidate's own cap, and the overall
+      budget without its contingency reserve (all campaigns' recorded spend plus project operations).
+    - Gross only: the ledger must say `basis: gross`; credits are never deducted. Missing or
+      inconsistent evidence refuses."""
+    b = finance_basis(finance, billed_usd)
+    problems, cap_campaign, cap_candidate = b["problems"], b["cap_campaign"], b["cap_candidate"]
+    out = {"prior_usd": b["prior_usd"], "next_usd": None, "reserve_usd": RESERVE_USD, "campaign_total_usd": None,
+           "global_total_usd": None, "problems": problems}
+    if not problems and e1 is not None:
         nxt = max(EXECUTION_USD_AT_3H, e1)
         run = round(e1 + nxt + RESERVE_USD, 2)
-        everyone = sum(c.get("recorded_aws_spend_usd") for c in others)
-        operations = sum(x.get("gross_usd", 0) for x in ledger.get("outside_campaigns", []) if _usd(x.get("gross_usd")))
-        out.update(prior_usd=prior, next_usd=nxt, campaign_total_usd=round(prior + run, 2),
-                   global_total_usd=round(everyone + above + operations + run, 2), run_usd=run)
+        out.update(next_usd=nxt, run_usd=run, campaign_total_usd=round(b["prior_usd"] + run, 2),
+                   global_total_usd=round(b["global_prior_usd"] + run, 2))
     computed = out["campaign_total_usd"] is not None
     out["conditions"] = [
         ("financial evidence complete", not problems, "; ".join(problems) or "complete"),
@@ -532,10 +561,43 @@ def cumulative_finance(e1: float | None, finance: dict | None, billed_usd: float
           f"{out['campaign_total_usd']} against USD {cap_campaign}")),
         ("within the candidate's cap", computed and out["run_usd"] <= cap_candidate,
          f"{out.get('run_usd')} against the cap USD {cap_candidate}"),
-        ("overall budget outside the reserve", computed and out["global_total_usd"] <= round(total - reserve_global, 2),
-         f"{out['global_total_usd']} against USD {total} less the USD {reserve_global} reserve"),
+        ("overall budget outside the reserve", computed and out["global_total_usd"] <= b["global_free_usd"],
+         f"{out['global_total_usd']} against USD {b.get('total_usd')} less the USD {b.get('reserve_global_usd')} reserve"),
     ]
     return out
+
+
+STOP_FRACTION = 0.9  # the in-run guard stops before the limit: its projection is checked between steps
+
+
+def run_budget(finance: dict | None, execution: int, e1: float | None = None, billed_usd: float | None = None) -> dict:
+    """0.8-86: what this execution may spend, from the same basis as the second-execution gate.
+
+    The tightest of the candidate's cap, the campaign allocation less earlier candidates, and the
+    overall budget without its reserve less the project's spend; for execution 2, less E1 too. The
+    USD 0.30 reserve is held back for stopping work, the destroy, the audit and reconciliation, so
+    an exhausted run budget never leaves the cleanup without room. Billing arrives hours to a day
+    late, so the guard works from estimates (elapsed hours at the model's rate), never from bills,
+    and stops at 90 % of the limit. Fail-closed: a problem, or less than one planned execution
+    (USD 1.08), refuses."""
+    b = finance_basis(finance, billed_usd)
+    problems = list(b["problems"])
+    if execution not in (1, 2):
+        problems.append(f"execution {execution} is not planned")
+    if execution == 2 and not _usd(e1):
+        problems.append("execution 2 needs E1, the first execution's cost")
+    limit = None
+    if not problems:
+        spent = e1 if execution == 2 else 0.0
+        room = min(b["cap_candidate"] - spent, b["cap_campaign"] - b["prior_usd"] - spent,
+                   b["global_free_usd"] - b["global_prior_usd"] - spent)
+        limit = round(room - RESERVE_USD, 2)
+    ok = limit is not None and limit >= EXECUTION_USD_AT_3H
+    return {"run_limit_usd": limit, "stop_at_usd": None if limit is None else round(STOP_FRACTION * limit, 2),
+            "reserve_usd": RESERVE_USD, "problems": problems,
+            "condition": ("run budget for one planned execution", ok,
+                          "; ".join(problems) or f"limit USD {limit} after the USD {RESERVE_USD} reserve, "
+                                                  f"against USD {EXECUTION_USD_AT_3H} for one planned execution")}
 
 
 def second_execution_gate(prev: Path | None, allocation_usd: float, billed_usd: float | None = None,
@@ -599,6 +661,10 @@ def stage_deploy(ctx: Context) -> str:
     ctx.guard("estimate within allocation", costs["estimate_usd"] <= costs["allocation_usd"],
               f"USD {costs['estimate_usd']:.2f} over USD {costs['allocation_usd']:.2f}")
     account = ctx.identity()
+    run_limit = parse_run_limit(a.run_limit_usd)
+    ctx.guard("run budget from the preflight", run_limit is not None,
+              f"--run-limit-usd {a.run_limit_usd!r}: the preflight's run budget, at least USD {EXECUTION_USD_AT_3H}, "
+              "is required (0.8-86)")
     s3 = ctx.session.client("s3")
     bucket = C.find_state_bucket(s3)
     at = ctx.clock()
@@ -621,7 +687,7 @@ def stage_deploy(ctx: Context) -> str:
     except L.LeaseError as exc:
         ctx.guard("lease", False, str(exc))
     # 2. the registry entry, before any resource (the watchdog and the cleanup can find it)
-    ctx.record["registry"] = register(s3, bucket, dep, prefix, expires)
+    ctx.record["registry"] = register(s3, bucket, dep, prefix, expires, run_limit_usd=run_limit)
     # 3. the campaign record and the variables (any later destroy needs them, A-65)
     ctx.record["phase"] = "records"
     images, repository_arns = D.resolve(record, account) if persistent else (record, None)
@@ -764,6 +830,23 @@ def check_handoff(ctx: Context, before: str) -> None:
               f"{int(left)} s left before {before}; at least {MIN_VALIDITY_S} s are required")
 
 
+def parse_run_limit(text: str | None) -> float | None:
+    """The deploy's --run-limit-usd (a job output, so text): a finite amount of at least one planned
+    execution, otherwise None (refused)."""
+    try:
+        v = float(text)
+    except (TypeError, ValueError):
+        return None
+    return v if _usd(v) and v >= EXECUTION_USD_AT_3H else None
+
+
+def registry_run_limit(doc: dict | None, dep: str) -> float | None:
+    """The run budget the deploy recorded in this deployment's registry entry (0.8-86)."""
+    found = [d for d in (doc or {}).get("deployments", []) if d.get("deployment_id") == dep]
+    v = found[0].get("run_limit_usd") if len(found) == 1 else None
+    return float(v) if _usd(v) and v > 0 else None
+
+
 def check_registry_entry(ctx: Context, s3, bucket: str, dep: str) -> C.Entry:
     doc, _ = s3_json(s3, bucket, C.REGISTRY_KEY)
     ctx.guard("registry", doc is not None, "registry not found")
@@ -801,6 +884,8 @@ def stage_smoke(ctx: Context) -> str:
               "--state-bucket is required (the run role cannot list buckets)")
     entry = check_registry_entry(ctx, s3, a.state_bucket, a.deployment_id)
     costs = campaign_costs(a.campaign)
+    limit = registry_run_limit(s3_json(s3, a.state_bucket, C.REGISTRY_KEY)[0], a.deployment_id)
+    ctx.guard("run budget recorded", limit is not None, "the registry entry has no run_limit_usd (0.8-86)")
     machines = {m["name"]: m["stateMachineArn"] for page in sfn.get_paginator("list_state_machines").paginate()
                 for m in page["stateMachines"] if m["name"].startswith(entry.name_prefix + "-")}
     started: list[str] = []
@@ -810,10 +895,10 @@ def stage_smoke(ctx: Context) -> str:
             ctx.guard(f"state machine {name}", arn is not None, "not deployed")
             ctx.check_cancel(f"starting {name}")
             check_handoff(ctx, f"starting {name}")
-            guard = cost_guard(costs, entry.expires_at - dt.timedelta(hours=costs["window_hours"]), ctx.clock())
+            guard = cost_guard(costs, entry.expires_at - dt.timedelta(hours=costs["window_hours"]), ctx.clock(), limit)
             ctx.record.setdefault("cost", []).append(guard)
-            ctx.guard("projected spend under 90 % of the allocation", guard["state"] == "ok",
-                      f"USD {guard['projected_usd']:.2f} of USD {guard['allocation_usd']:.2f}")
+            ctx.guard("projected spend under 90 % of the run budget", guard["state"] == "ok",
+                      f"USD {guard['projected_usd']:.2f} of USD {guard['limit_usd']:.2f}")
             started_ms = int(ctx.clock().timestamp() * 1000)
             ex = sfn.start_execution(stateMachineArn=arn, name=f"{a.stage}-{name}-{run_id()}"[:80],
                                      input=json.dumps(payload))["executionArn"]
@@ -1212,6 +1297,8 @@ def main(argv=None, session=None, clock=now, monotonic=time.monotonic, terraform
     ap.add_argument("--previous-dir", default="", help="execution 2: the first execution's stage records")
     ap.add_argument("--previous-billed-usd", type=float, default=None,
                     help="execution 2: the first execution's billed amount, when known (never lowers E1)")
+    ap.add_argument("--run-limit-usd", default="",
+                    help="deploy: the preflight's run budget (0.8-86), recorded in the registry entry")
     ap.add_argument("--audit-result", default="", help="reconcile: the audit job's result")
     ap.add_argument("--images", default="", help="deploy: JSON of digest-pinned images by family")
     ap.add_argument("--export-result", default="", help="destroy: the export job's result")

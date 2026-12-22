@@ -1,0 +1,37 @@
+{
+  "group": "c1-run-budget",
+  "decision": "0.8-86, offline implementation authorized by the owner on 2026-12-21: the preflight computes what one execution may spend from the same evidence as the second-execution gate (the candidate's cap, the campaign allocation less earlier candidates, the overall budget without its reserve, E1 for a second execution) and holds back the USD 0.30 reserve for stopping, destroy, audit and reconciliation; the deploy refuses without it and records it in the registry entry; the in-run guard stops at 90 % of it; cleanup never depends on it",
+  "registered_at": "0.8-86 pull request",
+  "required": {
+    "lease_mutations": [
+      "c86-guard-ignores-the-run-budget",
+      "c86-reserve-not-held-back",
+      "c86-earlier-candidates-ignored",
+      "c86-first-execution-not-counted",
+      "c86-less-than-one-execution-admitted",
+      "c86-infinite-limit-accepted",
+      "c86-deploy-without-the-run-budget",
+      "c86-smoke-without-the-run-budget"
+    ],
+    "iam_mutations": [],
+    "unittest": [
+      "tests.test_campaign.RunBudgetTest.test_today_rc5_first_and_second_execution",
+      "tests.test_campaign.RunBudgetTest.test_boundary_one_planned_execution",
+      "tests.test_campaign.RunBudgetTest.test_the_tightest_limit_wins",
+      "tests.test_campaign.RunBudgetTest.test_billing_above_lowers_the_budget_billing_below_never_raises_it",
+      "tests.test_campaign.RunBudgetTest.test_the_first_execution_counts_in_the_second",
+      "tests.test_campaign.RunBudgetTest.test_insufficient_evidence_refuses",
+      "tests.test_campaign.RunBudgetTest.test_consistent_with_the_second_execution_gate",
+      "tests.test_campaign.RunBudgetTest.test_the_guard_uses_the_run_budget",
+      "tests.test_campaign.StageTest.test_c86_deploy_requires_the_run_budget",
+      "tests.test_campaign.StageTest.test_c86_deploy_records_the_run_budget_at_the_boundary",
+      "tests.test_campaign.StageTest.test_c86_smoke_refuses_without_a_recorded_run_budget",
+      "tests.test_campaign.StageTest.test_c86_smoke_stops_at_90_percent_of_the_run_budget_not_of_the_allocation",
+      "tests.test_campaign.StageTest.test_c86_cleanup_never_needs_the_run_budget",
+      "tests.test_step_features.DsnTest.test_r1_dsn_fits_in_upstreams_sql_literal",
+      "tests.test_step_features.DsnTest.test_r1_values_the_sql_literal_cannot_carry_are_refused_unshown"
+    ],
+    "terraform_test": []
+  },
+  "retired": []
+}

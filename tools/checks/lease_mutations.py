@@ -83,7 +83,7 @@ MUTATIONS = [
     Mutation("campaign-plan-ignores-tags", CAMPAIGN, "if isinstance(tags, dict) and (", "if False and (", CAMPAIGN_PURE),
     Mutation("campaign-image-tags-accepted", CAMPAIGN, "if not IMAGE.match(str(v))]", "if False]", CAMPAIGN_PURE),
     Mutation("campaign-cost-guard-never-stops", CAMPAIGN,
-             'state = "stop" if projected >= 0.9 * costs["allocation_usd"] else "ok"', 'state = "ok"', CAMPAIGN_PURE),
+             'state = "stop" if projected >= STOP_FRACTION * limit else "ok"', 'state = "ok"', CAMPAIGN_PURE),
     Mutation("campaign-lease-shorter-than-run-jobs", CAMPAIGN,
              "LEASE_TTL_S = sum(JOB_TIMEOUT_S[j] for j in RUN_JOBS_WITHOUT_LEASE) + QUEUE_MARGIN_S", "LEASE_TTL_S = 900",
              CAMPAIGN_PURE),
@@ -350,17 +350,34 @@ MUTATIONS += [
 
 # --- 0.8-74 (D-102): the cumulative financial control of the second execution ----------------------
 C74_TESTS = ("tests.test_campaign.CumulativeFinanceTest",)
+C86_TESTS = ("tests.test_campaign.RunBudgetTest",)
+C86_STAGE = ("tests.test_campaign.StageTest.test_c86_deploy_requires_the_run_budget",
+             "tests.test_campaign.StageTest.test_c86_smoke_refuses_without_a_recorded_run_budget")
 MUTATIONS += [
-    Mutation("c74-earlier-spend-ignored", CAMPAIGN, "prior = round(sum(max(b, booked(cov)) for b, cov in groups) + booked(set(earlier) - covered), 2)",
-             "prior = 0.0", C74_TESTS),
-    Mutation("c74-billing-lowers-earlier-spend", CAMPAIGN, "max(b, booked(cov)) for b, cov in groups) + booked(",
-             "b for b, cov in groups) + booked(", C74_TESTS),
+    Mutation("c74-earlier-spend-ignored", CAMPAIGN, "prior_usd=round(sum(max(g, booked(cov)) for g, cov in groups) + booked(set(earlier) - covered), 2),",
+             "prior_usd=0.0,", C74_TESTS),
+    Mutation("c74-billing-lowers-earlier-spend", CAMPAIGN, "max(g, booked(cov)) for g, cov in groups) + booked(",
+             "g for g, cov in groups) + booked(", C74_TESTS),
     Mutation("c74-open-candidate-accepted", CAMPAIGN, "    if still_open:\n",
              "    if False:\n", C74_TESTS),
-    Mutation("c74-global-reserve-ignored", CAMPAIGN, "<= round(total - reserve_global, 2),",
-             "<= total,", C74_TESTS),
+    Mutation("c74-global-reserve-ignored", CAMPAIGN, "global_free_usd=round(total - reserve_global, 2),",
+             "global_free_usd=total,", C74_TESTS),
     Mutation('c74-net-ledger-accepted', CAMPAIGN, '    if ledger.get("basis") != "gross":\n',
              '    if False:\n', C74_TESTS),
+    # 0.8-86: the run budget (preflight), recorded by the deploy, read by the in-run guard; cleanup never needs it
+    Mutation("c86-guard-ignores-the-run-budget", CAMPAIGN,
+             'limit = costs["allocation_usd"] if limit_usd is None else limit_usd', 'limit = costs["allocation_usd"]', C86_TESTS),
+    Mutation("c86-reserve-not-held-back", CAMPAIGN, "limit = round(room - RESERVE_USD, 2)", "limit = round(room, 2)", C86_TESTS),
+    Mutation("c86-earlier-candidates-ignored", CAMPAIGN, 'b["cap_campaign"] - b["prior_usd"] - spent', 'b["cap_campaign"] - spent',
+             C86_TESTS),
+    Mutation("c86-first-execution-not-counted", CAMPAIGN, "spent = e1 if execution == 2 else 0.0", "spent = 0.0", C86_TESTS),
+    Mutation("c86-less-than-one-execution-admitted", CAMPAIGN, "ok = limit is not None and limit >= EXECUTION_USD_AT_3H",
+             "ok = limit is not None", C86_TESTS),
+    Mutation("c86-infinite-limit-accepted", CAMPAIGN, "and math.isfinite(x) and x >= 0", "and x >= 0", C86_TESTS),
+    Mutation("c86-deploy-without-the-run-budget", CAMPAIGN, 'ctx.guard("run budget from the preflight", run_limit is not None,',
+             'ctx.guard("run budget from the preflight", True,', C86_STAGE, moto=True),
+    Mutation("c86-smoke-without-the-run-budget", CAMPAIGN, 'ctx.guard("run budget recorded", limit is not None,',
+             'ctx.guard("run budget recorded", True,', C86_STAGE, moto=True),
 ]
 
 # --- F-12: NAT gateways and VPC endpoints (no ec2:Vpc key; the code keeps them, fail closed) --------

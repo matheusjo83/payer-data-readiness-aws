@@ -7,7 +7,7 @@
 # upstream's (checked by tests/test_images.py). The HAPI servers use upstream's image, mirrored by
 # digest (upstream.lock), not rebuilt.
 
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS full
 # Reproducible build (A-81, O-2): see images/pipeline/Dockerfile.
 ARG SOURCE_DATE_EPOCH
 ENV PIP_NO_CACHE_DIR=1
@@ -32,4 +32,25 @@ EXPOSE 8080
 # The task definition chooses the program, as upstream's Compose file does:
 #   python -I /opt/auth/server.py --port 8080      (authorization server)
 #   python -I /opt/gateway/gateway.py --port 8080  (gateways)
+CMD ["python", "-I", "/opt/gateway/gateway.py", "--port", "8080"]
+
+# 0.8-81: the image itself is the stage above without any package of Debian's perl source
+# (images/noperl.sh), as one layer; its configuration declared again (checked by images/build.sh).
+FROM full AS noperl
+USER root
+COPY --chmod=0755 images/noperl.sh /tmp/noperl.sh
+RUN /tmp/noperl.sh && rm /tmp/noperl.sh
+
+FROM scratch
+COPY --from=noperl / /
+ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    LANG=C.UTF-8 \
+    GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305 \
+    PYTHON_VERSION=3.12.16 \
+    PYTHON_SHA256=b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONUNBUFFERED=1
+VOLUME ["/run/pdr/fhir_auth/keys", "/run/pdr/fhir_auth/gateway"]
+USER 10001
+EXPOSE 8080
 CMD ["python", "-I", "/opt/gateway/gateway.py", "--port", "8080"]

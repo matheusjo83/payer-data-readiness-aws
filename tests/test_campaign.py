@@ -8,6 +8,7 @@ an AWS resource. Skipped without moto (the `adapters` CI job installs it).
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import hashlib
 import json
 import os
@@ -15,6 +16,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -497,14 +499,15 @@ class StageTest(unittest.TestCase):
                 time.sleep(0.05)
         threading.Thread(target=wait, daemon=True).start()
 
-    def deploy(self, plan=None, token="ab12", release="v0.8.0"):
+    def deploy(self, plan=None, token="ab12", release="v0.8.0", run_limit="2.10"):
         dep = self.dep(token)
         prefix = f"pdr-{dep}"
         p = self.dir / "plan.json"
         p.write_text(json.dumps(plan or plan_doc(dep, prefix)))
         os.environ["FAKE_PLAN"] = str(p)
+        limit = () if run_limit is None else ("--run-limit-usd", run_limit)
         code, rec, _ = self.stage("deploy", "--release", release, "--images", str(self.images), "--token", token,
-                                  clock=self.clock)
+                                  *limit, clock=self.clock)
         return code, rec
 
     # deploy
@@ -925,6 +928,66 @@ class StageTest(unittest.TestCase):
         self.assertEqual(out["outcome"], "recovery")
         self.assertEqual([a["action"] for a in out["actions"]], ["StopExecution"])
 
+    # 0.8-86: the run budget, from the preflight through the deploy to the in-run guard
+    def test_c86_deploy_requires_the_run_budget(self):
+        for i, limit in enumerate((None, "", "0.50", "1.07", "nan", "inf", "-2")):
+            with self.subTest(limit=limit):
+                code, rec = self.deploy(token=f"r{i}9z", run_limit=limit)
+                self.assertNotEqual(code, 0)
+                self.assertIn(rec["outcome"], ("refused", "configuration-error"), rec)
+                self.assertNotIn("registry", rec, "refused before anything is registered or created")
+        self.assertFalse(any(d["deployment_id"].endswith("9z") for d in self.registry_or_empty()["deployments"]))
+
+    def test_c86_deploy_records_the_run_budget_at_the_boundary(self):
+        code, rec = self.deploy(run_limit="1.08")  # one planned execution: the least admitted
+        self.assertEqual(code, 0, rec.get("reason"))
+        entry = next(d for d in self.registry()["deployments"] if d["deployment_id"] == rec["deployment_id"])
+        self.assertEqual(entry["run_limit_usd"], 1.08)
+
+    def test_c86_smoke_refuses_without_a_recorded_run_budget(self):
+        dep, _prefix, _ = self.deployed()
+        doc = self.registry()
+        next(d for d in doc["deployments"] if d["deployment_id"] == dep).pop("run_limit_usd")
+        self.s3.put_object(Bucket=STATE_BUCKET, Key="registry/deployments.json", Body=json.dumps(doc))
+        with mock.patch.object(K, "wait_execution", return_value="SUCCEEDED"):
+            _code, out, _ = self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET,
+                                       "--lease-valid-until", self.window)
+        self.assertEqual(out["outcome"], "refused")
+        self.assertIn("run_limit_usd", out["reason"])
+        self.assertEqual(out["actions"], [], "nothing started")
+
+    def test_c86_smoke_stops_at_90_percent_of_the_run_budget_not_of_the_allocation(self):
+        dep, _prefix, _ = self.deployed()  # run budget USD 2.10: the guard stops at 1.89
+        # A faster rate than the stub's, so both checks fall inside the lease window (about 2.2 h here)
+        costs = {"allocation_usd": 3.0, "window_hours": 6.0, "estimate_usd": 2.16, "hourly_usd": 1.2}
+        for hours, outcome in ((1.5, "success"), (1.6, "refused")):  # USD 1.80 and 1.92
+            with self.subTest(hours=hours), mock.patch.object(K, "wait_execution", return_value="SUCCEEDED"), \
+                    mock.patch.object(K, "campaign_costs", return_value=costs):
+                late = functools.partial(lambda h: self.clock() + dt.timedelta(hours=h), hours)
+                _code, out, _ = self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET,
+                                           "--lease-valid-until", self.window, clock=late)
+                self.assertEqual(out["outcome"], outcome, out.get("reason"))
+                self.assertEqual(out["cost"][0]["limit_usd"], 2.1)
+                if outcome == "refused":  # the allocation's 90 % (USD 2.70) would still have allowed it
+                    self.assertIn("run budget", out["reason"])
+                    self.assertLess(out["cost"][0]["projected_usd"], 0.9 * 3.0)
+
+    def test_c86_cleanup_never_needs_the_run_budget(self):
+        dep, _prefix, _ = self.deployed()
+        doc = self.registry()
+        next(d for d in doc["deployments"] if d["deployment_id"] == dep).pop("run_limit_usd")
+        self.s3.put_object(Bucket=STATE_BUCKET, Key="registry/deployments.json", Body=json.dumps(doc))
+        _code, rec, _ = self.stage("destroy", "--deployment-id", dep, "--export-result", "skipped")
+        self.assertEqual(rec["outcome"], "success", rec.get("reason") or rec.get("audit"))
+        entry = next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)
+        self.assertEqual(entry["status"], "audited-clean")
+
+    def registry_or_empty(self):
+        try:
+            return self.registry()
+        except self.s3.exceptions.NoSuchKey:
+            return {"deployments": []}
+
     # A-77: one campaign lease across the jobs
     def test_a77_deploy_hands_the_lease_window_to_the_run_jobs(self):
         dep, _prefix, _ = self.deployed()
@@ -1113,6 +1176,81 @@ class StageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+RC5_TODAY = types.MappingProxyType({"cap": 3.48, "alloc": 4.0, "earlier": C1_SO_FAR,
+                                     "billed": ((0.41, ("v0.8.0-rc.3", "v0.8.0-rc.4")),)})
+
+
+class RunBudgetTest(unittest.TestCase):
+    """0.8-86: what one execution may spend, from the same basis as the second-execution gate."""
+
+    def budget(self, execution=1, e1=None, billed_usd=None, **kw):
+        return K.run_budget(finance_fixture(**{**RC5_TODAY, **kw}), execution, e1=e1, billed_usd=billed_usd)
+
+    def test_today_rc5_first_and_second_execution(self):
+        """USD 4.00 less 0.52 booked by rc.1 to rc.4 leaves 3.48; less the 0.30 reserve, 3.18; with E1 = 1.08, 2.10."""
+        first = self.budget()
+        self.assertEqual((first["run_limit_usd"], first["stop_at_usd"], first["condition"][1]), (3.18, 2.86, True))
+        second = self.budget(execution=2, e1=1.08)
+        self.assertEqual((second["run_limit_usd"], second["condition"][1]), (2.1, True))
+
+    def test_boundary_one_planned_execution(self):
+        """The cap less the reserve: 1.38 leaves exactly 1.08 (admitted), 1.37 leaves 1.07 (refused)."""
+        self.assertEqual(self.budget(cap=1.38)["run_limit_usd"], 1.08)
+        self.assertTrue(self.budget(cap=1.38)["condition"][1])
+        self.assertFalse(self.budget(cap=1.37)["condition"][1])
+
+    def test_the_tightest_limit_wins(self):
+        self.assertEqual(self.budget(cap=2.0)["run_limit_usd"], 1.7)  # the candidate's cap
+        self.assertEqual(self.budget(cap=9.0)["run_limit_usd"], 3.18)  # the campaign: 4.00 - 0.52 - 0.30
+        # the overall budget: USD 50 less the 15 reserve less 33.60 elsewhere and 0.52 here leaves 0.88
+        tight = self.budget(cap=9.0, other_campaigns=(33.60,))
+        self.assertEqual((tight["run_limit_usd"], tight["condition"][1]), (0.58, False))
+
+    def test_billing_above_lowers_the_budget_billing_below_never_raises_it(self):
+        above = self.budget(billed=((0.80, ("v0.8.0-rc.3", "v0.8.0-rc.4")),))  # 0.82 counted
+        self.assertEqual(above["run_limit_usd"], 2.88)
+        below = self.budget(billed=((0.01, ("v0.8.0-rc.3", "v0.8.0-rc.4")),))  # the booked 0.52 stays
+        self.assertEqual(below["run_limit_usd"], 3.18)
+
+    def test_the_first_execution_counts_in_the_second(self):
+        self.assertEqual(self.budget(execution=2, e1=2.0)["run_limit_usd"], 1.18)
+        self.assertFalse(self.budget(execution=2, e1=2.2)["condition"][1])  # 0.98 left
+
+    def test_insufficient_evidence_refuses(self):
+        for name, kw in (("net ledger", {"ledger_basis": "net"}), ("open earlier candidate", {"earlier": (("v0.8.0-rc.4", "authorized", 0.25),)}),
+                         ("candidate not authorized", {"status": "retired"}), ("no cap", {"cap": None})):
+            with self.subTest(name):
+                r = self.budget(**kw)
+                self.assertIsNone(r["run_limit_usd"])
+                self.assertFalse(r["condition"][1])
+        for execution, e1 in ((2, None), (2, float("nan")), (3, 1.0), (0, None)):
+            with self.subTest(execution=execution, e1=e1):
+                self.assertFalse(self.budget(execution=execution, e1=e1)["condition"][1])
+        self.assertFalse(K.run_budget(None, 1)["condition"][1])
+
+    def test_consistent_with_the_second_execution_gate(self):
+        """Where the cumulative gate admits a second execution, its run budget covers the next execution."""
+        for cap in (1.5, 2.48, 3.0, 3.48):
+            for e1 in (0.2, 0.9, 1.08, 1.2, 1.5):
+                f = finance_fixture(**{**RC5_TODAY, "cap": cap})
+                gate_ok = all(ok for _n, ok, _d in K.cumulative_finance(e1, f)["conditions"])
+                b = K.run_budget(f, 2, e1=e1)
+                with self.subTest(cap=cap, e1=e1):
+                    if gate_ok:
+                        self.assertTrue(b["condition"][1])
+                        self.assertGreaterEqual(b["run_limit_usd"], max(K.EXECUTION_USD_AT_3H, e1) - 0.005)
+
+    def test_the_guard_uses_the_run_budget(self):
+        costs = {"allocation_usd": 4.0, "hourly_usd": 0.36, "window_hours": 6, "estimate_usd": 2.16}
+        self.assertEqual(K.cost_guard(costs, AT, AT + dt.timedelta(hours=5), limit_usd=2.1)["state"], "ok")  # 1.80
+        self.assertEqual(K.cost_guard(costs, AT, AT + dt.timedelta(hours=5.3), limit_usd=2.1)["state"], "stop")  # 1.91
+        self.assertEqual(K.cost_guard(costs, AT, AT + dt.timedelta(hours=5.3))["state"], "ok")  # the allocation alone
+        for text, want in (("2.10", 2.1), ("1.08", 1.08), ("1.07", None), ("", None), (None, None), ("nan", None),
+                           ("inf", None), ("-1", None), ("abc", None)):
+            with self.subTest(text=text):
+                self.assertEqual(K.parse_run_limit(text), want)
 
 
 class CumulativeFinanceTest(unittest.TestCase):
