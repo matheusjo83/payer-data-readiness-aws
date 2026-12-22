@@ -47,7 +47,10 @@ from tools.lifecycle import campaign as K
 
 NET, SUBNET, EDGE_IP = "pdr-contract", "169.254.170.0/24", "169.254.170.2"  # the ECS endpoint's address
 EDGE_IMAGE = "pdr-contract-edge:local"
-IMAGES = {"legacy": "pdr-legacy-db:local", "catalog": None}  # catalog: postgres:16 by upstream.lock's digest
+# RDS's default minor version for PostgreSQL 16 (read-only query, 2026-12-22), for both databases;
+# wal2json comes from the pinned legacy image, as on RDS it comes with the engine.
+RDS_IMAGE = "postgres@sha256:5d143123fdf80462d1778cd4f24b9f7ca13c87174bca19141fb194c5a1ebca59"  # 16.13
+DB_IMAGE = "pdr-contract-db:local"
 LABEL = "pdr.contract=1"
 GITHUB_ROLES = {"github-deploy": "deploy", "github-run": "run"}
 
@@ -124,13 +127,14 @@ class Run:
         docker("network", "connect", "--ip", EDGE_IP, *(x for h in hosts for x in ("--alias", h)), NET, "pdr-contract-edge")
         self.port = docker("port", "pdr-contract-edge", "443").stdout.split(":")[-1].strip()
         (self.work / "pg_hba.conf").write_text("local all all trust\nhostssl all all all scram-sha-256\n")
-        images = {**IMAGES, "catalog": f"postgres@{base['postgres:16']}"}
+        so = "/usr/lib/postgresql/16/lib/wal2json.so"
+        subprocess.run(["docker", "build", "-q", "-t", DB_IMAGE, "-"], check=True, capture_output=True, text=True,
+                       input=f"FROM {RDS_IMAGE}\nCOPY --from=pdr-legacy-db:local {so} {so}\n")
         for db, host in dbs.items():
-            extra = (["-c", "wal_level=logical", "-c", "output_plugin_libraries=pgoutput,test_decoding,wal2json",
-                      "-c", "max_slot_wal_keep_size=1024"] if db == "legacy" else [])
+            extra = (["-c", "wal_level=logical", "-c", "max_slot_wal_keep_size=1024"] if db == "legacy" else [])
             docker("run", "-d", "--name", f"pdr-contract-{db}", "--label", LABEL, "--network", NET, "--network-alias", host,
                    "--tmpfs", "/docker-entrypoint-initdb.d", "-e", "POSTGRES_PASSWORD=local", "-v", f"{self.work}:/r1:ro",
-                   "--entrypoint", "sh", images[db], "-c",
+                   "--entrypoint", "sh", DB_IMAGE, "-c",
                    "cp /r1/tls/server.crt /r1/tls/server.key /r1/pg_hba.conf /tmp/ && chown postgres /tmp/server.* "
                    '/tmp/pg_hba.conf && chmod 600 /tmp/server.key && exec docker-entrypoint.sh postgres "$@"', "sh",
                    "-c", "ssl=on", "-c", "ssl_cert_file=/tmp/server.crt", "-c", "ssl_key_file=/tmp/server.key",
