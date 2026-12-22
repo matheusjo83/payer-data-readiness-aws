@@ -31,7 +31,7 @@ class RunnerTest(unittest.TestCase):
         self.assertNotIn("ThreadPoolExecutor", prep)
 
     def test_every_mutation_is_still_listed_and_applicable(self):
-        self.assertEqual(len(R["MUTATIONS"]), 81)
+        self.assertEqual(len(R["MUTATIONS"]), 82)
         self.assertEqual(R["check_applicable"](), [])
 
 
