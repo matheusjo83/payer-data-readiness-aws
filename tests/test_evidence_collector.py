@@ -99,7 +99,7 @@ class CollectorsTest(unittest.TestCase):
         lines = [json.dumps({"pdr_step": "seed", "exit_code": 0, "seconds": 12.5, "cgroup_memory_peak_mb": 800.0,
                              "cgroup": {"mean_cpu_pct": 55.0}, "artifacts_published": {"files": 3, "bytes": 100}}),
                  json.dumps({"time": "t", "step": "lakehouse", "stream": "stdout",
-                             "message": "Done. PASS=118 WARN=1 ERROR=0 SKIP=2 NO-OP=0 TOTAL=121"}),
+                             "message": "Done. PASS=118 WARN=1 ERROR=0 SKIP=2 NO-OP=0 REUSED=0 TOTAL=121"}),
                  "unrelated line PASS without the format"]
         out = EC.parse_step_lines(EC.fetch_step_lines(FakeLogs(lines), "pdr-smoke-x", 0, 1))
         self.assertEqual(out["steps"][0]["artifacts_published"], {"files": 3, "bytes": 100})

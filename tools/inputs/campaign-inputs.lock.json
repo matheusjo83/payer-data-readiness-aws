@@ -1,0 +1,95 @@
+{
+  "schema": "pdr-campaign-inputs/1",
+  "_comment": "The external files the C1 workload reads (0.8-24): fixed versions, checked against these SHA-256 values before the upload, on S3 and in the task. A change is reviewed like code.",
+  "files": {
+    "synthea/synthea-with-dependencies-v4.0.0.jar": {
+      "kind": "synthea",
+      "version": "v4.0.0",
+      "url": "https://github.com/synthetichealth/synthea/releases/download/v4.0.0/synthea-with-dependencies.jar",
+      "sha256": "ed43c20ad40ba5c3bc724503a5af032715fe3c491620b766148e7c2361e6ecc1",
+      "bytes": 201164144,
+      "target": "tools/synthea-with-dependencies-v4.0.0.jar",
+      "publisher": "The MITRE Corporation (synthetichealth/synthea release)",
+      "license": "Apache-2.0",
+      "pinned_by": "upstream v3.9.0"
+    },
+    "terminology/icd10cm_fy2021.zip": {
+      "kind": "icd10cm",
+      "version": "FY2021",
+      "url": "https://www.cms.gov/files/zip/2021-code-descriptions-tabular-order-updated-12162020.zip",
+      "sha256": "479be4d5773fb2e8357c5edb8a56bbd48da4d2bca443a7c42527ad102e3b388c",
+      "bytes": 2370926,
+      "target": "data/terminology/icd10cm_fy2021.zip",
+      "publisher": "CMS / NCHS",
+      "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
+      "pinned_by": "upstream v3.9.0"
+    },
+    "terminology/icd10cm_fy2022.zip": {
+      "kind": "icd10cm",
+      "version": "FY2022",
+      "url": "https://www.cms.gov/files/zip/2022-code-descriptions-tabular-order.zip",
+      "sha256": "423206a194dd6db8384c3b39699ad3c1efa19718677fa81690557732a31bf560",
+      "bytes": 2184380,
+      "target": "data/terminology/icd10cm_fy2022.zip",
+      "publisher": "CMS / NCHS",
+      "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
+      "pinned_by": "upstream v3.9.0"
+    },
+    "terminology/icd10cm_fy2023.zip": {
+      "kind": "icd10cm",
+      "version": "FY2023",
+      "url": "https://www.cms.gov/files/zip/2023-code-descriptions-tabular-order.zip",
+      "sha256": "cc7158228f6de01aa08650cc3afe446973a879dd78d44f1fec7150d45cfe1e06",
+      "bytes": 2387419,
+      "target": "data/terminology/icd10cm_fy2023.zip",
+      "publisher": "CMS / NCHS",
+      "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
+      "pinned_by": "upstream v3.9.0"
+    },
+    "terminology/icd10cm_fy2024.zip": {
+      "kind": "icd10cm",
+      "version": "FY2024",
+      "url": "https://www.cms.gov/files/zip/2024-code-descriptions-tabular-order.zip",
+      "sha256": "4b30a68a011edb4aaa5ad3747971ef26f3be09eb925821d78b0d4584be977e3e",
+      "bytes": 2459697,
+      "target": "data/terminology/icd10cm_fy2024.zip",
+      "publisher": "CMS / NCHS",
+      "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
+      "pinned_by": "upstream v3.9.0"
+    },
+    "terminology/icd10cm_fy2025.zip": {
+      "kind": "icd10cm",
+      "version": "FY2025",
+      "url": "https://www.cms.gov/files/zip/2025-code-descriptions-tabular-order.zip",
+      "sha256": "4f6c65f0034736d2b02fa9eb1128aab564fa673dd4d99363f8b2167af3994816",
+      "bytes": 2317827,
+      "target": "data/terminology/icd10cm_fy2025.zip",
+      "publisher": "CMS / NCHS",
+      "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
+      "pinned_by": "upstream v3.9.0"
+    },
+    "terminology/icd10cm_fy2026.zip": {
+      "kind": "icd10cm",
+      "version": "FY2026",
+      "url": "https://www.cms.gov/files/zip/2026-code-descriptions-tabular-order.zip",
+      "sha256": "55a9124a27ca78a4a5c41e1101eda064ec2e08d105ff9e78d1fbd1a83298ef11",
+      "bytes": 2204985,
+      "target": "data/terminology/icd10cm_fy2026.zip",
+      "publisher": "CMS / NCHS",
+      "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
+      "pinned_by": "upstream v3.9.0"
+    },
+    "terminology/ndctext.zip": {
+      "kind": "ndc",
+      "version": "2026-12-09",
+      "url": "https://web.archive.org/web/20261209175506id_/https://www.accessdata.fda.gov/cder/ndctext.zip",
+      "sha256": "21f7a535e801b974e9e36da38803202608c001f76cd6a7cd1d5ebc572a3a40c9",
+      "bytes": 10902529,
+      "target": "data/terminology/ndctext.zip",
+      "last_modified": "Wed, 09 Dec 2026 09:15:45 GMT",
+      "publisher": "FDA, National Drug Code Directory",
+      "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
+      "pinned_by": "this file: the FDA replaces its file every week, so the Internet Archive's dated copy is the fixed source"
+    }
+  }
+}

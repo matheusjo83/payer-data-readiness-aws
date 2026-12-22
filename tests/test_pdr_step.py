@@ -219,6 +219,39 @@ class WorkingCopyTest(unittest.TestCase):
         self.assertEqual(os.readlink(copy), str(keys.resolve()))
         self.assertEqual((copy / "k.pem").read_text(), "secret")  # read through the link
 
+    def test_an_empty_mount_point_is_not_used(self):
+        # The key writer declares no key volume: whatever the platform mounts there, the keys it makes
+        # stay in the working copy, which the step can always write.
+        import sys
+        sys.path.insert(0, str(ROOT / "adapters"))
+        from pdr_adapters.step import working_copy
+        keys = self.up / "data" / "fhir_auth" / "keys"
+        keys.mkdir(parents=True)
+        keys.chmod(0o555)
+        self.assertEqual(working_copy(self.up, self.work, is_mount=lambda p: Path(p) == keys), [])
+        copy = self.work / "data" / "fhir_auth" / "keys"
+        self.assertFalse(copy.is_symlink())
+        (copy / "new.pem").write_text("key")
+
+    def test_c24_on_aws_a_step_with_inputs_needs_them_before_upstream_runs(self):
+        good = self.base / "inputs"
+        good.mkdir()
+        (good / "manifest.json").write_text(json.dumps({"files": {"s.jar": {
+            "kind": "synthea", "target": "tools/s.jar", "sha256": "0" * 64}}}))
+        for label, env, code, message in (
+                ("PDR_INPUTS not set", {}, 2, "PDR_INPUTS is not set"),
+                ("no manifest", {"PDR_INPUTS": str(self.base / "none")}, 3, "no manifest.json"),
+                ("file missing", {"PDR_INPUTS": str(good)}, 3, "s.jar not staged")):
+            with self.subTest(label):
+                r = self.step("synthea", PDR_PLATFORM="aws", **env)
+                self.assertEqual(r.returncode, code, r.stderr)
+                self.assertIn(message, r.stderr)
+                self.assertFalse((self.work / "data/synthea/out").exists(), "upstream started")
+        (good / "s.jar").write_bytes(b"another file")
+        r = self.step("synthea", PDR_PLATFORM="aws", PDR_INPUTS=str(good))
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("SHA-256 differs", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

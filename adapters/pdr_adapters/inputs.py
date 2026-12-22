@@ -3,8 +3,8 @@
 PDR_INPUTS names the staged input location (tools/inputs/stage.py): a local directory or an s3://
 prefix (the input bucket). Before a step, the inputs it needs are copied from there into
 upstream's own cache paths, after checking every file's SHA-256 against manifest.json; upstream
-then finds them and does not download. Without PDR_INPUTS nothing is done (upstream downloads, as
-in its own runs).
+then finds them and does not download. Without PDR_INPUTS nothing is done locally (upstream
+downloads, as in its own runs); on AWS a step that needs inputs is refused (0.8-24).
 """
 
 from __future__ import annotations
@@ -36,9 +36,17 @@ class MissingInput(Exception):
 
 def _read(source: str, key: str) -> bytes:
     if source.startswith("s3://"):
+        from botocore.exceptions import ClientError
+
         from . import storage
         bucket, prefix = storage.s3_location(source)
-        return storage.s3_client().get_object(Bucket=bucket, Key=prefix + key)["Body"].read()
+        try:
+            return storage.s3_client().get_object(Bucket=bucket, Key=prefix + key)["Body"].read()
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code", "")
+            if code in ("NoSuchKey", "NoSuchBucket", "404", "AccessDenied", "403"):
+                raise MissingInput(f"{key} not readable in the staged inputs ({code})") from None
+            raise
     path = Path(source) / key
     if not path.is_file():
         raise MissingInput(f"{key} not staged in {source}")
@@ -54,6 +62,14 @@ def manifest(source: str) -> dict:
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def required(step: str, plat: str) -> str | None:
+    """Why the step cannot start on this platform, or None: on AWS nothing is downloaded at run
+    time, so a step with external inputs needs PDR_INPUTS."""
+    if plat == "aws" and step in STEP_INPUTS and not os.environ.get("PDR_INPUTS"):
+        return f"{step} needs {sorted(STEP_INPUTS[step])} and PDR_INPUTS is not set (no download on aws)"
+    return None
 
 
 def materialize(step: str, upstream: Path, source: str | None = None, home: Path | None = None) -> list[str]:

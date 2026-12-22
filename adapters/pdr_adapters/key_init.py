@@ -32,6 +32,7 @@ import sys
 from pathlib import Path
 
 MAX_SECRET_BYTES = 65536  # Secrets Manager's limit for a secret value
+COMPACT = "p384:"  # a bundle's entry: this prefix and the private value, base64url
 ENV_NAME = re.compile(r"^PDR_KEY_[A-Z0-9_]+$")
 CONFIG, INVALID, IO_ERROR = 2, 3, 1
 
@@ -62,6 +63,30 @@ def check_pem(name: str, value: str):
     if not isinstance(key, ec.EllipticCurvePrivateKey) or key.curve.name != "secp384r1":
         raise KeyError_(f"{name}: not an EC P-384 key (upstream signs client assertions with ES384)")
     return key
+
+
+def compact(key) -> str:
+    """The private value of a P-384 key alone, 64 characters: a bundle of PEM files (300 providers at
+    1x, about 100 KB) does not fit a secret (64 KiB); the public key follows from the private value."""
+    return COMPACT + _b64(key.private_numbers().private_value, 48)
+
+
+def expand(name: str, value: str) -> str:
+    """The PEM of a bundle's entry, in the form upstream's clients.py writes (PKCS#8, unencrypted)."""
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    if not value.startswith(COMPACT):
+        return value  # already a PEM: checked by check_pem
+    try:
+        raw = base64.b64decode(value[len(COMPACT):], altchars=b"-_", validate=True)
+        if len(raw) != 48:
+            raise ValueError
+        key = ec.derive_private_key(int.from_bytes(raw, "big"), ec.SECP384R1())
+    except ValueError:
+        raise KeyError_(f"{name}: not a P-384 private value") from None
+    return key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                             serialization.NoEncryption()).decode()
 
 
 def thumbprint(key) -> str:
@@ -105,16 +130,17 @@ def plan(args) -> list[tuple[str, Path, str, str]]:
         try:
             bundle = json.loads(value)
         except ValueError:
-            raise KeyError_(f"{name}: not a JSON object of client id to PEM") from None
+            raise KeyError_(f"{name}: not a JSON object of client id to key") from None
         if not isinstance(bundle, dict) or not bundle:
-            raise KeyError_(f"{name}: not a non-empty JSON object of client id to PEM")
+            raise KeyError_(f"{name}: not a non-empty JSON object of client id to key")
         pattern = re.compile(args.pattern)
         for client, pem in sorted(bundle.items()):
             if not isinstance(client, str) or not pattern.fullmatch(client):
                 raise KeyError_(f"{name}: a client id does not match {args.pattern}")
             if not isinstance(pem, str):
-                raise KeyError_(f"{name}[{client}]: not a PEM string")
+                raise KeyError_(f"{name}[{client}]: not a string")
             label = f"{name}[{client}]"
+            pem = expand(label, pem)
             files.append((label, safe_relative(rel) / f"{client}.pem", pem, thumbprint(check_pem(label, pem))))
     targets = [f[1] for f in files]
     if len(set(targets)) != len(targets):

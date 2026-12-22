@@ -3,7 +3,7 @@
     "The SMART client keys on AWS (A-58, D-68): one Secrets Manager secret per key, one task family per set of keys.",
     "Single source for Terraform (modules/smart-keys, iam-campaign, ecs) and for the adapters (key_init.py, smart_keys.py, step.py); tests compare both sides against it.",
     "Key sets read in upstream v3.9.0's code: fhir/auth/clients.py (writer), fhir/publish.py, fhir/publish_check.py, fhir/api_check.py, fhir/prior_auth_check.py, fhir/provider_api_check.py, fhir/security_check.py, fhir/failure_check.py, fhir/gateway/gateway.py.",
-    "secrets.<name>.file: one PEM at <root>/<file>. secrets.<name>.bundle: a JSON object {client_id: PEM}, one file per client at <root>/<bundle>/<client_id>.pem; the client ids match the pattern (one backend client per provider, a number known only from gold).",
+    "secrets.<name>.file: one PEM at <root>/<file>. secrets.<name>.bundle: a JSON object {client_id: key}, each key as 'p384:' and its private value in base64url (PEM files of the 300 providers at 1x exceed a secret's 64 KiB); key_init writes one PEM file per client at <root>/<bundle>/<client_id>.pem; the client ids match the pattern (one backend client per provider, a number known only from gold).",
     "families.<family>.access: read (an init container receives the family's secrets from ECS and writes them read-only, 0400, on task volumes) or write (the writer, fhir-clients: makes new keys and stores them; its role may write the secrets and never read them).",
     "families.<family>.root: where upstream reads data/fhir_auth in that family's image (the volumes are mounted at <root>/keys and <root>/gateway)."
   ],

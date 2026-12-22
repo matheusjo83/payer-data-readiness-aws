@@ -19,6 +19,8 @@ per hour each per AZ. Permanent NAT gateways are excluded without an ADR.
 - **S3 gateway endpoint** (no charge), so S3 traffic stays on the AWS network.
 - **Inputs pre-staged** in a versioned input bucket by a preflight step, each verified by SHA-256,
   so runs do not depend on third-party sites; one NDC directory snapshot per campaign.
+  Implemented for C1 by 0.8-24 (2026-12-22): the deploy job stages them, and the NDC snapshot is fixed
+  in `tools/inputs/campaign-inputs.lock.json`.
 - tx.fhir.org remains a live dependency of validation; its answers are recorded, not assumed stable.
 
 The production-like projections (M1–M4) use private subnets with NAT gateways instead, and say so.

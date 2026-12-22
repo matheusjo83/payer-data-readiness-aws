@@ -1612,3 +1612,13 @@ Figures are measured unless marked as estimates.
 - The red `mutations (2/2)` on `main` after #108 was the runner, not a safeguard: stale bytecode between two mutants of
   the same size in one reused copy. Fixed with a regression test.
 - No AWS change.
+
+## 2026-12-22 — Claude Code (0.8-24, preventive review of C1, new R-1)
+
+- 0.8-24: locked inputs fetched and checked before the lease, uploaded after the apply, checked on S3 before the first task and
+  again in the task; `PDR_INPUTS` in the task definitions. No IAM or workflow change.
+- The [review](../evidence/v0.8.0/c1-contract-review.md) found a second blocker (0.8-91, provider keys over the secret size
+  limit, fixed), a collector gap (0.8-92, fixed) and a question (0.8-93, `wal2json` on RDS 16.15 and later),
+  answered by two authorized read-only RDS queries: the default version is 16.13, not affected.
+- `tools/contract/`: the static requirements check and R-1 from the rendered contract; passed as a simulation, 11 tasks.
+- [Validation evolution](../evidence/v0.8.0/c1-validation-evolution.md) for the articles. No AWS resource created or changed.

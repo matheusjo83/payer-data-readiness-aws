@@ -1,0 +1,36 @@
+{
+  "group": "c1-inputs-and-contract",
+  "decision": "D-105 (2026-12-22): 0.8-24 implemented offline; the workload's external inputs are fixed, checked before anything exists, on S3 before the first task and in the task; the provider keys fit one secret; what each C1 step needs is checked against the rendered contract",
+  "registered_at": "0.8-24 pull request",
+  "required": {
+    "lease_mutations": [
+      "c24-changed-input-accepted",
+      "c24-smoke-ignores-the-checksum-on-s3",
+      "c24-failed-upload-ignored",
+      "c24-step-starts-without-inputs-on-aws",
+      "c1-provider-keys-stored-as-pem",
+      "c24-manifest-checksum-ignored-in-the-step",
+      "c93-incompatible-database-processed"
+    ],
+    "iam_mutations": [],
+    "unittest": [
+      "tests.test_campaign.StageTest.test_c24_deploy_uploads_the_locked_inputs_and_their_manifest",
+      "tests.test_campaign.StageTest.test_c24_a_missing_or_changed_input_stops_the_deploy_before_anything_exists",
+      "tests.test_campaign.StageTest.test_c24_a_failed_upload_goes_to_recovery_with_the_lease_held",
+      "tests.test_campaign.StageTest.test_c24_smoke_starts_nothing_without_the_locked_inputs",
+      "tests.test_inputs.CampaignLockTest.test_c24_every_input_of_the_c1_workload_is_locked",
+      "tests.test_inputs.CampaignLockTest.test_c24_every_entry_is_fixed_and_has_its_provenance",
+      "tests.test_inputs.CampaignLockTest.test_c24_the_task_definition_names_the_uploaded_prefix",
+      "tests.test_inputs.PlacementTest.test_c24_an_unreadable_object_is_a_missing_input",
+      "tests.test_pdr_step.WorkingCopyTest.test_c24_on_aws_a_step_with_inputs_needs_them_before_upstream_runs",
+      "tests.test_pdr_step.WorkingCopyTest.test_an_empty_mount_point_is_not_used",
+      "tests.test_smart_keys.StoreTest.test_c1_the_keys_of_every_provider_fit_one_secret_and_come_back",
+      "tests.test_smart_keys.StoreTest.test_c1_a_damaged_compact_key_is_refused_unshown",
+      "tests.test_campaign.StageTest.test_c24_no_downloaded_input_is_left_after_success_failure_or_refusal",
+      "tests.test_campaign.StageTest.test_c93_a_database_that_refuses_wal2json_ends_the_deploy_before_the_inputs",
+      "tests.test_campaign.StageTest.test_c93_the_provisioned_version_is_read_from_rds",
+      "tests.test_campaign.StageTest.test_c93_only_versions_before_16_15_are_accepted"
+    ],
+    "terraform_test": []
+  }
+}
