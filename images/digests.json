@@ -1,26 +1,26 @@
 {
   "schema": "pdr-image-digests/1",
-  "release": "v0.8.0-rc.4",
-  "commit": "505032b25527b97d05c77fa76d57b1b8713150a9",
-  "run_id": "49695437989",
+  "release": "v0.8.0-rc.5",
+  "commit": "7b035126f7f3e9a96bd983938f3f243d4cf853fa",
+  "run_id": "50945666040",
   "state": "pushed",
   "executor": {
-    "commit": "b5bf6eae9ef8b8507715541939af9982a079fe4c",
+    "commit": "cf2409eed6ce57cdbadd5983111d0c5119e96163",
     "workflow_ref": "matheusjo83/payer-data-readiness-aws/.github/workflows/publish.yml@refs/heads/main",
-    "workflow_sha": "b5bf6eae9ef8b8507715541939af9982a079fe4c"
+    "workflow_sha": "cf2409eed6ce57cdbadd5983111d0c5119e96163"
   },
   "images": {
     "pipeline": {
       "repository": "pdr-images/pipeline",
-      "digest": "sha256:692a35f99de72fb46a61f6263b631b7d7dfdebd5c9e742830770d721e4a2c366",
-      "tag": "v0.8.0-rc.4",
+      "digest": "sha256:c7471d8898103cd99d00644e2cb5ce318db707d4905a0bb840e0c1c8088c6bed",
+      "tag": "v0.8.0-rc.5",
       "scan": {
         "status": "COMPLETE",
         "critical": 0,
         "high": 17
       },
-      "sbom_sha256": "c8e174b05027ae02fe5ff875167d0164a53035948d15a98bca8bf6dd9c371d01",
-      "archive_sha256": "049063750c4b95aef860521f960d78082d0d262c3842388bc9c304a6f753cc1b",
+      "sbom_sha256": "956f0a91aacfb8104ac4d79a3c49ac8b2c8a975e2ee1932220c467147b27b8ae",
+      "archive_sha256": "329456f6393995557d7dc64e351c26bb02d6ccfb4d7bfbf1cb67bffb1177a840",
       "provenance": "attested"
     }
   }
