@@ -202,7 +202,9 @@ WORK_MARK = ".pdr-working-copy"
 
 def working_copy(src: Path, dest: Path, is_mount=os.path.ismount) -> list[str]:
     """Copy the upstream tree to `dest` and return the mount points linked instead of copied (the
-    SMART key volumes: their files are never duplicated). `dest` must be absent or an earlier
+    SMART key volumes: their files are never duplicated). An empty mount point is not linked: the
+    writer family declares no key volume, so whatever the platform mounts there (the image's VOLUME,
+    perhaps owned by root) is not used and the new keys stay in the working copy. `dest` must be absent or an earlier
     working copy (it then is replaced): any other existing directory is refused, never removed."""
     src, dest = src.resolve(), dest.resolve()
     if dest == src or src in dest.parents or dest in src.parents:
@@ -214,7 +216,7 @@ def working_copy(src: Path, dest: Path, is_mount=os.path.ismount) -> list[str]:
     linked: list[str] = []
 
     def skip_mounts(directory: str, names: list[str]) -> set[str]:
-        skipped = {n for n in names if is_mount(os.path.join(directory, n))}
+        skipped = {n for n in names if is_mount(os.path.join(directory, n)) and os.listdir(os.path.join(directory, n))}
         linked.extend(os.path.join(directory, n) for n in sorted(skipped))
         return skipped
 
@@ -291,6 +293,9 @@ def run(step: str, args: list[str]) -> int:
     insecure = plain_http_settings(plat, os.environ)
     if insecure:
         return finish(CONFIG_ERROR, error=insecure)
+    no_inputs = inputs.required(step, plat)
+    if no_inputs:
+        return finish(CONFIG_ERROR, error=no_inputs)
     if (plat, step) in UNAVAILABLE:
         return finish(CONFIG_ERROR, error=f"not available on {plat}: {UNAVAILABLE[(plat, step)]}")
     # B2 (D-89): what an earlier task generated, restored and checked before this step.
@@ -314,6 +319,8 @@ def run(step: str, args: list[str]) -> int:
         return finish(PRECONDITION, error=str(exc))
     except ConfigError as exc:
         return finish(CONFIG_ERROR, error=str(exc))
+    except Exception as exc:  # noqa: BLE001 - the storage service's message is not echoed (it may name resources)
+        return finish(FAILURE, error=f"inputs not placed: {type(exc).__name__}")
     if placed:
         record["inputs_placed"] = placed
     timeout = os.environ.get("PDR_STEP_TIMEOUT")

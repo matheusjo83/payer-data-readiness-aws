@@ -43,6 +43,13 @@ STATE_BUCKET = "pdr-tfstate-sim"
 DIGEST = "registry.example/pdr-pipeline@sha256:" + "a" * 64
 AT = dt.datetime(2026, 12, 11, 15, 40, tzinfo=dt.UTC)
 
+# The workload's external inputs (0.8-24), small and local: no test downloads the real ones.
+INPUT_DATA = {"https://inputs.example/jar": b"synthea", "https://inputs.example/ndc": b"ndc"}
+INPUTS = {key: {"kind": kind, "url": url, "target": f"tools/{kind}", "bytes": len(INPUT_DATA[url]),
+                "sha256": hashlib.sha256(INPUT_DATA[url]).hexdigest()}
+          for key, kind, url in (("synthea/s.jar", "synthea", "https://inputs.example/jar"),
+                                 ("terminology/n.zip", "ndc", "https://inputs.example/ndc"))}
+
 # A fake terraform: init and show succeed; plan writes the plan given in FAKE_PLAN; apply and
 # destroy follow FAKE_APPLY / FAKE_DESTROY (ok, fail, hang, hang-ignore-int). Every call is logged.
 FAKE_TF = r'''#!/usr/bin/env python3
@@ -63,6 +70,8 @@ elif cmd == "state" and args[1] == "list":  # ADR 0015 S-1: the addresses retain
                      'module.s3.aws_s3_bucket_versioning.this["evidence"]', 'module.s3.aws_s3_bucket.this["lakehouse"]']))
 elif cmd == "state" and args[1] == "rm" and os.environ.get("FAKE_STATE_RM") == "fail":
     sys.exit(1)
+elif cmd == "output":
+    print(json.dumps({"input": os.environ["FAKE_INPUT_BUCKET"]}))
 elif cmd in ("apply", "destroy"):
     mode = os.environ.get("FAKE_APPLY" if cmd == "apply" else "FAKE_DESTROY", "ok")
     verb = ("Creating", "Creation") if cmd == "apply" else ("Destroying", "Destruction")
@@ -428,8 +437,23 @@ class StageTest(unittest.TestCase):
         self.costs = mock.patch.object(K, "campaign_costs", return_value={
             "allocation_usd": 3.0, "window_hours": 6.0, "estimate_usd": 2.16, "hourly_usd": 0.36})
         self.costs.start()
+        self.input_data = dict(INPUT_DATA)
+        fetch, upload = K.campaign_inputs.fetch, K.campaign_inputs.upload
+
+        def uploaded(s3, bucket, *a, **k):  # the bucket the real apply would have created
+            self.s3.create_bucket(Bucket=bucket)
+            return upload(s3, bucket, *a, **k)
+
+        def get(url):
+            if url not in self.input_data:
+                raise OSError("unreachable")
+            return self.input_data[url], None
+        self.inputs = mock.patch.multiple(K.campaign_inputs, lock=lambda: INPUTS, upload=mock.Mock(side_effect=uploaded),
+                                          fetch=lambda dest, files: fetch(dest, files, get))
+        self.inputs.start()
 
     def tearDown(self):
+        self.inputs.stop()
         self.costs.stop()
         self.m.stop()
         self.tmp.cleanup()
@@ -504,7 +528,7 @@ class StageTest(unittest.TestCase):
         prefix = f"pdr-{dep}"
         p = self.dir / "plan.json"
         p.write_text(json.dumps(plan or plan_doc(dep, prefix)))
-        os.environ["FAKE_PLAN"] = str(p)
+        os.environ.update(FAKE_PLAN=str(p), FAKE_INPUT_BUCKET=f"{prefix}-inputs")
         limit = () if run_limit is None else ("--run-limit-usd", run_limit)
         code, rec, _ = self.stage("deploy", "--release", release, "--images", str(self.images), "--token", token,
                                   *limit, clock=self.clock)
@@ -515,7 +539,7 @@ class StageTest(unittest.TestCase):
         code, rec = self.deploy()
         dep = rec["deployment_id"]
         self.assertEqual((code, rec["outcome"]), (0, "success"), rec.get("reason"))
-        self.assertEqual(self.tf_calls(), ["init", "plan", "show", "apply"])
+        self.assertEqual(self.tf_calls(), ["init", "plan", "show", "apply", "output"])
         entry = next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)
         self.assertEqual(entry["status"], "active")
         lease = self.lease(dep)
@@ -919,6 +943,48 @@ class StageTest(unittest.TestCase):
         _code, out, _ = self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET)
         self.assertEqual(out["outcome"], "refused")
         self.assertIn("prepare", out["reason"])
+
+    # 0.8-24: the workload's external inputs, before anything exists, on S3, and before the first task
+    def test_c24_deploy_uploads_the_locked_inputs_and_their_manifest(self):
+        code, rec = self.deploy()
+        self.assertEqual((code, rec["outcome"]), (0, "success"), rec.get("reason"))
+        bucket, prefix = f"{rec['name_prefix']}-inputs", f"staged/{rec['deployment_id']}/"
+        got = {o["Key"]: self.s3.get_object(Bucket=bucket, Key=o["Key"])["Body"].read()
+               for o in self.s3.list_objects_v2(Bucket=bucket)["Contents"]}
+        self.assertEqual(json.loads(got.pop(prefix + "manifest.json"))["files"], INPUTS)
+        self.assertEqual(got, {prefix + k: INPUT_DATA[e["url"]] for k, e in INPUTS.items()})
+
+    def test_c24_a_missing_or_changed_input_stops_the_deploy_before_anything_exists(self):
+        for i, (label, data) in enumerate((("missing", None), ("changed", b"synthex"))):
+            with self.subTest(label):
+                self.input_data = dict(INPUT_DATA)
+                self.input_data.pop("https://inputs.example/jar")
+                if data:
+                    self.input_data["https://inputs.example/jar"] = data
+                _code, rec = self.deploy(token=f"i{i}9z")
+                self.assertEqual(rec["outcome"], "refused")
+                self.assertIn("synthea/s.jar", rec["reason"])
+                self.assertNotIn("Contents", self.s3.list_objects_v2(Bucket=STATE_BUCKET))
+                self.assertEqual(self.tf_calls(), [])
+
+    def test_c24_a_failed_upload_goes_to_recovery_with_the_lease_held(self):
+        with mock.patch.object(K.campaign_inputs, "upload", side_effect=K.campaign_inputs.InputError("x: differs")):
+            _code, rec = self.deploy()
+        self.assertEqual((rec["outcome"], rec["phase"], rec["apply_started"]), ("recovery", "inputs", True))
+        self.assertEqual(self.lease(rec["deployment_id"])["status"], "held")
+
+    def test_c24_smoke_starts_nothing_without_the_locked_inputs(self):
+        dep, prefix, _ = self.deployed()
+        key = f"staged/{dep}/synthea/s.jar"
+        for label, change in (("changed", lambda: self.s3.put_object(Bucket=f"{prefix}-inputs", Key=key, Body=b"synthex")),
+                              ("missing", lambda: self.s3.delete_object(Bucket=f"{prefix}-inputs", Key=key))):
+            change()
+            with self.subTest(label), mock.patch.object(K, "wait_execution", return_value="SUCCEEDED"):
+                _code, out, _ = self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET,
+                                           "--lease-valid-until", self.window)
+                self.assertEqual(out["outcome"], "refused")
+                self.assertIn("synthea/s.jar", out["reason"])
+                self.assertEqual(out["actions"], [], "no execution started")
 
     def test_smoke_cancelled_stops_its_execution(self):
         dep, _prefix, _ = self.deployed()

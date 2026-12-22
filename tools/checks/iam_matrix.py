@@ -265,6 +265,12 @@ RUN_OPS = {
     ("logs", "filter_log_events"): ("logs:FilterLogEvents", "loggroup", "allow", "step log evidence"),
 }
 
+# 0.8-24: the deploy job uploads the workload's inputs, the smoke job checks them (tools/inputs/campaign.py).
+INPUT_OPS = {
+    "inputs-upload": ("deploy", {("s3", "put_object"): ("s3:PutObject", "objects", "allow", "upload the workload inputs")}),
+    "inputs-verify": ("run", {("s3", "head_object"): ("s3:GetObject", "objects", "allow", "check the inputs' S3 checksums")}),
+}
+
 CTX = {"plain": ctx_plain, "tagged": ctx_tagged}
 
 
@@ -293,6 +299,10 @@ def code_rows() -> list[Row]:
     for svc, op in sorted(calls["run"] | calls["collector"]):
         action, res, expected, need = RUN_OPS[(svc, op)]
         rows.append(Row(f"run stages {svc}.{op}", svc, op, action, "run", res, ctx_plain(), need, expected))
+    for source, (role, ops) in INPUT_OPS.items():
+        for svc, op in sorted(calls[source]):
+            action, res, expected, need = ops[(svc, op)]
+            rows.append(Row(f"{source} {svc}.{op}", svc, op, action, role, res, ctx_plain(), need, expected))
     # The negative rows that justify the code's choices (ADR 0014 D2a, D2b).
     rows += [
         Row("inventory skips the watchdog's tags", "lambda", "list_tags", "lambda:ListTags", role, "watchdog",
@@ -568,9 +578,11 @@ SOURCES = {
     "inventory": (ROOT / "lifecycle/pdr_lifecycle/inventory.py", None),
     "sweep": (ROOT / "lifecycle/pdr_lifecycle/teardown.py", {"_delete"}),
     "probe": (ROOT / "tools/lifecycle/cleanup.py", {"probe_factory"}),
-    "run": (ROOT / "tools/lifecycle/campaign.py", {"stage_smoke", "wait_execution", "collect_execution", "evidence_bucket",
+    "run": (ROOT / "tools/lifecycle/campaign.py", {"stage_smoke", "wait_execution", "collect_execution", "campaign_bucket",
                                                    "stage_export", "check_registry_entry", "s3_json"}),
     "collector": (ROOT / "tools/evidence/collector.py", {"fetch_history", "fetch_step_lines"}),
+    "inputs-upload": (ROOT / "tools/inputs/campaign.py", {"upload"}),
+    "inputs-verify": (ROOT / "tools/inputs/campaign.py", {"verify"}),
 }
 NOT_CALLS = {"get_paginator", "can_paginate", "paginate", "exceptions", "meta"}
 OP_NAME = re.compile(r"(describe|list|get)_[a-z0-9_]+")

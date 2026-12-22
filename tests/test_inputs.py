@@ -9,6 +9,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,9 +93,59 @@ class PlacementTest(unittest.TestCase):
         with self.assertRaises(ConfigError):
             self.place("fhir-validate")
 
+    def test_c24_an_unreadable_object_is_a_missing_input(self):
+        try:
+            import boto3
+            from moto import mock_aws
+        except ImportError:
+            self.skipTest("moto not installed (adapters job)")
+        with mock_aws(), unittest.mock.patch.dict("os.environ", {
+                "AWS_ACCESS_KEY_ID": "testing", "AWS_SECRET_ACCESS_KEY": "testing", "AWS_DEFAULT_REGION": "us-east-1"}):
+            boto3.client("s3").create_bucket(Bucket="staged")
+            with self.assertRaises(inputs.MissingInput):
+                inputs.materialize("synthea", self.up, "s3://staged/d/", self.home)
+
     def test_missing_kind_is_a_precondition(self):
         with self.assertRaises(inputs.MissingInput):
             self.place("synthea")
+
+
+class CampaignLockTest(unittest.TestCase):
+    """0.8-24: tools/inputs/campaign-inputs.lock.json against the C1 workload, upstream and Terraform."""
+    files = json.loads((ROOT / "tools/inputs/campaign-inputs.lock.json").read_text())["files"]
+
+    def test_c24_every_input_of_the_c1_workload_is_locked(self):
+        steps = set()
+        for machine in ("prepare", "lakehouse-full-refresh", "smart-key-writer"):
+            doc = json.loads((ROOT / f"infra/state-machines/{machine}.asl.json").read_text())
+            steps |= {s["Parameters"]["Overrides"]["ContainerOverrides"][0]["Command"][0]
+                      for s in doc["States"].values() if "Overrides" in s.get("Parameters", {})}
+        self.assertIn("synthea", steps)
+        needed = set().union(*(inputs.STEP_INPUTS.get(s, set()) for s in steps))
+        self.assertEqual({e["kind"] for e in self.files.values()}, needed)
+
+    def test_c24_every_entry_is_fixed_and_has_its_provenance(self):
+        for key, e in self.files.items():
+            with self.subTest(key):
+                self.assertRegex(e["sha256"], r"^[0-9a-f]{64}$")
+                self.assertTrue(e["url"].startswith("https://") and e["bytes"] > 0)
+                self.assertTrue(all(e.get(k) for k in ("version", "publisher", "license", "pinned_by", "target")))
+        ndc = next(e for e in self.files.values() if e["kind"] == "ndc")
+        self.assertRegex(ndc["url"], r"/web/\d{14}id_/", "the FDA replaces its own file every week")
+        self.assertIn("last_modified", ndc)  # upstream reads the release date from it
+
+    def test_c24_the_task_definition_names_the_uploaded_prefix(self):
+        tf = (ROOT / "infra/terraform/roots/campaign/main.tf").read_text()
+        self.assertIn('PDR_INPUTS                = "s3://${module.s3.bucket_names["input"]}/staged/${var.deployment_id}/"', tf)
+        import campaign
+        self.assertEqual(campaign.prefix("DEP"), "staged/DEP/")
+
+    @unittest.skipUnless((ROOT / ".upstream" / "Makefile").is_file(), "run tools/upstream/fetch.sh")
+    def test_c24_the_lock_repeats_upstreams_pins(self):
+        for item in stage.upstream_inputs(ROOT / ".upstream"):
+            if item["kind"] in ("synthea", "icd10cm"):
+                e = self.files[item["key"]]
+                self.assertEqual((e["sha256"], e["url"], e["target"]), (item["upstream_sha256"], item["url"], item["target"]))
 
 
 class UpstreamPinsTest(unittest.TestCase):

@@ -147,7 +147,10 @@ module "ecs" {
       PDR_DEPLOYMENT_ID = var.deployment_id
       # B2 (D-89): what one task generates for another (data/pbm, data/synthea), per deployment,
       # with a SHA-256 manifest; destroyed with the lakehouse bucket (force_destroy).
-      PDR_ARTIFACTS             = "s3://${module.s3.bucket_names["lakehouse"]}/prepared/${var.deployment_id}/"
+      PDR_ARTIFACTS = "s3://${module.s3.bucket_names["lakehouse"]}/prepared/${var.deployment_id}/"
+      # 0.8-24: the external files (Synthea, code systems) the deploy job puts in this deployment's
+      # input bucket (tools/inputs/campaign.py); pdr-step checks each SHA-256 and never downloads.
+      PDR_INPUTS                = "s3://${module.s3.bucket_names["input"]}/staged/${var.deployment_id}/"
       DBT_TARGET                = "s3"
       LAKEHOUSE_DATA_PATH       = "s3://${module.s3.bucket_names["lakehouse"]}/lakehouse"
       LEGACY_PG_HOST            = module.rds.endpoints["legacy"]

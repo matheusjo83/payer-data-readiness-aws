@@ -380,6 +380,24 @@ MUTATIONS += [
              'ctx.guard("run budget recorded", True,', C86_SMOKE, moto=True),
 ]
 
+# --- 0.8-24: the workload's external inputs (the deploy fetches and uploads, the smoke checks before any task) ---
+INPUTS_TOOL, INPUTS_STEP = "tools/inputs/campaign.py", "adapters/pdr_adapters/inputs.py"
+C24 = "tests.test_campaign.StageTest.test_c24_"
+MUTATIONS += [
+    Mutation("c24-changed-input-accepted", INPUTS_TOOL, 'if len(data) != entry["bytes"] or digest != entry["sha256"]:', "if False:",
+             (C24 + "a_missing_or_changed_input_stops_the_deploy_before_anything_exists",), moto=True),
+    Mutation("c24-smoke-ignores-the-checksum-on-s3", INPUTS_TOOL, 'if head.get("ChecksumSHA256") != _b64(digest):', "if False:",
+             (C24 + "smoke_starts_nothing_without_the_locked_inputs",), moto=True),
+    Mutation("c24-failed-upload-ignored", CAMPAIGN, 'raise Recovery(f"workload inputs not uploaded: {exc}") from exc', "pass",
+             (C24 + "a_failed_upload_goes_to_recovery_with_the_lease_held",), moto=True),
+    Mutation("c24-step-starts-without-inputs-on-aws", INPUTS_STEP, 'if plat == "aws" and step in STEP_INPUTS', "if False and step in STEP_INPUTS",
+             ("tests.test_pdr_step.WorkingCopyTest.test_c24_on_aws_a_step_with_inputs_needs_them_before_upstream_runs",)),
+    Mutation("c1-provider-keys-stored-as-pem", "adapters/pdr_adapters/smart_keys.py", "{c: key_init.compact(k) for c, k in keys.items()}",
+             "bundle", ("tests.test_smart_keys.StoreTest.test_c1_the_keys_of_every_provider_fit_one_secret_and_come_back",), moto=True),
+    Mutation("c24-manifest-checksum-ignored-in-the-step", INPUTS_STEP, 'if sha256(data) != entry["sha256"]:', "if False:",
+             ("tests.test_pdr_step.WorkingCopyTest.test_c24_on_aws_a_step_with_inputs_needs_them_before_upstream_runs",)),
+]
+
 # --- F-12: NAT gateways and VPC endpoints (no ec2:Vpc key; the code keeps them, fail closed) --------
 F12_TESTS = ("tests.test_f12_nat_endpoint", "tests.test_watchdog_lease")
 MUTATIONS += [

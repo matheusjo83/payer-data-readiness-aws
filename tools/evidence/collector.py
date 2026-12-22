@@ -59,7 +59,7 @@ REASON_NEEDED = ("not_available", "not_applicable", "inconclusive")
 REQUIRED = "c1-required"
 PROVIDER = "aws"
 THROTTLE = re.compile(r"Throttl|RateExceeded|TooManyRequests|RequestLimitExceeded|SlowDown", re.IGNORECASE)
-DBT_DONE = re.compile(r"Done\. PASS=(\d+) WARN=(\d+) ERROR=(\d+) SKIP=(\d+)(?: NO-OP=(\d+))? TOTAL=(\d+)")
+DBT_DONE = re.compile(r"Done\. PASS=(\d+) WARN=(\d+) ERROR=(\d+) SKIP=(\d+)(?: NO-OP=(\d+))?(?: REUSED=\d+)? TOTAL=(\d+)")
 STAGES = ("preflight", "deploy", "smoke", "benchmark", "export", "destroy", "audit", "reconcile", "report")
 # The C1 workload's executions, in their real dependency order (B2): prepare (seed, pbm, synthea),
 # the lakehouse full refresh on the prepared data, then the SMART key writer (reads the lakehouse).

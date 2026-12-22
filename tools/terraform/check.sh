@@ -46,6 +46,10 @@ done
 echo "== rendered IAM policies"
 python3 "$ROOT/tools/checks/iam_render.py" --check
 
+# What each C1 step needs against what the rendered task definitions and policies give it.
+echo "== C1 workload requirements"
+python3 "$ROOT/tools/contract/requirements.py"
+
 echo "== tflint"
 export TFLINT_PLUGIN_DIR="$ROOT/.tools/tflint-plugins"
 tflint --chdir="$TF" --config="$TF/.tflint.hcl" --init >/dev/null

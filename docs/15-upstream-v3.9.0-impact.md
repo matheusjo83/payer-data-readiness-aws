@@ -278,7 +278,8 @@ upstream's code by `tests/test_smart_keys.py`):
 ### 10.1 Decision 1: delivery at task start, through an init container
 
 1. **Store.** One secret per key, `<prefix>/smart/<name>` (`modules/smart-keys`); the provider
-   keys, whose number comes from gold, are one secret holding a JSON object of client id to PEM
+   keys, whose number comes from gold, are one secret holding a JSON object of client id to key
+   (since 0.8-91 the P-384 private value, not the PEM: 300 PEM files do not fit)
    (64 KiB limit checked by the writer). Terraform creates the secrets **without any version**: no
    key and no placeholder is ever in the configuration, the plan or the state. A task whose secret
    has no value yet does not start (ECS cannot inject it).

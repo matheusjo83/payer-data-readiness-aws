@@ -48,6 +48,7 @@ import math
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -66,6 +67,7 @@ from pdr_lifecycle import lease as L
 from pdr_lifecycle.tags import PROJECT
 
 from tools.evidence import collector
+from tools.inputs import campaign as campaign_inputs
 from tools.lifecycle import evidence, preflight
 from tools.lifecycle import image_digests as D
 from tools.lifecycle import supervise as S
@@ -665,6 +667,13 @@ def stage_deploy(ctx: Context) -> str:
     ctx.guard("run budget from the preflight", run_limit is not None,
               f"--run-limit-usd {a.run_limit_usd!r}: the preflight's run budget, at least USD {EXECUTION_USD_AT_3H}, "
               "is required (0.8-86)")
+    # 0.8-24: the workload's external files first. One that is missing or not the locked one stops the
+    # campaign here, before the lease, the registry entry and any resource.
+    inputs_dir, input_files = Path(tempfile.mkdtemp(prefix="pdr-inputs-")), campaign_inputs.lock()
+    try:
+        ctx.record["inputs"] = campaign_inputs.fetch(inputs_dir, input_files)
+    except campaign_inputs.InputError as exc:
+        ctx.guard("workload inputs", False, str(exc))
     s3 = ctx.session.client("s3")
     bucket = C.find_state_bucket(s3)
     at = ctx.clock()
@@ -735,6 +744,18 @@ def stage_deploy(ctx: Context) -> str:
         ctx.record["timings"]["apply_seconds"] = round(ctx.monotonic() - t_apply, 3)
     if result["interrupted"] or result["exit"] != 0:
         raise Recovery(f"terraform apply {'interrupted: ' + result['interrupted'] if result['interrupted'] else 'failed'}")
+    # The inputs go to this deployment's own bucket, under the lease; the smoke job checks them there.
+    ctx.record["phase"] = "inputs"
+    shown = tf(ctx, "output", "-json", "bucket_names", log="bucket-names.log")
+    names = json.loads(shown.stdout) if shown.returncode == 0 else {}
+    if not str(names.get("input", "")).startswith(prefix + "-"):
+        raise Recovery("no input bucket of this deployment in the Terraform outputs")
+    lease.intent("upload the workload inputs", MIN_VALIDITY_S)
+    try:
+        ctx.record["inputs"] = campaign_inputs.upload(s3, names["input"], dep, inputs_dir, input_files, ctx.check_cancel)
+    except (campaign_inputs.InputError, OSError) as exc:
+        raise Recovery(f"workload inputs not uploaded: {exc}") from exc
+    shutil.rmtree(inputs_dir, ignore_errors=True)
     ctx.record["phase"] = "applied"
     handoff = lease_handoff(lease.renew())  # the TTL now covers the run jobs (A-77)
     ctx.record["lease_handoff"] = handoff
@@ -859,17 +880,17 @@ def check_registry_entry(ctx: Context, s3, bucket: str, dep: str) -> C.Entry:
     return entry
 
 
-def evidence_bucket(ctx: Context, prefix: str) -> str:
-    """The campaign's evidence bucket, found by the run role's tag query (tags of this deployment
-    and `pdr:bucket = evidence`, as modules/s3 sets them); exactly one, under the prefix."""
+def campaign_bucket(ctx: Context, prefix: str, purpose: str) -> str:
+    """The campaign's input or evidence bucket, found by the run role's tag query (tags of this
+    deployment and `pdr:bucket`, as modules/s3 sets them); exactly one, under the prefix."""
     tagging = ctx.session.client("resourcegroupstaggingapi", region_name=REGION)
     filters = [{"Key": "pdr:deployment-id", "Values": [ctx.args.deployment_id]},
-               {"Key": "pdr:project", "Values": [PROJECT]}, {"Key": "pdr:bucket", "Values": ["evidence"]}]
+               {"Key": "pdr:project", "Values": [PROJECT]}, {"Key": "pdr:bucket", "Values": [purpose]}]
     arns = [m["ResourceARN"] for page in tagging.get_paginator("get_resources").paginate(
         ResourceTypeFilters=["s3"], TagFilters=filters) for m in page["ResourceTagMappingList"]]
     names = [a.rsplit(":", 1)[-1] for a in arns]
-    ctx.guard("evidence bucket", len(names) == 1 and names[0].startswith(prefix + "-"),
-              f"{len(names)} evidence bucket(s) found under the prefix")
+    ctx.guard(f"{purpose} bucket", len(names) == 1 and names[0].startswith(prefix + "-"),
+              f"{len(names)} {purpose} bucket(s) found under the prefix")
     return names[0]
 
 
@@ -888,6 +909,12 @@ def stage_smoke(ctx: Context) -> str:
     ctx.guard("run budget recorded", limit is not None, "the registry entry has no run_limit_usd (0.8-86)")
     machines = {m["name"]: m["stateMachineArn"] for page in sfn.get_paginator("list_state_machines").paginate()
                 for m in page["stateMachines"] if m["name"].startswith(entry.name_prefix + "-")}
+    # 0.8-24: without its inputs, as locked, the workload is not started (no task, no useless retry)
+    try:
+        ctx.record["inputs"] = campaign_inputs.verify(s3, campaign_bucket(ctx, entry.name_prefix, "input"),
+                                                      a.deployment_id, campaign_inputs.lock())
+    except campaign_inputs.InputError as exc:
+        ctx.guard("workload inputs on S3", False, str(exc))
     started: list[str] = []
     try:
         for name, payload in spec.workload:
@@ -966,7 +993,7 @@ def stage_export(ctx: Context) -> str:
               "--state-bucket is required (the run role cannot list buckets)")
     doc, _ = s3_json(s3, a.state_bucket, C.REGISTRY_KEY)
     entry = C.registry_entry(doc or {}, a.deployment_id)
-    ev = evidence_bucket(ctx, entry.name_prefix)
+    ev = campaign_bucket(ctx, entry.name_prefix, "evidence")
     pkg = ctx.out / "evidence"
     # Evidence Collector, pre-cleanup phase: every record so far, indicators against the contract
     # (cleanup and audit indicators follow in the report's final package)

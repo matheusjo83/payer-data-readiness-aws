@@ -67,11 +67,11 @@ def secret_values(root: Path, spec: dict) -> dict[str, tuple[str, list[str]]]:
             if not files:
                 continue
             bundle = {p.stem: p.read_text() for p in files}
-            value = json.dumps(bundle, sort_keys=True)
+            keys = {c: key_init.check_pem(f"{name}[{c}]", pem) for c, pem in bundle.items()}
+            value = json.dumps({c: key_init.compact(k) for c, k in keys.items()}, sort_keys=True, separators=(",", ":"))
             if len(value.encode()) > key_init.MAX_SECRET_BYTES:
                 raise ValueError(f"{name}: {len(files)} keys exceed a secret's {key_init.MAX_SECRET_BYTES} bytes")
-            out[name] = (value, [key_init.thumbprint(key_init.check_pem(f"{name}[{c}]", pem))
-                                 for c, pem in sorted(bundle.items())])
+            out[name] = (value, [key_init.thumbprint(k) for _, k in sorted(keys.items())])
     return out
 
 

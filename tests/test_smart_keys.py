@@ -220,6 +220,25 @@ class StoreTest(unittest.TestCase):
         versions = self.sm.list_secret_version_ids(SecretId=self.arns["admin-patient-access"])["Versions"]
         self.assertEqual(len(versions), 1)
 
+    def test_c1_the_keys_of_every_provider_fit_one_secret_and_come_back(self):
+        # 300 providers at 1x (docs/results.md upstream): their PEM files alone are about 100 KB
+        key = pem()
+        (self.root / "keys").mkdir()
+        for i in range(300):
+            (self.root / "keys" / f"provider-PRV{i:07d}.pem").write_text(key)
+        pems = {p.stem: p.read_text() for p in (self.root / "keys").glob("provider-*.pem")}
+        self.assertGreater(len(json.dumps(pems).encode()), key_init.MAX_SECRET_BYTES)
+        value, prints = smart_keys.secret_values(self.root, SPEC)["providers"]
+        self.assertLess(len(value.encode()), key_init.MAX_SECRET_BYTES / 2)
+        self.assertEqual(len(prints), len(pems))
+        self.assertEqual({c: key_init.expand(c, v) for c, v in json.loads(value).items()}, pems)
+
+    def test_c1_a_damaged_compact_key_is_refused_unshown(self):
+        for bad in ("p384:", "p384:AAAA", "p384:" + "!" * 64, "p384:" + "A" * 64):
+            with self.subTest(bad), self.assertRaises(key_init.KeyError_) as e:
+                key_init.expand("X", bad)
+            self.assertNotIn(bad[5:] or "p384:", str(e.exception))
+
     def test_unknown_or_missing_arns_refused(self):
         self.write("keys/admin-patient-access.pem", pem())
         with self.assertRaises(ValueError):
