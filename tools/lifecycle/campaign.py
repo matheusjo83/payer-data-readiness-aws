@@ -641,6 +641,12 @@ def second_execution_gate(prev: Path | None, allocation_usd: float, billed_usd: 
 
 
 def stage_deploy(ctx: Context) -> str:
+    # the fetched inputs live in a temporary folder that is removed on success, failure and refusal
+    with tempfile.TemporaryDirectory(prefix="pdr-inputs-") as tmp:
+        return deploy_with_inputs(ctx, Path(tmp))
+
+
+def deploy_with_inputs(ctx: Context, inputs_dir: Path) -> str:
     a = ctx.args
     spec = SPECS.get(a.campaign)
     ctx.guard("campaign known to the controller", spec is not None, f"{a.campaign} has no controller spec")
@@ -668,8 +674,7 @@ def stage_deploy(ctx: Context) -> str:
               "is required (0.8-86)")
     # 0.8-24: the workload's external files first. One that is missing or not the locked one stops the
     # campaign here, before the lease, the registry entry and any resource.
-    inputs_tmp = tempfile.TemporaryDirectory(prefix="pdr-inputs-")  # removed on every way out of this stage
-    inputs_dir, input_files = Path(inputs_tmp.name), campaign_inputs.lock()
+    input_files = campaign_inputs.lock()
     try:
         ctx.record["inputs"] = campaign_inputs.fetch(inputs_dir, input_files)
     except campaign_inputs.InputError as exc:
@@ -755,7 +760,6 @@ def stage_deploy(ctx: Context) -> str:
         ctx.record["inputs"] = campaign_inputs.upload(s3, names["input"], dep, inputs_dir, input_files, ctx.check_cancel)
     except (campaign_inputs.InputError, OSError) as exc:
         raise Recovery(f"workload inputs not uploaded: {exc}") from exc
-    inputs_tmp.cleanup()
     ctx.record["phase"] = "applied"
     handoff = lease_handoff(lease.renew())  # the TTL now covers the run jobs (A-77)
     ctx.record["lease_handoff"] = handoff

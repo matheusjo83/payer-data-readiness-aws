@@ -4,6 +4,25 @@ Recorded 2026-12-22, offline, under D-105. **No AWS resource created or changed 
 **simulation** on one workstation and proves nothing about AWS itself. The rc.5 result is unchanged: a functional failure.
 Equivalence stays **NOT SHOWN EQUIVALENT**.
 
+## 0. Executive summary
+
+| Question | Answer |
+|---|---|
+| Contracts reviewed | 15: the 11 workload tasks (85 requirements, 0 missing) and deploy, export, destroy and audit. Also 487 rows of the IAM matrix, 0 mismatches |
+| Blockers | 2 found, 2 fixed: the inputs (0.8-24) and the size of the provider keys (0.8-91). A third candidate, `wal2json` on RDS (0.8-93), does not block at today's default version |
+| Tasks | 11 of 11 passed at the first try, locally (section 4) |
+| Origin of variables and files | the rendered task definitions; the 8 files from the lock (section 5) |
+| Inputs through S3 | uploaded by the controller's own code as the deploy role, checked as the run role, read by the tasks as the task role (simulated S3) |
+| IAM | no change: `s3:PutObject` for the deploy role and `s3:GetObject` for the run and task roles are already granted |
+| Synthea, lakehouse, dbt, SMART | all ran whole: dbt 396 passed, 6 warnings, 0 errors; keys of 308 clients stored |
+| Negative tests | 3 of 3 stopped before `synthea` started |
+| Left to AWS | Fargate, S3 and Secrets Manager themselves, `wal2json` on RDS, timings |
+
+**Was anything supplied by hand?** No file and no variable of a task. The task definitions, inputs, permissions and secrets came from
+Terraform and the controller. One database setting did: the first runs allowed `wal2json` explicitly on PostgreSQL 16.16,
+which the infrastructure does not do. The run was therefore repeated on 16.13, RDS's default, **without that setting**.
+The other settings (TLS forced, logical decoding, the WAL limit) are in Terraform's parameter groups.
+
 ## 1. Result
 
 | # | Finding | Would it stop C1? | State |
@@ -71,6 +90,10 @@ The stages around the workload:
 - Not run: the uncorrected key writer. Finding 2 is shown by the size of the 300 keys and by a mutation that restores the PEM form.
 - Repeated whole with root-owned, empty key volumes for the writer, in case Fargate mounts the image's undeclared volumes that
   way: passed as well, 11 tasks, 815 requests, 0 denied.
+- **Final run, PostgreSQL 16.13 with no plugin setting**: passed, 11 tasks at the first try, 815 requests, 0 denied;
+  dbt 396 passed, 6 warnings, 0 errors.
+- One attempt before it failed at `cdc-sync` because of the stand-in: a plugin built for 16.16 does not load in 16.13. The run
+  now uses the build of the same `wal2json` 2.7 made before 16.15. RDS ships its own build.
 - Raw results and checksums are kept in the owner-only evidence folder (`r1-contract-2026-12-22`).
 
 Substitutions, all of them:
@@ -80,7 +103,7 @@ Substitutions, all of them:
 | Fargate | `docker run` from the task definition, with the variables Fargate documents (region, credentials and metadata URI). 12 GB of memory instead of 16 | Fargate's own volumes and network |
 | S3, Secrets Manager | moto behind a TLS front at the real host names, on `169.254.170.2` for the task credentials. The front evaluates each request against the caller's rendered policies and answers 403 otherwise | the services themselves, and AWS's own policy evaluation. moto does not check an upload's SHA-256; S3 does |
 | Certificate authorities | a run-only CA mounted as the trust store | — |
-| RDS PostgreSQL 16 | the pinned PostgreSQL 16.16 images: TLS forced, an empty database, a master user that is not a superuser, `wal2json` **allowed explicitly** | `wal2json` on RDS itself, whose default is 16.13 (0.8-93) |
+| RDS PostgreSQL 16 | PostgreSQL 16.13, RDS's default: the parameters of Terraform, an empty database, a master user that is not a superuser, the public `wal2json` 2.7 package | `wal2json` on RDS itself: the version query is not a functional proof (0.8-93) |
 | Step Functions | the repository's interpreter; the 60 s before a retry are not waited | the service |
 
 Nothing else is supplied. `pdr-step` still refuses every emulator setting.
@@ -123,29 +146,41 @@ AWS cost. The NDC snapshot differs from the one of earlier local runs (2026-12-0
   but these pages do not mention the parameter, so RDS may already allow it.
 - **Answered 2026-12-22** with two read-only queries in us-east-1, authorized by the owner. The default minor version for 16 is
   **16.13**, before the change. The `postgres16` family lists 420 parameters and not this one.
-- So `cdc-sync` is not expected to be refused, and nothing is changed. It is still unproven in AWS. The local run used 16.16
-  with the plugin allowed, a different minor version from the campaign's.
+- So `cdc-sync` is not expected to be refused, and nothing is changed. The version query is **not a
+  functional proof** of the plugin on RDS: only `cdc-sync` in the campaign gives it. Locally it works on 16.13 (section 4).
 - AWS can move the default. Go/no-go check: the default for 16 must be below 16.15. Otherwise stop and decide before any deploy.
 
-## 7. Backlog items read again for C1
+**Should the campaign pin 16.13?** Evaluated, **not recommended now**; no infrastructure changed.
 
-| Item | Decision |
+| | Keep `16` with the go/no-go check | Pin `16.13` |
+|---|---|---|
+| Version used today | 16.13 | 16.13 |
+| If AWS moves the default | the check stops the campaign at no cost | nothing changes; `cdc-sync` keeps working |
+| Security | follows AWS's default | stays without the fixes of 16.14, 16.15 and 16.16, several of them CVEs. The exposure is small: private subnets, synthetic data, a few hours |
+| Support | AWS's choice | available today; [end of standard support on RDS 2027-03-31](https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-release-calendar.html) |
+| Work | none | the module's validation, its tests and the contract run again |
+
+The pin is the prepared fallback if the check fails and the campaign cannot wait. In the long run the plugin must be shown to work
+on a current minor version, which is a question for C2.
+
+## 7. Open backlog items, and why they do not block C1
+
+| Item | Why C1 can run without it |
 |---|---|
-| 0.8-72 `RunTask` with propagated tags | closed as a risk for C1: tasks started in AWS in rc.5 with the same role and setting |
-| 0.8-30 smoke job of 55 minutes | kept: rc.5 needed 32 to 48 s to start a task; the 11 tasks fit |
-| 0.8-69 sweep does not wait for RDS | not blocking: the sweep is the fallback, and `terraform destroy` passed in rc.5 |
-| 0.8-71 bucket tags after creation | not blocking: 130 of 130 created in rc.5 |
-| 0.8-23 server certificate not verified | not blocking: TLS is still required |
-| 0.8-08, 0.8-38, 0.8-56 to 0.8-61 | not blocking: audit extras, metrics and editorial work |
-| 0.8-16, 0.8-06, 0.8-17, 0.8-49 | C2 or C3 only |
-| 0.8-90 mutation runner | #111 |
+| 0.8-93 `wal2json` on RDS | default 16.13 is not affected; checked again in the go/no-go |
+| 0.8-72 `RunTask` with propagated tags | five tasks started in AWS in rc.5 with the same role and setting |
+| 0.8-30 smoke job of 55 minutes | rc.5 needed 32 to 48 s to start a task; the 11 tasks are estimated at 25 to 40 min |
+| 0.8-68 recovery waits for the lease | affects the time of a recovery, not the run; 0.8-69 the same: the sweep is the fallback, and the destroy passed in rc.5 |
+| 0.8-71 bucket tags after creation | 130 of 130 resources created in rc.5 |
+| 0.8-23 server certificate not verified; 0.8-27 retries of the credentials step | hardening: TLS is required, and the step works |
+| 0.8-05, 0.8-38 Cost Explorer and database metrics | no required indicator needs them; billing is reconciled by hand |
+| 0.8-08 Access Analyzer in the audit | best effort for C1, required for C2 |
+| 0.8-11 watchdog reservation | the watchdog stays disabled; the owner is present until the audit ends |
+| 0.8-40, 0.8-42, 0.8-57 to 0.8-61 | editorial work on the evidence kit and report |
+| 0.8-06, 0.8-09, 0.8-10, 0.8-16, 0.8-17, 0.8-49 | C2 or C3 only |
+| Two retries after any task error (ADR 0003) | costs minutes in a failure, never a wrong result |
 
 ## 8. Before rc.6
 
-1. Merge #112, #111 and this change, each with green CI.
-2. In the go/no-go, repeat the version query of 0.8-93.
-3. The owner approves this review and the contract run.
-4. Then, each under its own authorization: the candidate, its tag, the image publication (whose vulnerability scan may find
-   something new) and the campaign.
-
-What only AWS can show stays open: Fargate's volumes, S3 and Secrets Manager themselves, `wal2json` on RDS, and timings.
+1. The owner approves this review and the contract run, and merges this change.
+2. The consolidated authorization, in the [rc.6 package](rc6-authorization-package.md).

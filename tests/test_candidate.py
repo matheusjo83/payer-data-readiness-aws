@@ -181,6 +181,14 @@ class NeverAReleaseTest(unittest.TestCase):
         self.assertEqual((model["budget"]["allocations_usd"]["total"], model["budget"]["allocations_usd"]["contingency"],
                           model["budget"]["allocations_usd"]["smoke_test"]), (50, 15, 4))
 
+    def test_repository_rc6_may_spend_what_the_allocation_leaves(self):
+        g = json.loads((ROOT / "release-gates.json").read_text())
+        allocation = json.loads((ROOT / "cost/cost-model.json").read_text())["budget"]["allocations_usd"]["smoke_test"]
+        c1 = [c for c in g["candidates"] if "C1-smoke" in c["campaigns"]]
+        rc6 = next(c for c in c1 if c["version"] == "v0.8.0-rc.6")
+        earlier = [c for c in c1 if int(c["version"].rsplit(".", 1)[1]) < 6]
+        self.assertEqual(rc6["max_authorized_aws_spend_usd"], round(allocation - sum(c["recorded_aws_spend_usd"] for c in earlier), 2))
+
     def test_ledger_keeps_estimated_and_billed_apart(self):
         """D-105: the ledger's estimates repeat the booked figures of the release gates; a billed
         amount is only in `billed`."""

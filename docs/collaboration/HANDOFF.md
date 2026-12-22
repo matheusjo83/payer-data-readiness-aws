@@ -8,6 +8,7 @@
   Export, destroy and audit succeeded; registry `audited-clean`, lease released, independent audit clean. No retry.
 - rc.5 retired with USD 0.16 recorded (D-105); C1 balance USD 3.32.
 - Done offline: 0.8-24, 0.8-91, the preventive review and the new R-1 ([review](../evidence/v0.8.0/c1-contract-review.md)).
+- rc.6 is `proposed`, with its [package](../evidence/v0.8.0/rc6-authorization-package.md) (cap USD 3.32).
 - **Next:** the owner's review. 0.8-93 (`wal2json` on RDS) is answered: the default version is 16.13, not affected; repeat the
   query in the go/no-go.
 - **Blocked:** any new candidate until the owner approves the review and the contract run; execution 2, C2, C3.

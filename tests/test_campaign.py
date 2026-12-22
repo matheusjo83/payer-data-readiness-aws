@@ -973,6 +973,23 @@ class StageTest(unittest.TestCase):
         self.assertEqual((rec["outcome"], rec["phase"], rec["apply_started"]), ("recovery", "inputs", True))
         self.assertEqual(self.lease(rec["deployment_id"])["status"], "held")
 
+    def test_c24_no_downloaded_input_is_left_after_success_failure_or_refusal(self):
+        real, made = K.tempfile.TemporaryDirectory, []
+
+        def tracked(*a, **k):
+            made.append(real(*a, **k))
+            return made[-1]
+        changed = {**INPUT_DATA, "https://inputs.example/jar": b"synthex"}
+        for i, (outcome, env, data) in enumerate((("success", {}, INPUT_DATA), ("recovery", {"FAKE_APPLY": "fail"}, INPUT_DATA),
+                                                  ("refused", {}, changed))):
+            with self.subTest(outcome), mock.patch.object(K.tempfile, "TemporaryDirectory", tracked), mock.patch.dict(os.environ, env):
+                self.input_data = data
+                for o in self.s3.list_objects_v2(Bucket=STATE_BUCKET).get("Contents", []):  # an empty registry each time
+                    self.s3.delete_object(Bucket=STATE_BUCKET, Key=o["Key"])
+                _code, rec = self.deploy(token=f"t{i}9z")
+                self.assertEqual(rec["outcome"], outcome, rec.get("reason"))
+                self.assertEqual([Path(d.name).exists() for d in made if "pdr-inputs-" in d.name], [False] * (i + 1))
+
     def test_c24_smoke_starts_nothing_without_the_locked_inputs(self):
         dep, prefix, _ = self.deployed()
         key = f"staged/{dep}/synthea/s.jar"

@@ -48,9 +48,11 @@ from tools.lifecycle import campaign as K
 NET, SUBNET, EDGE_IP = "pdr-contract", "169.254.170.0/24", "169.254.170.2"  # the ECS endpoint's address
 EDGE_IMAGE = "pdr-contract-edge:local"
 # RDS's default minor version for PostgreSQL 16 (read-only query, 2026-12-22), for both databases;
-# wal2json comes from the pinned legacy image, as on RDS it comes with the engine.
+# wal2json 2.7, upstream's version, in the build made before 16.15 (a newer build does not load in 16.13);
+# RDS ships its own build with the engine.
 RDS_IMAGE = "postgres@sha256:5d143123fdf80462d1778cd4f24b9f7ca13c87174bca19141fb194c5a1ebca59"  # 16.13
 DB_IMAGE = "pdr-contract-db:local"
+WAL2JSON = "postgresql-16-wal2json=2.7-1.pgdg13+1"
 LABEL = "pdr.contract=1"
 GITHUB_ROLES = {"github-deploy": "deploy", "github-run": "run"}
 
@@ -127,9 +129,9 @@ class Run:
         docker("network", "connect", "--ip", EDGE_IP, *(x for h in hosts for x in ("--alias", h)), NET, "pdr-contract-edge")
         self.port = docker("port", "pdr-contract-edge", "443").stdout.split(":")[-1].strip()
         (self.work / "pg_hba.conf").write_text("local all all trust\nhostssl all all all scram-sha-256\n")
-        so = "/usr/lib/postgresql/16/lib/wal2json.so"
         subprocess.run(["docker", "build", "-q", "-t", DB_IMAGE, "-"], check=True, capture_output=True, text=True,
-                       input=f"FROM {RDS_IMAGE}\nCOPY --from=pdr-legacy-db:local {so} {so}\n")
+                       input=f"FROM {RDS_IMAGE}\nRUN cd /tmp && apt-get update -qq && apt-get download -qq {WAL2JSON} "
+                             "&& dpkg -x *.deb / && rm *.deb\n")
         for db, host in dbs.items():
             extra = (["-c", "wal_level=logical", "-c", "max_slot_wal_keep_size=1024"] if db == "legacy" else [])
             docker("run", "-d", "--name", f"pdr-contract-{db}", "--label", LABEL, "--network", NET, "--network-alias", host,
