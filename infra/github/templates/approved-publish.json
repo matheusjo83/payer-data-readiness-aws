@@ -2,10 +2,10 @@
   "file": "infra/github/templates/publish.yml",
   "activate_as": ".github/workflows/publish.yml",
   "sha256": "5f69889a157d081ac77c33bc8d2ef1835a2c80895a264e4da9298b9e093fa3d9",
-  "status": "approved for block O-2 of v0.8.0-rc.5 (D-104): the template is unchanged (same SHA-256), the manifest now names rc.5 at its pinned commit. The tag is the owner's step",
+  "status": "approved for the publication of v0.8.0-rc.6 (D-106): the template is unchanged (same SHA-256), the manifest names rc.6 at its pinned commit. The approval of the aws-publish environment stays the owner's step",
   "candidate": {
-    "version": "v0.8.0-rc.5",
-    "commit": "7b035126f7f3e9a96bd983938f3f243d4cf853fa"
+    "version": "v0.8.0-rc.6",
+    "commit": "727e1de259b6b2abf77c2e553fa66951057ce218"
   },
   "history": [
     {
@@ -31,6 +31,12 @@
       "commit": "505032b25527b97d05c77fa76d57b1b8713150a9",
       "sha256": "5f69889a157d081ac77c33bc8d2ef1835a2c80895a264e4da9298b9e093fa3d9",
       "status": "retired (D-102)"
+    },
+    {
+      "version": "v0.8.0-rc.5",
+      "commit": "7b035126f7f3e9a96bd983938f3f243d4cf853fa",
+      "sha256": "5f69889a157d081ac77c33bc8d2ef1835a2c80895a264e4da9298b9e093fa3d9",
+      "status": "retired (D-105); published, C1 execution 1 of run 51160080592 failed functionally"
     }
   ],
   "note": "The SHA-256 of the template at the candidate's commit. The active file is a byte-for-byte copy; check_repo.py refuses the OIDC rules' exception otherwise (B4), and candidate.py refuses the candidate otherwise (ADR 0011)."
