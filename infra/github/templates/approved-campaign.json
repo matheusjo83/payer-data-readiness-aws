@@ -2,10 +2,10 @@
   "file": "infra/github/templates/campaign.yml",
   "activate_as": ".github/workflows/campaign.yml",
   "sha256": "27d9085cedc5c7af96a391f5fd803bf42283cdc44df4c9af9726e7179df1e5a9",
-  "status": "unchanged since v0.8.0-rc.5 (same SHA-256); the manifest names v0.8.0-rc.6 at its pinned commit (D-106). The approval of the aws-campaign environment stays the owner's step",
+  "status": "unchanged since v0.8.0-rc.6 (same SHA-256); the manifest names v0.8.0-rc.7 at its pinned commit (D-108). The approval of the aws-campaign environment stays the owner's step",
   "candidate": {
-    "version": "v0.8.0-rc.6",
-    "commit": "727e1de259b6b2abf77c2e553fa66951057ce218"
+    "version": "v0.8.0-rc.7",
+    "commit": "1116f197239e9bc86f337af4dae81483a75d6def"
   },
   "history": [
     {
@@ -37,6 +37,12 @@
       "commit": "7b035126f7f3e9a96bd983938f3f243d4cf853fa",
       "sha256": "27d9085cedc5c7af96a391f5fd803bf42283cdc44df4c9af9726e7179df1e5a9",
       "status": "retired (D-105); C1 execution 1 of run 51160080592 failed functionally at synthea (0.8-24); destroyed, audited-clean"
+    },
+    {
+      "version": "v0.8.0-rc.6",
+      "commit": "727e1de259b6b2abf77c2e553fa66951057ce218",
+      "sha256": "27d9085cedc5c7af96a391f5fd803bf42283cdc44df4c9af9726e7179df1e5a9",
+      "status": "retired (D-107); C1 execution 1 of run 51185400363 failed functionally, refused by the permissions boundary (0.8-95); destroyed, audited-clean"
     }
   ],
   "note": "The SHA-256 of the template at the candidate's commit. The active file is a byte-for-byte copy; check_repo.py refuses the activation exception otherwise (B4), and candidate.py refuses the candidate otherwise (ADR 0011). It replaces the A1b validation-only copy at the same path."
