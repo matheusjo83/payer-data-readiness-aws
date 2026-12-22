@@ -1606,3 +1606,12 @@ Figures are measured unless marked as estimates.
 
 - One authorized dispatch (run 51160080592): deploy 130/130, `seed` and `pbm` passed, `synthea` failed (0.8-24). Destroy
   130/130, audit clean, lease released. Estimate about USD 0.16. NOT SHOWN EQUIVALENT unchanged.
+
+## 2026-12-22 — Claude Code (0.8-24, preventive review of C1, new R-1)
+
+- 0.8-24: locked inputs fetched and checked before the lease, uploaded after the apply, checked on S3 before the first task and
+  again in the task; `PDR_INPUTS` in the task definitions. No IAM or workflow change.
+- The [review](../evidence/v0.8.0/c1-contract-review.md) found a second blocker (0.8-91, provider keys over the secret size
+  limit, fixed), a collector gap (0.8-92, fixed) and an open question (0.8-93, `wal2json` on RDS 16.15 and later).
+- `tools/contract/`: the static requirements check and R-1 from the rendered contract; passed as a simulation, 11 tasks.
+- [Validation evolution](../evidence/v0.8.0/c1-validation-evolution.md) for the articles. No AWS operation.

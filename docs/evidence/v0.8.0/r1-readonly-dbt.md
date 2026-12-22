@@ -1,5 +1,8 @@
 # R-1: the C1 workload under a read-only root, locally
 
+> **Superseded 2026-12-22** by the [contract run](c1-contract-review.md): this run was given its inputs and `PDR_INPUTS` by hand,
+> which the deployed task never had, and it did not run the SMART key writer.
+
 Recorded 2026-12-22. Authorized by the owner on 2026-12-21. Local only: an internal Docker network with no route out,
 no AWS endpoint and no credential. The figures are **measured** on one workstation (x86_64, 20 CPUs). Equivalence stays
 **NOT SHOWN EQUIVALENT**.
