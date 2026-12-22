@@ -709,6 +709,9 @@ def has_moto() -> bool:
 def run_tests(tests: tuple[str, ...], work: Path) -> bool:
     """True when the tests pass in the copy `work`."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
+    # 0.8-90: a copy is reused, and Python accepts a .pyc by the source's size and mtime in whole
+    # seconds: a mutant of the same size written in the same second ran the previous mutant's code
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     r = subprocess.run([sys.executable, "-m", "unittest", *tests], cwd=work, env=env,
                        capture_output=True, text=True, timeout=900)
     return r.returncode == 0
