@@ -48,7 +48,6 @@ import math
 import os
 import re
 import secrets
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -669,7 +668,8 @@ def stage_deploy(ctx: Context) -> str:
               "is required (0.8-86)")
     # 0.8-24: the workload's external files first. One that is missing or not the locked one stops the
     # campaign here, before the lease, the registry entry and any resource.
-    inputs_dir, input_files = Path(tempfile.mkdtemp(prefix="pdr-inputs-")), campaign_inputs.lock()
+    inputs_tmp = tempfile.TemporaryDirectory(prefix="pdr-inputs-")  # removed on every way out of this stage
+    inputs_dir, input_files = Path(inputs_tmp.name), campaign_inputs.lock()
     try:
         ctx.record["inputs"] = campaign_inputs.fetch(inputs_dir, input_files)
     except campaign_inputs.InputError as exc:
@@ -755,7 +755,7 @@ def stage_deploy(ctx: Context) -> str:
         ctx.record["inputs"] = campaign_inputs.upload(s3, names["input"], dep, inputs_dir, input_files, ctx.check_cancel)
     except (campaign_inputs.InputError, OSError) as exc:
         raise Recovery(f"workload inputs not uploaded: {exc}") from exc
-    shutil.rmtree(inputs_dir, ignore_errors=True)
+    inputs_tmp.cleanup()
     ctx.record["phase"] = "applied"
     handoff = lease_handoff(lease.renew())  # the TTL now covers the run jobs (A-77)
     ctx.record["lease_handoff"] = handoff
