@@ -690,6 +690,7 @@ locals {
           "secretsmanager:PutSecretValue", "secretsmanager:UpdateSecretVersionStage",
           "ecs:RunTask", "ecs:StopTask", "ecs:DescribeTasks", "iam:PassRole",
           "events:PutTargets", "events:PutRule", "events:DescribeRule", "lambda:InvokeFunction", "states:StartExecution",
+          "states:ListExecutions", # 0.8-95: a state machine first looks for another run of itself (OneRunAtATime)
           "ec2:CreateNetworkInterface", "ec2:DescribeNetworkInterfaces", "ec2:DeleteNetworkInterface",
           "ec2:AssignPrivateIpAddresses", "ec2:UnassignPrivateIpAddresses", "sns:Publish", "cloudwatch:PutMetricData",
         ]
@@ -730,10 +731,11 @@ locals {
         NotResource = ["arn:${local.p}:ecr:${local.reg}:${local.acct}:repository/pdr-*"]
       },
       {
-        # Work is started only on campaign definitions, functions and state machines (never the watchdog).
+        # Work is started, and runs are listed, only on campaign definitions, functions and state machines
+        # (never the watchdog).
         Sid    = "DenyWorkOutsideCampaign"
         Effect = "Deny"
-        Action = ["ecs:RunTask", "lambda:InvokeFunction", "states:StartExecution"]
+        Action = ["ecs:RunTask", "lambda:InvokeFunction", "states:ListExecutions", "states:StartExecution"]
         NotResource = concat(
           [for c in local.campaign_prefixes : "arn:${local.p}:ecs:${local.reg}:${local.acct}:task-definition/${c}*"],
           [for c in local.campaign_prefixes : "arn:${local.p}:lambda:${local.reg}:${local.acct}:function:${c}*"],

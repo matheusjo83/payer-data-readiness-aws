@@ -3,7 +3,9 @@
 
 NEEDS is written from the code each step runs; the other side is the rendered contract
 (render.py). A variable, secret, bucket permission or role the infrastructure does not provide is
-reported by step, before any image is built. Run by tools/terraform/check.sh.
+reported by step, before any image is built. Every campaign role carries the permissions boundary
+of the guardrails root, so a permission counts only when the role's policy and the boundary both
+allow it (0.8-95). Run by tools/terraform/check.sh.
 
     python tools/contract/requirements.py [--contract FILE] [--markdown]
 """
@@ -22,7 +24,7 @@ sys.path.insert(0, str(ROOT / "adapters"))
 
 from pdr_adapters import artifacts, inputs
 
-from tools.checks import iam_eval
+from tools.checks import iam_eval, iam_render
 from tools.lifecycle import campaign as K
 
 LEGACY = {f"LEGACY_PG_{k}" for k in ("HOST", "DBNAME", "SSLMODE", "USER", "PASSWORD")}
@@ -39,8 +41,57 @@ NEEDS = {
 }
 
 
+# Calls a state makes itself (no task): resource -> (action, parameter that holds the ARN).
+STATE_CALLS = {"aws-sdk:sfn:listExecutions": ("states:ListExecutions", "StateMachineArn"),
+               "lambda:invoke": ("lambda:InvokeFunction", "FunctionName")}
+
+
+def boundary() -> dict:
+    return json.loads(iam_render.SNAPSHOT.read_text())["boundary"]
+
+
 def allowed(contract: dict, role: str, action: str, arn: str, ctx: dict | None = None) -> bool:
-    return iam_eval.evaluate([contract["policies"][role]], action, arn, ctx or {}).result == iam_eval.ALLOW
+    ctx = {"aws:RequestedRegion": contract["region"], **(ctx or {})}
+    return all(iam_eval.evaluate([p], action, arn, ctx).result == iam_eval.ALLOW
+               for p in (contract["policies"][role], contract.get("boundary") or boundary()))
+
+
+def call_problems(c: dict) -> list[tuple[str, str, str]]:
+    """(state machine, state, problem) for the calls the state machines make themselves."""
+    out = []
+    for machine, definition in sorted(c["machines"].items()):
+        for name, state in definition["States"].items():
+            resource = str(state.get("Resource", "")).split(":::", 1)[-1]
+            if state["Type"] in ("Parallel", "Map"):
+                out.append((machine, name, "nested states are not covered by this check"))
+            if state["Type"] != "Task" or resource == "ecs:runTask.sync":
+                continue
+            if resource not in STATE_CALLS:
+                out.append((machine, name, f"no entry in STATE_CALLS for {resource}"))
+                continue
+            action, parameter = STATE_CALLS[resource]
+            arn = state["Parameters"].get(parameter)
+            if state["Parameters"].get(f"{parameter}.$") == "$$.StateMachine.Id":  # the run's own machine
+                arn = f"arn:aws:states:{c['region']}:{c['account']}:stateMachine:{c['name_prefix']}-{machine}"
+            if not arn:
+                out.append((machine, name, f"{parameter} is not known before the run"))
+            elif not allowed(c, "states", action, arn):
+                out.append((machine, name, f"the states role may not {action} (policy and boundary)"))
+    return out
+
+
+def ceiling_problems(c: dict) -> list[tuple[str, str, str]]:
+    """What a campaign role's own policy grants and the boundary refuses: a grant without effect."""
+    out = []
+    for role, policy in sorted(c["policies"].items()):
+        for st in policy["Statement"]:
+            if st["Effect"] != "Allow":
+                continue
+            ctx = {k: v for block in st.get("Condition", {}).values() for k, v in block.items()}
+            for action in iam_eval._list(st["Action"]):
+                out += [(role, st.get("Sid", "?"), f"the boundary refuses {action} on {arn}")
+                        for arn in iam_eval._list(st["Resource"]) if not allowed(c, role, action, arn.replace("*", "x"), ctx)]
+    return out
 
 
 def step_problems(c: dict, state: dict) -> tuple[str, str, list[str], list[str]]:
@@ -112,7 +163,7 @@ def main(argv=None) -> int:
             render.main(["--out", f"{tmp}/contract.json"])
             contract = json.loads(Path(tmp, "contract.json").read_text())
     rows = check(contract)
-    bad = [(m, s, p) for m, s, _, _, missing in rows for p in missing]
+    bad = [(m, s, p) for m, s, _, _, missing in rows for p in missing] + call_problems(contract) + ceiling_problems(contract)
     if args.markdown:
         print("| State machine | Step | Family | Needs | Delivered |\n|---|---|---|---|---|")
         for m, s, f, needs, missing in rows:

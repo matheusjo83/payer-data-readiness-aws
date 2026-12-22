@@ -468,5 +468,44 @@
       ]
     },
     "evidence": {}
+  },
+  "v0.8.0-rc.7": {
+    "tests": {
+      "ci-green": [
+        "ci/checks",
+        "ci/lint",
+        "ci/security",
+        "ci/terraform",
+        "ci/adapters"
+      ],
+      "security-scans": [
+        "ci/security",
+        "images/build"
+      ],
+      "policy-tests": [
+        "ci/terraform",
+        "ci/adapters"
+      ],
+      "lifecycle-simulation-success": [
+        "lifecycle[success]/verify"
+      ],
+      "lifecycle-simulation-failure": [
+        "lifecycle[failure]/verify"
+      ],
+      "lifecycle-simulation-cancel": [
+        "lifecycle[cancel]/verify"
+      ],
+      "lifecycle-simulation-timeout": [
+        "lifecycle[timeout]/verify"
+      ],
+      "release-gate-check": [
+        "ci/checks"
+      ],
+      "deploy-blocked-by-default": [
+        "ci/adapters",
+        "ci/checks"
+      ]
+    },
+    "evidence": {}
   }
 }

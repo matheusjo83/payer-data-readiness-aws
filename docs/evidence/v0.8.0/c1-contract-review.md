@@ -63,6 +63,9 @@ Static matrix, 11 steps (`requirements.py --markdown` prints every variable):
 | `dbt-build`, `dbt-coverage` | catalog, lakehouse, `DBT_TARGET` | delivered | delivered |
 | `fhir-clients` | catalog, lakehouse read, write to eight secrets, each value at most 64 KiB | permissions delivered; **value too large** | delivered |
 
+**Correction, 2026-12-22 (0.8-95):** this review missed that the permissions boundary refused `states:ListExecutions`, which the
+state machines call themselves; rc.6 failed there ([record](c1-rc6-execution-1.md)). The check now evaluates the boundary too.
+
 For every step the check also covers the states role (`RunTask`, `PassRole`), the execution role (each injected secret) and
 the read-only root with `/scratch`.
 

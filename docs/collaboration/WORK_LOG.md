@@ -1622,3 +1622,9 @@ Figures are measured unless marked as estimates.
   answered by two authorized read-only RDS queries: the default version is 16.13, not affected.
 - `tools/contract/`: the static requirements check and R-1 from the rendered contract; passed as a simulation, 11 tasks.
 - [Validation evolution](../evidence/v0.8.0/c1-validation-evolution.md) for the articles. No AWS resource created or changed.
+
+## 2026-12-22 — Claude Code (rc.6 execution 1, 0.8-95)
+
+- Published rc.6 and ran C1 once (D-106): inputs and `prepare` passed; the boundary refused `states:ListExecutions`. Teardown and
+  audits clean.
+- Fixed the boundary and the check that missed it; the read-only plan and the AWS policy simulator agree. Not applied.

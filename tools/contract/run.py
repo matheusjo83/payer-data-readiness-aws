@@ -317,7 +317,7 @@ def main(argv=None) -> int:
     args.out = args.out.resolve()
     args.out.mkdir(parents=True)
     workload = [(m, p) for m, p in K.SPECS["C1-smoke"].workload if not args.machines or m in args.machines]
-    contract = render.render("registry.example/pdr-pipeline@sha256:" + "0" * 64)
+    contract = render.render()
     (args.out / "contract.json").write_text(json.dumps(contract, indent=1, sort_keys=True) + "\n")
     result = {"schema": "pdr-contract-run/1", "class": "simulated", "started_at": dt.datetime.now(dt.UTC).isoformat(),
               "commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip(),
