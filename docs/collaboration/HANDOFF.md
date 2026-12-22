@@ -8,8 +8,9 @@
   Export, destroy and audit succeeded; registry `audited-clean`, lease released, independent audit clean. No retry.
 - rc.5 retired with USD 0.16 recorded (D-105); C1 balance USD 3.32.
 - Done offline: 0.8-24, 0.8-91, the preventive review and the new R-1 ([review](../evidence/v0.8.0/c1-contract-review.md)).
-- **Next:** the owner's review; then 0.8-93 (`wal2json` on RDS), which needs two read-only RDS queries.
-- **Blocked:** any new candidate until the owner approves the review and 0.8-93 is decided; execution 2, C2, C3.
+- **Next:** the owner's review. 0.8-93 (`wal2json` on RDS) is answered: the default version is 16.13, not affected; repeat the
+  query in the go/no-go.
+- **Blocked:** any new candidate until the owner approves the review and the contract run; execution 2, C2, C3.
 
 ## Verified checkpoint — 2026-12-21 (Claude Code, 0.8-75 accepted; rc.5 design proposed)
 

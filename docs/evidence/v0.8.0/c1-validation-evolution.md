@@ -27,7 +27,8 @@ Total booked USD 0.68, estimates. Billing is reconciled apart, in `cost/campaign
 ## 3. What the new validation found that AWS had not reached
 
 The key bundle (0.8-91) and the evidence pattern (0.8-92) sat behind the failure of rc.5. Fixing only `synthea` would have led
-at least one more candidate to fail, at the last step of the workload. `wal2json` on RDS (0.8-93) is still a question.
+at least one more candidate to fail, at the last step of the workload. `wal2json` on RDS (0.8-93) was a question
+that one read-only query answered: not affected at the current default version.
 
 ## 4. Effort
 
@@ -38,7 +39,7 @@ at least one more candidate to fail, at the last step of the workload. `wal2json
 | Retirement, corrections, review and contract run | 17:52 to 18:26 (Brasília), one session with Claude Code | measured, wall clock |
 | Contract run, whole workload | 3 min 14 s | measured |
 | Contract run, negative cases | under 1 min | measured |
-| AWS cost of the correction | USD 0.00 | measured: no AWS call |
+| AWS cost of the correction | USD 0.00 | measured: two read-only calls, no resource |
 | Owner's time | not recorded | not available |
 
 ## 5. Lessons

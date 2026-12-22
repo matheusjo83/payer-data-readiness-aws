@@ -1,6 +1,6 @@
 # C1: preventive review of the whole chain, and the contract run (new R-1)
 
-Recorded 2026-12-22, offline, under D-105. **No AWS operation, no tag, no image published.** Everything run here is a
+Recorded 2026-12-22, offline, under D-105. **No AWS resource created or changed (two read-only RDS queries), no tag, no image published.** Everything run here is a
 **simulation** on one workstation and proves nothing about AWS itself. The rc.5 result is unchanged: a functional failure.
 Equivalence stays **NOT SHOWN EQUIVALENT**.
 
@@ -10,7 +10,7 @@ Equivalence stays **NOT SHOWN EQUIVALENT**.
 |---|---|---|---|
 | 1 | **0.8-24**: the external inputs never reach the tasks | yes, at `synthea` (seen in AWS) and again at `load-terminology` | fixed offline |
 | 2 | **0.8-91**: the 300 provider keys exceed one secret (101,700 of 65,536 bytes) | yes, at `smart-key-writer`, after a passing lakehouse refresh | fixed offline |
-| 3 | **0.8-93**: RDS PostgreSQL 16.15 and later may refuse `wal2json` | possibly, at `cdc-sync` | **open**: needs two read-only queries |
+| 3 | **0.8-93**: RDS PostgreSQL 16.15 and later may refuse `wal2json` | not at today's default version (16.13) | answered 2026-12-22; a go/no-go check, no change |
 | 4 | 0.8-92: dbt's summary line not recognized by the collector | no; evidence lost from a passing run | fixed offline |
 
 No IAM change is needed: the deploy role may already write the input bucket, and the run and task roles may read it
@@ -37,7 +37,7 @@ Static matrix, 11 steps (`requirements.py --markdown` prints every variable):
 | `seed` | legacy database settings and secret | delivered | delivered |
 | `pbm` | the same; write to the artifacts prefix | delivered | delivered |
 | `synthea` | the Synthea jar; write to the artifacts prefix | **`PDR_INPUTS` missing** | delivered |
-| `cdc-sync` | both databases; lakehouse read and write; `wal2json` allowed by the server | settings delivered; plugin unknown | the same (0.8-93) |
+| `cdc-sync` | both databases; lakehouse read and write; `wal2json` allowed by the server | delivered; plugin unproven in AWS | the same; default version 16.13 (0.8-93) |
 | `load-fhir`, `load-pbm` | catalog, lakehouse, the artifacts of `synthea` and `pbm` | delivered | delivered |
 | `load-terminology` | catalog, lakehouse, ICD-10-CM and NDC files | **`PDR_INPUTS` missing** (it would have downloaded them, NDC unpinned) | delivered |
 | `views-check` | nothing external | delivered | delivered |
@@ -80,7 +80,7 @@ Substitutions, all of them:
 | Fargate | `docker run` from the task definition, with the variables Fargate documents (region, credentials and metadata URI). 12 GB of memory instead of 16 | Fargate's own volumes and network |
 | S3, Secrets Manager | moto behind a TLS front at the real host names, on `169.254.170.2` for the task credentials. The front evaluates each request against the caller's rendered policies and answers 403 otherwise | the services themselves, and AWS's own policy evaluation. moto does not check an upload's SHA-256; S3 does |
 | Certificate authorities | a run-only CA mounted as the trust store | — |
-| RDS PostgreSQL 16 | the pinned PostgreSQL 16.16 images: TLS forced, an empty database, a master user that is not a superuser, `wal2json` **allowed explicitly** | RDS's default for the plugin list (0.8-93) |
+| RDS PostgreSQL 16 | the pinned PostgreSQL 16.16 images: TLS forced, an empty database, a master user that is not a superuser, `wal2json` **allowed explicitly** | `wal2json` on RDS itself, whose default is 16.13 (0.8-93) |
 | Step Functions | the repository's interpreter; the 60 s before a retry are not waited | the service |
 
 Nothing else is supplied. `pdr-step` still refuses every emulator setting.
@@ -121,8 +121,11 @@ AWS cost. The NDC snapshot differs from the one of earlier local runs (2026-12-0
   [16.15 and 16.16](https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-versions.html). AWS documents
   [`wal2json` as supported](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.LogicalReplication.html),
   but these pages do not mention the parameter, so RDS may already allow it.
-- Not changed: a parameter RDS does not know would fail the apply. Two read-only calls decide it: the default minor version
-  (`describe-db-engine-versions`) and the parameter's default (`describe-engine-default-parameters`, family `postgres16`).
+- **Answered 2026-12-22** with two read-only queries in us-east-1, authorized by the owner. The default minor version for 16 is
+  **16.13**, before the change. The `postgres16` family lists 420 parameters and not this one.
+- So `cdc-sync` is not expected to be refused, and nothing is changed. It is still unproven in AWS. The local run used 16.16
+  with the plugin allowed, a different minor version from the campaign's.
+- AWS can move the default. Go/no-go check: the default for 16 must be below 16.15. Otherwise stop and decide before any deploy.
 
 ## 7. Backlog items read again for C1
 
@@ -140,7 +143,7 @@ AWS cost. The NDC snapshot differs from the one of earlier local runs (2026-12-0
 ## 8. Before rc.6
 
 1. Merge #112, #111 and this change, each with green CI.
-2. Decide 0.8-93 with the two read-only queries.
+2. In the go/no-go, repeat the version query of 0.8-93.
 3. The owner approves this review and the contract run.
 4. Then, each under its own authorization: the candidate, its tag, the image publication (whose vulnerability scan may find
    something new) and the campaign.
