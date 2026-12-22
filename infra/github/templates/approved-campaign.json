@@ -1,11 +1,11 @@
 {
   "file": "infra/github/templates/campaign.yml",
   "activate_as": ".github/workflows/campaign.yml",
-  "sha256": "58e8a688c4f08e3d815b427dec9620a58a876eb1c09e3cea588a8142fd419783",
-  "status": "approved for block O-3 of v0.8.0-rc.4 (D-99): the template is unchanged since rc.1 (same SHA-256), the manifest now names rc.4 at its pinned commit; enabling the workflow is the owner's step, and a C1 dispatch is the owner's",
+  "sha256": "27d9085cedc5c7af96a391f5fd803bf42283cdc44df4c9af9726e7179df1e5a9",
+  "status": "changed for v0.8.0-rc.5 by 0.8-86 (2026-12-22): the preflight hands the run budget to the deploy, which records it for the in-run cost guard. Approved with the owner's merge of the rc.5 preparation pull request; enabling the workflow and a C1 dispatch stay the owner's steps",
   "candidate": {
-    "version": "v0.8.0-rc.4",
-    "commit": "505032b25527b97d05c77fa76d57b1b8713150a9"
+    "version": "v0.8.0-rc.5",
+    "commit": null
   },
   "history": [
     {
@@ -25,6 +25,12 @@
       "commit": "d701c9dd0b3e4628765c4d0946851099371d386a",
       "sha256": "58e8a688c4f08e3d815b427dec9620a58a876eb1c09e3cea588a8142fd419783",
       "status": "retired (0.8-66, 0.8-70); C1 cycle 1 of run 49437070391 failed in deploy (state machine definition check)"
+    },
+    {
+      "version": "v0.8.0-rc.4",
+      "commit": "505032b25527b97d05c77fa76d57b1b8713150a9",
+      "sha256": "58e8a688c4f08e3d815b427dec9620a58a876eb1c09e3cea588a8142fd419783",
+      "status": "retired (D-102); C1 cycle 1 of run 49695437989's campaign failed and was recovered (0.8-79, D-101, audited-clean)"
     }
   ],
   "note": "The SHA-256 of the template at the candidate's commit. The active file is a byte-for-byte copy; check_repo.py refuses the activation exception otherwise (B4), and candidate.py refuses the candidate otherwise (ADR 0011). It replaces the A1b validation-only copy at the same path."

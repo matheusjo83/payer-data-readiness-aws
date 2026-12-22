@@ -74,6 +74,9 @@ jobs:
     permissions:
       contents: read
       actions: read  # execution 2: the first execution's stage records (artifacts of an earlier run)
+    outputs:
+      # 0.8-86: what this execution may spend (run_budget), for the deploy's registry entry and the in-run guard
+      run_limit_usd: ${{ steps.budget.outputs.run_limit_usd }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -123,6 +126,16 @@ jobs:
           if [ -n "$PREVIOUS_BILLED" ]; then extra+=(--previous-billed-usd "$PREVIOUS_BILLED"); fi
           python tools/lifecycle/campaign.py preflight --release "$RELEASE" --campaign "$CAMPAIGN" --account "$ACCOUNT" \
             --execution "$EXECUTION" "${extra[@]}" --out out
+      - name: Run budget (0.8-86), only from a successful preflight
+        id: budget
+        run: |
+          python - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          rec = json.load(open("out/preflight/preflight.json"))
+          budget = rec.get("run_budget") or {}
+          ok = rec.get("outcome") == "success" and budget.get("run_limit_usd") is not None
+          print(f"run_limit_usd={budget['run_limit_usd'] if ok else ''}")
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
@@ -166,7 +179,10 @@ jobs:
       - name: Lease, registry entry, checked plan, then apply under the lease
         env:
           PDR_ROLE_ARN: ${{ secrets.PDR_DEPLOY_ROLE_ARN }}
-        run: python tools/lifecycle/campaign.py deploy --release "$RELEASE" --campaign "$CAMPAIGN" --images images/digests.json --out out
+          RUN_LIMIT_USD: ${{ needs.preflight.outputs.run_limit_usd }}  # 0.8-86: empty or invalid is refused
+        run: |
+          python tools/lifecycle/campaign.py deploy --release "$RELEASE" --campaign "$CAMPAIGN" --images images/digests.json \
+            --run-limit-usd "$RUN_LIMIT_USD" --out out
       - name: Deployment ID (also when deploy failed, for destroy and audit)
         id: id
         if: always()

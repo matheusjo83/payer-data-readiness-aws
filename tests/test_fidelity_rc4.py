@@ -74,8 +74,15 @@ class ReadOnlyRootTest(unittest.TestCase):
             image = DOCKERFILE if fam["root"].startswith("/opt/upstream") else API_DOCKERFILE
             for d in ("keys", "gateway"):
                 self.assertIn(f'"{fam["root"]}/{d}"', image, fam["root"])
-        self.assertLess(DOCKERFILE.index("VOLUME ["), DOCKERFILE.index("ENTRYPOINT"))
-        self.assertNotIn("RUN ", DOCKERFILE[DOCKERFILE.index("VOLUME ["):])  # later RUN changes to a volume are lost
+        # The image is the last stage (0.8-81: perl-free, one layer): it declares the same volumes, after
+        # its last RUN (later RUN changes to a volume are lost); the first stage keeps the 0.8-83 order too.
+        stages = re.split(r"^(?=FROM )", DOCKERFILE, flags=re.MULTILINE)
+        full = next(s for s in stages if s.splitlines()[0].endswith(" AS full"))
+        for stage in (full, stages[-1]):
+            self.assertEqual(set(re.findall(r'"([^"]+)"', re.search(r"^VOLUME \[(.*)\]$", stage, re.MULTILINE).group(1))),
+                             declared)
+            self.assertLess(stage.index("VOLUME ["), stage.index("ENTRYPOINT"))
+            self.assertNotIn("RUN ", stage[stage.index("VOLUME ["):])
 
 
 def versioned_get_object_calls() -> list[str]:

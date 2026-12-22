@@ -16,8 +16,14 @@ REF = re.compile(r"([a-z0-9./_-]+:[A-Za-z0-9._-]+)@(sha256:[0-9a-f]{64})")
 class ImagesTest(unittest.TestCase):
     def test_every_base_is_pinned_and_locked(self):
         for dockerfile in (ROOT / "images").glob("*/Dockerfile"):
+            stages = {"scratch"}  # 0.8-81: an earlier stage of the same file, or the empty base, is not a base image
             for line in dockerfile.read_text().splitlines():
                 if line.startswith("FROM "):
+                    words = line.split()
+                    if len(words) == 4 and words[2].upper() == "AS":
+                        stages.add(words[3])
+                    if words[1] in stages - {words[-1]} or words[1] == "scratch":
+                        continue
                     m = REF.search(line)
                     self.assertIsNotNone(m, f"{dockerfile}: base not pinned by digest: {line}")
                     self.assertEqual(LOCK.get(m.group(1)), m.group(2), f"{dockerfile}: {m.group(1)} not as in upstream.lock")

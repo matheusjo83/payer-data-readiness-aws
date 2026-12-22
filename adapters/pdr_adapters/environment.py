@@ -24,8 +24,16 @@ DATABASES = {"LEGACY_PG_DSN": ("LEGACY_PG_", "payer_legacy"),
              "LAKEHOUSE_CATALOG": ("LAKEHOUSE_CATALOG_", "lakehouse")}
 
 
-def quote(value: str) -> str:
-    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+def bare(name: str, value: str) -> str:
+    """A libpq value without quotes. Upstream embeds both DSNs in DuckDB SQL string literals
+    (ingestion/lakehouse.py, cdc_legacy.py, cdc_reconcile.py, the dbt profile's attach path), where a
+    quoted value (host='x') ends the literal: found by the local run of R-1, 2026-12-22. A value that
+    libpq can only read quoted (whitespace, a single quote) is refused, never logged; RDS master
+    passwords contain neither. A backslash is escaped for libpq and is literal in the SQL string."""
+    if any(c.isspace() for c in value) or "'" in value:
+        raise ValueError(f"{name} contains whitespace or a single quote, which the DSN cannot carry "
+                         "inside upstream's SQL (value not shown)")
+    return value.replace("\\", "\\\\")
 
 
 def build_dsns(env: dict) -> list[str]:
@@ -41,7 +49,7 @@ def build_dsns(env: dict) -> list[str]:
         parts["sslmode"] = env.get(prefix + "SSLMODE") or ("verify-full" if root else "require")
         if root:
             parts["sslrootcert"] = root
-        env[name] = " ".join(f"{k}={quote(v)}" for k, v in parts.items() if v != "")
+        env[name] = " ".join(f"{k}={bare(prefix + k.upper(), v)}" for k, v in parts.items() if v != "")
         built.append(name)
     return built
 

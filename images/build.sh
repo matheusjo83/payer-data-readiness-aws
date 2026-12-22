@@ -32,20 +32,38 @@ build() {
 # prunes this builder's cache before its rebuild.
 PDR_BUILDER="${PDR_BUILDER:-pdr-build}"
 BUILDKIT="moby/buildkit:buildx-stable-1@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c"
-build_reproducible() {
-  local name="$1"; shift
+build_reproducible() {  # build_reproducible NAME TAG BUILD-ARGS...
+  local name="$1" tag="$2"; shift 2
   docker buildx inspect "$PDR_BUILDER" > /dev/null 2>&1 \
     || docker buildx create --name "$PDR_BUILDER" --driver docker-container --driver-opt "image=$BUILDKIT" > /dev/null
-  echo "== pdr-$name:local (SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH, builder $PDR_BUILDER)"
+  echo "== pdr-$name:$tag (SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH, builder $PDR_BUILDER)"
   docker buildx build --builder "$PDR_BUILDER" --provenance=false --build-arg "SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH" \
-    --output "type=docker,name=pdr-$name:local,rewrite-timestamp=true" "$@"
+    --output "type=docker,name=pdr-$name:$tag,rewrite-timestamp=true" "$@"
+}
+# 0.8-81: no image keeps a package of Debian's perl source (images/noperl.sh), and the
+# perl-free image has the configuration of the full one (images/noperl_derive.py same-config).
+# The pipeline and API Dockerfiles end with that stage; the images built from upstream's
+# Dockerfiles are derived from the built image (images/noperl_derive.py dockerfile).
+same_config() { python3 "$ROOT/images/noperl_derive.py" same-config "pdr-$1:full" "pdr-$1:local"; }
+derive_noperl() {
+  local name="$1"
+  docker tag "pdr-$name:local" "pdr-$name:full"
+  echo "== pdr-$name:local without perl (from pdr-$name:full)"
+  python3 "$ROOT/images/noperl_derive.py" dockerfile "pdr-$name:full" \
+    | docker buildx build --builder default --load --provenance=false -t "pdr-$name:local" -f - "$ROOT/images"
+  same_config "$name"
 }
 for name in "${@:-pipeline api dashboard legacy-db}"; do
   for n in $name; do
     case "$n" in
-      pipeline|api) build_reproducible "$n" -f "$ROOT/images/$n/Dockerfile" --build-context "upstream=$UP" "$ROOT" ;;
-      dashboard) build dashboard --build-context "python:3.12-slim=$PYTHON" -f "$UP/dashboard/Dockerfile" "$UP" ;;
-      legacy-db) build legacy-db --build-context "postgres:16=$POSTGRES" "$UP/legacy_db" ;;
+      pipeline|api)
+        build_reproducible "$n" local -f "$ROOT/images/$n/Dockerfile" --build-context "upstream=$UP" "$ROOT"
+        build_reproducible "$n" full -f "$ROOT/images/$n/Dockerfile" --build-context "upstream=$UP" --target full "$ROOT"
+        same_config "$n" ;;
+      dashboard) build dashboard --build-context "python:3.12-slim=$PYTHON" -f "$UP/dashboard/Dockerfile" "$UP"
+        derive_noperl dashboard ;;
+      legacy-db) build legacy-db --build-context "postgres:16=$POSTGRES" "$UP/legacy_db"
+        derive_noperl legacy-db ;;
       *) echo "unknown image $n" >&2; exit 2 ;;
     esac
   done

@@ -28,24 +28,52 @@ class DsnTest(unittest.TestCase):
 
     def test_built_from_parts_with_tls(self):
         env = {"LEGACY_PG_HOST": "db.internal", "LEGACY_PG_USER": "pdr_admin",
-               "LEGACY_PG_PASSWORD": "it's \\ secret", "PDR_PG_SSLROOTCERT": "/opt/certs/rds.pem"}
+               "LEGACY_PG_PASSWORD": "s3cr\\t#!", "PDR_PG_SSLROOTCERT": "/opt/certs/rds.pem"}
         self.assertEqual(environment.build_dsns(env), ["LEGACY_PG_DSN"])
         dsn = env["LEGACY_PG_DSN"]
-        self.assertIn("dbname='payer_legacy'", dsn)
-        self.assertIn("sslmode='verify-full'", dsn)
-        self.assertIn("sslrootcert='/opt/certs/rds.pem'", dsn)
-        self.assertIn(r"password='it\'s \\ secret'", dsn)
+        self.assertIn("dbname=payer_legacy", dsn)
+        self.assertIn("sslmode=verify-full", dsn)
+        self.assertIn("sslrootcert=/opt/certs/rds.pem", dsn)
+        self.assertIn(r"password=s3cr\\t#!", dsn)
         self.assertNotIn("LAKEHOUSE_CATALOG", env)
 
     def test_require_without_root_certificate(self):
         env = {"LAKEHOUSE_CATALOG_HOST": "c", "LAKEHOUSE_CATALOG_USER": "u", "LAKEHOUSE_CATALOG_PASSWORD": "p"}
         environment.build_dsns(env)
-        self.assertIn("sslmode='require'", env["LAKEHOUSE_CATALOG"])
-        self.assertIn("dbname='lakehouse'", env["LAKEHOUSE_CATALOG"])
+        self.assertIn("sslmode=require", env["LAKEHOUSE_CATALOG"])
+        self.assertIn("dbname=lakehouse", env["LAKEHOUSE_CATALOG"])
+
+    def test_r1_dsn_fits_in_upstreams_sql_literal(self):
+        """R-1 (2026-12-22): upstream writes ATTACH 'ducklake:postgres:{CATALOG}' and ATTACH '{PG_DSN}';
+        a quoted value ends the literal. The built DSN has no single quote; DuckDB parses the ATTACH."""
+        env = {"LAKEHOUSE_CATALOG_HOST": "catalog.internal", "LAKEHOUSE_CATALOG_USER": "lakehouse",
+               "LAKEHOUSE_CATALOG_PASSWORD": "Ab1\\x!#$%", "LEGACY_PG_HOST": "legacy.internal",
+               "LEGACY_PG_USER": "legacy", "LEGACY_PG_PASSWORD": "Zz9~^&*()"}
+        environment.build_dsns(env)
+        for name in ("LAKEHOUSE_CATALOG", "LEGACY_PG_DSN"):
+            self.assertNotIn("'", env[name])
+        try:
+            import duckdb
+        except ImportError:
+            self.skipTest("duckdb not installed")
+        con = duckdb.connect()
+        for sql in (f"ATTACH 'ducklake:postgres:{env['LAKEHOUSE_CATALOG']}' AS lake (DATA_PATH 'x/')",
+                    f"ATTACH '{env['LEGACY_PG_DSN']}' AS legacy (TYPE postgres, READ_ONLY)"):
+            with self.assertRaises(duckdb.Error) as caught:  # no server: fails to connect, never to parse
+                con.execute(sql)
+            self.assertNotIn("Parser Error", str(caught.exception))
+
+    def test_r1_values_the_sql_literal_cannot_carry_are_refused_unshown(self):
+        for value in ("it's", "p w", "tab\there"):
+            env = {"LEGACY_PG_HOST": "h", "LEGACY_PG_USER": "u", "LEGACY_PG_PASSWORD": value}
+            with self.subTest(value=value), self.assertRaises(ValueError) as caught:
+                environment.build_dsns(env)
+            self.assertIn("LEGACY_PG_PASSWORD", str(caught.exception))
+            self.assertNotIn(value, str(caught.exception))
 
     def test_dsn_is_understood_by_the_shim(self):
         from pdr_adapters.common import dsn_dbname
-        env = {"LEGACY_PG_HOST": "h", "LEGACY_PG_USER": "u", "LEGACY_PG_PASSWORD": "p w"}
+        env = {"LEGACY_PG_HOST": "h", "LEGACY_PG_USER": "u", "LEGACY_PG_PASSWORD": "p\\w"}
         environment.build_dsns(env)
         self.assertEqual(dsn_dbname(env["LEGACY_PG_DSN"]), "payer_legacy")
 

@@ -1591,3 +1591,13 @@ Figures are measured unless marked as estimates.
 - [rc.5 contract review](../evidence/v0.8.0/rc5-contract-review.md): evidence reused (inputs unchanged since `14a4c0d`);
   gap R-1 (dbt under a read-only root); finding 0.8-86 (in-run guard not cumulative).
 - No AWS operation. NOT SHOWN EQUIVALENT unchanged.
+
+## 2026-12-22 — Claude Code (0.8-86, R-1, 0.8-81 removal, rc.5 package)
+
+- 0.8-86: run budget shared with 0.8-74, preflight → deploy → registry → in-run guard; 13 tests, 8 mutations detected.
+- [R-1](../evidence/v0.8.0/r1-readonly-dbt.md): the C1 workload under the ECS contract locally, 10 of 10 steps; found
+  and fixed 0.8-89 (DSN quoting), which would have failed C1's lakehouse refresh.
+- [0.8-81](../evidence/v0.8.0/perl-0.8-81-resolution.md): no Debian fix; proposed removal of the perl packages, scan
+  passes on all four images, no waiver.
+- [rc.5 authorization package](../evidence/v0.8.0/rc5-authorization-package.md), a proposal. No AWS operation.
+  NOT SHOWN EQUIVALENT unchanged.

@@ -327,6 +327,8 @@ def run(step: str, args: list[str]) -> int:
         built = environment.build_dsns(env)
     except KeyError as exc:
         return finish(CONFIG_ERROR, error=f"incomplete database settings: {exc}")
+    except ValueError as exc:
+        return finish(CONFIG_ERROR, error=f"database settings: {exc}")
     if built:
         record["dsn_from_parts"] = built
     if plat == "aws" and step == "seed":

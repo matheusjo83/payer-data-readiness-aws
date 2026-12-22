@@ -384,6 +384,32 @@
       "recorded_aws_spend_usd": 0.25,
       "cloud_deployment_permitted": "only_with_explicit_authorization",
       "human_approval_required": true
+    },
+    {
+      "version": "v0.8.0-rc.5",
+      "release": "v0.8.0",
+      "kind": "experimental",
+      "status": "proposed",
+      "decision": "Proposed in the rc.5 preparation pull request (#106, 2026-12-22; 0.8-86 the run budget, 0.8-89 the DSN fix found by R-1, 0.8-81 the perl removal approved as D-103 subject to the security, function and reproducibility checks); cap USD 3.48, cumulative with rc.1 to rc.4 (USD 0.52 recorded) under the C1 allocation of USD 4.00 (D-102); authorization, commit and tag only with the owner's consolidated authorization",
+      "campaigns": [
+        "C1-smoke"
+      ],
+      "commit": null,
+      "required_tests": [
+        "ci-green",
+        "security-scans",
+        "policy-tests",
+        "lifecycle-simulation-success",
+        "lifecycle-simulation-failure",
+        "lifecycle-simulation-cancel",
+        "lifecycle-simulation-timeout",
+        "release-gate-check",
+        "deploy-blocked-by-default"
+      ],
+      "max_authorized_aws_spend_usd": 3.48,
+      "recorded_aws_spend_usd": 0,
+      "cloud_deployment_permitted": "only_with_explicit_authorization",
+      "human_approval_required": true
     }
   ]
 }
