@@ -201,15 +201,17 @@ class Run:
             code = self.tasks[-1]["exit_code"]
             out.append({"fault": fault, "stopped_before_any_task": stopped, "task_exit_code": code,
                         "upstream_started": "generate_synthea.sh" in log,
-                        "passed": (bool(stopped) or not controller) and code in (2, 3) and "generate_synthea.sh" not in log})
+                        "passed": bool(stopped) == controller and code in (2, 3) and "generate_synthea.sh" not in log})
             print(json.dumps(out[-1]), flush=True)
 
+        given = list(env)
+        env[:] = [e for e in env if e["name"] != "PDR_INPUTS"]
+        attempt("PDR_INPUTS not set", False)  # a wrong task definition, good files: only the task can see it
+        env[:] = given
         s3.put_object(Bucket=bucket, Key=campaign_inputs.prefix(dep) + jar, Body=b"another file")
         attempt("checksum differs", True)
         s3.delete_object(Bucket=bucket, Key=campaign_inputs.prefix(dep) + jar)
         attempt("file missing", True)
-        env[:] = [e for e in env if e["name"] != "PDR_INPUTS"]
-        attempt("PDR_INPUTS not set", False)  # a wrong task definition: only the task can see it
         return out
 
     # --- one ECS task ----------------------------------------------------------------------------
