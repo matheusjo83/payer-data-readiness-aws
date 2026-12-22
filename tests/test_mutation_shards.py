@@ -2,6 +2,7 @@
 are stable, and no mutation is dropped to save time. The CI wiring fails if any part fails."""
 
 import runpy
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -58,6 +59,25 @@ class TargetedTestsTest(unittest.TestCase):
             if any(t.startswith("tests.test_campaign.StageTest") for t in m.tests):
                 whole = m.tests == ("tests.test_campaign.StageTest",)
                 self.assertTrue(whole or m.name in RUNNER["STAGE_DETECTORS"] or len(m.tests) == 1, m.name)
+
+
+class ReusedCopyTest(unittest.TestCase):
+    """0.8-90: mutants of the same size, run one after the other in one copy, never share bytecode."""
+
+    def test_a_same_size_mutant_runs_its_own_code(self):
+        Mutation, run = RUNNER["Mutation"], RUNNER["run"]
+        tests = ("tests.test_m",)
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            (work / "tests").mkdir()
+            (work / "m.py").write_text("A = 1\nB = 1\n")
+            (work / "tests/test_m.py").write_text(
+                "import unittest\nimport m\n\n\nclass T(unittest.TestCase):\n"
+                "    def test_a(self):\n        self.assertEqual(m.A, 1)\n")
+            caught, _ = run(Mutation("a", "m.py", "A = 1", "A = 2", tests), work)
+            kept, _ = run(Mutation("b", "m.py", "B = 1", "B = 2", tests), work)
+            self.assertEqual((caught, kept), (True, False))
+            self.assertEqual(list(work.rglob("*.pyc")), [], "no bytecode is left for the next mutant")
 
 
 class WorkflowTest(unittest.TestCase):

@@ -1607,6 +1607,12 @@ Figures are measured unless marked as estimates.
 - One authorized dispatch (run 51160080592): deploy 130/130, `seed` and `pbm` passed, `synthea` failed (0.8-24). Destroy
   130/130, audit clean, lease released. Estimate about USD 0.16. NOT SHOWN EQUIVALENT unchanged.
 
+## 2026-12-22 — Claude Code (0.8-90, mutation runner)
+
+- The red `mutations (2/2)` on `main` after #108 was the runner, not a safeguard: stale bytecode between two mutants of
+  the same size in one reused copy. Fixed with a regression test.
+- No AWS change.
+
 ## 2026-12-22 — Claude Code (0.8-24, preventive review of C1, new R-1)
 
 - 0.8-24: locked inputs fetched and checked before the lease, uploaded after the apply, checked on S3 before the first task and
