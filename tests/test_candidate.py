@@ -161,9 +161,15 @@ class NeverAReleaseTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("retired", msg)
         c1 = [c for c in g["candidates"] if "C1-smoke" in c["campaigns"]]
-        self.assertTrue(all(c["status"] in ("retired", "consumed") for c in c1))
-        self.assertEqual(round(sum(c["recorded_aws_spend_usd"] for c in c1), 2), 0.52)
+        earlier = [c for c in c1 if c["version"] != "v0.8.0-rc.5"]
+        self.assertTrue(all(c["status"] in ("retired", "consumed") for c in earlier))
+        self.assertEqual(round(sum(c["recorded_aws_spend_usd"] for c in earlier), 2), 0.52)
         self.assertLessEqual(sum(c["recorded_aws_spend_usd"] for c in c1), model["budget"]["allocations_usd"]["smoke_test"])
+        # 0.8-86: rc.5, the one open C1 candidate, may spend what the allocation leaves (4.00 - 0.52)
+        rc5 = next(c for c in c1 if c["version"] == "v0.8.0-rc.5")
+        self.assertIn(rc5["status"], ("proposed", "authorized"))
+        self.assertEqual(rc5["max_authorized_aws_spend_usd"],
+                         round(model["budget"]["allocations_usd"]["smoke_test"] - sum(c["recorded_aws_spend_usd"] for c in earlier), 2))
 
 class CumulativeCapTest(unittest.TestCase):
     def test_a_new_candidate_cannot_reset_the_campaign_allocation(self):
