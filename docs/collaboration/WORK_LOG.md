@@ -1628,3 +1628,8 @@ Figures are measured unless marked as estimates.
 - Published rc.6 and ran C1 once (D-106): inputs and `prepare` passed; the boundary refused `states:ListExecutions`. Teardown and
   audits clean.
 - Fixed the boundary and the check that missed it; the read-only plan and the AWS policy simulator agree. Not applied.
+
+## 2026-12-22 — Claude Code (rc.7 execution 1)
+
+- D-108: boundary applied (1 changed), every campaign role checked with its boundary by the AWS simulator, rc.7 tagged and published.
+- C1-smoke run once: functional success, teardown and audits clean ([record](../evidence/v0.8.0/c1-rc7-execution-1.md)).
