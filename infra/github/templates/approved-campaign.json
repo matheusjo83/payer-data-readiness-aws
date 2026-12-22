@@ -5,7 +5,7 @@
   "status": "changed for v0.8.0-rc.5 by 0.8-86 (2026-12-22): the preflight hands the run budget to the deploy, which records it for the in-run cost guard. Approved with the owner's merge of the rc.5 preparation pull request; enabling the workflow and a C1 dispatch stay the owner's steps",
   "candidate": {
     "version": "v0.8.0-rc.5",
-    "commit": null
+    "commit": "7b035126f7f3e9a96bd983938f3f243d4cf853fa"
   },
   "history": [
     {
