@@ -1601,3 +1601,8 @@ Figures are measured unless marked as estimates.
   passes on all four images, no waiver.
 - [rc.5 authorization package](../evidence/v0.8.0/rc5-authorization-package.md), a proposal. No AWS operation.
   NOT SHOWN EQUIVALENT unchanged.
+
+## 2026-12-22 — Claude Code (C1 rc.5 execution 1)
+
+- One authorized dispatch (run 51160080592): deploy 130/130, `seed` and `pbm` passed, `synthea` failed (0.8-24). Destroy
+  130/130, audit clean, lease released. Estimate about USD 0.16. NOT SHOWN EQUIVALENT unchanged.
