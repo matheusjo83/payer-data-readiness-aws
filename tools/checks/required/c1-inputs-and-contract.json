@@ -9,7 +9,8 @@
       "c24-failed-upload-ignored",
       "c24-step-starts-without-inputs-on-aws",
       "c1-provider-keys-stored-as-pem",
-      "c24-manifest-checksum-ignored-in-the-step"
+      "c24-manifest-checksum-ignored-in-the-step",
+      "c93-incompatible-database-processed"
     ],
     "iam_mutations": [],
     "unittest": [
@@ -25,7 +26,10 @@
       "tests.test_pdr_step.WorkingCopyTest.test_an_empty_mount_point_is_not_used",
       "tests.test_smart_keys.StoreTest.test_c1_the_keys_of_every_provider_fit_one_secret_and_come_back",
       "tests.test_smart_keys.StoreTest.test_c1_a_damaged_compact_key_is_refused_unshown",
-      "tests.test_campaign.StageTest.test_c24_no_downloaded_input_is_left_after_success_failure_or_refusal"
+      "tests.test_campaign.StageTest.test_c24_no_downloaded_input_is_left_after_success_failure_or_refusal",
+      "tests.test_campaign.StageTest.test_c93_a_database_that_refuses_wal2json_ends_the_deploy_before_the_inputs",
+      "tests.test_campaign.StageTest.test_c93_the_provisioned_version_is_read_from_rds",
+      "tests.test_campaign.StageTest.test_c93_only_versions_before_16_15_are_accepted"
     ],
     "terraform_test": []
   }

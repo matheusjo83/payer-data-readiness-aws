@@ -392,6 +392,8 @@ MUTATIONS += [
              (C24 + "a_failed_upload_goes_to_recovery_with_the_lease_held",), moto=True),
     Mutation("c24-step-starts-without-inputs-on-aws", INPUTS_STEP, 'if plat == "aws" and step in STEP_INPUTS', "if False and step in STEP_INPUTS",
              ("tests.test_pdr_step.WorkingCopyTest.test_c24_on_aws_a_step_with_inputs_needs_them_before_upstream_runs",)),
+    Mutation("c93-incompatible-database-processed", CAMPAIGN, "    if problem:\n        raise Recovery(problem)\n", "",
+             ("tests.test_campaign.StageTest.test_c93_a_database_that_refuses_wal2json_ends_the_deploy_before_the_inputs",), moto=True),
     Mutation("c1-provider-keys-stored-as-pem", "adapters/pdr_adapters/smart_keys.py", "{c: key_init.compact(k) for c, k in keys.items()}",
              "bundle", ("tests.test_smart_keys.StoreTest.test_c1_the_keys_of_every_provider_fit_one_secret_and_come_back",), moto=True),
     Mutation("c24-manifest-checksum-ignored-in-the-step", INPUTS_STEP, 'if sha256(data) != entry["sha256"]:', "if False:",

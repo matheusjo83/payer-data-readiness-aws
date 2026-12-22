@@ -8,13 +8,13 @@ Equivalence stays **NOT SHOWN EQUIVALENT**.
 
 | Question | Answer |
 |---|---|
-| Contracts reviewed | 15: the 11 workload tasks (85 requirements, 0 missing) and deploy, export, destroy and audit. Also 487 rows of the IAM matrix, 0 mismatches |
+| Contracts reviewed | 15: the 11 workload tasks (85 requirements, 0 missing) and deploy, export, destroy and audit. Also 488 rows of the IAM matrix, 0 mismatches |
 | Blockers | 2 found, 2 fixed: the inputs (0.8-24) and the size of the provider keys (0.8-91). A third candidate, `wal2json` on RDS (0.8-93), does not block at today's default version |
 | Tasks | 11 of 11 passed at the first try, locally (section 4) |
 | Origin of variables and files | the rendered task definitions; the 8 files from the lock (section 5) |
 | Inputs through S3 | uploaded by the controller's own code as the deploy role, checked as the run role, read by the tasks as the task role (simulated S3) |
 | IAM | no change: `s3:PutObject` for the deploy role and `s3:GetObject` for the run and task roles are already granted |
-| Synthea, lakehouse, dbt, SMART | all ran whole: dbt 396 passed, 6 warnings, 0 errors; keys of 308 clients stored |
+| Synthea, lakehouse, dbt, SMART | all ran whole: dbt 396 passed, 6 warnings (all expected, section 4), 0 errors; keys of 308 clients stored |
 | Negative tests | 3 of 3 stopped before `synthea` started |
 | Left to AWS | Fargate, S3 and Secrets Manager themselves, `wal2json` on RDS, timings |
 
@@ -92,6 +92,10 @@ The stages around the workload:
   way: passed as well, 11 tasks, 815 requests, 0 denied.
 - **Final run, PostgreSQL 16.13 with no plugin setting**: passed, 11 tasks at the first try, 815 requests, 0 denied;
   dbt 396 passed, 6 warnings, 0 errors.
+- **The six dbt warnings are upstream's own**, configured with `severity: warn` because the synthetic legacy data carries defects on
+  purpose. The counts are those upstream publishes for 1x: 242 claims with an unknown member and 312 orphan claim lines, each
+  one injected; 44 unparseable birth dates; one group of invalid gender codes and one of claims outside eligibility. The sixth is
+  two reviewer decisions that no longer apply, which upstream reports as information. No error, no skipped test, no threshold changed.
 - One attempt before it failed at `cdc-sync` because of the stand-in: a plugin built for 16.16 does not load in 16.13. The run
   now uses the build of the same `wal2json` 2.7 made before 16.15. RDS ships its own build.
 - Raw results and checksums are kept in the owner-only evidence folder (`r1-contract-2026-12-22`).
@@ -149,6 +153,9 @@ AWS cost. The NDC snapshot differs from the one of earlier local runs (2026-12-0
 - So `cdc-sync` is not expected to be refused, and nothing is changed. The version query is **not a
   functional proof** of the plugin on RDS: only `cdc-sync` in the campaign gives it. Locally it works on 16.13 (section 4).
 - AWS can move the default. Go/no-go check: the default for 16 must be below 16.15. Otherwise stop and decide before any deploy.
+- **In the run (added on the owner's instruction):** after the apply and before the inputs are uploaded, the deploy reads from RDS the
+  version it really created and records it. A version not known to allow the plugin ends the deploy there: no task starts, and the
+  destroy and the audit follow. The read is one the deploy role already makes.
 
 **Should the campaign pin 16.13?** Evaluated, **not recommended now**; no infrastructure changed.
 

@@ -55,6 +55,8 @@ An execution 2 would still fit (budget 1.94 after a first at 1.08), but it is **
 | 8 | Evidence: download, checksums, sanitization | Claude | all match |
 | 9 | Independent audit in the owner's read-only session | Claude | nothing left; `audited-clean`; lease released |
 
+**Database:** inside step 7, the deploy checks the version RDS created before any processing (0.8-93); 16.15 or later stops the run
+and the destroy follows. No security control is relaxed for it.
 **Stop:** any failure ends the sequence. No retry. Export, destroy and audit still run.
 **Contingency:** if the audit is not clean, `cleanup.yml` plan, then execute, for this deployment only, under the conditions
 of D-104: a valid plan, its own resources, a free or expired lease, no other cleanup running.

@@ -646,6 +646,24 @@ def stage_deploy(ctx: Context) -> str:
         return deploy_with_inputs(ctx, Path(tmp))
 
 
+def provisioned_databases(rds, prefix: str) -> dict:
+    """What RDS really created, by instance: the campaign asks for major version 16 only."""
+    out = {}
+    for name in ("legacy", "catalog"):
+        db = rds.describe_db_instances(DBInstanceIdentifier=f"{prefix}-{name}")["DBInstances"][0]
+        out[name] = {"engine_version": db["EngineVersion"],
+                     "parameters": [g["ParameterApplyStatus"] for g in db["DBParameterGroups"]]}
+    return out
+
+
+def wal2json_problem(version: str) -> str | None:
+    """0.8-93: PostgreSQL 16.15 and later refuses wal2json by default, and cdc-sync needs it."""
+    major, _, minor = version.partition(".")
+    if major == "16" and minor.isdigit() and int(minor) < 15:
+        return None
+    return f"PostgreSQL {version} is not a version known to allow wal2json (16.0 to 16.14)"
+
+
 def deploy_with_inputs(ctx: Context, inputs_dir: Path) -> str:
     a = ctx.args
     spec = SPECS.get(a.campaign)
@@ -749,6 +767,12 @@ def deploy_with_inputs(ctx: Context, inputs_dir: Path) -> str:
         ctx.record["timings"]["apply_seconds"] = round(ctx.monotonic() - t_apply, 3)
     if result["interrupted"] or result["exit"] != 0:
         raise Recovery(f"terraform apply {'interrupted: ' + result['interrupted'] if result['interrupted'] else 'failed'}")
+    # Before anything is processed: a database cdc-sync cannot use ends the campaign here (destroy follows).
+    ctx.record["phase"] = "databases"
+    ctx.record["databases"] = provisioned_databases(ctx.session.client("rds", region_name=REGION), prefix)
+    problem = wal2json_problem(ctx.record["databases"]["legacy"]["engine_version"])
+    if problem:
+        raise Recovery(problem)
     # The inputs go to this deployment's own bucket, under the lease; the smoke job checks them there.
     ctx.record["phase"] = "inputs"
     shown = tf(ctx, "output", "-json", "bucket_names", log="bucket-names.log")

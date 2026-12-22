@@ -269,6 +269,9 @@ RUN_OPS = {
 INPUT_OPS = {
     "inputs-upload": ("deploy", {("s3", "put_object"): ("s3:PutObject", "objects", "allow", "upload the workload inputs")}),
     "inputs-verify": ("run", {("s3", "head_object"): ("s3:GetObject", "objects", "allow", "check the inputs' S3 checksums")}),
+    # 0.8-93: the PostgreSQL version RDS really created, before anything is processed
+    "databases": ("deploy", {("rds", "describe_db_instances"): ("rds:DescribeDBInstances", "db", "allow",
+                                                                "read the provisioned database version")}),
 }
 
 CTX = {"plain": ctx_plain, "tagged": ctx_tagged}
@@ -573,7 +576,7 @@ def all_rows(rendered: dict | None = None) -> list[Row]:
 
 
 # --- 3. Calls in the code, by AST -------------------------------------------------------------
-CLIENT_PARAMS = {"sfn": "stepfunctions", "logs": "logs", "s3": "s3"}
+CLIENT_PARAMS = {"sfn": "stepfunctions", "logs": "logs", "s3": "s3", "rds": "rds"}
 SOURCES = {
     "inventory": (ROOT / "lifecycle/pdr_lifecycle/inventory.py", None),
     "sweep": (ROOT / "lifecycle/pdr_lifecycle/teardown.py", {"_delete"}),
@@ -583,6 +586,7 @@ SOURCES = {
     "collector": (ROOT / "tools/evidence/collector.py", {"fetch_history", "fetch_step_lines"}),
     "inputs-upload": (ROOT / "tools/inputs/campaign.py", {"upload"}),
     "inputs-verify": (ROOT / "tools/inputs/campaign.py", {"verify"}),
+    "databases": (ROOT / "tools/lifecycle/campaign.py", {"provisioned_databases"}),
 }
 NOT_CALLS = {"get_paginator", "can_paginate", "paginate", "exceptions", "meta"}
 OP_NAME = re.compile(r"(describe|list|get)_[a-z0-9_]+")

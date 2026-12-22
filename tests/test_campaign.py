@@ -448,12 +448,17 @@ class StageTest(unittest.TestCase):
             if url not in self.input_data:
                 raise OSError("unreachable")
             return self.input_data[url], None
+        self.databases = {n: {"engine_version": "16.13", "parameters": ["in-sync"]} for n in ("legacy", "catalog")}
+        self.read_databases = K.provisioned_databases
+        self.rds = mock.patch.object(K, "provisioned_databases", side_effect=lambda rds, prefix: self.databases)
+        self.rds.start()
         self.inputs = mock.patch.multiple(K.campaign_inputs, lock=lambda: INPUTS, upload=mock.Mock(side_effect=uploaded),
                                           fetch=lambda dest, files: fetch(dest, files, get))
         self.inputs.start()
 
     def tearDown(self):
         self.inputs.stop()
+        self.rds.stop()
         self.costs.stop()
         self.m.stop()
         self.tmp.cleanup()
@@ -966,6 +971,27 @@ class StageTest(unittest.TestCase):
                 self.assertIn("synthea/s.jar", rec["reason"])
                 self.assertNotIn("Contents", self.s3.list_objects_v2(Bucket=STATE_BUCKET))
                 self.assertEqual(self.tf_calls(), [])
+
+    def test_c93_a_database_that_refuses_wal2json_ends_the_deploy_before_the_inputs(self):
+        self.databases["legacy"]["engine_version"] = "16.15"
+        _code, rec = self.deploy()
+        self.assertEqual((rec["outcome"], rec["phase"], rec["apply_started"]), ("recovery", "databases", True))
+        self.assertIn("16.15", rec["reason"])
+        self.assertEqual(rec["databases"]["legacy"]["engine_version"], "16.15")
+        K.campaign_inputs.upload.assert_not_called()
+
+    def test_c93_the_provisioned_version_is_read_from_rds(self):
+        import boto3
+        rds = boto3.client("rds", region_name="us-east-1")
+        for n in ("legacy", "catalog"):
+            rds.create_db_instance(DBInstanceIdentifier=f"p-{n}", Engine="postgres", EngineVersion="16.13",
+                                   DBInstanceClass="db.t4g.small", AllocatedStorage=20, MasterUsername="u", MasterUserPassword="x" * 12)
+        got = self.read_databases(rds, "p")
+        self.assertEqual({n: d["engine_version"] for n, d in got.items()}, {"legacy": "16.13", "catalog": "16.13"})
+
+    def test_c93_only_versions_before_16_15_are_accepted(self):
+        self.assertEqual([v for v in ("16.0", "16.13", "16.14", "16.15", "16.16", "17.1", "16", "15.9", "") if not K.wal2json_problem(v)],
+                         ["16.0", "16.13", "16.14"])
 
     def test_c24_a_failed_upload_goes_to_recovery_with_the_lease_held(self):
         with mock.patch.object(K.campaign_inputs, "upload", side_effect=K.campaign_inputs.InputError("x: differs")):
