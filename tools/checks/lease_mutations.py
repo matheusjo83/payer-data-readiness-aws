@@ -351,8 +351,8 @@ MUTATIONS += [
 # --- 0.8-74 (D-102): the cumulative financial control of the second execution ----------------------
 C74_TESTS = ("tests.test_campaign.CumulativeFinanceTest",)
 C86_TESTS = ("tests.test_campaign.RunBudgetTest",)
-C86_STAGE = ("tests.test_campaign.StageTest.test_c86_deploy_requires_the_run_budget",
-             "tests.test_campaign.StageTest.test_c86_smoke_refuses_without_a_recorded_run_budget")
+C86_DEPLOY = ("tests.test_campaign.StageTest.test_c86_deploy_requires_the_run_budget",)
+C86_SMOKE = ("tests.test_campaign.StageTest.test_c86_smoke_refuses_without_a_recorded_run_budget",)
 MUTATIONS += [
     Mutation("c74-earlier-spend-ignored", CAMPAIGN, "prior_usd=round(sum(max(g, booked(cov)) for g, cov in groups) + booked(set(earlier) - covered), 2),",
              "prior_usd=0.0,", C74_TESTS),
@@ -375,9 +375,9 @@ MUTATIONS += [
              "ok = limit is not None", C86_TESTS),
     Mutation("c86-infinite-limit-accepted", CAMPAIGN, "and math.isfinite(x) and x >= 0", "and x >= 0", C86_TESTS),
     Mutation("c86-deploy-without-the-run-budget", CAMPAIGN, 'ctx.guard("run budget from the preflight", run_limit is not None,',
-             'ctx.guard("run budget from the preflight", True,', C86_STAGE, moto=True),
+             'ctx.guard("run budget from the preflight", True,', C86_DEPLOY, moto=True),
     Mutation("c86-smoke-without-the-run-budget", CAMPAIGN, 'ctx.guard("run budget recorded", limit is not None,',
-             'ctx.guard("run budget recorded", True,', C86_STAGE, moto=True),
+             'ctx.guard("run budget recorded", True,', C86_SMOKE, moto=True),
 ]
 
 # --- F-12: NAT gateways and VPC endpoints (no ec2:Vpc key; the code keeps them, fail closed) --------
