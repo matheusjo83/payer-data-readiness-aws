@@ -70,14 +70,24 @@ package exists, so that path does not apply.
 | `perl` in any image | none; 0 packages of the perl source |
 | Perl scripts left | 22 to 37 per image (`adduser`, `debconf`, `dpkg-reconfigure`, `pg_ctlcluster`...): inert without an interpreter; none is run by a step |
 | R-1, the C1 workload with the perl-free pipeline and legacy-db images | 10 of 10 steps succeed ([R-1](r1-readonly-dbt.md)): `psql` through the link works |
-| Reproducibility (rebuild without cache, the same image ID, as `publish.yml` requires) | see section 6 |
+| Reproducibility (rebuild without cache, the same image ID, as `publish.yml` requires) | pass for pipeline and api after one fix (section 6) |
 
 The arm64 build, smoke and scan run in the `images` workflow (both architectures) on the pull request's branch
 (`workflow_dispatch`) before the merge.
 
 ## 6. Reproducibility
 
-Recorded in the pull request when the no-cache rebuilds finish (pipeline and api, the published images).
+- **First attempt (pipeline): different image IDs.** One file differed, `/var/cache/ldconfig/aux-cache`, rewritten
+  by the purge's ldconfig trigger. The base stage already deletes it after `apt-get` for the same reason, so
+  `noperl.sh` now deletes it too. api was reproducible from the start.
+- **After the fix**, two builds each with the builder's cache pruned first:
+
+  | Image | Build 1 | Build 2 |
+  |---|---|---|
+  | pipeline | `sha256:d1c200b91d23…` | the same |
+  | api | `sha256:3ca27b01702a…` | the same |
+
+  `publish.yml` makes the same check before any push.
 
 ## 7. What the owner decides
 
