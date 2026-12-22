@@ -415,12 +415,12 @@
       "version": "v0.8.0-rc.6",
       "release": "v0.8.0",
       "kind": "experimental",
-      "status": "proposed",
-      "decision": "Proposed with the C1 contract review (#113, 2026-12-22; 0.8-24 the inputs, 0.8-91 the provider keys, 0.8-92 dbt's summary); cap USD 3.32, cumulative with rc.1 to rc.5 (USD 0.68 booked) under the C1 allocation of USD 4.00 (D-102, D-105); authorization, commit and tag only with the owner's consolidated authorization",
+      "status": "authorized",
+      "decision": "Proposed with the C1 contract review (#113, 2026-12-22; 0.8-24 the inputs, 0.8-91 the provider keys, 0.8-92 dbt's summary); cap USD 3.32, cumulative with rc.1 to rc.5 (USD 0.68 booked) under the C1 allocation of USD 4.00 (D-102, D-105); authorization, commit and tag only with the owner's consolidated authorization; D-106 (2026-12-22): authorized for C1-smoke, execution 1 only, at the pinned commit 727e1de259b6b2abf77c2e553fa66951057ce218 (the merge commit of #113), code identity through the tag v0.8.0-rc.6 (ADR 0011)",
       "campaigns": [
         "C1-smoke"
       ],
-      "commit": null,
+      "commit": "727e1de259b6b2abf77c2e553fa66951057ce218",
       "required_tests": [
         "ci-green",
         "security-scans",
