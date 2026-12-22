@@ -181,13 +181,15 @@ class NeverAReleaseTest(unittest.TestCase):
         self.assertEqual((model["budget"]["allocations_usd"]["total"], model["budget"]["allocations_usd"]["contingency"],
                           model["budget"]["allocations_usd"]["smoke_test"]), (50, 15, 4))
 
-    def test_repository_rc6_may_spend_what_the_allocation_leaves(self):
+    def test_repository_rc6_retired_and_rc7_may_spend_what_the_allocation_leaves(self):
+        """D-107: rc.6 is retired with its estimate of USD 0.14; rc.1 to rc.6 booked USD 0.82."""
         g = json.loads((ROOT / "release-gates.json").read_text())
         allocation = json.loads((ROOT / "cost/cost-model.json").read_text())["budget"]["allocations_usd"]["smoke_test"]
         c1 = [c for c in g["candidates"] if "C1-smoke" in c["campaigns"]]
-        rc6 = next(c for c in c1 if c["version"] == "v0.8.0-rc.6")
-        earlier = [c for c in c1 if int(c["version"].rsplit(".", 1)[1]) < 6]
-        self.assertEqual(rc6["max_authorized_aws_spend_usd"], round(allocation - sum(c["recorded_aws_spend_usd"] for c in earlier), 2))
+        by = {c["version"]: c for c in c1}
+        self.assertEqual((by["v0.8.0-rc.6"]["status"], by["v0.8.0-rc.6"]["recorded_aws_spend_usd"]), ("retired", 0.14))
+        earlier = [c for c in c1 if int(c["version"].rsplit(".", 1)[1]) < 7]
+        self.assertEqual((round(sum(c["recorded_aws_spend_usd"] for c in earlier), 2), by["v0.8.0-rc.7"]["max_authorized_aws_spend_usd"]), (0.82, round(allocation - sum(c["recorded_aws_spend_usd"] for c in earlier), 2)))
 
     def test_ledger_keeps_estimated_and_billed_apart(self):
         """D-105: the ledger's estimates repeat the booked figures of the release gates; a billed

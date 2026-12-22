@@ -87,6 +87,8 @@ MUTATIONS = [
     Mutation("w1-watchdog-default-vpc-not-denied", f"{IAM}/main.tf",
              'watchdog_in_default_vpc = { ArnEquals = { "ec2:Vpc" = local.default_vpc_arns } }',
              'watchdog_in_default_vpc = { ArnEquals = { "ec2:Vpc" = ["arn:aws:ec2:*:*:vpc/none"] } }', IAM),
+    Mutation("c95-boundary-refuses-list-executions", f"{IAM}/main.tf",
+             '          "states:ListExecutions", # 0.8-95', "          # 0.8-95", IAM),
     Mutation("w2-watchdog-stops-executions", f"{IAM}/main.tf",
              'Action    = ["states:ListTagsForResource", "states:ListExecutions"]',
              'Action    = ["states:ListTagsForResource", "states:ListExecutions", "states:StopExecution"]', IAM),

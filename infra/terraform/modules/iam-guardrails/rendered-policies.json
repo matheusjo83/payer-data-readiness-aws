@@ -36,6 +36,7 @@
      "events:DescribeRule",
      "lambda:InvokeFunction",
      "states:StartExecution",
+     "states:ListExecutions",
      "ec2:CreateNetworkInterface",
      "ec2:DescribeNetworkInterfaces",
      "ec2:DeleteNetworkInterface",
@@ -128,6 +129,7 @@
     "Action": [
      "ecs:RunTask",
      "lambda:InvokeFunction",
+     "states:ListExecutions",
      "states:StartExecution"
     ],
     "Effect": "Deny",

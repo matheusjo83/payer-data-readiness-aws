@@ -1,5 +1,15 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-22 (Claude Code, C1 rc.6 execution 1)
+
+**Start here:** this checkpoint, then the [rc.6 execution 1 record](../evidence/v0.8.0/c1-rc6-execution-1.md).
+
+- Run 51185400363: `prepare` passed in AWS (0.8-24 proven); `lakehouse-full-refresh` was refused by the permissions boundary in
+  its first state (0.8-95). Export, destroy and audit succeeded; independent audit clean. No retry.
+- rc.6 retired with USD 0.14 recorded (D-107); C1 balance USD 3.18. The fix is offline; rc.7 is `proposed`.
+- **Next:** the owner's authorization of the [rc.7 package](../evidence/v0.8.0/rc7-authorization-package.md), which includes one IAM apply.
+- **Blocked:** execution 2, C2, C3.
+
 ## Verified checkpoint — 2026-12-22 (Claude Code, C1 rc.5 execution 1)
 
 **Start here:** this checkpoint, then the [rc.5 execution 1 record](../evidence/v0.8.0/c1-rc5-execution-1.md).

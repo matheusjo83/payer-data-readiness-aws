@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT))
 
 from tools.checks import iam_render
 from tools.lifecycle import campaign as K
+from tools.lifecycle import image_digests
 
 ACCOUNT, REGION = "111111111111", "us-east-1"  # placeholder account (ADR 0009)
 DEPLOYMENT, EXPERIMENT = "smoke-00000000-r1r1", "r1"
@@ -84,11 +85,14 @@ def walk(module: dict):
         yield from walk(child)
 
 
-def render(image: str) -> dict:
+def render() -> dict:
     smart = json.loads((ROOT / "infra/smart-keys.json").read_text())
     expires = dt.datetime.now(dt.UTC) + dt.timedelta(hours=5)
+    # the persistent registry, as the deploy passes it (A-81); the digest is a placeholder
+    images, repositories = image_digests.resolve(
+        {"images": {"pipeline": {"repository": "pdr-images/pipeline", "digest": "sha256:" + "0" * 64}}}, ACCOUNT)
     tfvars = K.build_tfvars(K.SPECS["C1-smoke"], DEPLOYMENT, EXPERIMENT, ACCOUNT, "v0.8.0-rc.1", expires,
-                            {"pipeline": image}, "owner")
+                            images, "owner", repositories)
     env = {**os.environ, "TF_IN_AUTOMATION": "1", "CHECKPOINT_DISABLE": "1",
            "TF_PLUGIN_CACHE_DIR": os.environ.get("TF_PLUGIN_CACHE_DIR", str(ROOT / ".tools/plugin-cache"))}
     for name in [k for k in env if k.startswith("AWS_")]:
@@ -141,10 +145,9 @@ def contract(found: dict, smart: dict) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--image", default="registry.example/pdr-pipeline@sha256:" + "0" * 64)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
-    doc = render(args.image)
+    doc = render()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
     print(f"{args.out}: {len(doc['tasks'])} task definitions, {len(doc['machines'])} state machines, "

@@ -507,6 +507,11 @@ run "roles_created_only_with_boundary" {
     error_message = "bounded roles start work on campaign definitions only, never the watchdog"
   }
   assert {
+    condition = alltrue([for sid in ["WorkloadCeiling", "DenyWorkOutsideCampaign"] :
+    contains(one([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s if s.Sid == sid]).Action, "states:ListExecutions")])
+    error_message = "0.8-95: a state machine lists its own runs (OneRunAtATime), on campaign state machines only"
+  }
+  assert {
     condition     = length(aws_iam_policy.boundary.policy) < 6144
     error_message = "managed policies are limited to 6,144 characters"
   }
