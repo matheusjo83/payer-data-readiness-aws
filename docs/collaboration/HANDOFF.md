@@ -1,5 +1,15 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-22 (Claude Code, C1 rc.5 execution 1)
+
+**Start here:** this checkpoint, then the [rc.5 execution 1 record](../evidence/v0.8.0/c1-rc5-execution-1.md).
+
+- Run 51160080592 failed in `prepare`, state `Synthea`: the staged inputs never reach the task (0.8-24, now blocking).
+  Export, destroy and audit succeeded; registry `audited-clean`, lease released, independent audit clean. No retry.
+- rc.5 retired with USD 0.16 recorded (D-105); C1 balance USD 3.32.
+- **Next:** the 0.8-24 implementation, the preventive review of the C1 chain and the new R-1, all offline (D-105).
+- **Blocked:** any new candidate until 0.8-24 is fixed and R-1 is repeated with the deployed environment; execution 2, C2, C3.
+
 ## Verified checkpoint — 2026-12-21 (Claude Code, 0.8-75 accepted; rc.5 design proposed)
 
 **Start here:** this checkpoint, then the [rc.5 design proposal](../evidence/v0.8.0/rc5-design.md).
