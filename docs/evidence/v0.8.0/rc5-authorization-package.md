@@ -68,7 +68,7 @@ campaign exists. The rc.5 commit is not fixed yet: it is the merge of the rc.5 p
 | 4 | Go/no-go (section 4) in the owner's read-only session and locally | every criterion yes | any no: stop, no dispatch |
 | 5 | `campaign.yml`, C1-smoke, execution 1, rc.5 (owner dispatch) | preflight, deploy, smoke (prepare, lakehouse-full-refresh, smart-key-writer), export, destroy, audit, reconcile succeed | any failure: the workflow's own cleanup path runs (destroy is never gated by the budget); **no retry and no execution 2** |
 | 6 | Evidence export (in the run) and download of the `campaign-report` artifact | SHA256SUMS verified, sanitized | a mismatch: the evidence bucket is kept (0.8-77) |
-| 7 | Independent audit from the owner's read-only session | 0 tagged resources, no project RDS, VPC, NAT or endpoint; registry `audited-clean` | anything left: a `cleanup.yml` package is prepared, nothing else runs |
+| 7 | Independent audit from the owner's read-only session | 0 tagged resources, no project RDS, VPC, NAT or endpoint; registry `audited-clean` | anything left: recovery is evaluated at once; contingency `cleanup.yml` plan, then execute, under D-104 only if the plan is valid, the resources are the deployment's own, the lease is free or expired and no other cleanup runs (never a concurrent cleanup, never a forced lease takeover); otherwise the owner is told at once |
 | 8 | Billing reconciliation once the bill arrives (1 to 3 days later) | ledger updated, gross basis | — |
 
 A step that meets its success condition goes on to the next without a new request. A stop ends the sequence, and what
@@ -104,3 +104,13 @@ The download is checked against SHA256SUMS and sanitized again before it enters 
 | C1 execution 1 (deploy, workload, export, destroy, audit) | 90 to 180 |
 
 The owner's merges and dispatches come in between.
+
+## 9. A night execution with the watchdog disabled (added with D-104)
+
+| Risk | Bound or control |
+|---|---|
+| The run itself | Every job has a timeout. The deployment lives at most through deploy 55 min, smoke 55, export 55 and destroy 55: **3 h 40 min, about USD 1.51 at USD 0.413/h** (estimate). The run budget is USD 3.18, and the guard stops new work at 2.86 |
+| A failure or cancellation in the middle | `export`, `destroy`, `audit` and `report` run on `always()` once a deployment ID exists; `reconcile` runs when the audit does not succeed |
+| Destroy fails and the watchdog is off | Nothing would remove what is left before morning: **about USD 0.41 an hour**, so 8 h would add about USD 3.30 and pass the rc.5 cap (estimate). Control: the owner stays available until the `audit` job ends (normally 1.5 to 2.5 h after the dispatch). If it is not `success`, `cleanup.yml` plan, then execute for this deployment, under the same authorization (the D-101 procedure) |
+| The GitHub runner or the network fails | the lease expires (2 h 25 min) and the run's jobs stop; the same control applies: the `audit` result, or its absence, decides the cleanup |
+| No one available until the audit ends | **do not dispatch**; start in the morning instead |

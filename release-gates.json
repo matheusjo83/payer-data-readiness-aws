@@ -389,12 +389,12 @@
       "version": "v0.8.0-rc.5",
       "release": "v0.8.0",
       "kind": "experimental",
-      "status": "proposed",
-      "decision": "Proposed in the rc.5 preparation pull request (#106, 2026-12-22; 0.8-86 the run budget, 0.8-89 the DSN fix found by R-1, 0.8-81 the perl removal approved as D-103 subject to the security, function and reproducibility checks); cap USD 3.48, cumulative with rc.1 to rc.4 (USD 0.52 recorded) under the C1 allocation of USD 4.00 (D-102); authorization, commit and tag only with the owner's consolidated authorization",
+      "status": "authorized",
+      "decision": "Proposed in the rc.5 preparation pull request (#106, 2026-12-22; 0.8-86 the run budget, 0.8-89 the DSN fix found by R-1, 0.8-81 the perl removal approved as D-103 subject to the security, function and reproducibility checks); cap USD 3.48, cumulative with rc.1 to rc.4 (USD 0.52 recorded) under the C1 allocation of USD 4.00 (D-102); authorization, commit and tag only with the owner's consolidated authorization; D-104 (2026-12-22): authorized for C1-smoke, execution 1 only, at the pinned commit 7b035126f7f3 (the merge commit of #106), code identity through the tag v0.8.0-rc.5 (ADR 0011)",
       "campaigns": [
         "C1-smoke"
       ],
-      "commit": null,
+      "commit": "7b035126f7f3e9a96bd983938f3f243d4cf853fa",
       "required_tests": [
         "ci-green",
         "security-scans",
