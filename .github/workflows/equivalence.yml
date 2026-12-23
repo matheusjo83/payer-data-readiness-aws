@@ -23,6 +23,10 @@ on:
         type: choice
         options: [none, export, carin]
         default: none
+      change_seed:
+        description: "Matrix, method 2: the seed of the ci suite's changes, to repeat a run (empty: a new one)"
+        type: string
+        default: ""
   push:
     # Not on candidate tags (v*-rc.*; 0.8-56): their gate is candidate.py --from-tag, and these runs
     # failed on every candidate tag by design. Final release tags still run.
@@ -48,6 +52,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       key: ${{ steps.key.outputs.key }}
+      seed: ${{ steps.seed.outputs.seed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -60,6 +65,15 @@ jobs:
         env:
           LOCKS: ${{ hashFiles('tools/inputs/inputs.lock.json', 'upstream.lock') }}
         run: echo "key=pdr-inputs-$LOCKS-$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Seed of the ci suite's changes (method 2, D-112 M2), the same for every side
+        id: seed
+        env:
+          ASKED: ${{ inputs.change_seed }}
+        run: |
+          seed="${ASKED:-$(python3 -c 'import secrets; print(secrets.randbelow(2**31))')}"
+          [[ "$seed" =~ ^[0-9]{1,10}$ ]] || { echo "the seed must be a number" >&2; exit 1; }
+          echo "seed=$seed" >> "$GITHUB_OUTPUT"
+          echo "Seed of the changes: $seed" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         id: restore
         with:
@@ -75,9 +89,65 @@ jobs:
           path: .inputs
           key: ${{ steps.key.outputs.key }}
 
+  synthea:
+    # Method 2, D-112 M1: unmodified upstream generates the Synthea data once per architecture. Every side still
+    # generates its own, which is checked against this one, and then uses these files.
+    name: synthea
+    needs: inputs
+    if: (inputs.targeted || 'none') == 'none'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: x86_64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      PDR_INPUTS: ${{ github.workspace }}/.inputs
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        id: java
+        continue-on-error: true
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Retry Temurin setup after a runner download failure
+        if: steps.java.outcome == 'failure'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .inputs
+          key: ${{ needs.inputs.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Generate with upstream's own target, and pack
+        run: |
+          tools/upstream/fetch.sh
+          mkdir -p .build/reference && cp -a .upstream/. .build/reference/ && rm -rf .build/reference/.git
+          PYTHONPATH=adapters python -m pdr_adapters.inputs .build/reference synthea
+          make -C .build/reference synthea
+          python tools/equivalence/shared_inputs.py pack --upstream .build/reference --out .build/shared --arch "$ARCH"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: synthea-${{ matrix.arch }}
+          path: .build/shared
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
   run:
     name: run
-    needs: inputs
+    needs: [inputs, synthea]
     if: (inputs.targeted || 'none') == 'none'
     strategy:
       fail-fast: false
@@ -148,6 +218,10 @@ jobs:
       - name: Adapted infrastructure (databases as RDS, S3 emulator)
         if: matrix.side == 'adapted'
         run: tools/equivalence/bootstrap.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: synthea-${{ matrix.arch }}
+          path: .build/shared
       - name: Run upstream CI's sequence
         id: run
         continue-on-error: true
@@ -156,14 +230,17 @@ jobs:
           # step; its scale-check requires it in CI): here the terminology comes from the staged
           # inputs, restored with fail-on-cache-miss, so always a hit of that key
           EVIDENCE_TERMINOLOGY_CACHE: '{"key": "${{ needs.inputs.outputs.key }}", "hit": true}'
+          CHANGE_SEED: ${{ needs.inputs.outputs.seed }}
         run: |
+          method=(--method 2 --shared-synthea .build/shared)
+          if [ "$SUITE" = ci ]; then method+=(--change-seed "$CHANGE_SEED"); fi
           if [ "$SIDE" = adapted ]; then mode=adapted; else mode=reference; fi
           around=()
           if [ "$SIDE" = adapted ] && [ "$SUITE" = ci ]; then
             # The proxy proof around upstream's failure check (A-52, D-66): not a step, not compared.
             around=(--around "fhir-failure-check=python $PWD/tools/outage/drill.py --out $PWD/.build/outage")
           fi
-          python tools/equivalence/run.py "$mode" --suite "$SUITE" --upstream "$EQ_UPSTREAM" --out ".build/eq/$SIDE" "${around[@]}"
+          python tools/equivalence/run.py "$mode" --suite "$SUITE" --upstream "$EQ_UPSTREAM" --out ".build/eq/$SIDE" "${around[@]}" "${method[@]}"
       - name: Outage proxy proof (cut closes an open connection, refuses new ones; recovery, HAPI untouched)
         if: always() && matrix.side == 'adapted' && matrix.suite == 'ci'
         run: |
@@ -223,13 +300,16 @@ jobs:
       - run: python -m pip install "$(grep '^duckdb==' tools/requirements-dev.txt)"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          pattern: eq-*
+          pattern: "{eq-*,synthea-*}"
           path: .build/eq
       - name: Compare
         shell: bash
         run: |
           cd .build/eq
           status=0
+          # M1: what the generator writes on the two architectures, apart from the comparison of the sides
+          python ../../tools/equivalence/shared_inputs.py portability synthea-x86_64/manifest.json synthea-arm64/manifest.json \
+            --out report-portability/portability.json || status=1
           for suite in ci ci-matched scale; do
             for arch in x86_64 arm64; do
               pools=()
@@ -242,7 +322,7 @@ jobs:
               for s2 in "${pool_suites[@]}"; do for a2 in x86_64 arm64; do
                 [ "$s2-$a2" = "$suite-$arch" ] || pools+=(--pool "eq-$s2-$a2-reference,eq-$s2-$a2-control")
               done; done
-              python ../../tools/equivalence/compare.py --label "$suite 1x $arch" \
+              python ../../tools/equivalence/compare.py --method 2 --label "$suite 1x $arch" \
                 --reference "eq-$suite-$arch-reference" --adapted "eq-$suite-$arch-adapted" \
                 --control "eq-$suite-$arch-control" "${pools[@]}" "${options[@]}" \
                 --out "report-$suite-$arch" >> "$GITHUB_STEP_SUMMARY" || status=1
