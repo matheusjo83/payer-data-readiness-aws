@@ -462,6 +462,32 @@
       "recorded_aws_spend_usd": 0.2,
       "cloud_deployment_permitted": "only_with_explicit_authorization",
       "human_approval_required": true
+    },
+    {
+      "version": "v0.8.0-rc.8",
+      "release": "v0.8.0",
+      "kind": "experimental",
+      "status": "proposed",
+      "decision": "Proposed offline with the consolidated package (D-118, 2026-12-23): upstream v3.10.0 and the approved C1 baseline (D-116), two independent executions of one candidate; cap USD 2.98, cumulative with rc.1 to rc.7 (USD 1.02 booked) under the C1 allocation of USD 4.00 (D-102), lower if the bill of rc.5 to rc.7 is higher than booked; no IAM change; authorization, commit and tag only with the owner's consolidated authorization",
+      "campaigns": [
+        "C1-smoke"
+      ],
+      "commit": null,
+      "required_tests": [
+        "ci-green",
+        "security-scans",
+        "policy-tests",
+        "lifecycle-simulation-success",
+        "lifecycle-simulation-failure",
+        "lifecycle-simulation-cancel",
+        "lifecycle-simulation-timeout",
+        "release-gate-check",
+        "deploy-blocked-by-default"
+      ],
+      "max_authorized_aws_spend_usd": 2.98,
+      "recorded_aws_spend_usd": 0,
+      "cloud_deployment_permitted": "only_with_explicit_authorization",
+      "human_approval_required": true
     }
   ]
 }

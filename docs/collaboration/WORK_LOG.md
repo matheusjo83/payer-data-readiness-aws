@@ -1726,3 +1726,10 @@ Figures are measured unless marked as estimates.
 - Found: the campaign kept no result per dbt node, no warnings and no coverage; they were lost with the logs. The smoke stage now records them, from an allowlist.
 - `tools/contract/compare_aws.py`: equal, different or inconclusive; the approved file is never written. rc.7's evidence: 402 nodes read, refused only for upstream v3.9.0 and its 525 macros.
 - D-117: review of the public material complete. No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (rc.8 authorization package, D-118, offline)
+
+- Reference commit 17f49f6, seven checks green. The three validations of v3.10.0 still hold: nothing in the pin, patches, adapters, images, infrastructure or inputs changed after them.
+- Found: `botocore` is not pinned in the pipeline image (0.8-106); the gate of execution 2 does not check the baseline comparison or the RDS version, so these are manual steps; two runs at the limits of their jobs would not fit the balance, so a 2 h limit on execution 1 is proposed.
+- Tried on rc.7's records after the publication barrier: the gate of execution 2 accepts them, and refuses them without the audit.
+- No AWS operation, tag, image publication or IAM change. USD 0.00.
