@@ -33,6 +33,10 @@ REPORTS = [
     "data/sof_conformance.json", "data/slot_drill.json", "data/fhir_publish.json", "data/fhir_publish_provider.json",
     "data/fhir_api.json", "data/fhir_provider_api.json", "data/fhir_security.json", "data/fhir_prior_auth.json", "data/fhir_failure.json",
     "data/cdc_reconcile.json", "data/fhir_publish_check.json", "data/traceability.json",
+    # v3.10.0 (Phase 12): the checks before each publication, the contract against the HL7 packages, the HAPI audits
+    "data/fhir_reference_profiles.json",
+    *[f"data/{d}fhir_reference_{kind}_{server}.json" for server in ("patient-access", "provider-access")
+      for d, kind in (("", "integrity"), ("fhir_reference_audit/initial/", "audit"), ("fhir_reference_audit/incremental/", "audit"))],
     "data/scale/summary.json", "data/scale/check.json", "data/quality_snapshot.json", "data/quality_check.json", "data/dbt_run_results.json",
     *[f"data/fhir_validation_{m}/summary.json" for m in
       ("carin-bb", "pdex", "provider-access", "payer-to-payer", "prior-auth")],

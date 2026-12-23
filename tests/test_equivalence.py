@@ -323,7 +323,31 @@ class FhirUpDirectoriesTest(unittest.TestCase):
             self.assertNotIn(producer, matched)
         self.assertNotIn("fhir-validate-all", matched)
         self.assertLess(matched.index("cdc-check"), matched.index("fhir-publish-check"))
-        self.assertEqual(matched[-3:], ["fhir-validate-carin", "fhir-validate-pdex", "fhir-validate-provider"])
+        self.assertEqual(matched[-4:], ["fhir-validate-carin", "fhir-validate-pdex", "fhir-validate-provider",
+                                        "fhir-reference-profiles"])
+
+    def test_each_publication_is_audited_into_its_own_directory(self):
+        for suite in (self.R.SEQUENCE, self.R.MATCHED_SEQUENCE):
+            self.assertEqual(suite.count("fhir-reference-audit"), 2)
+            self.assertEqual(suite[suite.index("fhir-publish") + 1], "fhir-reference-audit")
+            self.assertEqual(suite[suite.index("fhir-publish-check") + 1], "fhir-reference-audit")
+        for mode in ("reference", "adapted"):
+            dirs = [self.R.command(mode, "fhir-reference-audit", Path("/up"), n)[-1] for n in (1, 2)]
+            self.assertEqual(dirs, ["FHIR_AUDIT_DIR=data/fhir_reference_audit/initial",
+                                    "FHIR_AUDIT_DIR=data/fhir_reference_audit/incremental"])
+
+    @unittest.skipUnless((ROOT / ".upstream" / ".github" / "workflows" / "ci.yml").is_file(), "needs the pinned upstream")
+    def test_ci_suite_runs_upstreams_ci_targets_in_its_order(self):
+        import re
+
+        text = (ROOT / ".upstream" / ".github" / "workflows" / "ci.yml").read_text()
+        lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
+        targets = [t for ln in lines for m in re.findall(r"\bmake ([^#\"'|&;]+)", ln) for t in m.split() if re.fullmatch(r"[a-z][a-z-]*", t)]
+        ours = [s for s in self.R.SEQUENCE]
+        self.assertEqual([t for t in targets if t.startswith("fhir-reference")],
+                         [s for s in ours if s.startswith("fhir-reference")])
+        known = [t for t in targets if t in set(ours)]
+        self.assertEqual([s for s in ours if s in set(known)], known)
 
     def test_directories_created(self):
         with tempfile.TemporaryDirectory() as t:

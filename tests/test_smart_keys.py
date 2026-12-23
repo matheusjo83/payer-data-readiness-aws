@@ -306,6 +306,7 @@ PROGRAMS = {
     "fhir-clients": ["fhir/auth/clients.py"],
     "fhir-publish": ["fhir/publish.py"],
     "fhir-publish-check": ["fhir/publish_check.py", "fhir/publish.py"],  # publish.SERVERS' admin clients
+    "fhir-reference-audit": ["fhir/publish.py"],  # f"admin-{server}" of both destinations: the publishers' clients
     "fhir-api-check": ["fhir/api_check.py"],
     "fhir-prior-auth-check": ["fhir/prior_auth_check.py"],
     "fhir-provider-api-check": ["fhir/provider_api_check.py"],

@@ -70,6 +70,12 @@ STEPS = {
     # fhir-revocation-bench (recreates a gateway; a benchmark) and the Inferno, Keycloak and DuckLake
     # spikes (A-61).
     "traceability", "fhir-publish-check",
+    # v3.10.0 (Phase 12, D-110): the audit of what each HAPI serves (12.2), the check of the reference
+    # contract against the HL7 packages (12.1) and their offline fixtures, all in upstream's CI. Not
+    # steps: the controlled defects (fhir/reference_regression.py, 12.3) and the FHIR publication at
+    # scale (scripts/fhir_scale.py, 12.4), which upstream runs on one machine only, outside its CI.
+    "fhir-reference-audit", "fhir-reference-profiles", "fhir-reference-test", "fhir-reference-audit-test",
+    "fhir-reference-regression-test", "fhir-reference-history-test",
 }
 
 # A-58 (D-68): with PDR_SMART_KEYS=volume, these prerequisites are not remade: the keys they would
@@ -91,7 +97,8 @@ STEPS = STEPS | set(TASKS)
 LOCKED = {"dbt-build", "dbt", "cdc-check", "review", "dq-snapshot", "dq-history", "scale",
           "fhir-prior-auth-check"}
 # Make variables a step accepts as arguments.
-STEP_VARIABLES = {"scale": {"SCALE"}, "dq-snapshot": {"DQ_SCENARIO"}, "traceability": {"RUN_ID"}}
+STEP_VARIABLES = {"scale": {"SCALE"}, "dq-snapshot": {"DQ_SCENARIO"}, "traceability": {"RUN_ID"},
+                  "fhir-reference-audit": {"FHIR_AUDIT_DIR"}}
 # Steps that need a platform adapter not built yet on a given platform.
 UNAVAILABLE: dict[tuple[str, str], str] = {}
 ADAPTERS = BIN.parent

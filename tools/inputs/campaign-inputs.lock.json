@@ -11,7 +11,7 @@
       "target": "tools/synthea-with-dependencies-v4.0.0.jar",
       "publisher": "The MITRE Corporation (synthetichealth/synthea release)",
       "license": "Apache-2.0",
-      "pinned_by": "upstream v3.9.0"
+      "pinned_by": "upstream v3.10.0"
     },
     "terminology/icd10cm_fy2021.zip": {
       "kind": "icd10cm",
@@ -22,7 +22,7 @@
       "target": "data/terminology/icd10cm_fy2021.zip",
       "publisher": "CMS / NCHS",
       "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
-      "pinned_by": "upstream v3.9.0"
+      "pinned_by": "upstream v3.10.0"
     },
     "terminology/icd10cm_fy2022.zip": {
       "kind": "icd10cm",
@@ -33,7 +33,7 @@
       "target": "data/terminology/icd10cm_fy2022.zip",
       "publisher": "CMS / NCHS",
       "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
-      "pinned_by": "upstream v3.9.0"
+      "pinned_by": "upstream v3.10.0"
     },
     "terminology/icd10cm_fy2023.zip": {
       "kind": "icd10cm",
@@ -44,7 +44,7 @@
       "target": "data/terminology/icd10cm_fy2023.zip",
       "publisher": "CMS / NCHS",
       "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
-      "pinned_by": "upstream v3.9.0"
+      "pinned_by": "upstream v3.10.0"
     },
     "terminology/icd10cm_fy2024.zip": {
       "kind": "icd10cm",
@@ -55,7 +55,7 @@
       "target": "data/terminology/icd10cm_fy2024.zip",
       "publisher": "CMS / NCHS",
       "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
-      "pinned_by": "upstream v3.9.0"
+      "pinned_by": "upstream v3.10.0"
     },
     "terminology/icd10cm_fy2025.zip": {
       "kind": "icd10cm",
@@ -66,7 +66,7 @@
       "target": "data/terminology/icd10cm_fy2025.zip",
       "publisher": "CMS / NCHS",
       "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
-      "pinned_by": "upstream v3.9.0"
+      "pinned_by": "upstream v3.10.0"
     },
     "terminology/icd10cm_fy2026.zip": {
       "kind": "icd10cm",
@@ -77,7 +77,7 @@
       "target": "data/terminology/icd10cm_fy2026.zip",
       "publisher": "CMS / NCHS",
       "license": "US Government work, no copyright in the United States (17 U.S.C. 105)",
-      "pinned_by": "upstream v3.9.0"
+      "pinned_by": "upstream v3.10.0"
     },
     "terminology/ndctext.zip": {
       "kind": "ndc",

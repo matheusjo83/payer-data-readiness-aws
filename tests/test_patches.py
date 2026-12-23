@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PATCHED = ROOT / ".build" / "upstream" / "dbt" / "profiles.yml"
 PRISTINE = ROOT / ".upstream" / "dbt" / "profiles.yml"
+LAKEHOUSE = ROOT / ".build" / "upstream" / "ingestion" / "lakehouse.py"
 TARGETS = ("local", "s3", "s3_emulator")
 
 
@@ -78,6 +79,25 @@ class ParserTest(unittest.TestCase):
         parsed = outputs(text)
         self.assertEqual(parsed["local"], {"ducklake_max_retry_count": "100"})
         self.assertEqual(parsed["s3"], {})
+
+
+@unittest.skipUnless(LAKEHOUSE.exists() and PRISTINE.exists(), "run tools/upstream/fetch.sh and prepare.sh")
+class LakehousePatchTest(unittest.TestCase):
+    def test_patch_0001_only_changes_what_it_lists(self):
+        """v3.10.0 added DuckDB connection limits next to the patched lines (D-110): the patch keeps them, and
+        the only upstream lines it replaces are the data path's."""
+        import difflib
+
+        before = (ROOT / ".upstream" / "ingestion" / "lakehouse.py").read_text().splitlines()
+        after = LAKEHOUSE.read_text().splitlines()
+        removed = [ln[2:].strip() for ln in difflib.ndiff(before, after) if ln.startswith("- ")]
+        self.assertEqual(len(removed), 4, removed)
+        self.assertTrue(removed[0].startswith("LAKEHOUSE_DATA_PATH "))
+        self.assertTrue(removed[1].startswith("DATA_PATH = Path("))
+        self.assertTrue(removed[2].startswith("options = [f\"DATA_PATH"))
+        self.assertEqual(removed[3], "if not read_only:")
+        self.assertIn('for setting in ("memory_limit", "threads", "temp_directory")', LAKEHOUSE.read_text())
+
 
 
 if __name__ == "__main__":

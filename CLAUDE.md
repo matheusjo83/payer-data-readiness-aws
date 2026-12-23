@@ -12,7 +12,7 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
   blocked until the protected OIDC lifecycle, registry, watchdog and cleanup
   prerequisites are ready. C2, C3, C4 and release v0.8.0 require separate
   approval. See [C1 readiness](docs/evidence/v0.8.0/c1-preflight.md).
-- Upstream pinned to v3.9.0 (`upstream.lock`); v0.6.0 on v3.7.0 is the comparison reference. Never consume upstream `main`; never modify the
+- Upstream pinned to v3.10.0 (`upstream.lock`, D-110); v3.9.0 (v0.7.0 and C1 candidate rc.7) is the historical baseline and comparison reference. Never consume upstream `main`; never modify the
   upstream repository; never upgrade upstream without an impact assessment and approval.
 - Do not re-implement upstream work; do not change Splink thresholds,
   quality gates, FHIR authorization or interoperability semantics.

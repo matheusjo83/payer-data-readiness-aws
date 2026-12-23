@@ -18,9 +18,13 @@ check "pipeline: non-root user 10001" 0 $P sh -c 'test "$(id -u)" = 10001'
 check "pipeline: upstream at the pinned commit with 2 listed patches" 0 $P sh -c \
   "grep -q ' $COMMIT\$' /opt/upstream/UPSTREAM && test \$(wc -l < /opt/upstream/PATCHES) = 2 && test -f /opt/upstream/Makefile && test -f /opt/upstream/scripts/scale_benchmark.py"
 check "pipeline: Python packages import" 0 $P python -c \
-  "import duckdb, dbt.version, splink, psycopg, pyarrow, jwt, cryptography, boto3, yaml; assert duckdb.__version__ == '1.5.6'"
+  "import duckdb, dbt.version, splink, psycopg, pyarrow, jwt, cryptography, boto3, yaml, jinja2; assert duckdb.__version__ == '1.5.6'"
 check "pipeline: DuckDB extensions load offline" 0 $P python -c \
   "import duckdb; c = duckdb.connect(); c.execute('SET autoinstall_known_extensions = false'); [c.execute(f'LOAD {e}') for e in ('ducklake', 'postgres', 'httpfs', 'aws')]"
+# Upstream v3.10.0 (Phase 12): its own offline fixtures of the FHIR reference contract, audit and history.
+for t in fhir/test_reference_integrity fhir/test_reference_audit fhir/test_reference_regression scripts/test_reference_history; do
+  check "pipeline: upstream's $t passes offline" 0 $P sh -c "cd /opt/upstream && PYTHONDONTWRITEBYTECODE=1 python $t.py"
+done
 check "pipeline: Java 17" 0 $P sh -c 'java -version 2>&1 | grep -q "version \"17\."'
 check "pipeline: psql and make" 0 $P sh -c 'psql --version && make --version > /dev/null'
 check "pipeline: pdr-step --help" 0 $P pdr-step --help
