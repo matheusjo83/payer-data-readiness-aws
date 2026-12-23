@@ -1,0 +1,45 @@
+{
+ "schema": "pdr-c1-pair/1",
+ "class": "simulated",
+ "commit": "af30e6416a591ed4f65b3fa837951d00370b1163",
+ "started_at": "2026-12-23T19:11:08+00:00",
+ "outcome": "equal",
+ "runs": [
+  {
+   "run": 1,
+   "started_at": "2026-12-23T19:11:08+00:00",
+   "exit_code": 0,
+   "finished_at": "2026-12-23T19:14:45+00:00"
+  },
+  {
+   "run": 2,
+   "started_at": "2026-12-23T19:14:45+00:00",
+   "exit_code": 0,
+   "finished_at": "2026-12-23T19:17:40+00:00"
+  }
+ ],
+ "image_id": "sha256:e87535033f0160e4a0e6a2faf1647153d6d587f267e97e0812d5e7693b495628",
+ "provenance": {
+  "upstream": "v3.10.0 659ffa0de138ac3d9293a1387317a6646c96acaa",
+  "upstream.lock sha256": "464fbfc71bf3581e3a1fcf971cf30f691587dac6113f3585aff209df5d94968c",
+  "tree": "clean",
+  "input synthea/synthea-with-dependencies-v4.0.0.jar": "ed43c20ad40ba5c3bc724503a5af032715fe3c491620b766148e7c2361e6ecc1",
+  "input terminology/icd10cm_fy2021.zip": "479be4d5773fb2e8357c5edb8a56bbd48da4d2bca443a7c42527ad102e3b388c",
+  "input terminology/icd10cm_fy2022.zip": "423206a194dd6db8384c3b39699ad3c1efa19718677fa81690557732a31bf560",
+  "input terminology/icd10cm_fy2023.zip": "cc7158228f6de01aa08650cc3afe446973a879dd78d44f1fec7150d45cfe1e06",
+  "input terminology/icd10cm_fy2024.zip": "4b30a68a011edb4aaa5ad3747971ef26f3be09eb925821d78b0d4584be977e3e",
+  "input terminology/icd10cm_fy2025.zip": "4f6c65f0034736d2b02fa9eb1128aab564fa673dd4d99363f8b2167af3994816",
+  "input terminology/icd10cm_fy2026.zip": "55a9124a27ca78a4a5c41e1101eda064ec2e08d105ff9e78d1fbd1a83298ef11",
+  "input terminology/ndctext.zip": "21f7a535e801b974e9e36da38803202608c001f76cd6a7cd1d5ebc572a3a40c9",
+  "inputs lock sha256": "f396b166abcf26ae76e63ce0d26e3ec6e7a6ab8bc39817874d353b2a5358bdfb",
+  "PostgreSQL stand-in": "postgres@sha256:5d143123fdf80462d1778cd4f24b9f7ca13c87174bca19141fb194c5a1ebca59",
+  "wal2json": "postgresql-16-wal2json=2.7-1.pgdg13+1",
+  "tool python": "3.12.3",
+  "tool terraform": "1.17.3",
+  "tool docker": "28.0.4",
+  "tool boto3": "1.45.0",
+  "tool botocore": "1.45.7",
+  "tool moto": "5.2.7"
+ },
+ "finished_at": "2026-12-23T19:17:40+00:00"
+}

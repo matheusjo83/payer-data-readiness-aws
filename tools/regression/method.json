@@ -1,0 +1,15 @@
+{
+  "schema": "pdr-regression-method/1",
+  "versions": {
+    "1": {
+      "runs": "up to 51392932321",
+      "measurements": "accepted when the one reference control differs from the evaluated run in the same family of metrics (classify.py)"
+    },
+    "2": {
+      "decision": "D-113 (2026-12-23)",
+      "measurements": "five controls on each side, all judging, by the distribution and the direction of the change (measurements.py); the conditions of every run are recorded and checked (conditions.py)",
+      "unchanged": "data, counts, quality, behaviour, the classes E, T, Q and R, the slot gate, and the clock columns of gold.quality_runs"
+    }
+  },
+  "history": "A report without a method is method 1. No recorded verdict is recalculated or changed."
+}

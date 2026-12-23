@@ -1647,3 +1647,70 @@ Figures are measured unless marked as estimates.
 - Owner's second review: approved, no further editorial change (94, then 98 of 100; the owner verified the 57 checksums and the 34 manifest files).
   Decisions: generator 1.1.0 consolidated; served backlog items closed with their gaps explicit; package r2 kept as the editorial reference of rc.7;
   reference for the future standard of the three clouds, other repositories unchanged; merge by the owner. NOT SHOWN EQUIVALENT unchanged.
+
+## 2026-12-23 — Claude Code (upstream v3.10.0 adoption, D-110, offline)
+
+- Start 09:26 (Brasília); first push 09:35. Pin, patch 0001, steps, harness, regression, images; differences and results in
+  [document 18](../18-upstream-v3.10.0-impact.md#7-implementation-log-and-differences-d-110).
+- Rework, all recorded: matrices attempt 1 stopped on a DNS failure of the FHIR package registry; attempt 2 showed the adapted side refused by our
+  own guard (0.8-98), so both matrices were cancelled, corrected and started again; one push was refused because it changed a workflow file.
+- 0.8-09 triaged from the archived artifacts: a public terminology server could not be reached.
+- Second round, after the owner's review: the exception for the emulator tightened (20 of 20 weakening changes caught by its tests); the paired C1 run keeps partial evidence;
+  an exact rule for `rules_version` after a failed regression; C2 design revised in #122.
+- Equivalence at `69320d8` failed in 2 of 6 cases ([record](../evidence/v0.8.0/equivalence-51335162343.md)). Artifacts, job logs, times and checksums preserved outside
+  the repository. The snapshot now keeps sanitized validator, gateway and FHIR server logs (0.8-99).
+- Two more matrices, at `d1363e8` and `89660c4`, each failed in one other case, with causes shown (generator input; order of equal messages). The export race was reproduced
+  offline with upstream's own functions. Rework: the diagnostic sanitizer missed passwords and was corrected before any matrix used it.
+- No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (targeted tests and the 0.8-100 study, D-111, offline)
+
+- `tools/targeted`: the interrupted-export test, the CARIN repetitions and the canonical form of the study; the manual workflow is a patch for the owner. Nothing dispatched.
+- The export driver was run against upstream's real gateway, authorization server and job store, with a stand-in FHIR server: 0, 2 and 0 files left at the three points.
+- Study ([record](../evidence/v0.8.0/targeted-tests-d111.md)): one generator thread gave the same data in 11 of 11 runs; three proposals wait for the owner.
+- Rework: the first generator runs filled the machine's temporary disk (one run discarded, one stopped and repeated), and used the local time zone, which changes the data; repeated
+  in UTC. The CARIN test was first prepared without the running servers of the case that failed; corrected before delivery.
+- No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (targeted tests run once, method 2 of the matrix, D-112)
+
+- Runs 51371001007 (export) and 51371032093 (CARIN) at `c79b1cd`, one dispatch each, no retry. Leftover files reproduced on the real FHIR server, with and without our proxy;
+  the CARIN failure did not come back in 27 repetitions.
+- M1 to M3 implemented as method 2, versioned; the 18 recorded verdicts recalculated by the new program are unchanged. The workflow change is a patch for the owner.
+- No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (consolidated validation at 776a493, D-112)
+
+- One dispatch each, no retry: equivalence with method 2, run 51392927533, 6 of 6 EQUIVALENT; regression, run 51392932321, failed with 0 regressions and 1 pending item.
+- `images` with `c1_contract=true` not dispatched: its condition is not met. No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (regression method 2, D-113)
+
+- Parquet sizes: same content, another order of the rows; rewritten in one order, the same bytes. Limited to the exported gold relations.
+- Five judging controls per side, rule and tests implemented; calibrated on 55 preserved runs. The four preserved reports are computed again without a difference, under method 1.
+- Found: v3.10.0 needs about 20% more memory in `dbt build`, which method 1 had accepted (0.8-101).
+- Complete tables of the D-111 tests added. The workflow change is a patch for the owner. Nothing dispatched. No AWS operation. USD 0.00.
+- Effort: only the times of the assistant's steps are kept; hours worked were not measured.
+
+## 2026-12-23 — Claude Code (D-114, and the review of regression method 2)
+
+- The higher memory of dbt in v3.10.0 is registered as a limit per operation and side, with the operational limits of all 14 runs checked. Tested offline.
+- Edge cases confirmed; one changed: a difference of one rounding unit is never more than inconclusive.
+- Nothing dispatched. No AWS operation, no infrastructure change. USD 0.00.
+
+## 2026-12-23 — Claude Code (regression with method 2, run once)
+
+- Run 51410989139 at `947f6bf`: passed; the higher memory of dbt accepted under D-114 (largest ratio 1.418 of 1.5). 81 job minutes.
+- `images` with `c1_contract=true` waits for the owner's go. No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (C1 twice in local containers, D-115)
+
+- Run 51414317898 at `af30e64`, one dispatch: passed; 402 dbt nodes and 609,078 FHIR resources equal in both runs and to rc.7; 525 to 528 macros explained. 19 job minutes.
+- Baseline proposed, not approved. Three tests that assumed no approved baseline fixed. Backlog 0.8-103 (sanitizer and escaped JSON).
+- No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (C1 baseline approved, sanitizer corrected, D-116)
+
+- `tools/contract/c1-expected.json`: 534 exact values, bound to upstream and inputs; negative tests for each value.
+- 0.8-103 corrected: invalid JSON, and values that could stay unmasked after an escape. Derived evidence with `tools/contract/derive_evidence.py`; originals unchanged. Backlog 0.8-104.
+- No matrix, regression or C1 run repeated. No AWS operation. USD 0.00.

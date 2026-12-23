@@ -6,8 +6,9 @@
 #             harness, upstream's own pipeline_ref method (tools/regression/overlay.py): the same
 #             repeatable change batch for every pipeline
 #   head      the pinned release
-#   control   the pinned release again on the reference side: upstream's run-to-run variation,
-#             and on the adapted side (D-53): that side's variation, reported, never used to accept
+#   control   the pinned release again, five times on each side (D-113): the distribution that
+#             judges times, memory and sizes (tools/regression/measurements.py, method 2). Every
+#             other difference is judged as before, against reference control 1.
 #
 # Each on the reference side (upstream unmodified, Docker Compose) and the adapted side (pdr-step,
 # patched copy, the S3 emulator). Scale suite only, at 1x: its change batch is seeded, so every run
@@ -77,12 +78,14 @@ jobs:
         side: [reference, adapted]
         pipeline: [base, head]
         include:
-          - side: reference
-            pipeline: control
-          # D-53, D-54: five more runs of the pinned release on the adapted side, each on its own
-          # fresh runner (same architecture, commit, lock, images, data and seeded change batch as
-          # adapted-head), to measure that side's run-to-run variation; reported only, they do not
-          # change which control judges. Control 1 is the side control of the adapted report.
+          # D-113: five more runs of the pinned release on each side, each on its own fresh machine,
+          # with the commit, locks, inputs and seeded change batch of the evaluated run (checked:
+          # tools/regression/conditions.py). Each side is measured against its own controls.
+          - {side: reference, pipeline: control, rep: 1}
+          - {side: reference, pipeline: control, rep: 2}
+          - {side: reference, pipeline: control, rep: 3}
+          - {side: reference, pipeline: control, rep: 4}
+          - {side: reference, pipeline: control, rep: 5}
           - {side: adapted, pipeline: control, rep: 1}
           - {side: adapted, pipeline: control, rep: 2}
           - {side: adapted, pipeline: control, rep: 3}
@@ -114,6 +117,11 @@ jobs:
           path: .inputs
           key: ${{ needs.inputs.outputs.key }}
           fail-on-cache-miss: true
+      - name: Conditions of this run (D-113)
+        env:
+          REP: ${{ matrix.rep }}
+          INPUTS_KEY: ${{ needs.inputs.outputs.key }}
+        run: python tools/regression/conditions.py --out "$OUT/conditions.json" --side "$SIDE" --pipeline "$PIPELINE" --rep "$REP" --inputs-key "$INPUTS_KEY"
       - name: Upstream (pinned) and, for base, the previous pin's pipeline on its harness
         run: |
           tools/upstream/fetch.sh
@@ -222,13 +230,17 @@ jobs:
         run: |
           cd .build/reg
           status=0
+          # Method 2 (D-113): times, memory and sizes first, on both sides with five controls each
+          python ../../tools/regression/measurements.py judge --out report-measurements \
+            --reference reg-reference-base reg-reference-head reg-reference-control-{1..5} \
+            --adapted reg-adapted-base reg-adapted-head reg-adapted-control-{1..5} >> "$GITHUB_STEP_SUMMARY" || status=1
           # control: two reference runs of the pinned release; head-other: the same release on the other side
           python ../../tools/regression/classify.py --side reference --base reg-reference-base --head reg-reference-head \
-            --control reg-reference-control --head-other reg-adapted-head --side-control reg-reference-control \
-            --out report-reference >> "$GITHUB_STEP_SUMMARY" || status=1
+            --control reg-reference-control-1 --head-other reg-adapted-head --side-control reg-reference-control-1 \
+            --method 2 --measurements report-measurements/measurements.json --out report-reference >> "$GITHUB_STEP_SUMMARY" || status=1
           python ../../tools/regression/classify.py --side adapted --base reg-adapted-base --head reg-adapted-head \
-            --control reg-reference-control --head-other reg-reference-head --side-control reg-adapted-control-1 \
-            --out report-adapted >> "$GITHUB_STEP_SUMMARY" || status=1
+            --control reg-reference-control-1 --head-other reg-reference-head --side-control reg-adapted-control-1 \
+            --method 2 --measurements report-measurements/measurements.json --out report-adapted >> "$GITHUB_STEP_SUMMARY" || status=1
           # D-54, informational: every run's slot backlog, WAL advanced against slot confirmed
           runs=()
           for d in reg-*; do runs+=(--run "${d#reg-}=$d"); done

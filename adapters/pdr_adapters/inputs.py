@@ -27,6 +27,7 @@ STEP_INPUTS = {
     **{s: {"validator", "fhir-packages"} for s in (
         "fhir-validate", "fhir-validate-carin", "fhir-validate-pdex", "fhir-validate-provider",
         "fhir-validate-p2p", "fhir-validate-prior-auth", "fhir-validate-all")},
+    "fhir-reference-profiles": {"fhir-packages"},  # v3.10.0 (12.1): reads the packages' snapshots, not the validator
 }
 
 

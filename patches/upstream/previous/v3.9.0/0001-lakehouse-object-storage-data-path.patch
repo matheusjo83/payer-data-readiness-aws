@@ -1,0 +1,69 @@
+diff --git a/ingestion/lakehouse.py b/ingestion/lakehouse.py
+index a2a1a14..217ecf6 100644
+--- a/ingestion/lakehouse.py
++++ b/ingestion/lakehouse.py
+@@ -14,7 +14,14 @@ Airflow container see the repository at different places).
+ 
+     LAKEHOUSE_CATALOG     libpq connection string of the catalog
+                           (default: the lakehouse-catalog service on localhost:5434)
+-    LAKEHOUSE_DATA_PATH   directory of the Parquet files (default: data/lakehouse/)
++    LAKEHOUSE_DATA_PATH   directory of the Parquet files (default: data/lakehouse/),
++                          or an object-storage URI such as s3://bucket/prefix/
++    LAKEHOUSE_S3_ENDPOINT optional S3-compatible endpoint (host:port) for an emulator;
++                          with it, credentials come from AWS_ACCESS_KEY_ID and
++                          AWS_SECRET_ACCESS_KEY, path-style URLs and plain HTTP
++
++[payer-data-readiness-aws patch 0001: object-storage data path. Local paths behave
++exactly as before.]
+ """
+ 
+ import os
+@@ -26,7 +33,27 @@ ROOT = Path(__file__).resolve().parents[1]
+ ALIAS = "lakehouse"
+ CATALOG = os.environ.get(
+     "LAKEHOUSE_CATALOG", "host=localhost port=5434 dbname=lakehouse user=lakehouse password=lakehouse")
+-DATA_PATH = Path(os.environ.get("LAKEHOUSE_DATA_PATH", ROOT / "data" / "lakehouse")).resolve()
++_DATA_PATH_SETTING = str(os.environ.get("LAKEHOUSE_DATA_PATH", ROOT / "data" / "lakehouse"))
++REMOTE = "://" in _DATA_PATH_SETTING
++DATA_PATH = _DATA_PATH_SETTING.rstrip("/") if REMOTE else Path(_DATA_PATH_SETTING).resolve()
++
++
++def _data_path_uri() -> str:
++    return DATA_PATH if REMOTE else DATA_PATH.as_posix()
++
++
++def _object_storage(con: duckdb.DuckDBPyConnection) -> None:
++    """Extensions and credentials for a remote data path (credential chain on AWS)."""
++    for extension in ("httpfs", "aws"):
++        con.execute(f"INSTALL {extension}")
++        con.execute(f"LOAD {extension}")
++    endpoint = os.environ.get("LAKEHOUSE_S3_ENDPOINT")
++    if endpoint:
++        con.execute("CREATE OR REPLACE SECRET lakehouse_s3 (TYPE s3, KEY_ID ?, SECRET ?, ENDPOINT ?, "
++                    "URL_STYLE 'path', USE_SSL false, REGION 'us-east-1')",
++                    [os.environ["AWS_ACCESS_KEY_ID"], os.environ["AWS_SECRET_ACCESS_KEY"], endpoint])
++    else:
++        con.execute("CREATE OR REPLACE SECRET lakehouse_s3 (TYPE s3, PROVIDER credential_chain)")
+ 
+ 
+ def attach(con: duckdb.DuckDBPyConnection, read_only: bool = False) -> None:
+@@ -34,7 +61,9 @@ def attach(con: duckdb.DuckDBPyConnection, read_only: bool = False) -> None:
+     for extension in ("ducklake", "postgres"):
+         con.execute(f"INSTALL {extension}")
+         con.execute(f"LOAD {extension}")
+-    options = [f"DATA_PATH '{DATA_PATH.as_posix()}/'", "OVERRIDE_DATA_PATH true"]
++    if REMOTE:
++        _object_storage(con)
++    options = [f"DATA_PATH '{_data_path_uri()}/'", "OVERRIDE_DATA_PATH true"]
+     if read_only:
+         options.append("READ_ONLY")
+     con.execute(f"ATTACH 'ducklake:postgres:{CATALOG}' AS {ALIAS} ({', '.join(options)})")
+@@ -42,7 +71,7 @@ def attach(con: duckdb.DuckDBPyConnection, read_only: bool = False) -> None:
+ 
+ 
+ def connect(read_only: bool = False) -> duckdb.DuckDBPyConnection:
+-    if not read_only:
++    if not read_only and not REMOTE:
+         DATA_PATH.mkdir(parents=True, exist_ok=True)
+     con = duckdb.connect()
+     attach(con, read_only)

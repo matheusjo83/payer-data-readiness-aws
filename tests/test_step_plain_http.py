@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from typing import ClassVar
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "adapters"))
@@ -35,6 +36,74 @@ class PlainHttpTest(unittest.TestCase):
             self.assertEqual(code, CONFIG_ERROR)
             self.assertIn("plain HTTP", err.getvalue())
             m.assert_not_called()
+
+
+class LoopbackEmulatorTest(unittest.TestCase):
+    """The equivalence matrix runs the aws paths against a local emulator. The guard of 2026-12-12
+    refused it, and the adapted side failed on every tag from rc.1 to rc.4 (0.8-98)."""
+
+    def bootstrap_env(self) -> dict:
+        """What tools/equivalence/bootstrap.sh gives the adapted side, read from the script."""
+        text = (Path(__file__).resolve().parents[1] / "tools/equivalence/bootstrap.sh").read_text()
+        env = {}
+        for line in text.splitlines():
+            if line.startswith("emit "):
+                k, v = line[5:].split(" ", 1)
+                env[k] = v.strip('"').replace("$S3_PORT", "5555")
+        self.assertIn('for k in ACCESS_KEY_ID SECRET_ACCESS_KEY; do emit "AWS_$k" test; done', text)
+        return {**env, "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test"}
+
+    def test_the_matrix_environment_passes(self):
+        env = self.bootstrap_env()
+        self.assertEqual((env["PDR_PLATFORM"], env["DBT_TARGET"], env["LAKEHOUSE_S3_ENDPOINT"]),
+                         ("aws", "s3_emulator", "127.0.0.1:5555"))
+        self.assertEqual(step.plain_http_settings("aws", env), "")
+
+    # What Fargate gives every task (tools/contract/run.py sets the same): any one of them is enough.
+    ECS: ClassVar[dict] = {"AWS_CONTAINER_CREDENTIALS_RELATIVE_URI": "/v2/credentials/x", "ECS_CONTAINER_METADATA_URI_V4": "http://x/v4/y",
+           "AWS_EXECUTION_ENV": "AWS_ECS_FARGATE"}
+
+    def test_refused_in_an_aws_task_by_each_sign_alone(self):
+        base = self.bootstrap_env()
+        for k, v in self.ECS.items():
+            self.assertIn("never set on aws", step.plain_http_settings("aws", {**base, k: v}), k)
+
+    def test_refused_with_any_real_credential(self):
+        base = self.bootstrap_env()
+        for k in ("AWS_CONTAINER_CREDENTIALS_FULL_URI", "ECS_CONTAINER_METADATA_URI", "AWS_WEB_IDENTITY_TOKEN_FILE",
+                  "AWS_ROLE_ARN", "AWS_PROFILE", "AWS_DEFAULT_PROFILE", "AWS_SHARED_CREDENTIALS_FILE", "AWS_CONFIG_FILE",
+                  "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN", "aws_session_token"):
+            self.assertNotEqual(step.plain_http_settings("aws", {**base, k: "x"}), "", k)
+        for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+            for v in ("a-real-key", "test2", "TEST", " test", ""):
+                self.assertNotEqual(step.plain_http_settings("aws", {**base, k: v}), "", (k, v))
+            self.assertNotEqual(step.plain_http_settings("aws", {n: v for n, v in base.items() if n != k}), "", k)
+
+    def test_refused_for_any_endpoint_that_is_not_the_loopback_address(self):
+        base = self.bootstrap_env()
+        for v in ("10.0.0.5:9000", "169.254.170.2:80", "0.0.0.0:9000", "s3.example.com:80", "localhost:9000",
+                  "127.0.0.1.example.com:80", "127.0.0.1:80@example.com", "example.com/127.0.0.1:80", "127.0.0.1",
+                  "http://127.0.0.1:9000", "127.0.0.1:9000/x", "127.0.0.1:9000\n", "127x0x0x1:9000", "127.0.0.1:\u0669", ""):
+            self.assertNotEqual(step.plain_http_settings("aws", {**base, "LAKEHOUSE_S3_ENDPOINT": v}), "", repr(v))
+        for k in ("AWS_ENDPOINT_URL", "AWS_ENDPOINT_URL_S3"):  # refused before the exception is considered
+            self.assertIn("custom AWS endpoint", step.plain_http_settings("aws", {**base, k: "http://127.0.0.1:1"}), k)
+
+    def run_step(self, extra: dict) -> tuple[int, str, bool]:
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "Makefile").write_text("all:\n")
+            env = {**self.bootstrap_env(), "PDR_UPSTREAM_DIR": d, "PDR_RESULTS_DIR": d + "/r", **extra}
+            with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(step.inputs, "materialize") as m, \
+                    mock.patch.object(step.inputs, "required", return_value="past the guard"), \
+                    redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err:
+                return step.run("load-fhir", []), err.getvalue(), m.called
+
+    def test_the_whole_step_stops_before_any_work_in_an_aws_task(self):
+        code, err, _ = self.run_step({})
+        self.assertIn("past the guard", err, "the matrix goes on")
+        code, err, worked = self.run_step(self.ECS)
+        self.assertEqual((code, worked), (CONFIG_ERROR, False))
+        self.assertIn("plain HTTP", err)
+        self.assertNotIn("past the guard", err)
 
 
 class OtherHttpPathsTest(unittest.TestCase):

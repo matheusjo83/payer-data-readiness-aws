@@ -128,6 +128,11 @@ class ShimTest(unittest.TestCase):
         r = self.docker("stats", "--no-stream", "--format", "{{json .}}", "payer-legacy-db")
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
+    def test_stats_without_container_names_returns_no_samples(self):
+        # upstream v3.10.0's scale benchmark samples every container and keeps its own (Phase 12)
+        r = self.docker("stats", "--no-stream", "--format", "{{json .}}")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
     def test_compose_config_gives_the_project_name(self):
         r = self.docker("compose", "config", "--format", "json", PDR_COMPOSE_PROJECT="proj")
         self.assertEqual(json.loads(r.stdout), {"name": "proj"})

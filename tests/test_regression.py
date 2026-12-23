@@ -24,7 +24,7 @@ def load(name, path):
 O = load("reg_overlay", ROOT / "tools" / "regression" / "overlay.py")
 K = load("reg_classify", ROOT / "tools" / "regression" / "classify.py")
 # The class E machinery is tested on the v3.5.0 -> v3.6.0 lineage (tag v0.5.0): the current pair,
-# v3.7.0 -> v3.9.0, changed no identity model and leaves class E empty (D-64, D-68).
+# v3.9.0 -> v3.10.0, changed no identity model and leaves class E empty (D-64, D-68, D-110).
 PAIR_V36_IDENTITY = {
     "fct_pbm_claims", "fhir_explanation_of_benefit", "fhir_explanation_of_benefit_basis", "fhir_patient",
     "fhir_view_parity", "identity_dedupe_quality", "identity_eval_metrics", "identity_match_quality",
@@ -91,6 +91,23 @@ class OverlayTest(unittest.TestCase):
                 O.overlay(base, harness, t / "out2", lock)
 
 
+class BasePatchesTest(unittest.TestCase):
+    """The base pipeline gets the patch its release was adapted with (D-110): patch 0001 has another form since
+    v3.10.0, and the one of v3.9.0 is kept unchanged."""
+
+    def test_previous_pin_uses_its_own_patch(self):
+        lock = json.loads((ROOT / "upstream.lock").read_text())
+        root = ROOT / "patches" / "upstream"
+        now = O.patches_for(lock["pinned"]["tag"])
+        self.assertEqual(now, sorted(root.glob("*.patch")))
+        base = O.patches_for("v3.9.0")
+        self.assertEqual([p.name for p in base], [p.name for p in now])
+        self.assertEqual(base[0].parent, root / "previous" / "v3.9.0")
+        self.assertEqual(base[1].parent, root)
+        for d in (root / "previous").iterdir():  # every kept patch replaces a current one
+            self.assertTrue({p.name for p in d.glob("*.patch")} <= {p.name for p in now}, d)
+
+
 class ClassesTest(unittest.TestCase):
     @mock.patch.object(K, "IDENTITY", PAIR_V36_IDENTITY)
     def test_classes(self):
@@ -113,7 +130,7 @@ class ClassesTest(unittest.TestCase):
             self.assertTrue(lin["command"].startswith("dbt ls "))
             self.assertTrue(set(lin["changed"]) <= set(lin["descendants"]))
         else:
-            # v3.9.0 against v3.7.0 (D-68), as v3.7.0 against v3.6.0 (D-64): no identity model changed, so class E is empty and an
+            # v3.10.0 against v3.9.0 (D-110), as v3.9.0 against v3.7.0 (D-68): no identity model changed, so class E is empty and an
             # identity relation that differs is a regression, not an expected difference.
             self.assertEqual(lin["descendants"], [])
             self.assertEqual(K.IDENTITY, set())
@@ -122,7 +139,7 @@ class ClassesTest(unittest.TestCase):
 
     def test_explanations_are_well_formed(self):
         x = json.loads((ROOT / "tools" / "regression" / "explained.json").read_text())
-        kinds = {"identity", "eob_net", "metric_count", "new", "removed", "release", "release_tag", "source_runs", "measurement", "dashboard_row", "storage_files", "storage_catalog", "pending"}
+        kinds = {"identity", "eob_net", "metric_count", "new", "removed", "release", "release_tag", "exact_values", "source_runs", "measurement", "dashboard_row", "storage_files", "storage_catalog", "pending"}
         for section in ("quality_metrics", "quality_runs", "checks"):
             for e in x[section]:
                 self.assertIn(e["kind"], kinds, e)
@@ -243,7 +260,7 @@ class ClassifyTest(unittest.TestCase):
     NEW_EXACT: ClassVar[dict] = {"legacy after change batch public.mbr_p2p_rvk": {"rows": 0, "digest": "e"}}
 
     # The declarations of a release that adds a table, as explained.json held them for v3.7.0 (tag
-    # v0.6.0); the pinned comparison (v3.9.0 against v3.7.0, D-68) adds none, so the test brings its own.
+    # v0.6.0); the pinned comparison (v3.10.0 against v3.9.0, D-110) adds none, so the test brings its own.
     DECLARED: ClassVar[dict] = {
         "exact_new_in_head": {"^legacy after change batch public\\.mbr_p2p_rvk$": "a table the release adds"},
         "cdc_new_in_head": {"^legacy_mbr_p2p_rvk_changes$": "its change table"},
@@ -581,3 +598,9 @@ class NewSourceTest(unittest.TestCase):
         ctx = {"versions": {"base": "v3.6.0", "head": "v3.7.0"}}
         self.assertEqual(K.judge_entry(e, "release", (["v3.6.0"], ["v3.7.0"]), ctx)[0], "explained")
         self.assertEqual(K.judge_entry(e, "release", (["v3.6.0"], ["v3.6.0"]), ctx)[0], "regression")
+
+    def test_exact_values_accept_only_the_two_values_computed_beforehand(self):
+        e = {"kind": "exact_values", "cause": "c", "base": "a", "head": "b"}
+        self.assertEqual(K.judge_entry(e, "rules_version", (["a"], ["b"]), {})[0], "explained")
+        for base, head in ((["a"], ["c"]), (["c"], ["b"]), (["a"], ["a"]), (["a"], ["b", "c"]), (["a"], None)):
+            self.assertEqual(K.judge_entry(e, "rules_version", (base, head), {})[0], "regression", (base, head))

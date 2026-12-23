@@ -12,7 +12,9 @@ Last updated: 2026-12-23.
 - **AWS:** nothing deployed by a campaign, no work in progress. rc.7 is consumed: another run needs a new candidate.
 - **Reports:** the [derived EEF reports](evidence/v0.8.0/eef-editorial/README.md) of the seven attempts, approved by the owner on 2026-12-23.
 - **Not shown:** equivalence on AWS (NOT SHOWN EQUIVALENT), repetition, scale, incremental CDC, the API, the dashboard, the SMART flows.
-- **Needs a separate approval:** execution 2, C2, C3, C4, release v0.8.0. Upstream v3.10.0 is adopted after C1 and before C2 (D-74).
+- **Upstream v3.10.0** adopted offline, in #121: matrix 6 of 6, regression passed with one accepted change, C1 twice in local containers, C1 baseline approved (D-116) ([results](18-upstream-v3.10.0-impact.md#7-implementation-log-and-differences-d-110), D-110). v3.9.0 and
+  rc.7 stay as the historical baseline.
+- **Needs a separate approval:** the C1 repetition, C2, C3, C4, release v0.8.0.
 
 The history below is kept as written at each date.
 

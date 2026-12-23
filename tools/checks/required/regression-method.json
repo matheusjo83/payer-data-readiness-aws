@@ -1,0 +1,75 @@
+{
+  "group": "regression-method",
+  "decision": "D-113 and D-114 (2026-12-23): version 2 of the regression method (five judging controls per side for measurements only); these tests stay required, so that a real change is still found although the controls vary, and data, counts and quality keep their exact rules",
+  "registered_at": "upstream v3.10.0 adoption pull request",
+  "required": {
+    "unittest": [
+      "tests.test_regression_measurements.RuleTest.test_the_same_distribution_is_natural_variation",
+      "tests.test_regression_measurements.RuleTest.test_a_regression_is_found_although_the_controls_vary",
+      "tests.test_regression_measurements.RuleTest.test_the_spread_that_grows_with_the_regression_does_not_hide_it",
+      "tests.test_regression_measurements.RuleTest.test_one_control_that_differs_decides_nothing",
+      "tests.test_regression_measurements.RuleTest.test_run_51392932321_would_not_depend_on_one_equal_control",
+      "tests.test_regression_measurements.RuleTest.test_a_regression_of_one_side_only_blocks",
+      "tests.test_regression_measurements.RuleTest.test_a_small_separation_is_inconclusive_and_never_natural",
+      "tests.test_regression_measurements.RuleTest.test_a_change_repeated_on_both_sides_is_measurable",
+      "tests.test_regression_measurements.RuleTest.test_direction",
+      "tests.test_regression_measurements.RuleTest.test_one_lucky_or_unlucky_evaluated_run_is_not_the_version",
+      "tests.test_regression_measurements.RuleTest.test_from_zero_to_something",
+      "tests.test_regression_measurements.RuleTest.test_identical_values",
+      "tests.test_regression_measurements.RuleTest.test_controls_without_spread_and_one_rounding_unit",
+      "tests.test_regression_measurements.RuleTest.test_order_of_the_classes",
+      "tests.test_regression_measurements.EvidenceTest.test_five_controls_on_both_sides",
+      "tests.test_regression_measurements.EvidenceTest.test_a_missing_or_impossible_value_blocks",
+      "tests.test_regression_measurements.EvidenceTest.test_only_a_short_step_may_lack_a_container_reading",
+      "tests.test_regression_measurements.EvidenceTest.test_a_polled_reading_needs_a_change_larger_than_its_own_jumps",
+      "tests.test_regression_measurements.EvidenceTest.test_other_metrics_are_not_judged_here",
+      "tests.test_regression_measurements.AcceptedChangeTest.test_within_the_bound_it_is_an_accepted_change",
+      "tests.test_regression_measurements.AcceptedChangeTest.test_it_is_never_natural_even_if_this_run_shows_no_change",
+      "tests.test_regression_measurements.AcceptedChangeTest.test_one_run_over_the_bound_blocks_whatever_the_class",
+      "tests.test_regression_measurements.AcceptedChangeTest.test_a_better_side_does_not_make_up_for_the_other",
+      "tests.test_regression_measurements.AcceptedChangeTest.test_missing_evidence_blocks",
+      "tests.test_regression_measurements.AcceptedChangeTest.test_no_other_operation_metric_or_version",
+      "tests.test_regression_measurements.AcceptedChangeTest.test_exactly_the_two_approved_operations_are_registered",
+      "tests.test_regression_measurements.LimitsTest.test_operational_limits",
+      "tests.test_regression_measurements.PreservedRunsTest.test_chance_is_seldom_called_a_regression",
+      "tests.test_regression_measurements.PreservedRunsTest.test_injected_regressions_are_found",
+      "tests.test_regression_measurements.PreservedRunsTest.test_the_memory_of_dbt_in_v3_10_0_is_not_called_natural",
+      "tests.test_regression_measurements.ClassifierTest.test_method_2_takes_the_class_and_never_the_single_control",
+      "tests.test_regression_measurements.ClassifierTest.test_a_measurement_class_never_excuses_data_counts_or_quality",
+      "tests.test_regression_measurements.ClassifierTest.test_method_1_is_unchanged",
+      "tests.test_regression_measurements.ClassifierTest.test_the_result_never_hides_an_accepted_change",
+      "tests.test_regression_measurements.ClassifierTest.test_every_measurement_says_its_unit_and_direction",
+      "tests.test_regression_measurements.ConditionsTest.test_independent_runs_with_equal_conditions",
+      "tests.test_regression_measurements.ConditionsTest.test_what_makes_a_run_no_control",
+      "tests.test_regression_measurements.ConditionsTest.test_another_processor_is_reported_not_hidden",
+      "tests.test_regression_measurements.ConditionsTest.test_no_record_no_control",
+      "tests.test_regression_measurements.ConditionsTest.test_the_machine_is_kept_only_as_a_hash"
+    ]
+  },
+  "retired": [
+    {
+      "id": "tests.test_regression_measurements.AcceptedChangeTest.test_within_its_bound_it_is_named_as_accepted",
+      "kind": "unittest",
+      "reason": "replaced by the stricter tests of AcceptedChangeTest: the entry is now a limit per operation, side and pair of versions, applied whatever the class",
+      "decision": "D-114"
+    },
+    {
+      "id": "tests.test_regression_measurements.AcceptedChangeTest.test_over_the_bound_another_metric_or_without_a_decision_it_blocks",
+      "kind": "unittest",
+      "reason": "replaced by the stricter tests of AcceptedChangeTest: the entry is now a limit per operation, side and pair of versions, applied whatever the class",
+      "decision": "D-114"
+    },
+    {
+      "id": "tests.test_regression_measurements.AcceptedChangeTest.test_missing_evidence_cannot_be_accepted",
+      "kind": "unittest",
+      "reason": "replaced by the stricter tests of AcceptedChangeTest: the entry is now a limit per operation, side and pair of versions, applied whatever the class",
+      "decision": "D-114"
+    },
+    {
+      "id": "tests.test_regression_measurements.AcceptedChangeTest.test_every_registered_entry_names_one_metric_a_bound_and_a_decision",
+      "kind": "unittest",
+      "reason": "replaced by the stricter tests of AcceptedChangeTest: the entry is now a limit per operation, side and pair of versions, applied whatever the class",
+      "decision": "D-114"
+    }
+  ]
+}

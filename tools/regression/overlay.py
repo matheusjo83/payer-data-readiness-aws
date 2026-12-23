@@ -67,10 +67,16 @@ def overlay(base: Path, harness: Path, out: Path, lock: dict | None = None) -> d
     return record
 
 
-def apply_patches(out: Path) -> list[str]:
+def patches_for(tag: str, root: Path = ROOT / "patches" / "upstream") -> list[Path]:
+    """The build-time patches for the pipeline of `tag`: the pinned release's, each replaced by the one kept
+    under previous/<tag>/ when that release needed another form of it (0001: v3.10.0 changed its context)."""
+    return [old if (old := root / "previous" / tag / p.name).is_file() else p for p in sorted(root.glob("*.patch"))]
+
+
+def apply_patches(out: Path, tag: str) -> list[str]:
     """The build-time patches, checked then applied in order (tools/upstream/prepare.sh)."""
     lines = []
-    for patch in sorted((ROOT / "patches" / "upstream").glob("*.patch")):
+    for patch in patches_for(tag):
         named = [ln[6:].strip() for ln in patch.read_text().splitlines() if ln.startswith("+++ b/")]
         before = {f: (out / f).read_bytes() for f in named}
         for extra in (["--dry-run"], []):
@@ -95,7 +101,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     record = overlay(args.base.resolve(), args.harness.resolve(), args.out.resolve())
     if args.patches:
-        apply_patches(args.out.resolve())
+        apply_patches(args.out.resolve(), record["pipeline"]["tag"])
     if args.env:
         print("\n".join(f"{k}={v}" for k, v in record["env"].items()))
     else:

@@ -70,6 +70,12 @@ STEPS = {
     # fhir-revocation-bench (recreates a gateway; a benchmark) and the Inferno, Keycloak and DuckLake
     # spikes (A-61).
     "traceability", "fhir-publish-check",
+    # v3.10.0 (Phase 12, D-110): the audit of what each HAPI serves (12.2), the check of the reference
+    # contract against the HL7 packages (12.1) and their offline fixtures, all in upstream's CI. Not
+    # steps: the controlled defects (fhir/reference_regression.py, 12.3) and the FHIR publication at
+    # scale (scripts/fhir_scale.py, 12.4), which upstream runs on one machine only, outside its CI.
+    "fhir-reference-audit", "fhir-reference-profiles", "fhir-reference-test", "fhir-reference-audit-test",
+    "fhir-reference-regression-test", "fhir-reference-history-test",
 }
 
 # A-58 (D-68): with PDR_SMART_KEYS=volume, these prerequisites are not remade: the keys they would
@@ -91,7 +97,8 @@ STEPS = STEPS | set(TASKS)
 LOCKED = {"dbt-build", "dbt", "cdc-check", "review", "dq-snapshot", "dq-history", "scale",
           "fhir-prior-auth-check"}
 # Make variables a step accepts as arguments.
-STEP_VARIABLES = {"scale": {"SCALE"}, "dq-snapshot": {"DQ_SCENARIO"}, "traceability": {"RUN_ID"}}
+STEP_VARIABLES = {"scale": {"SCALE"}, "dq-snapshot": {"DQ_SCENARIO"}, "traceability": {"RUN_ID"},
+                  "fhir-reference-audit": {"FHIR_AUDIT_DIR"}}
 # Steps that need a platform adapter not built yet on a given platform.
 UNAVAILABLE: dict[tuple[str, str], str] = {}
 ADAPTERS = BIN.parent
@@ -239,14 +246,34 @@ def write_result(results: Path, step: str, record: dict) -> None:
     (results / f"{step}.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
 
 
+LOOPBACK_ENDPOINT = re.compile(r"127\.0\.0\.1:\d{1,5}", re.ASCII)  # the address: a name could resolve elsewhere
+EMULATOR_KEY = "test"  # the placeholder of tools/equivalence/bootstrap.sh; no AWS key looks like it
+# Any of these means real credentials can be there: a task on ECS, a web identity, a profile, a session.
+REAL_CREDENTIALS = ("AWS_CONTAINER_CREDENTIALS_", "ECS_CONTAINER_METADATA_URI", "AWS_EXECUTION_ENV",
+                    "AWS_WEB_IDENTITY_TOKEN_FILE", "AWS_ROLE_ARN", "AWS_PROFILE", "AWS_DEFAULT_PROFILE",
+                    "AWS_SHARED_CREDENTIALS_FILE", "AWS_CONFIG_FILE", "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN")
+
+
+def loopback_emulator(env) -> bool:
+    """The equivalence matrix: the aws paths against an emulator on this machine. True only if the
+    endpoint is loopback, both keys are the placeholder and nothing announces real credentials, so
+    no secret exists to be sent and nothing leaves the machine. Never true in an ECS task."""
+    return bool(LOOPBACK_ENDPOINT.fullmatch(env.get("LAKEHOUSE_S3_ENDPOINT", ""))) \
+        and env.get("AWS_ACCESS_KEY_ID") == EMULATOR_KEY and env.get("AWS_SECRET_ACCESS_KEY") == EMULATOR_KEY \
+        and not any(v and k.upper().startswith(REAL_CREDENTIALS) for k, v in env.items())
+
+
 def plain_http_settings(plat: str, env) -> str:
     """On AWS, refuse the emulator settings: they send the S3 credentials over plain HTTP
-    (patches 0001 and 0002, storage.s3_client). Returns the reason, or "" when none is set."""
+    (patches 0001 and 0002, storage.s3_client). Returns the reason, or "" when none is set.
+    The one exception is `loopback_emulator`."""
     if plat != "aws":
         return ""
     overrides = sorted(k for k, v in env.items() if k.upper().startswith("AWS_ENDPOINT_URL") and v)
     if overrides:
         return f"{', '.join(overrides)}: a custom AWS endpoint (plain HTTP possible); never set on aws"
+    if loopback_emulator(env):
+        return ""
     if env.get("LAKEHOUSE_S3_ENDPOINT"):
         return "LAKEHOUSE_S3_ENDPOINT is for a local emulator (plain HTTP); never set on aws"
     if env.get("DBT_TARGET") == "s3_emulator":

@@ -23,9 +23,14 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.security.sanitize import Sanitizer
 
 DEFAULT_LEGACY = "host=localhost port=5433 dbname=payer_legacy user=legacy password=legacy"
 # Upstream v3.5.0 .github/workflows/ci.yml, "Upload reports" and "Upload quality snapshot".
@@ -33,10 +38,54 @@ REPORTS = [
     "data/sof_conformance.json", "data/slot_drill.json", "data/fhir_publish.json", "data/fhir_publish_provider.json",
     "data/fhir_api.json", "data/fhir_provider_api.json", "data/fhir_security.json", "data/fhir_prior_auth.json", "data/fhir_failure.json",
     "data/cdc_reconcile.json", "data/fhir_publish_check.json", "data/traceability.json",
+    # v3.10.0 (Phase 12): the checks before each publication, the contract against the HL7 packages, the HAPI audits
+    "data/fhir_reference_profiles.json",
+    *[f"data/{d}fhir_reference_{kind}_{server}.json" for server in ("patient-access", "provider-access")
+      for d, kind in (("", "integrity"), ("fhir_reference_audit/initial/", "audit"), ("fhir_reference_audit/incremental/", "audit"))],
     "data/scale/summary.json", "data/scale/check.json", "data/quality_snapshot.json", "data/quality_check.json", "data/dbt_run_results.json",
     *[f"data/fhir_validation_{m}/summary.json" for m in
       ("carin-bb", "pdex", "provider-access", "payer-to-payer", "prior-auth")],
 ]
+
+
+# Why a step failed, not what it produced: kept under diagnostics/, which compare.py never reads (0.8-99).
+FHIR_CONTAINERS = ("payer-fhir-gateway", "payer-fhir-gateway-patient", "payer-fhir-gateway-expiry",
+                   "payer-fhir-server", "payer-fhir-server-provider")
+
+
+# The shared sanitizer removes tokens, keys and AWS identifiers. Service logs may also carry a password: in a
+# DSN, a variable, JSON or a Basic header. Only the value goes, so the line still says what failed.
+CREDENTIAL = re.compile(
+    r"""((?:passw(?:or)?d|pwd|secret|client_assertion|(?:access|refresh|id)_token|api_?key)[\w.]*[\\"']*\s*[=:]\s*[\\"']*"""
+    r"""|authorization[\\"']*\s*[=:]\s*[\\"']*basic\s+)([^\s"'\\&,;}]+)"""
+    r"""|(://[^\s:/@]+:)[^\s/@]+(?=@)""", re.IGNORECASE)
+
+
+def sanitized(text: str, clean: Sanitizer) -> str:
+    return CREDENTIAL.sub(lambda m: f"{m[1] or m[3]}<credential>", clean.text(text))
+
+
+def keep_diagnostics(upstream: Path, out: Path) -> list[str]:
+    """The FHIR validator's logs and the FHIR containers' logs, sanitized before they are written.
+    A missing one is no error: this never changes the outcome of a run."""
+    clean = Sanitizer()
+    dest = out / "diagnostics"
+    dest.mkdir(parents=True, exist_ok=True)
+    kept = []
+    for src in sorted(upstream.glob("data/fhir_validation_*/validator.log")):
+        (dest / f"{src.parent.name}.validator.log").write_text(sanitized(src.read_text(errors="replace"), clean))
+        kept.append(f"{src.parent.name}.validator.log")
+    for name in FHIR_CONTAINERS:
+        try:
+            proc = subprocess.run(["docker", "logs", "--timestamps", name], capture_output=True, text=True,
+                                  errors="replace", timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if proc.returncode == 0:
+            (dest / f"{name}.log").write_text(sanitized(proc.stdout + proc.stderr, clean))
+            kept.append(f"{name}.log")
+    (dest / "sanitize.json").write_text(json.dumps(clean.report(), indent=2) + "\n")
+    return kept
 
 
 def sha256(path: Path) -> str:
@@ -225,6 +274,7 @@ def export(upstream: Path, out: Path) -> dict:
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dest)
             copied.append(rel)
+    keep_diagnostics(upstream, out)
     print(f"exported {len(list(gold_dir.glob('*.parquet')))} gold relations, {len(counts)} counts, "
           f"{len(copied)} reports")
     return counts

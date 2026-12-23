@@ -1,8 +1,8 @@
 diff --git a/ingestion/lakehouse.py b/ingestion/lakehouse.py
-index a2a1a14..217ecf6 100644
+index 960528d..f4df8fd 100644
 --- a/ingestion/lakehouse.py
 +++ b/ingestion/lakehouse.py
-@@ -14,7 +14,14 @@ Airflow container see the repository at different places).
+@@ -14,9 +14,16 @@ Airflow container see the repository at different places).
  
      LAKEHOUSE_CATALOG     libpq connection string of the catalog
                            (default: the lakehouse-catalog service on localhost:5434)
@@ -12,13 +12,15 @@ index a2a1a14..217ecf6 100644
 +    LAKEHOUSE_S3_ENDPOINT optional S3-compatible endpoint (host:port) for an emulator;
 +                          with it, credentials come from AWS_ACCESS_KEY_ID and
 +                          AWS_SECRET_ACCESS_KEY, path-style URLs and plain HTTP
+     PDR_DUCKDB_MEMORY_LIMIT, PDR_DUCKDB_THREADS, PDR_DUCKDB_TEMP_DIRECTORY
+                          optional connection limits for isolated scale processes
 +
 +[payer-data-readiness-aws patch 0001: object-storage data path. Local paths behave
 +exactly as before.]
  """
  
  import os
-@@ -26,7 +33,27 @@ ROOT = Path(__file__).resolve().parents[1]
+@@ -28,7 +35,27 @@ ROOT = Path(__file__).resolve().parents[1]
  ALIAS = "lakehouse"
  CATALOG = os.environ.get(
      "LAKEHOUSE_CATALOG", "host=localhost port=5434 dbname=lakehouse user=lakehouse password=lakehouse")
@@ -47,7 +49,7 @@ index a2a1a14..217ecf6 100644
  
  
  def attach(con: duckdb.DuckDBPyConnection, read_only: bool = False) -> None:
-@@ -34,7 +61,9 @@ def attach(con: duckdb.DuckDBPyConnection, read_only: bool = False) -> None:
+@@ -36,7 +63,9 @@ def attach(con: duckdb.DuckDBPyConnection, read_only: bool = False) -> None:
      for extension in ("ducklake", "postgres"):
          con.execute(f"INSTALL {extension}")
          con.execute(f"LOAD {extension}")
@@ -58,12 +60,12 @@ index a2a1a14..217ecf6 100644
      if read_only:
          options.append("READ_ONLY")
      con.execute(f"ATTACH 'ducklake:postgres:{CATALOG}' AS {ALIAS} ({', '.join(options)})")
-@@ -42,7 +71,7 @@ def attach(con: duckdb.DuckDBPyConnection, read_only: bool = False) -> None:
+@@ -44,7 +73,7 @@ def attach(con: duckdb.DuckDBPyConnection, read_only: bool = False) -> None:
  
  
  def connect(read_only: bool = False) -> duckdb.DuckDBPyConnection:
 -    if not read_only:
 +    if not read_only and not REMOTE:
          DATA_PATH.mkdir(parents=True, exist_ok=True)
-     con = duckdb.connect()
-     attach(con, read_only)
+     config = {setting: os.environ[f"PDR_DUCKDB_{setting.upper()}"]
+               for setting in ("memory_limit", "threads", "temp_directory")

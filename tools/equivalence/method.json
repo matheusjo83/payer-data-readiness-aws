@@ -1,0 +1,26 @@
+{
+  "description": "Versions of the experimental method of the equivalence matrix. A run records its version in steps.json; compare.py judges it by that version, so recorded verdicts are never recalculated under a later one.",
+  "current": 2,
+  "versions": {
+    "1": {
+      "until": "2026-12-23, run 51345476082",
+      "rules": "Each side generates its own Synthea data; the changes of `ci` have no seed; reports are compared value by value, in the order written. Evidence without a recorded version is version 1."
+    },
+    "2": {
+      "decision": "D-112 (2026-12-23)",
+      "rules": {
+        "M1": "The Synthea data is generated once per architecture by unmodified upstream, and the three sides use those files, byte for byte. Each side still generates its own first, and that generation is checked against the shared one.",
+        "M2": "The changes of `ci` use one seed, drawn and recorded per run and shared by the three sides. The changes that reached the database must be the same on every side.",
+        "M3": "Messages with equal counts in the validator's summaries are compared in one order. Content, counts, repetitions and severities are compared as before."
+      },
+      "generator_varies": {
+        "files": ["AllergyIntolerance.ndjson", "CarePlan.ndjson"],
+        "evidence": "54 sides of runs 51335162343, 51337719009 and 51345476082: five versions of the first and three of the second, the other files constant per architecture. These two must have the same number of resources; every other file must be identical."
+      },
+      "architecture_differs": {
+        "files": ["Patient.ndjson"],
+        "evidence": "Same 54 sides: one version on x86_64, another on arm64. It must have the same resources, by ID, on both."
+      }
+    }
+  }
+}
