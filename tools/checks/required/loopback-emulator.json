@@ -1,0 +1,14 @@
+{
+  "group": "loopback-emulator",
+  "decision": "D-110 (2026-12-23), 0.8-98: the one exception of the plain-HTTP guard, for the equivalence matrix's emulator on the same machine; never in an AWS task, with another endpoint or with real credentials",
+  "registered_at": "upstream v3.10.0 adoption pull request",
+  "required": {
+    "unittest": [
+      "tests.test_step_plain_http.LoopbackEmulatorTest.test_the_matrix_environment_passes",
+      "tests.test_step_plain_http.LoopbackEmulatorTest.test_refused_in_an_aws_task_by_each_sign_alone",
+      "tests.test_step_plain_http.LoopbackEmulatorTest.test_refused_with_any_real_credential",
+      "tests.test_step_plain_http.LoopbackEmulatorTest.test_refused_for_any_endpoint_that_is_not_the_loopback_address",
+      "tests.test_step_plain_http.LoopbackEmulatorTest.test_the_whole_step_stops_before_any_work_in_an_aws_task"
+    ]
+  }
+}

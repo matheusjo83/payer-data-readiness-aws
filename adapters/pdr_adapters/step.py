@@ -246,12 +246,12 @@ def write_result(results: Path, step: str, record: dict) -> None:
     (results / f"{step}.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
 
 
-LOOPBACK_ENDPOINT = re.compile(r"(127\.0\.0\.1|localhost):\d{1,5}")
+LOOPBACK_ENDPOINT = re.compile(r"127\.0\.0\.1:\d{1,5}", re.ASCII)  # the address: a name could resolve elsewhere
 EMULATOR_KEY = "test"  # the placeholder of tools/equivalence/bootstrap.sh; no AWS key looks like it
 # Any of these means real credentials can be there: a task on ECS, a web identity, a profile, a session.
 REAL_CREDENTIALS = ("AWS_CONTAINER_CREDENTIALS_", "ECS_CONTAINER_METADATA_URI", "AWS_EXECUTION_ENV",
                     "AWS_WEB_IDENTITY_TOKEN_FILE", "AWS_ROLE_ARN", "AWS_PROFILE", "AWS_DEFAULT_PROFILE",
-                    "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN")
+                    "AWS_SHARED_CREDENTIALS_FILE", "AWS_CONFIG_FILE", "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN")
 
 
 def loopback_emulator(env) -> bool:
