@@ -28,6 +28,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.security.sanitize import Sanitizer
+
 DEFAULT_LEGACY = "host=localhost port=5433 dbname=payer_legacy user=legacy password=legacy"
 # Upstream v3.5.0 .github/workflows/ci.yml, "Upload reports" and "Upload quality snapshot".
 REPORTS = [
@@ -45,25 +48,30 @@ REPORTS = [
 
 
 # Why a step failed, not what it produced: kept under diagnostics/, which compare.py never reads (0.8-99).
-GATEWAYS = ("payer-fhir-gateway", "payer-fhir-gateway-patient", "payer-fhir-gateway-expiry")
+FHIR_CONTAINERS = ("payer-fhir-gateway", "payer-fhir-gateway-patient", "payer-fhir-gateway-expiry",
+                   "payer-fhir-server", "payer-fhir-server-provider")
 
 
 def keep_diagnostics(upstream: Path, out: Path) -> list[str]:
-    """The FHIR validator's logs and the gateways' container logs. A missing one is no error."""
+    """The FHIR validator's logs and the FHIR containers' logs, sanitized before they are written.
+    A missing one is no error: this never changes the outcome of a run."""
+    clean = Sanitizer()
     dest = out / "diagnostics"
     dest.mkdir(parents=True, exist_ok=True)
     kept = []
     for src in sorted(upstream.glob("data/fhir_validation_*/validator.log")):
-        shutil.copy2(src, dest / f"{src.parent.name}.validator.log")
+        (dest / f"{src.parent.name}.validator.log").write_text(clean.text(src.read_text(errors="replace")))
         kept.append(f"{src.parent.name}.validator.log")
-    for name in GATEWAYS:
+    for name in FHIR_CONTAINERS:
         try:
-            proc = subprocess.run(["docker", "logs", "--timestamps", name], capture_output=True, text=True, timeout=60)
+            proc = subprocess.run(["docker", "logs", "--timestamps", name], capture_output=True, text=True,
+                                  errors="replace", timeout=60)
         except (OSError, subprocess.SubprocessError):
             continue
         if proc.returncode == 0:
-            (dest / f"{name}.log").write_text(proc.stdout + proc.stderr)
+            (dest / f"{name}.log").write_text(clean.text(proc.stdout + proc.stderr))
             kept.append(f"{name}.log")
+    (dest / "sanitize.json").write_text(json.dumps(clean.report(), indent=2) + "\n")
     return kept
 
 

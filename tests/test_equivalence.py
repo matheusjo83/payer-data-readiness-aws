@@ -321,15 +321,16 @@ class DiagnosticsTest(unittest.TestCase):
             base = Path(t)
             log = base / "up/data/fhir_validation_carin-bb/validator.log"
             log.parent.mkdir(parents=True)
-            log.write_text("java.net.ConnectException\n")
+            log.write_text("java.net.ConnectException\nauthorization: Bearer " + "a1" * 20 + "\n")
             ref, ada = side(base, "ref"), side(base, "ada")
-            before = C.compare_reports(ref, ada)
+            before = C.compare_reports(ref / "reports", ada / "reports")
             with mock.patch.object(snap.subprocess, "run", docker):
                 kept = snap.keep_diagnostics(base / "up", ada)
             self.assertEqual(kept, ["fhir_validation_carin-bb.validator.log", "payer-fhir-gateway.log"])
             self.assertIn("ConnectException", (ada / "diagnostics" / kept[0]).read_text())
-            self.assertEqual(before, C.compare_reports(ref, ada))
+            self.assertEqual(before, C.compare_reports(ref / "reports", ada / "reports"))
             self.assertFalse(list((ada / "reports").rglob("*.log")))
+            self.assertNotIn("a1a1", "".join(x.read_text() for x in (ada / "diagnostics").iterdir()))
             with mock.patch.object(snap.subprocess, "run", side_effect=FileNotFoundError):
                 self.assertEqual(snap.keep_diagnostics(base / "none", ref), [])
 
