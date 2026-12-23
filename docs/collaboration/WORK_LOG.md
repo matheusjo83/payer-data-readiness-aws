@@ -1697,3 +1697,8 @@ Figures are measured unless marked as estimates.
 - The higher memory of dbt in v3.10.0 is registered as a limit per operation and side, with the operational limits of all 14 runs checked. Tested offline.
 - Edge cases confirmed; one changed: a difference of one rounding unit is never more than inconclusive.
 - Nothing dispatched. No AWS operation, no infrastructure change. USD 0.00.
+
+## 2026-12-23 — Claude Code (regression with method 2, run once)
+
+- Run 51410989139 at `947f6bf`: passed; the higher memory of dbt accepted under D-114 (largest ratio 1.418 of 1.5). 81 job minutes.
+- `images` with `c1_contract=true` waits for the owner's go. No AWS operation. USD 0.00.

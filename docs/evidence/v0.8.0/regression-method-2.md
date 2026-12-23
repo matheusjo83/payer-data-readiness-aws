@@ -1,6 +1,6 @@
 # Regression method 2: measurements judged by five controls (D-113, D-114)
 
-2026-12-23. Offline; no AWS call, USD 0.00. **The rule was fixed before its first run.** No recorded verdict changes: the regression 51392932321 stays failed.
+2026-12-23. Offline; no AWS call, USD 0.00. **The rule was fixed before its first run** ([result: passed](regression-51410989139.md)). No recorded verdict changes: the regression 51392932321 stays failed.
 
 ## 1. What this shows
 

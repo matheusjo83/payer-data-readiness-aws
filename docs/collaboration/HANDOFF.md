@@ -14,8 +14,8 @@
   1 pending (size of the Parquet files; the only reference control had the same value as the v3.10.0 run).
 - **Done, regression method 2 (D-113)**, offline ([record](../evidence/v0.8.0/regression-method-2.md)): five judging controls per side, the rule, its calibration, the Parquet investigation.
 - **D-114:** that memory increase is accepted for C1 only, up to 1.5 times v3.9.0 per operation and side. Before C2: 0.8-101 (memory at 1x, 10x, 30x) and 0.8-102 (performance gates).
-- **Next:** the owner pushes the workflow change. After seven green checks, **exactly one** run of the whole regression, no retry. If it passes: the consolidated result and the go/no-go for the double local run of C1
-  (`images` with `c1_contract=true`). The matrix is not repeated.
+- **Done:** the regression with method 2 passed at `947f6bf`, one run ([record](../evidence/v0.8.0/regression-51410989139.md)). 79 measurements are inconclusive: no evidence of equal performance.
+- **Next:** the owner's go/no-go for the double local run of C1 (`images` with `c1_contract=true`, never run before). Then the consolidated evaluation of #121 and #122.
 - **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
 
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)

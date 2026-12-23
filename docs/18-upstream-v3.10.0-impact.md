@@ -160,6 +160,8 @@ Each result belongs to the commit named. Later commits are listed with what they
 | CI, seven required checks | `776a493` | 51391540054 | passed |
 | Equivalence, method 2 | `776a493` | 51392927533 | **passed**: 6 of 6 cases EQUIVALENT ([record](evidence/v0.8.0/final-validation-776a493.md)) |
 | Regression, v3.9.0 to v3.10.0 | `776a493` | 51392932321 | **failed**: 0 regressions, 1 pending, the size of the Parquet files ([record](evidence/v0.8.0/final-validation-776a493.md#2-regression)) |
+| CI, seven required checks | `947f6bf` | 51409619751 | passed |
+| Regression, v3.9.0 to v3.10.0, method 2 | `947f6bf` | 51410989139 | **passed**: no regression of data, counts, quality or behaviour; higher memory of dbt accepted for C1 (D-114); 79 measurements inconclusive ([record](evidence/v0.8.0/regression-51410989139.md)) |
 
 After `d1363e8`: `tools/contract` (the paired C1 run), `tools/equivalence/snapshot.py` (diagnostic logs), their tests, and documents. The matrix is run again on that code.
 
