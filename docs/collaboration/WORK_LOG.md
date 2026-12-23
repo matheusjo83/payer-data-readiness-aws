@@ -1733,3 +1733,10 @@ Figures are measured unless marked as estimates.
 - Found: `botocore` is not pinned in the pipeline image (0.8-106); the gate of execution 2 does not check the baseline comparison or the RDS version, so these are manual steps; two runs at the limits of their jobs would not fit the balance, so a 2 h limit on execution 1 is proposed.
 - Tried on rc.7's records after the publication barrier: the gate of execution 2 accepts them, and refuses them without the audit.
 - No AWS operation, tag, image publication or IAM change. USD 0.00.
+
+## 2026-12-23 — Claude Code (review of the rc.8 package, D-119, offline)
+
+- The 33 fixable High findings are 12 CVEs: none known to be exploited; the affected OpenSSL functions are used only by the `openssl` command, which C1 does not call.
+- `botocore` 1.45.7 to 1.45.8: files, dependencies and 13 captured requests compared; 58 tests pass with each. A constraints file, tried on a local copy, gives the validated package list. Not applied: the owner decides.
+- Package: 12 conditions for execution 2, one consolidated authorization, times, presence, safe stops. Backlog 0.8-106 updated, 0.8-107 and 0.8-108 added.
+- One local image built, none published. No AWS query or operation, tag, IAM, Terraform or workflow change. USD 0.00.

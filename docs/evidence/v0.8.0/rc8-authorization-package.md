@@ -1,6 +1,6 @@
 # v0.8.0-rc.8: consolidated authorization package (proposal)
 
-Prepared 2026-12-23, offline (D-118). AWS cost USD 0.00. **Nothing here is authorized or has run.** rc.8 is `proposed` in `release-gates.json`: a definition, refused by
+Prepared 2026-12-23, offline (D-118), revised with the owner's decisions (D-119). AWS cost USD 0.00. **Nothing here is authorized or has run.** rc.8 is `proposed` in `release-gates.json`: a definition, refused by
 the admission check. No tag and no image exist. Equivalence on AWS stays **NOT SHOWN EQUIVALENT**. Figures are labelled measured, estimate or hypothesis.
 
 **What is asked for later:** one candidate, on upstream v3.10.0, and two independent C1-smoke executions of it, following the
@@ -33,9 +33,9 @@ Compared with `git diff` from each commit to the reference commit, without docum
 **Conclusion:** no later change invalidates the three validations, so none needs to be repeated. The changed tools have their own tests and mutations, and were run
 on the preserved rc.7 evidence.
 
-**One limit, found in this review.** The image is not fully pinned. `boto3` is pinned, but its dependency `botocore` is not: the validated pipeline image (`af30e64`)
-has 1.45.7 and the one built at `20f8175` has 1.45.8. The other 185 packages of the two software lists are equal. The image published for rc.8 may therefore differ again.
-Both executions use one digest, so they cannot differ from each other. To cover the difference from the validated image, step 5 compares the two lists (backlog 0.8-106).
+**One limit, found in this review.** The Python packages of the image are not fully pinned: `botocore` was 1.45.7 in the validated image and 1.45.8 in the one built at `20f8175`. The other packages
+are equal. Both executions use one digest, so they cannot differ from each other. [The review](rc8-security-review.md#6-botocore-1457-to-1458) found no incompatibility in 1.45.8, and proposes a
+[constraints file](rc8-security-review.md#7-fixing-the-versions) that keeps the validated versions. No range of versions is accepted (D-119).
 
 ### 1.2 Open items
 
@@ -43,7 +43,9 @@ Both executions use one digest, so they cannot differ from each other. To cover 
 |---|---|---|
 | 0.8-104 comparison, 0.8-105 barrier | done, merged | they blocked rc.8 (D-117) |
 | 0.8-93 RDS version and `wal2json` | **checked in steps 6 and 8** | the default can change at any time (section 2.1) |
-| 0.8-106 `botocore` not pinned | **checked in step 5** | no code change proposed now: it would change the validated image |
+| 0.8-106 Python versions not pinned | **decision 1 in section 6**, and checked in step 5 | the constraints file changes `images/` |
+| 0.8-107 automation of the manual checks | no | the owner accepted them as manual for rc.8 (D-119) |
+| 0.8-108 new base images, second security review | no | **mandatory before C2** |
 | Billing of rc.5 to rc.7 | **step 1** | the balance depends on it |
 | 0.8-08 external-access check in the audit | no | best effort in C1, mandatory for C2 |
 | 0.8-09 FHIR validation and a public terminology server | no | the C1 workload does not run that validation |
@@ -63,8 +65,9 @@ Source: the `images` run 51436154733 at `20f8175`, both architectures, 2026-12-2
 | dashboard, legacy-db | 12 and 4, all waived | 160 and 168 | passed; never deployed |
 
 - The gate blocks Critical findings only (D-37). The 112 High findings of the pipeline are all in Debian packages: 33 have a fix, 79 have none or Debian will not fix them.
-- The 33 fixable ones are in `openssl`, `glibc`, `shadow` (`passwd`, `login.defs`). The fix is a new base image digest, which changes the validated image. **Recommendation:** not for rc.8;
-  renew the base images with the work before C2. Their exploitability was not analysed one by one. C1 has no inbound endpoint and uses synthetic data only.
+- **The 33 fixable findings are 12 CVEs, reviewed [one by one](rc8-security-review.md).** None is in CISA's list of known exploited vulnerabilities. Ten are not reachable in C1; two need code already running in
+  the task or control of its environment. **Proposal:** temporary acceptance, for rc.8 only; the base images are renewed before C2.
+- **NO-GO** for any Critical, or any High with known exploitation that applies. Checked again before each execution.
 - Perl (0.8-81): Debian still lists CVE-2026-151128 without a fixed version ([tracker](https://security-tracker.debian.org/tracker/CVE-2026-151128), read 2026-12-23). The images
   do not contain perl, and the scan finds none.
 - `publish.yml` scans again before the push. A new Critical stops the publication. ECR's own scan counts differently (17 High for rc.7's image).
@@ -87,7 +90,7 @@ Source: the `images` run 51436154733 at `20f8175`, both architectures, 2026-12-2
 | In the deploy, after creation and **before any processing** | the controller reads the version RDS really created (0.8-93, implemented) | 16.15 or later: the run stops and the destroy follows |
 | Before execution 2 | the default is the version execution 1 recorded | a different version: no dispatch; the pair would not run under equal conditions |
 
-If the default moves, rc.8 waits. Fixing a minor version or testing the new parameter would change the infrastructure and needs its own proposal. None is made now.
+**If the default is 16.15 or later: NO-GO** until compatibility with `wal2json` is proven (D-119). No parameter, version or infrastructure is changed without authorization.
 
 ### 2.2 IAM, guardrails and contracts, reviewed offline
 
@@ -171,7 +174,8 @@ took 846 s. Even if `dbt-build` took twice as long, it would add about 2 minutes
 | Both at the limits of their jobs | 3 h 40 min each | 3.03 | 3.33 | **no** |
 
 **The last line is why a stricter limit is proposed.** The controller lets execution 1 last up to 5 h and books it at USD 1.08 plus 0.10 for each hour over three, which is lower than the full rate.
-**Proposal: no execution 2 if execution 1 took more than 2 h** from the start of the deploy to the end of the destroy (four times rc.7). It is a decision rule; no code changes.
+**Approved (D-119): no execution 2 if execution 1 took more than 2 h** from the start of the deploy to the end of the destroy (four times rc.7). The cumulative gate stays: what was spent, the conservative cost of
+the next execution and the USD 0.30 reserve must fit the balance. For that sum, execution 1 counts as the highest of the controller's figure, USD 0.413 an hour and the bill, if known.
 
 ### 4.2 Bill of rc.5 to rc.7
 
@@ -185,23 +189,29 @@ took 846 s. Even if `dbt-build` took twice as long, it would add about 2 minutes
 ## 5. The experiment
 
 - One candidate, one image digest, the same inputs, settings and contract. Two deployments, each created, removed and audited on its own.
-- **No automatic new run.** No workflow repeats a campaign, and nothing in this package allows a second attempt of the same execution.
-- **Inside a run there is one automatic repetition, to be known before approval:** the state machines repeat a failed task up to two times. It was already so in rc.1 to rc.7, and rc.7 used none.
-  It is kept, because removing it would change the infrastructure. A run that used it is **inconclusive**: the comparison refuses it, and execution 2 does not start.
+- **No additional attempt, automatic or manual, without authorization** (D-118, D-119). A lost execution is not compensated by another one.
+- **Repetition inside a run:** the state machines repeat a failed task up to two times, as in rc.1 to rc.7 (rc.7 used none). Kept without change (D-119). A run that used it is **inconclusive** for
+  repeatability, and execution 2 does not start.
+- The two results are compared with each other and with the baseline. Repeatability observed in two runs is neither general equivalence nor statistical significance.
 
 ### 5.1 Gate before execution 2
 
-"Controller" means the preflight refuses by itself. "Manual" means it does not check it: Claude checks and presents it, and the owner decides at the `aws-campaign` approval.
+"Controller" means the preflight refuses by itself. "Manual" means Claude checks and presents it, and the owner decides (accepted in D-119; automation in backlog 0.8-107).
 
-| Kind | Condition | Checked by |
+| # | Condition (all required, D-119) | Checked by |
 |---|---|---|
-| Functional | workload, evidence, destroy and audit passed | controller |
-| Functional | comparison with the baseline `equal`; no task retried; memory within the bound | **manual** |
-| Financial | what was spent, the next execution and the reserve fit every cap | controller |
-| Financial | execution 1 took at most 2 h | **manual** (the controller allows 5 h) |
-| Operational | nothing left; registry `audited-clean` | controller, and an independent read-only audit |
-| Operational | same commit, digest, inputs and default RDS version; no lease, campaign or cleanup active; guardrails `No changes` | **manual**, partly also by the controller |
-| Security | nothing withheld by the barrier; no identifier in what was published; image without a new Critical finding | **manual** |
+| 1 | Execution 1 fully successful | controller |
+| 2 | No task repeated | **manual** (the comparison refuses it) |
+| 3 | All 534 baseline values equal; `dbt-build` memory within the bound | **manual** |
+| 4 | RDS version recorded by execution 1 compatible, and still the default | **manual**; the deploy checks the created version again |
+| 5 | Required evidence complete, checksums match, nothing withheld, no identifier published | controller for completeness; **manual** for the rest |
+| 6 | Destroy, audit and the independent read-only audit clean | controller; **manual** for the independent audit |
+| 7 | Registry `audited-clean`; lease released; no other campaign or cleanup | controller and **manual** |
+| 8 | Execution 1 took at most 2 h | **manual** (the controller allows 5 h) |
+| 9 | Balance covers the conservative cost of execution 2 and the USD 0.30 reserve | controller, and **manual** with the higher figure |
+| 10 | No new security block: no Critical, no High with known exploitation that applies | **manual** |
+| 11 | Same commit, digest, inputs and settings; guardrails `No changes` | **manual** |
+| 12 | The owner's specific authorization for execution 2 | owner |
 
 Any "no" ends the sequence. A correction means a new candidate, and the pair starts again.
 
@@ -213,10 +223,10 @@ Any "no" ends the sequence. A correction means a new candidate, and the pair sta
 | 2 | Merge this pull request (X8). On X8: seven checks, the four lifecycle simulations (fake cloud), `prepin.py` | owner merges, Claude checks |
 | 3 | Records pull request: rc.8 `authorized` at X8, cap, both manifests, the decision row | Claude prepares, owner merges |
 | 4 | Tag `v0.8.0-rc.8` on X8; `publish.yml` once, pipeline image | the tag by the owner, or Claude if authorized; `aws-publish` approved by the owner |
-| 5 | Digest records; no Critical, SBOM and provenance verified; **packages compared with the validated image**: only `botocore` 1.45.x may differ, anything else goes back to the owner | Claude prepares, owner merges |
+| 5 | Digest records; no Critical, SBOM and provenance verified; **packages compared with the validated image** and DuckDB extensions with the recorded ones: any difference not decided in section 6 goes back to the owner | Claude prepares, owner merges |
 | 6 | Go/no-go, read-only: sections 2.1, 2.2 and 2.3, admission, finance | Claude, in the owner's read-only session |
 | 7 | **Execution 1**, dispatched once; evidence; comparison; independent audit | dispatch by Claude, `aws-campaign` approved by the owner |
-| 8 | Gate (section 5.1), presented to the owner | Claude presents, owner decides |
+| 8 | Gate (section 5.1), presented to the owner | Claude presents, owner authorizes execution 2 or stops |
 | 9 | **Execution 2**, dispatched once with the run of execution 1; evidence; audit | as in step 7 |
 | 10 | Comparison of the pair, sealed originals, report; the bill when it arrives; rc.8 `consumed` | Claude |
 
@@ -236,14 +246,63 @@ Between the executions, no change is merged into `main`.
 
 **Never in this package:** a third execution, C2, C3, release v0.8.0, IAM or infrastructure changes, the watchdog, schedules, paid billing queries, higher caps.
 
-## 6. Decisions for the owner
+## 6. Consolidated operational authorization (proposal)
 
-| # | Decision | Recommendation |
-|---|---|---|
-| 1 | The 2 h limit on execution 1 as a condition of execution 2 | approve |
-| 2 | Keep the task repetition of the state machines, with any use of it inconclusive | approve |
-| 3 | Keep the current base images for rc.8, with 33 fixable High findings and no Critical | approve; renew them before C2 |
-| 4 | Accept a newer `botocore` 1.45.x in the published image; any other package difference stops the sequence | approve |
-| 5 | Cap of rc.8: USD 2.98, or less after the bill of rc.5 to rc.7 | approve |
+### 6.1 Fewer interventions, same gates
 
-The text of D-118 as received ends in the middle of its section 5 ("No automatic retry or"). This package covers what was received; the rest, if any, will be added.
+One authorization covers steps 2 to 8. Execution 2 keeps its own. Claude goes from one step to the next without a new request while every success condition holds, and stops at the first that does not.
+
+| Kept, always the owner's | What no longer needs a separate request |
+|---|---|
+| Every merge: this pull request, records, digest, final report | preparing the next records after a success |
+| Environment approvals: `aws-publish` once, `aws-campaign` once for each execution | the tag on X8, if delegated in the authorization |
+| Opening the read-only session | the read-only checks of the go/no-go and the independent audit |
+| The authorization of execution 2 | dispatching the simulations, the publication and execution 1 |
+
+### 6.2 Time
+
+Estimates. Bases: rc.7's publication (13 min) and campaign (31 min), CI (8 min) and the simulations (5 min), all measured in GitHub. They assume that the owner answers at once.
+
+| Step | Expected, min | Owner |
+|---|---:|---|
+| 1. Bill of rc.5 to rc.7 | 10 | **present**: reads the console |
+| 2. Merge, CI, simulations, pre-pin check | 12 | **merge** |
+| 3. Records of the authorization | 12 | **merge** |
+| 4. Tag and publication | 17 | **approves** `aws-publish` |
+| 5. Package comparison and digest records | 12 | **merge** |
+| 6. Go/no-go | 12 | **opens** the read-only session |
+| 7. Execution 1 | 31 | **approves** `aws-campaign`; reachable until the audit ends |
+| 7. Evidence, comparison, independent audit | 15 | reachable |
+| 8. Gate | 10 | **decides** on execution 2 |
+| 9. Execution 2 | 31 | **approves** `aws-campaign`; reachable until the audit ends |
+| 9 and 10. Evidence, comparison of the pair, report | 40 | **merge** of the report |
+| **Total** | **about 3 h 20 min** | 10 short actions |
+
+- **Plan for 5 h**, with room for waits. Each execution can last up to 3 h 40 min at the limits of its jobs; the 2 h rule then prevents execution 2.
+- The AWS part is about 1 h of the total. Steps 1 to 5 can be done on an earlier day.
+
+### 6.3 Where it is safe to stop
+
+| Moment | Safe to pause? |
+|---|---|
+| After any of steps 1 to 6 | **yes**, nothing is running. The go/no-go is repeated when the work resumes |
+| During an execution | **no pause.** To stop, cancel the run in GitHub: export, destroy and audit still run. Wait for the clean audit |
+| Between execution 1 and execution 2, after the clean audit | **yes**. Conditions 4, 7, 10 and 11 of the gate are checked again on resuming |
+| The owner has to leave during an execution | Claude starts nothing new; the run ends and cleans up by itself; the gate waits |
+
+### 6.4 Text of the authorization (draft, not in force)
+
+> I authorize candidate v0.8.0-rc.8 for C1-smoke at commit X8, with a cap of USD 2.98 or the lower balance after reconciliation: the records, the tag on X8, one publication of the pipeline image, the read-only
+> checks of the go/no-go and **execution 1, once**. Claude stops at the first condition that fails. Execution 2 needs my specific authorization after the gate of section 5.1. No other attempt, no
+> IAM or infrastructure change, no Cost Explorer query, no C2 or C3.
+
+## 7. Decisions
+
+**Decided (D-119):** the 2 h limit with the cumulative gate; the state machines unchanged, any repetition inconclusive; cap of USD 2.98 at most; the manual checks and the 12 conditions; NO-GO from RDS 16.15.
+
+| Open | Recommendation |
+|---|---|
+| 1. The Python versions of the image | **option B** of the [review](rc8-security-review.md#7-fixing-the-versions): the constraints file with the validated versions, `botocore` 1.45.7, added to this pull request before the merge. The `images` workflow then builds and scans it. No validation is repeated, because the package list is the validated one |
+| 2. The 12 fixable High CVEs | temporary acceptance, rc.8 only, under the conditions of the review |
+
+The preparation effort is in the [effort record](effort-record-rc8.md).
