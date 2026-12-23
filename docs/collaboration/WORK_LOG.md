@@ -1659,4 +1659,6 @@ Figures are measured unless marked as estimates.
   an exact rule for `rules_version` after a failed regression; C2 design revised in #122.
 - Equivalence at `69320d8` failed in 2 of 6 cases ([record](../evidence/v0.8.0/equivalence-51335162343.md)). Artifacts, job logs, times and checksums preserved outside
   the repository. The snapshot now keeps sanitized validator, gateway and FHIR server logs (0.8-99).
+- Two more matrices, at `d1363e8` and `89660c4`, each failed in one other case, with causes shown (generator input; order of equal messages). The export race was reproduced
+  offline with upstream's own functions. Rework: the diagnostic sanitizer missed passwords and was corrected before any matrix used it.
 - No AWS operation. USD 0.00.

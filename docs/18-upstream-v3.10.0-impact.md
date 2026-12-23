@@ -155,6 +155,8 @@ Each result belongs to the commit named. Later commits are listed with what they
 | DuckLake stress | `d1363e8` | 51337733227 | passed |
 | Equivalence | `69320d8` | 51335162343 | **failed**: 4 of 6 cases passed ([record](evidence/v0.8.0/equivalence-51335162343.md)) |
 | Equivalence | `d1363e8` | 51337719009 | **failed**: 1 case, one input file of the generator differs ([record](evidence/v0.8.0/equivalence-51337719009.md)) |
+| CI, seven required checks | `89660c4` | 51345449220 | passed |
+| Equivalence | `89660c4` | 51345476082 | **failed**: 1 case, order of equal messages ([record, and the three runs together](evidence/v0.8.0/equivalence-51345476082.md)) |
 
 After `d1363e8`: `tools/contract` (the paired C1 run), `tools/equivalence/snapshot.py` (diagnostic logs), their tests, and documents. The matrix is run again on that code.
 
