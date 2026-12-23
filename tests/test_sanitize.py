@@ -142,12 +142,13 @@ class SanitizeTest(unittest.TestCase):
     def test_directory_in_place_with_report(self):
         with tempfile.TemporaryDirectory() as t:
             d = Path(t)
-            (d / "a.log").write_text(PLANTED)
-            (d / "b.bin").write_bytes(b"\xff\xfe\x00")
-            rep = d / "rep.json"
-            self.assertEqual(main([str(d / "a.log"), str(d / "b.bin"), "--report", str(rep)]), 0)
-            self.assertNotIn(ACCOUNT, (d / "a.log").read_text())
-            self.assertIn("b.bin", rep.read_text())
+            (d / "p").mkdir()
+            (d / "p" / "a.log").write_text(PLANTED)
+            (d / "c.log").write_text(PLANTED)
+            rep = d / "p" / "rep.json"
+            self.assertEqual(main([str(d / "p"), str(d / "c.log"), "--report", str(rep)]), 0)
+            self.assertNotIn(ACCOUNT, (d / "p" / "a.log").read_text() + (d / "c.log").read_text())
+            self.assertIn("account", json.loads(rep.read_text())["replacements"])
 
 
 class JsonTest(unittest.TestCase):

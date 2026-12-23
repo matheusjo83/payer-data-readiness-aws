@@ -17,7 +17,9 @@
 - **Done:** the regression with method 2 passed at `947f6bf`, one run ([record](../evidence/v0.8.0/regression-51410989139.md)). 79 measurements are inconclusive: no evidence of equal performance.
 - **Done (D-115):** C1 twice in local containers at `af30e64`, one dispatch: passed, exact values equal ([record](../evidence/v0.8.0/c1-local-51414317898.md)). Simulated, not AWS evidence.
 - **Done (D-116):** that baseline is approved, `tools/contract/c1-expected.json`, bound to v3.10.0 and the inputs; the sanitizer is corrected (0.8-103) and proved on the existing artifacts.
-- **Next:** the owner merges #121. Then #122 is updated on the new `main`, checked to be planning only, and presented. Before rc.8: 0.8-104.
+- **Done:** #121 merged on 2026-12-23.
+- **Done offline (D-117):** AWS identifiers in published records contained; no credential found; publication barrier, fail closed, in its own pull request ([ADR 0016](../adr/0016-publication-barrier.md)).
+- **Next:** the owner reviews the barrier. #122 is updated on the new `main`, checked to be planning only, and presented. Before rc.8: 0.8-104 and 0.8-105.
 - **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
 
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)

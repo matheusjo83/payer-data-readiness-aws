@@ -1,0 +1,41 @@
+{
+  "group": "publication-barrier",
+  "decision": "D-117 (2026-12-23): nothing a workflow with AWS access publishes leaves its job unsanitized or unchecked, in any format, encoding or failure; and a refusal never stops a destroy, a cleanup or an audit",
+  "registered_at": "publication barrier pull request",
+  "required": {
+    "lease_mutations": [
+      "d117-any-file-passes-as-a-job-record",
+      "d117-check-ignored",
+      "d117-known-values-not-searched",
+      "d117-records-written-into-the-artifact",
+      "d117-withheld-records-fail-the-cleanup"
+    ],
+    "unittest": [
+      "tests.test_publication.FormatsTest.test_every_published_format",
+      "tests.test_publication.FormatsTest.test_escaped_forms",
+      "tests.test_publication.FormatsTest.test_bare_values_without_a_name_that_gives_them_away",
+      "tests.test_publication.FormatsTest.test_an_arn_without_a_resource",
+      "tests.test_publication.FormatsTest.test_a_clean_file_is_published_byte_for_byte",
+      "tests.test_publication.FormatsTest.test_what_was_already_in_the_published_directory_is_checked_too",
+      "tests.test_publication.RefusalTest.test_binary_and_compressed",
+      "tests.test_publication.RefusalTest.test_links",
+      "tests.test_publication.RefusalTest.test_encoded_credentials",
+      "tests.test_publication.RefusalTest.test_file_name",
+      "tests.test_publication.RefusalTest.test_sanitizer_that_misses_breaks_or_fails",
+      "tests.test_publication.RefusalTest.test_check_that_fails",
+      "tests.test_publication.RefusalTest.test_sealed_package_is_published_as_sealed_or_not_at_all",
+      "tests.test_publication.RefusalTest.test_the_published_directory_is_untouched_while_the_copy_is_checked",
+      "tests.test_publication.CleanupTest.test_kept_unchanged_when_the_rest_is_withheld_or_published",
+      "tests.test_publication.CleanupTest.test_nothing_else_passes_as_one",
+      "tests.test_publication.CleanupTest.test_records_written_by_the_code_have_the_form",
+      "tests.test_publication.CommandTest.test_success_and_refusal",
+      "tests.test_publication.CommandTest.test_a_kept_cleanup_record_lets_the_cleanup_go_on",
+      "tests.test_publication.WorkflowTest.test_uploads_behind_the_barrier",
+      "tests.test_campaign.StageTest.test_d117_identifiers_in_the_terraform_log_never_reach_the_artifact",
+      "tests.test_campaign.StageTest.test_d117_a_failing_sanitizer_withholds_the_records_and_never_the_cleanup",
+      "tests.test_campaign.StageTest.test_d117_an_error_in_the_barrier_itself_never_stops_the_cleanup",
+      "tests.test_campaign.StageTest.test_d117_a_cancelled_stage_publishes_only_checked_records"
+    ]
+  },
+  "retired": []
+}

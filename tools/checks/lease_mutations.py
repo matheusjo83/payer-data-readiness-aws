@@ -36,6 +36,7 @@ CLI = "tools/lifecycle/cleanup.py"
 BREAKGLASS = "tools/lifecycle/breakglass.py"
 CAMPAIGN = "tools/lifecycle/campaign.py"
 SUPERVISE = "tools/lifecycle/supervise.py"
+PUBLICATION = "tools/security/publication.py"
 
 
 @dataclass(frozen=True)
@@ -458,8 +459,19 @@ MUTATIONS += [
              'started = (rec.get("apply_started"), out.get("apply_started"))',
              'started = (rec.get("apply_started", False) or False, out.get("apply_started", False) or False)', D5_TESTS),
     Mutation("adr0014-flag-not-written-before-apply", CAMPAIGN,
-             '        ctx.write("deployment.json", {"deployment_id": dep, "apply_started": True})\n', "",
+             '        ctx.job_output({"deployment_id": dep, "apply_started": True})\n', "",
              ("tests.test_campaign.StageTest.test_d5_apply_failed_or_interrupted_still_refuses_the_export",), moto=True),
+    Mutation("d117-check-ignored", PUBLICATION, "        if problems:\n            raise Withheld(", "        if False:\n            raise Withheld(",
+             ("tests.test_publication.RefusalTest",)),
+    Mutation("d117-known-values-not-searched", PUBLICATION, "if any(form in data for form in encodings(value))]", "if False]",
+             ("tests.test_publication.RefusalTest",)),
+    Mutation("d117-any-file-passes-as-a-job-record", PUBLICATION, "        k in forms and _has_form(v, forms[k]) for k, v in doc.items())",
+             "        True for k, v in doc.items())", ("tests.test_publication.CleanupTest",)),
+    Mutation("d117-withheld-records-fail-the-cleanup", CAMPAIGN, "if stage not in CLEANUP_STAGES and EXIT[outcome] == 0:",
+             "if EXIT[outcome] == 0:",
+             ("tests.test_campaign.StageTest.test_d117_a_failing_sanitizer_withholds_the_records_and_never_the_cleanup",), moto=True),
+    Mutation("d117-records-written-into-the-artifact", CAMPAIGN, 'publication.private_dir("pdr-stage-")', "Path(args.out)",
+             ("tests.test_campaign.StageTest.test_d117_a_failing_sanitizer_withholds_the_records_and_never_the_cleanup",), moto=True),
     Mutation("adr0014-rc-zero-accepted", "tools/release/versions.json",
              '"candidate": "^v[0-9]+\\\\.[0-9]+\\\\.[0-9]+-rc\\\\.[1-9][0-9]*$"',
              '"candidate": "^v[0-9]+\\\\.[0-9]+\\\\.[0-9]+-rc\\\\.[0-9]+$"', ("tests.test_versions",)),

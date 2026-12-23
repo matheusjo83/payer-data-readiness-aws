@@ -73,6 +73,7 @@ elif cmd == "state" and args[1] == "rm" and os.environ.get("FAKE_STATE_RM") == "
 elif cmd == "output":
     print(json.dumps({"input": os.environ["FAKE_INPUT_BUCKET"]}))
 elif cmd in ("apply", "destroy"):
+    print(os.environ.get("FAKE_PRINT", ""), flush=True)
     mode = os.environ.get("FAKE_APPLY" if cmd == "apply" else "FAKE_DESTROY", "ok")
     verb = ("Creating", "Creation") if cmd == "apply" else ("Destroying", "Destruction")
     print(f"module.network.aws_vpc.this: {verb[0]}...", flush=True)
@@ -777,6 +778,69 @@ class StageTest(unittest.TestCase):
         _code, audit, _ = self.stage("audit", "--deployment-id", dep)
         self.assertEqual(audit["outcome"], "success", audit)
         self.assertEqual(audit["agreement"], "consistent")
+
+    # D-117: the publication barrier
+    def published(self):
+        return {p.relative_to(self.dir / "out").as_posix(): p.read_text() for p in (self.dir / "out").rglob("*") if p.is_file()}
+
+    def coded(self, run):
+        """The exit code of a stage, also when its record is withheld (the helpers read it back)."""
+        codes, main = [], K.main
+        with mock.patch.object(K, "main", side_effect=lambda *a, **k: codes.append(main(*a, **k)) or codes[-1]):
+            try:
+                run()
+            except FileNotFoundError:
+                pass
+        return codes[-1]
+
+    def test_d117_identifiers_in_the_terraform_log_never_reach_the_artifact(self):
+        made_up = "9876" + "54321098"
+        line = f"module.x: Creation complete [id=arn:aws:iam::{made_up}" + f":role/x] key ASIA{'Q' * 16}"
+        with mock.patch.dict(os.environ, {"FAKE_PRINT": line}):
+            dep, _prefix, _ = self.deployed()
+            _code, rec, _ = self.stage("destroy", "--deployment-id", dep, "--export-result", "failure")
+        self.assertEqual(rec["outcome"], "success", rec.get("reason"))
+        files = self.published()
+        self.assertIn("<arn-", files["deploy/apply.log"])
+        for name, text in files.items():
+            self.assertNotIn(made_up, text, name)
+            self.assertNotIn("ASIA" + "Q" * 16, text, name)
+
+    def test_d117_a_failing_sanitizer_withholds_the_records_and_never_the_cleanup(self):
+        broken = mock.patch.object(K.publication, "clean_copy", side_effect=K.publication.Withheld("a.log: account"))
+        with broken:
+            code = self.coded(self.deploy)
+        self.assertEqual(code, K.EXIT["failure"], "the campaign stops: smoke does not run")
+        files = self.published()
+        self.assertEqual(set(files), {"deploy/deployment.json", "deploy/WITHHELD.json"})
+        dep = json.loads(files["deploy/deployment.json"])["deployment_id"]
+        from pdr_lifecycle import fake
+        fake.deploy(boto3.Session(region_name=REGION), REGION, dep, f"pdr-{dep}", self.start + dt.timedelta(hours=6), tasks=1)
+        with broken:
+            code = self.coded(lambda: self.stage("destroy", "--deployment-id", dep, "--export-result", "failure"))
+            self.assertEqual(code, 0)
+            code = self.coded(lambda: self.stage("audit", "--deployment-id", dep))
+            self.assertEqual(code, 0)
+        entry = next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)
+        self.assertEqual(entry["status"], "audited-clean")
+        self.assertEqual(self.lease(dep)["status"], "released")
+        self.assertEqual({n for n in self.published() if n.startswith(("destroy", "audit"))},
+                         {"destroy/WITHHELD.json", "audit/WITHHELD.json"})
+        _code, rep, _ = self.stage("report", "--dir", str(self.dir / "out"))
+        self.assertFalse(rep["clean"], "a campaign whose records are missing is never reported clean")
+
+    def test_d117_an_error_in_the_barrier_itself_never_stops_the_cleanup(self):
+        dep, _prefix, _ = self.deployed()
+        with mock.patch.object(K.publication, "publish", side_effect=OSError("disk full")):
+            code = self.coded(lambda: self.stage("destroy", "--deployment-id", dep, "--export-result", "failure"))
+        self.assertEqual(code, 0)
+        self.assertEqual({n for n in self.published() if n.startswith("destroy")}, {"destroy/WITHHELD.json"})
+
+    def test_d117_a_cancelled_stage_publishes_only_checked_records(self):
+        dep, _prefix, _ = self.deployed()
+        with mock.patch.object(K, "wait_execution", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.stage("smoke", "--deployment-id", dep, "--state-bucket", STATE_BUCKET, "--lease-valid-until", self.window)
+        self.assertNotIn("smoke/WITHHELD.json", self.published())
 
     def test_destroy_with_roles_left_in_the_state_is_not_audited_clean(self):
         # 0.8-70: the sweep removes what the inventory lists; a campaign role still in the state was

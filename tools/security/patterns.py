@@ -43,8 +43,9 @@ REPLACE = {
     "private-key": (re.compile(r"-----BEGIN (RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"
                                r"(?:.*?-----END \1?PRIVATE KEY-----|(?:[A-Za-z0-9+/=\s]|\\+[nr])*)", re.DOTALL),
                     "PEM private key"),
-    # A backslash is never part of an ARN: it escapes the quote that follows it (0.8-103).
-    "arn": (re.compile(r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:[^\s\"'\\<>,;)\]}]+"),
+    # A backslash is never part of an ARN: it escapes the quote that follows it (0.8-103). The resource may be
+    # empty (D-117).
+    "arn": (re.compile(r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:[^\s\"'\\<>,;)\]}]*"),
             "ARN with an account ID"),
     "endpoint": (DETECT["resource endpoint"], "resource endpoint"),
     # The whole assignment: the key name alone is what DETECT refuses. A closing quote goes only with its opening one.
@@ -54,6 +55,8 @@ REPLACE = {
     "unique-id": (DETECT["AWS unique ID"], "AWS unique ID"),
     "token": (re.compile(WORD + r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
                          r"|" + WORD + r"(?:ghp|gho|ghs|ghu|github_pat)_[A-Za-z0-9_]{20,}"
+                         r"|(?:FwoGZXIvYXdz|IQoJb3JpZ2lu)[A-Za-z0-9+/=]{20,}"  # AWS session tokens
+                         r"|(?i:(?<=x-amz-signature=)|(?<=x-amz-security-token=))[A-Za-z0-9%+/=_-]{20,}"  # presigned URLs
                          r"|(?i:(?<=bearer )|(?<=x-amz-security-token: ))[A-Za-z0-9._~+/=-]{20,}"), None),
     "account": (re.compile(rf"(?:(?<![0-9A-Za-z])|{AFTER_ESCAPE})[0-9]{{12}}(?![0-9A-Za-z])"),
                 "12-digit number (possible AWS account ID)"),

@@ -1714,3 +1714,9 @@ Figures are measured unless marked as estimates.
 - `tools/contract/c1-expected.json`: 534 exact values, bound to upstream and inputs; negative tests for each value.
 - 0.8-103 corrected: invalid JSON, and values that could stay unmasked after an escape. Derived evidence with `tools/contract/derive_evidence.py`; originals unchanged. Backlog 0.8-104.
 - No matrix, regression or C1 run repeated. No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (publication barrier, D-117)
+
+- Published records with AWS resource identifiers removed after their private copies were verified. Other artifacts, job logs, history, pull requests and releases reviewed, read only: no credential.
+- `tools/security/publication.py`: private directory, sanitized copy, independent check, then publication; the controller and `sanitize.py` use it. No workflow change. ADR 0016.
+- Backlog 0.8-105; it and 0.8-104 block rc.8. No AWS operation. USD 0.00.
