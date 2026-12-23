@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -52,6 +53,18 @@ FHIR_CONTAINERS = ("payer-fhir-gateway", "payer-fhir-gateway-patient", "payer-fh
                    "payer-fhir-server", "payer-fhir-server-provider")
 
 
+# The shared sanitizer removes tokens, keys and AWS identifiers. Service logs may also carry a password: in a
+# DSN, a variable, JSON or a Basic header. Only the value goes, so the line still says what failed.
+CREDENTIAL = re.compile(
+    r"""((?:passw(?:or)?d|pwd|secret|client_assertion|(?:access|refresh|id)_token|api_?key)[\w.]*[\\"']*\s*[=:]\s*[\\"']*"""
+    r"""|authorization[\\"']*\s*[=:]\s*[\\"']*basic\s+)([^\s"'\\&,;}]+)"""
+    r"""|(://[^\s:/@]+:)[^\s/@]+(?=@)""", re.IGNORECASE)
+
+
+def sanitized(text: str, clean: Sanitizer) -> str:
+    return CREDENTIAL.sub(lambda m: f"{m[1] or m[3]}<credential>", clean.text(text))
+
+
 def keep_diagnostics(upstream: Path, out: Path) -> list[str]:
     """The FHIR validator's logs and the FHIR containers' logs, sanitized before they are written.
     A missing one is no error: this never changes the outcome of a run."""
@@ -60,7 +73,7 @@ def keep_diagnostics(upstream: Path, out: Path) -> list[str]:
     dest.mkdir(parents=True, exist_ok=True)
     kept = []
     for src in sorted(upstream.glob("data/fhir_validation_*/validator.log")):
-        (dest / f"{src.parent.name}.validator.log").write_text(clean.text(src.read_text(errors="replace")))
+        (dest / f"{src.parent.name}.validator.log").write_text(sanitized(src.read_text(errors="replace"), clean))
         kept.append(f"{src.parent.name}.validator.log")
     for name in FHIR_CONTAINERS:
         try:
@@ -69,7 +82,7 @@ def keep_diagnostics(upstream: Path, out: Path) -> list[str]:
         except (OSError, subprocess.SubprocessError):
             continue
         if proc.returncode == 0:
-            (dest / f"{name}.log").write_text(clean.text(proc.stdout + proc.stderr))
+            (dest / f"{name}.log").write_text(sanitized(proc.stdout + proc.stderr, clean))
             kept.append(f"{name}.log")
     (dest / "sanitize.json").write_text(json.dumps(clean.report(), indent=2) + "\n")
     return kept

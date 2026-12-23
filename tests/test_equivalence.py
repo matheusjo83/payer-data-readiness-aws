@@ -335,6 +335,24 @@ class DiagnosticsTest(unittest.TestCase):
                 self.assertEqual(snap.keep_diagnostics(base / "none", ref), [])
 
 
+    def test_credentials_go_and_the_cause_of_a_failure_stays(self):
+        spec = importlib.util.spec_from_file_location("eq_snapshot_clean", ROOT / "tools" / "equivalence" / "snapshot.py")
+        snap = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(snap)
+        v = "Zq7-" + "x_9T" * 6
+        for line in (f"postgresql://gateway:{v}@db/payer", f"host=db password={v} dbname=x", f"spring.datasource.password: {v}",
+                     f"SPRING_DATASOURCE_PASSWORD={v}", f'{{"client_secret": "{v}"}}', f'{{\\"password\\": \\"{v}\\"}}',
+                     f"POST /token?client_assertion={v}&access_token={v}", f"Authorization: Basic {v}", f"Authorization: Bearer {v}"):
+            with self.subTest(line):
+                self.assertNotIn(v, snap.sanitized(line, snap.Sanitizer()))
+        for line in ("java.net.ConnectException: Connection refused at tx.fhir.org:443", "java.lang.OutOfMemoryError: Java heap space",
+                     'FATAL: password authentication failed for user "hapi"',
+                     "Could not discard http://fhir-outage-proxy:8080/fhir/$export-poll-status?_jobId=8087868d-4899-4b59: timed out",
+                     "Could not delete the upstream export file http://fhir-server-provider:8080/fhir/Binary/abc123XYZ: HTTP 500"):
+            with self.subTest(line):
+                self.assertEqual(snap.sanitized(line, snap.Sanitizer()), line)
+
+
 class FhirUpDirectoriesTest(unittest.TestCase):
     """The adapted fhir-up creates the directories upstream's fhir-up creates before `docker compose
     up`: a bind-mount source Docker creates is root's (run 48367463786: fhir-clients could not write
