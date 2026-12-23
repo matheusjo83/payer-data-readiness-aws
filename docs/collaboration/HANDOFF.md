@@ -26,7 +26,8 @@
 - **Prepared offline (D-118):** the [authorization package of rc.8](../evidence/v0.8.0/rc8-authorization-package.md), draft pull request, rc.8 `proposed`. No tag, image or AWS operation.
 - **D-119 applied:** the 12 conditions of execution 2, the [security review](../evidence/v0.8.0/rc8-security-review.md), the consolidated authorization with times and stop points, the [effort record](../evidence/v0.8.0/effort-record-rc8.md).
 - **D-120 applied:** the Python versions of the pipeline image are fixed (0.8-106) and proved equal to the validated ones; the 12 High CVEs are [accepted](../evidence/v0.8.0/rc8-accepted-vulnerabilities.md) for the two executions of rc.8 only.
-- **Next:** the owner's merge of #125. Then, each with its own authorization: the bill of rc.5 to rc.7, the operational authorization (package, section 6.4), later execution 2. rc.8 stays `proposed`.
+- **Done:** #125 merged on 2026-12-23. **Reference commit of rc.8 (X8): `d4efbfed37ab443639313e5402805e25d7c2a6e1`**, seven checks green; its image has the 191 validated packages on both architectures, no Critical. rc.8 stays `proposed`.
+- **Resume, in this order:** (1) the bill of rc.5 to rc.7, read by the owner in the console, never Cost Explorer; (2) the owner's evaluation and operational authorization ([package, section 6.4](../evidence/v0.8.0/rc8-authorization-package.md#64-text-of-the-authorization-draft-not-in-force)); (3) only then steps 2 to 10 of its section 5.2, from the four lifecycle simulations on X8. Nothing but records is merged into `main` before that: X8 is the commit to pin.
 - **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
 
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)

@@ -1746,3 +1746,8 @@ Figures are measured unless marked as estimates.
 - `images/pipeline/constraints.txt`: 72 validated versions; the build refuses a missing, extra or different package (three failing builds as proof). New test in `tests/test_images.py`.
 - `images` run 51446123978, dispatched once at 7f13745, both architectures: 191 packages equal to the validated ones, 54 checks, no Critical, no new High. amd64 image reproducible, also between GitHub and a local clean checkout.
 - Formal, temporary acceptance of the 12 CVEs. Equivalence, regression and the double local run not repeated. No AWS query or operation, tag, publication, IAM, Terraform or workflow change. USD 0.00.
+
+## 2026-12-23 — Claude Code (day closed)
+
+- #125 merged by the owner. `main` d4efbfe: `ci` run 51450388076 and `images` run 51450388256 green; same content as the approved head. No open pull request, no run in progress.
+- C1 booked USD 1.02 of 4.00, balance 2.98; rc.5 to rc.7 not reconciled. AWS cost of the day: USD 0.00.
