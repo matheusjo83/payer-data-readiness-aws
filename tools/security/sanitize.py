@@ -8,6 +8,11 @@ string is decoded, sanitized and encoded again, also JSON inside a string, and a
 a number becomes a string. Nothing else in the file changes, not even its layout. Upstream's own redaction runs first and is not changed.
 
     python tools/security/sanitize.py FILE_OR_DIR... [--report sanitize.json]   (in place)
+
+Fail closed (D-117): each path leaves its place first, and comes back only sanitized and checked
+(tools/security/publication.py). If anything fails, the path holds a notice instead and the originals stay
+in a private directory that is never published. The exit code is then 1, or 0 if a record that a cleanup job
+needs was there and was kept: the cleanup goes on, and the notice and a warning say what is missing.
 """
 
 from __future__ import annotations
@@ -15,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import sys
 from collections import Counter
 from pathlib import Path
@@ -24,6 +30,7 @@ if __package__ in (None, ""):
 from tools.security.patterns import REPLACE
 
 TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?')
+MARKUP = (".svg", ".html", ".xml")  # "<arn-1>" would be a tag there
 AFTER_NAME = re.compile(r"\s*:")
 SECRET_NAME = re.compile(r"(?i)(?:aws_?)?(?:secret_?access_?key|session_?token)")
 
@@ -40,7 +47,9 @@ def is_json(text: str) -> bool:
 
 
 class Sanitizer:
-    def __init__(self):
+    def __init__(self, known: dict[str, str] | None = None):
+        """known: {value: kind} of literal values to replace wherever they are, besides the patterns."""
+        self.known, self.markup = dict(known or {}), False
         self.placeholders: dict[tuple[str, str], str] = {}
         self.counts: Counter = Counter()
 
@@ -49,13 +58,19 @@ class Sanitizer:
         if key not in self.placeholders:
             n = sum(1 for k in self.placeholders if k[0] == kind) + 1
             self.placeholders[key] = f"<{kind}-{n}>"
-        return self.placeholders[key]
+        return self.placeholders[key].replace("<", "&lt;").replace(">", "&gt;") if self.markup else self.placeholders[key]
 
     def _masked(self, kind: str, value: str) -> str:
         self.counts[kind] += 1
         return self._placeholder(kind, value)
 
-    def text(self, text: str) -> str:
+    def text(self, text: str, markup: bool = False) -> str:
+        if markup:
+            self.markup = True
+            try:
+                return self._plain(text)
+            finally:
+                self.markup = False
         if is_json(text):
             return self._json(text)
         out, plain = [], []
@@ -90,6 +105,10 @@ class Sanitizer:
             def repl(m, kind=kind):
                 return self._masked(kind, m.group(0))
             text = rx.sub(repl, text)
+        for value, kind in self.known.items():
+            if value in text:
+                text = text.replace(value, self._placeholder(kind, value))
+                self.counts[kind] += 1
         return text
 
     def file(self, path: Path) -> bool:
@@ -108,19 +127,36 @@ class Sanitizer:
 
 
 def main(argv=None) -> int:
+    from tools.security import publication as P
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("paths", nargs="+", type=Path)
     ap.add_argument("--report", type=Path)
     args = ap.parse_args(argv)
-    s, skipped = Sanitizer(), []
-    for root in args.paths:
-        for p in sorted([root] if root.is_file() else [x for x in root.rglob("*") if x.is_file()]):
-            if not s.file(p):
-                skipped.append(str(p))
-    rep = {**s.report(), "binary_files_not_sanitized": skipped}
+    private = P.private_dir()
+    for i, path in enumerate(args.paths):  # out of the published place before anything else can fail
+        (private / str(i)).mkdir()
+        if path.exists() or path.is_symlink():
+            shutil.move(path, private / str(i) / path.name)
+    known, kept = P.live_values(), 0
+    try:
+        stage, report = P.clean_copy([private], known)
+    except P.Withheld as exc:
+        for i, path in enumerate(args.paths):
+            records = P.job_records([private / str(i) / path.name], known)
+            kept += len(records)
+            P.withhold(path, str(exc), records)
+        print(f"::warning::withheld, not published: {exc}")
+        print(f"the originals are in {private}", file=sys.stderr)
+        return 0 if kept else 1
+    for i, path in enumerate(args.paths):
+        if (stage / str(i) / path.name).exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(stage / str(i) / path.name, path)
+    shutil.rmtree(stage)
+    shutil.rmtree(private)
     if args.report:
-        args.report.write_text(json.dumps(rep, indent=2) + "\n")
-    print(json.dumps(rep))
+        args.report.write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report))
     return 0
 
 

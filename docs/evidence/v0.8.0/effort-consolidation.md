@@ -59,6 +59,8 @@ attributed to the governance, not to the provider.
 
 Decisions: D-110 to D-116. Rework: a method judged by one control (D-113); a sanitizer that broke nested JSON (0.8-103). AWS cost: USD 0.00.
 
+Security rework (D-117): identifiers in published records, contained the same day; the cause was a sanitizer that each publisher had to call and nothing checked. Corrected with a fail-closed barrier (ADR 0016), offline, USD 0.00.
+
 ## 4. Incidents and corrections (measured, from the records)
 
 | Incident | Record |

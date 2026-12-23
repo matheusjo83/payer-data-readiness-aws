@@ -63,7 +63,8 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
   (job `lint`); `python tools/security/scan.py deps|images --out DIR FILES...` — scan gates, waivers only in
   `tools/security/waivers.json` (by vulnerability ID, reason, owner, expiry).
 - `python tools/security/sanitize.py PATHS --report FILE` — remove account IDs, ARNs, endpoints, keys, tokens
-  (patterns shared with `check_repo.py`) before any log or evidence leaves a run.
+  (patterns shared with `check_repo.py`) before any log or evidence leaves a run. Fail closed (ADR 0016, `publication.py`): what cannot be
+  sanitized and checked is withheld, exit 1; write a run's records to a private directory, never straight into an uploaded one.
 - `python tools/release/gate.py VERSION [--commit REF] [--offline] [--out FILE]` — release gate check; run it before every
   `gh release create` (D-40); the `release` workflow runs it on `v*` tags.
 - `python -m pdr_adapters.smart_keys store|stage|promote|register-key|retire-key` (with `PYTHONPATH=adapters`) — the SMART

@@ -48,6 +48,7 @@ import math
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -70,6 +71,8 @@ from tools.inputs import campaign as campaign_inputs
 from tools.lifecycle import evidence, preflight
 from tools.lifecycle import image_digests as D
 from tools.lifecycle import supervise as S
+from tools.security import publication
+from tools.security.sanitize import Sanitizer
 
 REGION = C.REGION
 ROLES = {"deploy": "pdr-github-deploy", "smoke": "pdr-github-run", "benchmark": "pdr-github-run",
@@ -93,6 +96,8 @@ AUTH_ERRORS = {"ExpiredToken", "ExpiredTokenException", "InvalidClientTokenId", 
                "RequestExpired", "InvalidToken"}
 FORBIDDEN_TYPES = {"aws_iam_user", "aws_iam_access_key", "aws_iam_openid_connect_provider", "aws_budgets_budget",
                    "aws_cloudtrail", "aws_iam_user_policy", "aws_organizations_account", "aws_default_vpc"}
+JOB_OUTPUT = "deployment.json"
+CLEANUP_STAGES = ("destroy", "audit", "reconcile")
 EXIT = {"success": 0, "skipped": 0, "failure": 1, "refused": 2, "recovery": 3, "cancelled": 130}
 # ADR 0014 D5: the deploy's phases. `apply_started` turns true, and is written to deployment.json
 # (a job artifact), before `terraform apply` is called, so a record that still says false after a
@@ -251,7 +256,9 @@ class Context:
         self.started = monotonic()
         self.deadline = self.started + JOB_TIMEOUT_S[args.stage] - DEADLINE_MARGIN_S \
             if args.stage in JOB_TIMEOUT_S else self.started + 600
-        self.out = Path(args.out)
+        # D-117: records are made in a private place; publish() moves the checked copy to the job's artifact
+        self.public, self.out = Path(args.out), publication.private_dir("pdr-stage-")
+        self.withheld = True  # until a publication succeeds
         self.record: dict = {"stage": args.stage, "campaign": args.campaign, "started_at": iso(clock()),
                              "guards": [], "actions": [], "outcome": None}
 
@@ -279,6 +286,32 @@ class Context:
         p = self.out / name
         p.write_text(json.dumps(doc, indent=2, default=str) + "\n")
         return p
+
+
+    def job_output(self, doc: dict) -> None:
+        """deployment.json, which the destroy and audit jobs need whatever happens to the other records: published
+        at once, and kept when they are withheld, because only these fields and forms are accepted."""
+        if not publication.is_job_record(JOB_OUTPUT, json.dumps(doc), {}):
+            raise Refused("deployment.json: a field or a form that is not expected")
+        self.write(JOB_OUTPUT, doc)
+        self.public.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(self.out / JOB_OUTPUT, self.public / JOB_OUTPUT)
+
+    def publish(self) -> str:
+        """The records reach the job's artifact sanitized and checked, or not at all. Never raises."""
+        try:
+            publication.publish(self.out, self.public)
+            self.withheld = False
+            return ""
+        except publication.Withheld as exc:
+            return str(exc)
+        except Exception as exc:  # noqa: BLE001
+            try:
+                publication.withhold(self.public, f"publication failed: {type(exc).__name__}",
+                                     publication.job_records([self.public], {}))
+            except OSError:
+                shutil.rmtree(self.public, ignore_errors=True)
+            return f"publication failed: {type(exc).__name__}"
 
 
 def account_from_arn(arn: str) -> str:
@@ -705,7 +738,7 @@ def deploy_with_inputs(ctx: Context, inputs_dir: Path) -> str:
     expires = at + dt.timedelta(hours=costs["window_hours"])
     ctx.record.update(deployment_id=dep, name_prefix=prefix, expires_at=iso(expires), costs=costs)
     ctx.record.update(phase="registry", apply_started=False)
-    ctx.write("deployment.json", {"deployment_id": dep, "apply_started": False})  # the job output, before anything else
+    ctx.job_output({"deployment_id": dep, "apply_started": False})  # the job output, before anything else
     # 0. a read-only look at the registry first: a deploy that the registry will refuse must not
     #    leave a lease behind (a lease can never be deleted, W4)
     ctx.guard("registry allows a new deployment", not (why := unresolved_deployments(s3_json(s3, bucket, C.REGISTRY_KEY)[0])),
@@ -760,7 +793,7 @@ def deploy_with_inputs(ctx: Context, inputs_dir: Path) -> str:
         lease.intent("terraform apply", MIN_VALIDITY_S)
         # D5: recorded before the call; from here on the deployment may hold resources
         ctx.record.update(phase="apply", apply_started=True)
-        ctx.write("deployment.json", {"deployment_id": dep, "apply_started": True})
+        ctx.job_output({"deployment_id": dep, "apply_started": True})
         t_apply = ctx.monotonic()
         result = supervised(ctx, lease, ["apply", "-input=false", "-no-color", "-lock-timeout=5m", str(plan_file)],
                             "apply.log")
@@ -787,7 +820,7 @@ def deploy_with_inputs(ctx: Context, inputs_dir: Path) -> str:
     ctx.record["phase"] = "applied"
     handoff = lease_handoff(lease.renew())  # the TTL now covers the run jobs (A-77)
     ctx.record["lease_handoff"] = handoff
-    ctx.write("deployment.json", {"deployment_id": dep, "apply_started": True, "lease_valid_until": handoff["valid_until"]})
+    ctx.job_output({"deployment_id": dep, "apply_started": True, "lease_valid_until": handoff["valid_until"]})
     return "success"
 
 
@@ -1304,6 +1337,7 @@ def stage_report(ctx: Context) -> str:
     # Evidence Collector, final phase: cleanup and audit included; never a full success without
     # every required C1 indicator (the cleanup already ran; this never holds it back)
     ctx.write("report.json", {**ctx.record, "outcome": "success" if clean else "failure"})
+    ctx.publish()  # the package below reads it with the other stage records; the last publication decides
     try:
         _, comp, problems = collector.build(d, ctx.out, "final", pkg_dir=ctx.out / "evidence")
         ctx.record["evidence"] = {k: comp[k] for k in ("phase", "required", "satisfied", "gaps", "complete")}
@@ -1339,7 +1373,14 @@ def run_stage(ctx: Context) -> int:
         ctx.record["next"] = "controlled recovery: cleanup.yml for this deployment (document 19)"
     ctx.record.update(outcome=outcome, finished_at=iso(ctx.clock()))
     ctx.write(f"{stage}.json", ctx.record)
-    print(f"{stage}: {outcome}" + (f" ({ctx.record['reason']})" if ctx.record.get("reason") else ""))
+    print(Sanitizer(publication.live_values()).text(
+        f"{stage}: {outcome}" + (f" ({ctx.record['reason']})" if ctx.record.get("reason") else "")))
+    if withheld := ctx.publish():
+        print(f"{stage}: the records are withheld, nothing of them is published: {withheld}")
+        # a removal or an audit that worked stays so (the report still ends unclean without its record);
+        # any other stage stops the campaign, and the destroy and audit jobs run
+        if stage not in CLEANUP_STAGES and EXIT[outcome] == 0:
+            return EXIT["failure"]
     return EXIT[outcome]
 
 
@@ -1380,8 +1421,15 @@ def main(argv=None, session=None, clock=now, monotonic=time.monotonic, terraform
         session = boto3.Session(region_name=REGION)
     if args.stage in ("deploy", "destroy"):
         S.install_signal_handlers()
-    return run_stage(Context(args, session, clock=clock, monotonic=monotonic, terraform=terraform, cancel=S.CANCEL,
-                             sleep=sleep))
+    ctx = Context(args, session, clock=clock, monotonic=monotonic, terraform=terraform, cancel=S.CANCEL, sleep=sleep)
+    try:
+        return run_stage(ctx)
+    except KeyboardInterrupt:  # a cancelled stage without its own handler: what it recorded so far, checked
+        ctx.publish()
+        raise
+    finally:
+        if not ctx.withheld:  # what was withheld stays where it is, for whoever runs this outside a workflow
+            shutil.rmtree(ctx.out, ignore_errors=True)
 
 
 if __name__ == "__main__":
