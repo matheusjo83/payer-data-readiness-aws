@@ -37,6 +37,39 @@ class PlainHttpTest(unittest.TestCase):
             m.assert_not_called()
 
 
+class LoopbackEmulatorTest(unittest.TestCase):
+    """The equivalence matrix runs the aws paths against a local emulator. The guard of 2026-12-12
+    refused it, and the adapted side failed on every tag from rc.1 to rc.4 (0.8-98)."""
+
+    def bootstrap_env(self) -> dict:
+        """What tools/equivalence/bootstrap.sh gives the adapted side, read from the script."""
+        text = (Path(__file__).resolve().parents[1] / "tools/equivalence/bootstrap.sh").read_text()
+        env = {}
+        for line in text.splitlines():
+            if line.startswith("emit "):
+                k, v = line[5:].split(" ", 1)
+                env[k] = v.strip('"').replace("$S3_PORT", "5555")
+        self.assertIn('for k in ACCESS_KEY_ID SECRET_ACCESS_KEY; do emit "AWS_$k" test; done', text)
+        return {**env, "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test"}
+
+    def test_the_matrix_environment_passes(self):
+        env = self.bootstrap_env()
+        self.assertEqual((env["PDR_PLATFORM"], env["DBT_TARGET"], env["LAKEHOUSE_S3_ENDPOINT"]),
+                         ("aws", "s3_emulator", "127.0.0.1:5555"))
+        self.assertEqual(step.plain_http_settings("aws", env), "")
+
+    def test_anything_else_is_still_refused(self):
+        base = self.bootstrap_env()
+        for k in ("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "AWS_CONTAINER_CREDENTIALS_FULL_URI",
+                  "ECS_CONTAINER_METADATA_URI_V4", "AWS_EXECUTION_ENV", "AWS_WEB_IDENTITY_TOKEN_FILE",
+                  "AWS_ROLE_ARN", "AWS_PROFILE", "AWS_DEFAULT_PROFILE", "AWS_SESSION_TOKEN", "AWS_ENDPOINT_URL"):
+            self.assertNotEqual(step.plain_http_settings("aws", {**base, k: "x"}), "", k)
+        for k, v in (("AWS_ACCESS_KEY_ID", "AKIAX"), ("AWS_SECRET_ACCESS_KEY", "real"), ("AWS_ACCESS_KEY_ID", ""),
+                     ("LAKEHOUSE_S3_ENDPOINT", "10.0.0.5:9000"), ("LAKEHOUSE_S3_ENDPOINT", "127.0.0.1.example.com:80"),
+                     ("LAKEHOUSE_S3_ENDPOINT", "127.0.0.1:80@example.com"), ("LAKEHOUSE_S3_ENDPOINT", "")):
+            self.assertNotEqual(step.plain_http_settings("aws", {**base, k: v}), "", (k, v))
+
+
 class OtherHttpPathsTest(unittest.TestCase):
     """D-88 TLS follow-up: botocore's endpoint overrides, and the local emulator kept working."""
 
