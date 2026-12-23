@@ -45,6 +45,14 @@
    "estimated_usd": 0.14,
    "billing": "pending",
    "source": "docs/evidence/v0.8.0/c1-rc6-execution-1.md"
+  },
+  {
+   "candidate": "v0.8.0-rc.7",
+   "campaign": "C1-smoke",
+   "estimated_usd": 0.2,
+   "execution_estimate_usd": 0.19,
+   "billing": "pending",
+   "source": "docs/evidence/v0.8.0/c1-rc7-execution-1.md"
   }
  ],
  "billed": [

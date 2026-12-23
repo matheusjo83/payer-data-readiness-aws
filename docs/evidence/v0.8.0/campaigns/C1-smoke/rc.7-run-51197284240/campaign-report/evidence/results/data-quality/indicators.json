@@ -1,0 +1,223 @@
+[
+  {
+    "category": "data-quality",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "pdr-step summary line in the task logs",
+    "name": "steps.results",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "task logs (run role)",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "list",
+    "value": [
+      {
+        "architecture": "x86_64",
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 186.7,
+        "seconds": 5.14,
+        "step": "cdc-sync",
+        "upstream_exit_code": 0
+      },
+      {
+        "architecture": "x86_64",
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 1275.4,
+        "seconds": 11.21,
+        "step": "load-fhir",
+        "upstream_exit_code": 0
+      },
+      {
+        "architecture": "x86_64",
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 150.2,
+        "seconds": 1.79,
+        "step": "load-pbm",
+        "upstream_exit_code": 0
+      },
+      {
+        "architecture": "x86_64",
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 817.7,
+        "seconds": 4.81,
+        "step": "load-terminology",
+        "upstream_exit_code": 0
+      },
+      {
+        "architecture": "x86_64",
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 29.1,
+        "seconds": 0.27,
+        "step": "views-check",
+        "upstream_exit_code": 0
+      },
+      {
+        "architecture": "x86_64",
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 2574.5,
+        "seconds": 56.88,
+        "step": "dbt-build",
+        "upstream_exit_code": 0
+      },
+      {
+        "architecture": "x86_64",
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 287.1,
+        "seconds": 14.22,
+        "step": "dbt-coverage",
+        "upstream_exit_code": 0
+      },
+      {
+        "architecture": "x86_64",
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 73.4,
+        "seconds": 2.67,
+        "step": "seed",
+        "upstream_exit_code": 0
+      },
+      {
+        "architecture": "x86_64",
+        "artifacts_published": {
+          "bytes": 859326,
+          "files": 4
+        },
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 50.8,
+        "seconds": 0.98,
+        "step": "pbm",
+        "upstream_exit_code": 0
+      },
+      {
+        "architecture": "x86_64",
+        "artifacts_published": {
+          "bytes": 1206495387,
+          "files": 27
+        },
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 4381.9,
+        "seconds": 110.98,
+        "step": "synthea",
+        "upstream_exit_code": 0
+      },
+      {
+        "architecture": "x86_64",
+        "artifacts_published": null,
+        "cgroup_memory_peak_mb": null,
+        "cpu_count": 4,
+        "exit_code": 0,
+        "mean_cpu_pct": null,
+        "peak_rss_mb": 145.4,
+        "seconds": 1.39,
+        "step": "fhir-clients",
+        "upstream_exit_code": 0
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "data-quality",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "executions and steps",
+    "name": "quality.functional",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "boolean",
+    "value": true,
+    "window": null
+  },
+  {
+    "category": "data-quality",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "pdr-step summary (artifacts_published)",
+    "name": "data.artifacts_published",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "files and bytes per step",
+    "value": {
+      "pbm": {
+        "bytes": 859326,
+        "files": 4
+      },
+      "synthea": {
+        "bytes": 1206495387,
+        "files": 27
+      }
+    },
+    "window": null
+  },
+  {
+    "category": "data-quality",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "dbt's final line in the task logs",
+    "name": "quality.dbt_summary",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "tests",
+    "value": [
+      {
+        "error": 0,
+        "no_op": 0,
+        "pass": 396,
+        "skip": 0,
+        "total": 402,
+        "warn": 6
+      }
+    ],
+    "window": null
+  }
+]

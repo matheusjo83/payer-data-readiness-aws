@@ -1,0 +1,19 @@
+name,unit,status,aggregation,interval_s,samples,summary,source,context
+infra.planned.resource_count,count,observed,last,,0,130 count [observed],deploy record,infrastructure
+provision.plan_seconds,s,observed,last,,0,4.95 s [observed],deploy record,infrastructure
+provision.apply_seconds,s,observed,last,,0,443.6 s [observed],deploy record,infrastructure
+provision.total_seconds,s,observed,last,,0,472 s [observed],deploy record,infrastructure
+orchestration.failures,count,observed,last,,0,0 count [observed],smoke records,orchestration
+orchestration.retries,count,observed,last,,0,0 count [observed],smoke records,orchestration
+orchestration.throttling,count,observed,last,,0,0 count [observed],smoke records,orchestration
+orchestration.timeouts,count,observed,last,,0,0 count [observed],smoke records,orchestration
+orchestration.cancellations,count,observed,last,,0,0 count [observed],smoke records,orchestration
+campaign.workload_seconds,s,observed,last,,0,846.4 s [observed],smoke records,orchestration
+performance.cpu_mean_pct,percent,not_collected,last,,0,unavailable (not collected),task logs,performance
+cost.estimate_usd,USD,estimated,last,,0,2.478 USD [estimated],preflight record,costs
+cost.infrastructure_hours,h,observed,last,,0,0.461 h [observed],report,costs
+cost.execution_estimate_usd,USD,estimated,last,,0,1.08 USD [estimated],report,costs
+cost.billed_usd,USD,not_collected,last,,0,unavailable (not collected),not available at the run,costs
+infra.observed.resource_count,count,observed,last,,0,59 count [observed],destroy record,infrastructure
+cleanup.seconds,s,observed,last,,0,190 s [observed],destroy record,cleanup
+audit.residual_count,count,observed,last,,0,0 count [observed],audit record,audit

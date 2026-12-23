@@ -1,0 +1,166 @@
+{
+  "stage": "smoke",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-22T23:35:53Z",
+  "guards": [
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "state bucket named",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "registry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "deployment active",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "deployment not expired",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "run budget recorded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "input bucket",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "state machine prepare",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "projected spend under 90 % of the run budget",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "state machine lakehouse-full-refresh",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "projected spend under 90 % of the run budget",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "state machine smart-key-writer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "projected spend under 90 % of the run budget",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [
+    {
+      "action": "StartExecution",
+      "state_machine": "prepare",
+      "status": "SUCCEEDED"
+    },
+    {
+      "action": "StartExecution",
+      "state_machine": "lakehouse-full-refresh",
+      "status": "SUCCEEDED"
+    },
+    {
+      "action": "StartExecution",
+      "state_machine": "smart-key-writer",
+      "status": "SUCCEEDED"
+    }
+  ],
+  "outcome": "success",
+  "inputs": {
+    "files": 8,
+    "manifest_sha256": "8c1a8828a5e0dfcd0a96bc10f6e8eb692a0502f998dfa95bcfb5e3a347e84efa",
+    "verified": "SHA-256 computed by S3"
+  },
+  "lease_window": [
+    {
+      "before": "starting prepare",
+      "seconds_left": 8082
+    },
+    {
+      "before": "starting lakehouse-full-refresh",
+      "seconds_left": 7792
+    },
+    {
+      "before": "starting smart-key-writer",
+      "seconds_left": 7275
+    }
+  ],
+  "cost": [
+    {
+      "elapsed_hours": 0.134,
+      "projected_usd": 0.0552,
+      "allocation_usd": 4.0,
+      "limit_usd": 2.88,
+      "state": "ok",
+      "basis": "estimate"
+    },
+    {
+      "elapsed_hours": 0.214,
+      "projected_usd": 0.0885,
+      "allocation_usd": 4.0,
+      "limit_usd": 2.88,
+      "state": "ok",
+      "basis": "estimate"
+    },
+    {
+      "elapsed_hours": 0.358,
+      "projected_usd": 0.1478,
+      "allocation_usd": 4.0,
+      "limit_usd": 2.88,
+      "state": "ok",
+      "basis": "estimate"
+    }
+  ],
+  "finished_at": "2026-12-22T23:50:26Z"
+}

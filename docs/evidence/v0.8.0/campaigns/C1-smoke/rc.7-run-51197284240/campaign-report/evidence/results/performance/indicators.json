@@ -1,0 +1,105 @@
+[
+  {
+    "category": "performance",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "cgroup memory.peak read by pdr-step",
+    "name": "performance.memory_peak_mb",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "MiB",
+    "value": {
+      "cdc-sync": 186.7,
+      "dbt-build": 2574.5,
+      "dbt-coverage": 287.1,
+      "fhir-clients": 145.4,
+      "load-fhir": 1275.4,
+      "load-pbm": 150.2,
+      "load-terminology": 817.7,
+      "pbm": 50.8,
+      "seed": 73.4,
+      "synthea": 4381.9,
+      "views-check": 29.1
+    },
+    "window": null
+  },
+  {
+    "category": "performance",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "no cgroup CPU sample in the step results"
+    ],
+    "method": "pdr-step cgroup sampler",
+    "name": "performance.cpu_mean_pct",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "task logs",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "percent",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "performance",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "derived: published bytes over the step's seconds"
+    ],
+    "method": "derived",
+    "name": "performance.throughput_bytes_per_s",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "derived",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "bytes per second",
+    "value": {
+      "pbm": 876863.3,
+      "synthea": 10871286.6
+    },
+    "window": null
+  },
+  {
+    "category": "performance",
+    "classification": "not_applicable",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "reserved for C3 (k6)"
+    ],
+    "method": "k6 (C3)",
+    "name": "performance.latency",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "C3",
+    "tier": "c3",
+    "timestamp": null,
+    "unit": "ms percentiles",
+    "value": null,
+    "window": null
+  },
+  {
+    "category": "performance",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "needs cloudwatch:GetMetricData, not granted to any campaign role"
+    ],
+    "method": "needs cloudwatch:GetMetricData (not granted)",
+    "name": "performance.database_metrics",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "aws",
+    "source": "not collected",
+    "tier": "future",
+    "timestamp": null,
+    "unit": "metrics",
+    "value": null,
+    "window": null
+  }
+]

@@ -6,8 +6,11 @@
 
 - Run 51197284240: **C1-smoke completed functionally in AWS**, 11 tasks, no retry; dbt 396 passed, 6 known warnings, 0 errors;
   58 of 58 required indicators. Destroy, audit and independent audit clean. NOT SHOWN EQUIVALENT unchanged.
-- **Next:** the owner's decision on closing rc.7 and booking its estimate (about USD 0.19).
-- **Blocked:** execution 2, C2, C3, v0.8.0: each needs its own approval.
+- rc.7 is `consumed`, USD 0.20 booked (D-109): C1 booked USD 1.02, balance USD 2.98; billing of rc.5 to rc.7 pending.
+- History for the articles: [seven attempts](../evidence/v0.8.0/c1-seven-attempts.md).
+- **Next:** the owner chooses the next front. No AWS work is in progress and nothing is deployed.
+- **Blocked:** execution 2, C2, C3, v0.8.0: each needs its own approval, and a new run needs a new candidate.
+- **Not proven:** repetition, continuous CDC, API, dashboard, SMART flows. NOT SHOWN EQUIVALENT.
 
 ## Verified checkpoint — 2026-12-22 (Claude Code, C1 rc.6 execution 1)
 

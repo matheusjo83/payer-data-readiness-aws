@@ -1,0 +1,109 @@
+[
+  {
+    "category": "costs",
+    "classification": "estimated",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "cost model",
+    "name": "cost.estimate_usd",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "preflight record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "USD",
+    "value": 2.4782,
+    "window": null
+  },
+  {
+    "category": "costs",
+    "classification": "estimated",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "cost model and elapsed time",
+    "name": "cost.guard",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "USD",
+    "value": [
+      {
+        "allocation_usd": 4.0,
+        "basis": "estimate",
+        "elapsed_hours": 0.134,
+        "limit_usd": 2.88,
+        "projected_usd": 0.0552,
+        "state": "ok"
+      },
+      {
+        "allocation_usd": 4.0,
+        "basis": "estimate",
+        "elapsed_hours": 0.214,
+        "limit_usd": 2.88,
+        "projected_usd": 0.0885,
+        "state": "ok"
+      },
+      {
+        "allocation_usd": 4.0,
+        "basis": "estimate",
+        "elapsed_hours": 0.358,
+        "limit_usd": 2.88,
+        "projected_usd": 0.1478,
+        "state": "ok"
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "costs",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "stage records",
+    "name": "cost.infrastructure_hours",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "report",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "hours",
+    "value": 0.461,
+    "window": null
+  },
+  {
+    "category": "costs",
+    "classification": "estimated",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "cost model",
+    "name": "cost.execution_estimate_usd",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "report",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "USD",
+    "value": 1.08,
+    "window": null
+  },
+  {
+    "category": "costs",
+    "classification": "not_available",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05)"
+    ],
+    "method": "Cost Explorer reconciliation (0.8-05), later",
+    "name": "cost.billed_usd",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "not available at the run",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "USD",
+    "value": null,
+    "window": null
+  }
+]

@@ -1,0 +1,53 @@
+[
+  {
+    "category": "cleanup",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "stage record timestamps",
+    "name": "cleanup.seconds",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "destroy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": 190.0,
+    "window": null
+  },
+  {
+    "category": "cleanup",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "destroy record",
+    "name": "cleanup.outcome",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "destroy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "outcome",
+    "value": {
+      "outcome": "success",
+      "registry": "audited-clean"
+    },
+    "window": null
+  },
+  {
+    "category": "cleanup",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "destroy record",
+    "name": "cleanup.evidence_bucket",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "aws",
+    "source": "destroy record",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "text",
+    "value": "verified",
+    "window": null
+  }
+]

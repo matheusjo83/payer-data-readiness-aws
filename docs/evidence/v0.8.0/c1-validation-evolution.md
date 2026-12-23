@@ -1,7 +1,7 @@
 # C1 rc.1 to rc.5: rework, cost and how the validation contract evolved
 
 Recorded 2026-12-22 as source material for the project's articles. Times are measured from Git and GitHub Actions; costs are
-labelled. The original records are not changed.
+labelled. The original records are not changed. The full history, to rc.7: [seven attempts](c1-seven-attempts.md).
 
 ## 1. What each attempt cost and what it taught
 

@@ -1,0 +1,176 @@
+{
+  "stage": "destroy",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-22T23:52:16Z",
+  "guards": [
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign record",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [
+    {
+      "action": "terraform destroy",
+      "exit": 0,
+      "interrupted": null,
+      "signals": [],
+      "potentially_started": []
+    }
+  ],
+  "outcome": "success",
+  "lease": {
+    "adopted": true,
+    "generation": 1,
+    "released": true
+  },
+  "evidence_verification": "verified",
+  "journal": {
+    "actions": [
+      {
+        "action": "delete",
+        "id": "rds:db-subnet-group:pdr-smoke-12222327-ce55-db",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "ec2:vpc-endpoint:vpce-048c8a50718de968c"
+      },
+      {
+        "action": "delete",
+        "id": "ecs:cluster:<arn-1>"
+      },
+      {
+        "action": "delete",
+        "id": "s3:bucket:pdr-smoke-12222327-ce55-ev-1cfaee706627602ed39239a735",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "s3:bucket:pdr-smoke-12222327-ce55-in-382b714771dd980963c0d63ff1",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "s3:bucket:pdr-smoke-12222327-ce55-lake-d422a1c9a9e3197a133568faa9",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "ec2:security-group:sg-00d6954a111fdedfa",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "ec2:security-group:sg-06e4ca5b5d940193c",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "ec2:security-group:sg-0a845ba0d0fb944d5",
+        "result": "already gone"
+      },
+      {
+        "action": "delete",
+        "id": "ec2:internet-gateway:igw-0210d3ef1fab3613c",
+        "result": "already gone"
+      },
+      {
+        "action": "deregister and delete task definition",
+        "id": "<arn-2>"
+      },
+      {
+        "action": "deregister and delete task definition",
+        "id": "<arn-3>"
+      },
+      {
+        "action": "deregister and delete task definition",
+        "id": "<arn-4>"
+      },
+      {
+        "action": "deregister and delete task definition",
+        "id": "<arn-5>"
+      },
+      {
+        "action": "deregister and delete task definition",
+        "id": "<arn-6>"
+      },
+      {
+        "action": "deregister and delete task definition",
+        "id": "<arn-7>"
+      },
+      {
+        "action": "deregister and delete task definition",
+        "id": "<arn-8>"
+      },
+      {
+        "action": "deregister and delete task definition",
+        "id": "<arn-9>"
+      }
+    ],
+    "failures": {},
+    "in_flight": [
+      "ec2:vpc-endpoint:vpce-048c8a50718de968c",
+      "ecs:cluster:<arn-1>"
+    ]
+  },
+  "stopped": null,
+  "audit": {
+    "deployment_id": "smoke-12222327-ce55",
+    "region": "us-east-1",
+    "clean": true,
+    "residual": [],
+    "mandatory_waits": [],
+    "listing_errors": {},
+    "services_listed": [
+      "ec2",
+      "elbv2",
+      "rds",
+      "ecs",
+      "ecr",
+      "awslambda",
+      "s3",
+      "logs",
+      "secrets",
+      "states",
+      "scheduler",
+      "messaging",
+      "kms"
+    ],
+    "protected_not_read": [
+      {
+        "service": "lambda",
+        "kind": "function",
+        "id": "pdr-watchdog",
+        "class": "protected permanent",
+        "identified_by": "exact name and execution role",
+        "tags_read": false
+      },
+      {
+        "service": "sns",
+        "kind": "topic",
+        "id": "pdr-guardrails-alerts",
+        "class": "protected permanent",
+        "identified_by": "exact name in the listed account and region",
+        "tags_read": false
+      }
+    ],
+    "outside_campaign_space": {
+      "s3": 1
+    },
+    "retained": [],
+    "waited_s": 0,
+    "roles_left": []
+  },
+  "result": "destroyed completely",
+  "registry": {
+    "status": "audited-clean",
+    "result": "updated"
+  },
+  "finished_at": "2026-12-22T23:55:26Z"
+}

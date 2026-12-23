@@ -9,6 +9,7 @@ the original artifacts, task logs and state machine histories are kept in an own
 | Item | Value |
 |---|---|
 | Candidate | v0.8.0-rc.7, X7 `1116f1972393` (merge of #116), digest `sha256:034a8cc8…0709` (D-108) |
+| Duration | 30 min 41 s, dispatch to report (measured) |
 | Campaign run | [51197284240](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/51197284240) on `main` `c4faa25`, one dispatch at 23:25Z; `aws-campaign` approved by the owner through GitHub |
 | IAM before it | `pdr-boundary` applied from the saved plan: 0 added, 1 changed, 0 destroyed; plan after it without changes |
 | Authenticated IAM check | AWS policy simulator with the live boundary: 290 grants of the 22 campaign roles and 24 out-of-scope controls, 0 mismatches; the GitHub roles, 457 rows, 0 mismatches |
@@ -69,4 +70,16 @@ No contingency cleanup was needed.
 ## 6. Finance
 
 About **USD 0.19** (0.461 h at the model's USD 0.413 an hour), an estimate; billing pending. The guard never came near its stop
-(projected USD 0.15 at its last check, stop at 2.59). Booking the amount and closing rc.7 wait for the owner's decision.
+(projected USD 0.15 at its last check, stop at 2.59). Booked conservatively as **USD 0.20** (D-109): C1 booked USD 1.02, balance
+USD 2.98. rc.7 is closed as `consumed`.
+
+## 7. Evidence kept
+
+| Copy | Content |
+|---|---|
+| [Repository](campaigns/C1-smoke/rc.7-run-51197284240/README.md) | the campaign's sanitized report package, unchanged: EEF report (HTML, Markdown), four charts and diagrams, CSV tables, indicators, manifests, checksums |
+| Owner-only folder, and a sealed archive with its checksum | every stage artifact, task logs, state machine histories, IAM validation, publication, go/no-go, independent audit |
+| GitHub Actions | the run's artifacts, 90 days |
+
+The EEF report leaves some fields as "unavailable": what was provisioned and removed per resource, the dataset section, the dbt
+version. They are gaps of the report, already in the editorial backlog (0.8-57 to 0.8-61), not missing C1 indicators.

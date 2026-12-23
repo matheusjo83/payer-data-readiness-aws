@@ -1,0 +1,460 @@
+[
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "Step Functions execution history (run role)",
+    "name": "orchestration.executions",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "list",
+    "value": [
+      {
+        "machine": "lakehouse-full-refresh",
+        "seconds": 502.188,
+        "started_at": "2026-12-22T23:40:45.336000Z",
+        "status": "SUCCEEDED",
+        "stopped_at": "2026-12-22T23:49:07.524000Z"
+      },
+      {
+        "machine": "prepare",
+        "seconds": 286.405,
+        "started_at": "2026-12-22T23:35:55.437000Z",
+        "status": "SUCCEEDED",
+        "stopped_at": "2026-12-22T23:40:41.842000Z"
+      },
+      {
+        "machine": "smart-key-writer",
+        "seconds": 57.823,
+        "started_at": "2026-12-22T23:49:22.804000Z",
+        "status": "SUCCEEDED",
+        "stopped_at": "2026-12-22T23:50:20.627000Z"
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "Step Functions execution history",
+    "name": "orchestration.states",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "list",
+    "value": [
+      {
+        "entered_at": "2026-12-22T23:40:45.356000Z",
+        "exited_at": "2026-12-22T23:40:45.477000Z",
+        "machine": "lakehouse-full-refresh",
+        "name": "OneRunAtATime",
+        "seconds": 0.121
+      },
+      {
+        "entered_at": "2026-12-22T23:40:45.477000Z",
+        "exited_at": "2026-12-22T23:40:45.477000Z",
+        "machine": "lakehouse-full-refresh",
+        "name": "AnotherRunActive",
+        "seconds": 0.0
+      },
+      {
+        "entered_at": "2026-12-22T23:40:45.477000Z",
+        "exited_at": "2026-12-22T23:41:36.864000Z",
+        "machine": "lakehouse-full-refresh",
+        "name": "CdcSync",
+        "seconds": 51.387
+      },
+      {
+        "entered_at": "2026-12-22T23:41:36.864000Z",
+        "exited_at": "2026-12-22T23:42:49.035000Z",
+        "machine": "lakehouse-full-refresh",
+        "name": "LoadFhir",
+        "seconds": 72.171
+      },
+      {
+        "entered_at": "2026-12-22T23:42:49.035000Z",
+        "exited_at": "2026-12-22T23:44:13.316000Z",
+        "machine": "lakehouse-full-refresh",
+        "name": "LoadPbm",
+        "seconds": 84.281
+      },
+      {
+        "entered_at": "2026-12-22T23:44:13.316000Z",
+        "exited_at": "2026-12-22T23:45:15.245000Z",
+        "machine": "lakehouse-full-refresh",
+        "name": "LoadTerminology",
+        "seconds": 61.929
+      },
+      {
+        "entered_at": "2026-12-22T23:45:15.245000Z",
+        "exited_at": "2026-12-22T23:46:16.447000Z",
+        "machine": "lakehouse-full-refresh",
+        "name": "ViewsCheck",
+        "seconds": 61.202
+      },
+      {
+        "entered_at": "2026-12-22T23:46:16.447000Z",
+        "exited_at": "2026-12-22T23:48:08.071000Z",
+        "machine": "lakehouse-full-refresh",
+        "name": "DbtBuild",
+        "seconds": 111.624
+      },
+      {
+        "entered_at": "2026-12-22T23:48:08.071000Z",
+        "exited_at": "2026-12-22T23:49:07.487000Z",
+        "machine": "lakehouse-full-refresh",
+        "name": "DbtCoverage",
+        "seconds": 59.416
+      },
+      {
+        "entered_at": "2026-12-22T23:35:55.458000Z",
+        "exited_at": "2026-12-22T23:36:52.992000Z",
+        "machine": "prepare",
+        "name": "Seed",
+        "seconds": 57.534
+      },
+      {
+        "entered_at": "2026-12-22T23:36:52.992000Z",
+        "exited_at": "2026-12-22T23:37:48.955000Z",
+        "machine": "prepare",
+        "name": "Pbm",
+        "seconds": 55.963
+      },
+      {
+        "entered_at": "2026-12-22T23:37:48.955000Z",
+        "exited_at": "2026-12-22T23:40:41.806000Z",
+        "machine": "prepare",
+        "name": "Synthea",
+        "seconds": 172.851
+      },
+      {
+        "entered_at": "2026-12-22T23:49:22.825000Z",
+        "exited_at": "2026-12-22T23:50:20.587000Z",
+        "machine": "smart-key-writer",
+        "name": "FhirClients",
+        "seconds": 57.762
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "task description in the history (runTask.sync)",
+    "name": "orchestration.task_exit_codes",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "exit codes",
+    "value": [
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+        "exit_codes": [
+          0
+        ],
+        "family": "pdr-smoke-12222327-ce55-smart-clients"
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "task description timestamps",
+    "name": "orchestration.task_startup_seconds",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": [
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "pull_seconds": 13.972,
+        "seconds": 32.129
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "pull_seconds": 13.62,
+        "seconds": 36.878
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "pull_seconds": 45.943,
+        "seconds": 64.06
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "pull_seconds": 13.217,
+        "seconds": 40.77
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "pull_seconds": 22.741,
+        "seconds": 44.412
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "pull_seconds": 13.349,
+        "seconds": 40.002
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "pull_seconds": 13.613,
+        "seconds": 31.033
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "pull_seconds": 13.339,
+        "seconds": 40.291
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "pull_seconds": 13.81,
+        "seconds": 39.613
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "pull_seconds": 13.889,
+        "seconds": 34.71
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-smart-clients",
+        "pull_seconds": 13.852,
+        "seconds": 38.415
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "task description timestamps",
+    "name": "orchestration.task_run_seconds",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": [
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "seconds": 17.355
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "seconds": 33.106
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "seconds": 18.107
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "seconds": 18.951
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "seconds": 14.677
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "seconds": 69.461
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "seconds": 26.487
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "seconds": 15.036
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "seconds": 14.179
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-pipeline",
+        "seconds": 136.017
+      },
+      {
+        "family": "pdr-smoke-12222327-ce55-smart-clients",
+        "seconds": 17.212
+      }
+    ],
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "execution history",
+    "name": "orchestration.failures",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "execution history (a state scheduled again)",
+    "name": "orchestration.retries",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "execution history",
+    "name": "orchestration.throttling",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "execution history",
+    "name": "orchestration.timeouts",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "execution history and stage records",
+    "name": "orchestration.cancellations",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "count",
+    "value": 0,
+    "window": null
+  },
+  {
+    "category": "orchestration",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "execution history",
+    "name": "campaign.workload_seconds",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "smoke records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "seconds",
+    "value": 846.416,
+    "window": null
+  }
+]

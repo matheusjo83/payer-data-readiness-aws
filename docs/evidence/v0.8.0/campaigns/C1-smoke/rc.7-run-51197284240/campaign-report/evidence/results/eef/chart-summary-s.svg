@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="767" height="262" viewBox="0 0 767 262" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="12" role="img">
+<title>C1-smoke.smoke-12222327-ce55: durations and recovery times (s)</title>
+<desc>Unit: s. Source: C1-smoke.smoke-12222327-ce55 contract document (live). Period: 2026-12-22T23:25:53Z to 2026-12-22T23:55:46Z. Context: summary values as recorded (aggregation in brackets) Limitation: single run; not a distribution across runs</desc>
+<rect x="0" y="0" width="767" height="262" fill="#ffffff"/>
+<text x="12" y="24" font-size="15" font-weight="bold" fill="#1f2933">C1-smoke.smoke-12222327-ce55: durations and recovery times (s)</text>
+<rect x="12" y="169" width="10" height="10" fill="#5b7fa3"/>
+<text x="26" y="178" fill="#616e7c" font-size="10">observed</text>
+<text x="229" y="61" text-anchor="end" fill="#1f2933">provision.plan_seconds (last)</text>
+<rect x="237" y="48" width="2.6" height="18" fill="#5b7fa3"/>
+<text x="245.6" y="61" fill="#1f2933">4.95 s</text>
+<text x="229" y="85" text-anchor="end" fill="#1f2933">provision.apply_seconds (last)</text>
+<rect x="237" y="72" width="230.6" height="18" fill="#5b7fa3"/>
+<text x="473.6" y="85" fill="#1f2933">444 s</text>
+<text x="229" y="109" text-anchor="end" fill="#1f2933">provision.total_seconds (last)</text>
+<rect x="237" y="96" width="245.4" height="18" fill="#5b7fa3"/>
+<text x="488.4" y="109" fill="#1f2933">472 s</text>
+<text x="229" y="133" text-anchor="end" fill="#1f2933">campaign.workload_seconds (las…</text>
+<rect x="237" y="120" width="440" height="18" fill="#5b7fa3"/>
+<text x="683" y="133" fill="#1f2933">846 s</text>
+<text x="229" y="157" text-anchor="end" fill="#1f2933">cleanup.seconds (last)</text>
+<rect x="237" y="144" width="98.8" height="18" fill="#5b7fa3"/>
+<text x="341.8" y="157" fill="#1f2933">190 s</text>
+<text x="12" y="228" fill="#616e7c" font-size="11">Unit: s. Source: C1-smoke.smoke-12222327-ce55 contract document (live). Period: 2026-12-22T23:25:53Z to 2026-12-22T23:55:46Z.</text>
+<text x="12" y="242" fill="#616e7c" font-size="11">Context: summary values as recorded (aggregation in brackets)</text>
+<text x="12" y="256" fill="#616e7c" font-size="11">Limitation: single run; not a distribution across runs</text>
+</svg>
