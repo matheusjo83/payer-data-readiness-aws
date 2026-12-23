@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -41,6 +42,29 @@ REPORTS = [
     *[f"data/fhir_validation_{m}/summary.json" for m in
       ("carin-bb", "pdex", "provider-access", "payer-to-payer", "prior-auth")],
 ]
+
+
+# Why a step failed, not what it produced: kept under diagnostics/, which compare.py never reads (0.8-99).
+GATEWAYS = ("payer-fhir-gateway", "payer-fhir-gateway-patient", "payer-fhir-gateway-expiry")
+
+
+def keep_diagnostics(upstream: Path, out: Path) -> list[str]:
+    """The FHIR validator's logs and the gateways' container logs. A missing one is no error."""
+    dest = out / "diagnostics"
+    dest.mkdir(parents=True, exist_ok=True)
+    kept = []
+    for src in sorted(upstream.glob("data/fhir_validation_*/validator.log")):
+        shutil.copy2(src, dest / f"{src.parent.name}.validator.log")
+        kept.append(f"{src.parent.name}.validator.log")
+    for name in GATEWAYS:
+        try:
+            proc = subprocess.run(["docker", "logs", "--timestamps", name], capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if proc.returncode == 0:
+            (dest / f"{name}.log").write_text(proc.stdout + proc.stderr)
+            kept.append(f"{name}.log")
+    return kept
 
 
 def sha256(path: Path) -> str:
@@ -229,6 +253,7 @@ def export(upstream: Path, out: Path) -> dict:
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dest)
             copied.append(rel)
+    keep_diagnostics(upstream, out)
     print(f"exported {len(list(gold_dir.glob('*.parquet')))} gold relations, {len(counts)} counts, "
           f"{len(copied)} reports")
     return counts
