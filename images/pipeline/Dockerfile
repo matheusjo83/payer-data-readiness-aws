@@ -31,10 +31,17 @@ ENV JAVA_HOME=/opt/java/openjdk \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PYTHONDONTWRITEBYTECODE=1
 
-# Upstream's pinned requirements, then the adapters' only addition (boto3, pinned).
+# Upstream's pinned requirements, then the adapters' only addition (boto3, pinned). Their indirect
+# dependencies come from constraints.txt (0.8-106): without it pip takes the newest ones allowed. A
+# package that is missing, extra or at another version fails the build.
 COPY --from=upstream requirements.txt /tmp/upstream-requirements.txt
 COPY images/pipeline/requirements.txt /tmp/adapter-requirements.txt
-RUN pip install --no-cache-dir -r /tmp/upstream-requirements.txt -r /tmp/adapter-requirements.txt
+COPY images/pipeline/constraints.txt /tmp/constraints.txt
+RUN pip install --no-cache-dir -r /tmp/upstream-requirements.txt -r /tmp/adapter-requirements.txt -c /tmp/constraints.txt \
+    && pip check \
+    && pip list --format=freeze --exclude pip > /tmp/installed.txt \
+    && grep -v '^#' /tmp/constraints.txt | diff - /tmp/installed.txt \
+    && rm /tmp/installed.txt
 
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin pdr
 # 0.8-76, 0.8-83: the task's root filesystem is read-only; /scratch is its only writable volume, and
