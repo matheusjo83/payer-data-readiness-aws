@@ -30,8 +30,14 @@ it, on preserved runs of one version (docs/evidence/v0.8.0/regression-method-2.m
 
 A ratio, not a difference: when everything becomes slower the spread grows too, and a difference
 measured in spreads would hide exactly that. One control that differs decides nothing by itself.
-An adverse change passes only through an entry of explained.json "accepted_changes" with a decision
-and an upper bound; it is then reported as an accepted change, never as natural variation.
+Order of the classes: missing evidence, then an accepted change's bound, then the table above from the
+top; the first that applies counts. Controls without any spread count as one rounding unit apart, and
+base one rounding unit outside the six runs is never more than inconclusive.
+
+An entry of explained.json "accepted_changes" is a limit, not a waiver (D-114). It names one operation,
+one pair of versions and a decision. Every run of the pinned version, on each side by itself, must stay
+within max_ratio times that side's base, whatever the class; both sides must have measured it. The item
+is then reported as an accepted change, never as natural variation, and over the bound it blocks.
 """
 
 from __future__ import annotations
@@ -57,7 +63,8 @@ NATURAL, INCONCLUSIVE = "natural variation", "inconclusive"
 MISSING = "inconclusive, evidence missing"
 ADVERSE, FAVOURABLE = "measurable change, adverse", "measurable change, favourable"
 PROVEN, ACCEPTED = "proven regression", "accepted change"
-BLOCKS = {PROVEN, ADVERSE, MISSING}
+OVER = "over the accepted bound"
+BLOCKS = {PROVEN, ADVERSE, MISSING, OVER}
 
 
 def spec_of(key: tuple, specs: list[dict]) -> dict | None:
@@ -80,10 +87,15 @@ def side_stats(base: float, head: float, controls: list[float], unit: float, wor
     six = [*cs, h]
     above, below = min(six) - b, b - max(six)  # every run of the pinned version above / below base
     gap = above / spread if above > 0 else -below / spread if below > 0 else 0.0
+    # values are rounded to the unit: one unit apart is not a change, also when the controls do not vary
+    apart = max(min(*controls, head) - base, base - max(*controls, head))
+    if apart <= unit * (1 + 1e-6):
+        gap = max(-CLEAR, min(CLEAR, gap))
     gap = gap if worse == "higher" else -gap
     head_out = max(min(cs) - h, h - max(cs), 0.0) / spread
     return {**out, "gap": gap or 0.0, "head_outside_controls": head_out,
-            "separation": exp(max(above, below, 0.0)), "separation_needed": exp(CLEAR * spread), "median_ratio": (med + unit) / (base + unit)}
+            "separation": exp(max(above, below, 0.0)), "separation_needed": exp(CLEAR * spread), "median_ratio": (med + unit) / (base + unit),
+            "worst_ratio": max(head, *controls) / base if base else None}
 
 
 def judge(sides: dict[str, dict | None], sampled: bool = False) -> str:
@@ -133,17 +145,21 @@ def names(n: int) -> list[str]:
     return ["base", "head", *(f"control {i}" for i in range(1, n - 1))]
 
 
-def accepted(item: dict, entries: list[dict]) -> dict | None:
-    """A registered change: only this metric, only adverse, and no run of the pinned version over its bound."""
-    for e in entries:
-        if re.search(e["item"], item["item"]) and e.get("decision") and e.get("max_ratio"):
-            worst = [max(s["head"], *s["controls"]) / s["base"] for s in item["sides"].values() if s and s["base"]]
-            if worst and max(worst) <= e["max_ratio"]:
-                return e
-    return None
+def accepted(item: dict, entries: list[dict], versions: dict) -> dict | None:
+    """The registered limit of this item, for these two versions only."""
+    return next((e for e in entries if e["item"] == item["item"] and e.get("decision")
+                 and e["versions"] == {"base": versions.get("base"), "head": versions.get("head")}), None)
 
 
-def evaluate(runs: dict[str, list[dict]], specs: list[dict], accepted_changes: list[dict] = ()) -> dict:
+def within(item: dict, entry: dict) -> bool:
+    """Each side by itself: every run of the pinned version within the bound of that side's base."""
+    return bool(entry.get("max_ratio")) and all(
+        (s := item["sides"].get(side)) and s["worst_ratio"] is not None and s["worst_ratio"] <= entry["max_ratio"]
+        for side in SIDES)
+
+
+def evaluate(runs: dict[str, list[dict]], specs: list[dict], accepted_changes: list[dict] = (),
+             versions: dict | None = None) -> dict:
     """runs: {side: [base, head, control 1..5]}, each {(area, metric, dimension): value}."""
     problems = [f"{side}: {len(r)} runs, {CONTROLS + 2} needed (base, head, {CONTROLS} controls)"
                 for side, r in runs.items() if len(r) != CONTROLS + 2]
@@ -170,11 +186,15 @@ def evaluate(runs: dict[str, list[dict]], specs: list[dict], accepted_changes: l
                 item["class"] = INCONCLUSIVE
             else:
                 item["class"] = judge(sides, spec.get("sampled", False))
-            if item["class"] in (PROVEN, ADVERSE):
-                entry = accepted(item, list(accepted_changes))
-                if entry:
-                    item.update({"measured_class": item["class"], "class": ACCEPTED, "accepted_by": entry})
+            entry = accepted(item, list(accepted_changes), versions or {})
+            if entry and item["class"] != MISSING:
+                item.update({"measured_class": item["class"], "accepted_by": entry,
+                             "class": MISSING if not all(sides.values()) else ACCEPTED if within(item, entry) else OVER})
             items.append(item)
+        for e in accepted_changes:  # a limit whose operation was not measured is not met
+            if e["versions"] == {"base": (versions or {}).get("base"), "head": (versions or {}).get("head")} \
+                    and e["item"] not in {i["item"] for i in items}:
+                problems.append(f"{e['item']}: limit of {e['decision']} without a measurement")
     if not items:
         problems.append("no measurement to judge")
     return {"schema": "pdr-regression-measurements/2", "method": 2,
@@ -191,16 +211,16 @@ def fmt(v: float) -> str:
 
 def markdown(r: dict) -> str:
     count = {c: sum(i["class"] == c for i in r["items"])
-             for c in (PROVEN, ADVERSE, MISSING, ACCEPTED, INCONCLUSIVE, FAVOURABLE, NATURAL)}
+             for c in (PROVEN, ADVERSE, OVER, MISSING, ACCEPTED, INCONCLUSIVE, FAVOURABLE, NATURAL)}
     t = r["thresholds"]
     lines = ["# Measurements between versions (regression method 2, D-113)", "",
              f"Result: **{'NOTHING BLOCKS' if r['passed'] else 'BLOCKED'}**. " + ", ".join(f"{n} {c}" for c, n in count.items()) + ".", "",
              (f"Per side: one run of the previous version, the evaluated run and {t['controls']} controls of the pinned one. Gap: distance of the "
              f"previous version outside those six, in spreads of the controls; clear {t['clear']}, strong {t['strong']}, extreme {t['extreme']}. "
-             "Positive is worse. Inconclusive does not block and is not a pass: these runs cannot tell the version from chance."), ""]
+             "Positive is worse. Inconclusive does not block and is no evidence of equal performance: these runs cannot tell the version from chance."), ""]
     lines += [f"- Problem: {p}" for p in r["problems"]]
     lines += [f"- Condition that differs between machines: {w}" for w in r.get("warnings", [])]
-    for cls in (PROVEN, ADVERSE, MISSING, ACCEPTED, INCONCLUSIVE, FAVOURABLE, NATURAL):
+    for cls in (PROVEN, ADVERSE, OVER, MISSING, ACCEPTED, INCONCLUSIVE, FAVOURABLE, NATURAL):
         rows = [i for i in r["items"] if i["class"] == cls]
         if not rows:
             continue
@@ -216,8 +236,29 @@ def markdown(r: dict) -> str:
             for n in i["notes"]:
                 lines.append(f"| `{i['item']}` | {n} | | | | | | | |")
             if i.get("accepted_by"):
-                lines.append(f"| `{i['item']}` | accepted by {i['accepted_by']['decision']}, up to {i['accepted_by']['max_ratio']} | | | | | | | |")
+                worst = ", ".join(f"{side} {s['worst_ratio']:.3f}" for side, s in i["sides"].items() if s and s["worst_ratio"])
+                lines.append(f"| `{i['item']}` | {i['accepted_by']['decision']}: measured as {i['measured_class']}; largest run against the previous "
+                             f"version: {worst}; bound {i['accepted_by']['max_ratio']} | | | | | | | |")
     return "\n".join(lines) + "\n"
+
+
+def limits(dirs: dict[str, list[Path]]) -> list[str]:
+    """Operational limits of every run (D-114): each step ended well (an out-of-memory kill, or upstream's own
+    guard of free memory, ends a step with an error) and the peak stayed under the R-22 trigger (D-49)."""
+    out = []
+    for d in (d for ds in dirs.values() for d in ds):
+        try:
+            steps = json.loads((d / "steps.json").read_text())["steps"]
+            r22 = json.loads((d / "memory.json").read_text())["r22"]
+        except (OSError, ValueError, KeyError, TypeError):
+            out.append(f"{d.name}: no steps.json or memory.json")
+            continue
+        bad = [s["step"] for s in steps if s.get("exit") != 0]
+        if bad or not any(s["step"] == "scale" for s in steps):
+            out.append(f"{d.name}: steps failed or missing: {', '.join(bad) or 'scale'}")
+        if r22.get("peak_over_trigger") is not False:
+            out.append(f"{d.name}: peak memory over the R-22 trigger, or not recorded")
+    return out
 
 
 # --- what the rule does on runs of one version ---------------------------------------------------
@@ -292,8 +333,10 @@ def main(argv=None) -> int:
     sys.path.insert(0, str(HERE.parents[1]))
     from tools.regression import classify, conditions
     dirs = {side: getattr(args, side) for side in SIDES}
+    lock = json.loads((HERE.parents[1] / "upstream.lock").read_text())
     values = {side: [classify.quality_metrics(d) or {} for d in ds] for side, ds in dirs.items()}
-    r = evaluate(values, specs, explained.get("accepted_changes", []))
+    r = evaluate(values, specs, explained.get("accepted_changes", []),
+                 {"base": lock["previous_pins"][0]["version"], "head": lock["pinned"]["version"]})
     checked = conditions.check(dirs)
     # A control with other data measures something else.
     for side, ds in dirs.items():
@@ -301,7 +344,7 @@ def main(argv=None) -> int:
         for d in ds[2:]:
             if not want or classify.exact_section(d) != want:
                 checked["problems"].append(f"{d.name}: not the evaluated run's data")
-    r["problems"] += checked["problems"]
+    r["problems"] += checked["problems"] + limits(dirs)
     r["warnings"], r["conditions"] = checked["warnings"], checked["runs"]
     r["passed"] = r["passed"] and not r["problems"]
     args.out.mkdir(parents=True, exist_ok=True)

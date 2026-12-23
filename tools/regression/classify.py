@@ -288,6 +288,7 @@ def judge_entry(e: dict | None, key, values, ctx: dict) -> tuple[str, str | None
         if cls is None:
             return "unexplained", f"{cause}; not judged by measurements.py"
         return {"proven regression": "regression", "measurable change, adverse": "unexplained",
+                "over the accepted bound": "regression",
                 "inconclusive, evidence missing": "unexplained"}.get(cls, cls), f"{cause} (measurements.py: {cls})"
     if kind == "measurement":
         if e["family"](key) in ctx["control_families"]:
@@ -749,7 +750,8 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
     failing = [i for i in items if i["verdict"] in ("regression", "unexplained")]
     investigate = [f for f in figures if f["status"] == "investigate"]
     steps_ok = pair["steps"]["equal"] and ctl["steps"]["equal"] and not pair["steps"].get("failed")
-    return {"side": side, "method": 1 if measurements is None else 2, "versions": versions, "lineage": {"upstream": LINEAGE["upstream"], "models": len(IDENTITY)},
+    v2 = {} if measurements is None else {"accepted_changes": sorted(k for k, c in measurements.items() if c == "accepted change")}
+    return {"side": side, "method": 1 if measurements is None else 2, **v2, "versions": versions, "lineage": {"upstream": LINEAGE["upstream"], "models": len(IDENTITY)},
             "same_data": same_data, "data_differences": data_diffs,
             "items": items, "identity_figures": figures, "eob_identity_link": eob, "terminology_equivalence": term,
             "steps": {"base": pair["steps"], "control": ctl["steps"]},
@@ -759,14 +761,25 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
             "passed": same_data and not failing and not investigate and steps_ok}
 
 
+def result(r: dict) -> str:
+    if not r["passed"]:
+        return "NOT SHOWN FREE OF REGRESSION"
+    if r.get("method") != 2:
+        return "NO REGRESSION"
+    return "NO REGRESSION OF DATA, COUNTS, QUALITY OR BEHAVIOUR" + (
+        "; PERFORMANCE: ACCEPTED CHANGES" if r["accepted_changes"] else "")
+
+
 def markdown(r: dict) -> str:
     v = r["versions"]
     lines = [f"# Regression report ({r['side']} side): {v['base']} pipeline against {v['head']}", "",
-             (f"Result: **{'NO REGRESSION' if r['passed'] else 'NOT SHOWN FREE OF REGRESSION'}** (measured): "
+             (f"Result: **{result(r)}** (measured): "
              f"{len(r['regressions'])} regression(s), {len(r['pending'])} pending, "
              f"{len(r['investigate'])} run(s) off the published figures."), "",
-             *(["Method 2 (tools/regression/method.json): times, memory and sizes are judged in the measurements report.", ""]
-               if r.get("method") == 2 else []),
+             *(["Method 2 (tools/regression/method.json): times, memory and sizes are judged in the measurements report. "
+                + (f"Accepted changes, not absence of a performance regression: {', '.join(r['accepted_changes'])}. "
+                   if r["accepted_changes"] else "")
+                + "Inconclusive measurements are no evidence of equal performance.", ""] if r.get("method") == 2 else []),
              "Same data on every run (initial dataset, change batch parameters, legacy tables after the batch): "
              + ("**yes**." if r["same_data"] else "**NO**: " + ", ".join(r["data_differences"][:20])), "",
              (f"Identity lineage: {r['lineage']['models']} models, `dbt ls` on {r['lineage']['upstream']['tag']} "

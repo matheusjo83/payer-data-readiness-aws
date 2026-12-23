@@ -87,6 +87,19 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(self.cls(both(TIME, 35.0, 35.0, [35.0] * 5)), (M.NATURAL, True))
         self.assertFalse(self.cls(both(TIME, 35.0, 36.0, [36.0] * 5))[1])
 
+    def test_controls_without_spread_and_one_rounding_unit(self):
+        self.assertEqual(self.cls(both(TIME, 0.01, 0.02, [0.02] * 5)), (M.INCONCLUSIVE, True))  # twice, but one unit
+        self.assertFalse(self.cls(both(TIME, 0.01, 0.03, [0.03] * 5))[1])
+        self.assertEqual(self.cls(both(DISK, 269.2, 269.3, [269.3] * 5)), (M.INCONCLUSIVE, True))
+        self.assertFalse(self.cls(both(DISK, 269.0, 269.3, [269.3] * 5))[1])
+
+    def test_order_of_the_classes(self):
+        strong = {"gap": 9.0, "separation": 9.0}
+        self.assertEqual(M.judge({"reference": strong, "adapted": strong}), M.PROVEN)  # before "measurable change"
+        self.assertEqual(M.judge({"reference": strong, "adapted": {"gap": -9.0, "separation": 9.0}}), M.ADVERSE)  # worse before better
+        self.assertEqual(M.judge({"reference": strong, "adapted": None}), M.ADVERSE)
+        self.assertEqual(M.judge({"reference": None, "adapted": None}), M.MISSING)
+
 
 class EvidenceTest(unittest.TestCase):
     def test_five_controls_on_both_sides(self):
@@ -124,25 +137,78 @@ class EvidenceTest(unittest.TestCase):
 
 
 class AcceptedChangeTest(unittest.TestCase):
-    ENTRY: ClassVar = {"item": r"^scale / step_seconds / dbt_build$", "max_ratio": 4.0, "decision": "D-0", "cause": "test"}
+    """D-114: a limit per operation and side, not a waiver."""
 
-    def test_within_its_bound_it_is_named_as_accepted(self):
-        i = M.evaluate(both(TIME, 35.0, 114.0, [3 * v for v in NOISY]), SPECS, [self.ENTRY])["items"][0]
-        self.assertEqual((i["class"], i["measured_class"]), (M.ACCEPTED, M.PROVEN))
+    V: ClassVar = {"base": "v3.9.0", "head": "v3.10.0"}
+    KEY = ("scale", "step_peak_rss_mb", "dbt_build")
+    UP: ClassVar = (2300.0, 2900.0, [2750.0, 2850.0, 2950.0, 2800.0, 2900.0])
+    FLAT: ClassVar = (2850.0, 2900.0, [2750.0, 2850.0, 2950.0, 2800.0, 2900.0])
+    ENTRIES: ClassVar = [e for e in EXPLAINED["accepted_changes"] if e["item"].endswith("dbt_build")]
 
-    def test_over_the_bound_another_metric_or_without_a_decision_it_blocks(self):
-        sides = both(TIME, 35.0, 114.0, [3 * v for v in NOISY])
-        for change in ({"max_ratio": 3.0}, {"item": "^scale / step_seconds / seed$"}, {"decision": ""}, {"max_ratio": None}):
-            self.assertFalse(M.evaluate(sides, SPECS, [self.ENTRY | change])["passed"], change)
+    def item(self, reference, adapted=None, key=None, entries=None, versions=None):
+        key = key or self.KEY
+        r = M.evaluate({"reference": runs(key, *reference), "adapted": runs(key, *(adapted or reference))}, SPECS,
+                       self.ENTRIES if entries is None else entries, versions or self.V)
+        return r["items"][0], r["passed"]
 
-    def test_missing_evidence_cannot_be_accepted(self):
-        self.assertFalse(M.evaluate(both(TIME, 35.0, None, NOISY), SPECS, [self.ENTRY])["passed"])
+    def test_within_the_bound_it_is_an_accepted_change(self):
+        i, passed = self.item(self.UP)
+        self.assertEqual((i["class"], passed), (M.ACCEPTED, True))
+        self.assertIn(i["measured_class"], (M.PROVEN, M.ADVERSE))
+        self.assertFalse(self.item(self.UP, entries=[])[1])
 
-    def test_every_registered_entry_names_one_metric_a_bound_and_a_decision(self):
-        for e in EXPLAINED["accepted_changes"]:
-            self.assertTrue(e["item"].startswith("^") and e["item"].endswith("$") and e["cause"])
-            self.assertRegex(e["decision"], r"^D-\d+$")
-            self.assertTrue(1 < e["max_ratio"] <= 2)
+    def test_it_is_never_natural_even_if_this_run_shows_no_change(self):
+        i, passed = self.item(self.FLAT)
+        self.assertEqual((i["class"], i["measured_class"], passed), (M.ACCEPTED, M.NATURAL, True))
+
+    def test_one_run_over_the_bound_blocks_whatever_the_class(self):
+        for at in range(6):
+            v = [2900.0, *self.FLAT[2]]
+            v[at] = 2850.0 * 1.5 + 1
+            i, passed = self.item((2850.0, v[0], v[1:]))
+            self.assertEqual((i["class"], passed), (M.OVER, False), at)
+
+    def test_a_better_side_does_not_make_up_for_the_other(self):
+        over = (1900.0, 2900.0, [2750.0, 2850.0, 2950.0, 2800.0, 2900.0])
+        better = (5000.0, 2900.0, [2750.0, 2850.0, 2950.0, 2800.0, 2900.0])
+        self.assertEqual(self.item(over, better)[0]["class"], M.OVER)
+        self.assertEqual(self.item(better, over)[0]["class"], M.OVER)
+
+    def test_missing_evidence_blocks(self):
+        nothing = (None, None, [None] * 5)
+        for r, a in ((self.UP, nothing), (nothing, self.UP), ((2300.0, None, self.UP[2]), self.UP)):
+            self.assertEqual((self.item(r, a)[0]["class"], self.item(r, a)[1]), (M.MISSING, False))
+        other = both(TIME, 35.0, 38.0, NOISY)
+        self.assertFalse(M.evaluate(other, SPECS, self.ENTRIES, self.V)["passed"])  # the operation is not there at all
+
+    def test_no_other_operation_metric_or_version(self):
+        for key in (("scale", "step_peak_rss_mb", "dbt_incremental"), ("scale", "step_peak_rss_mb", "dbt_build2")):
+            r = M.evaluate(both(key, *self.UP), SPECS, self.ENTRIES, self.V)
+            self.assertIn(r["items"][0]["class"], (M.PROVEN, M.ADVERSE))
+        for v in ({"base": "v3.9.0", "head": "v3.11.0"}, {"base": "v3.7.0", "head": "v3.10.0"}):
+            self.assertFalse(self.item(self.UP, versions=v)[1])
+
+    def test_exactly_the_two_approved_operations_are_registered(self):
+        self.assertEqual([(e["item"], e["versions"], e["max_ratio"], e["decision"]) for e in EXPLAINED["accepted_changes"]],
+                         [(f"scale / step_peak_rss_mb / {o}", self.V, 1.5, "D-114") for o in ("dbt_build", "dbt_rebuild")])
+
+
+class LimitsTest(unittest.TestCase):
+    def problems(self, steps, r22):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            if steps is not None:
+                (d / "steps.json").write_text(json.dumps({"steps": steps}))
+            if r22 is not None:
+                (d / "memory.json").write_text(json.dumps({"r22": r22}))
+            return M.limits({"reference": [d]})
+
+    def test_operational_limits(self):
+        ok, good = [{"step": "scale", "exit": 0}, {"step": "scale-check", "exit": 0}], {"peak_over_trigger": False}
+        self.assertEqual(self.problems(ok, good), [])
+        for steps, r22 in (([{"step": "scale", "exit": -9}], good), ([{"step": "scale", "exit": 137}], good), ([], good), (None, good),
+                           (ok, None), (ok, {}), (ok, {"peak_over_trigger": True}), (ok, {"peak_over_trigger": None})):
+            self.assertTrue(self.problems(steps, r22), (steps, r22))
 
 
 class PreservedRunsTest(unittest.TestCase):
@@ -187,7 +253,7 @@ class ClassifierTest(unittest.TestCase):
     def test_method_2_takes_the_class_and_never_the_single_control(self):
         name = " / ".join(TIME)
         for cls, want in ((M.PROVEN, "regression"), (M.ADVERSE, "unexplained"), (M.MISSING, "unexplained"),
-                          (M.NATURAL, M.NATURAL), (M.INCONCLUSIVE, M.INCONCLUSIVE), (M.ACCEPTED, M.ACCEPTED)):
+                          (M.NATURAL, M.NATURAL), (M.INCONCLUSIVE, M.INCONCLUSIVE), (M.ACCEPTED, M.ACCEPTED), (M.OVER, "regression")):
             self.assertEqual(self.verdict("measurement", {name: cls}), want)
         self.assertEqual(self.verdict("measurement", {}), "unexplained")
 
@@ -200,6 +266,13 @@ class ClassifierTest(unittest.TestCase):
 
     def test_method_1_is_unchanged(self):
         self.assertEqual(self.verdict("measurement", None), "run-to-run variation")
+
+    def test_the_result_never_hides_an_accepted_change(self):
+        r = {"passed": True, "method": 2, "accepted_changes": ["x"]}
+        self.assertIn("ACCEPTED CHANGES", classify.result(r))
+        self.assertNotIn("PERFORMANCE", classify.result(r | {"accepted_changes": []}))
+        self.assertEqual(classify.result({"passed": True, "method": 1}), "NO REGRESSION")
+        self.assertEqual(classify.result(r | {"passed": False}), "NOT SHOWN FREE OF REGRESSION")
 
     def test_every_measurement_says_its_unit_and_direction(self):
         for s in SPECS:

@@ -1,14 +1,14 @@
 {
  "version": "v3.10.0",
  "draws": 2000,
- "blocked": 0.1105,
- "proven": 0.0155,
+ "blocked": 0.094,
+ "proven": 0.0035,
  "mean_items": {
   "natural variation": 78.53,
-  "inconclusive": 62.04,
-  "measurable change, favourable": 1.38,
-  "measurable change, adverse": 0.16,
-  "proven regression": 0.02,
+  "inconclusive": 62.16,
+  "measurable change, favourable": 1.3,
+  "measurable change, adverse": 0.13,
+  "proven regression": 0.0,
   "inconclusive, evidence missing": 0
  },
  "detected": {

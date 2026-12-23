@@ -1,4 +1,4 @@
-# Regression method 2: measurements judged by five controls (D-113)
+# Regression method 2: measurements judged by five controls (D-113, D-114)
 
 2026-12-23. Offline; no AWS call, USD 0.00. **The rule was fixed before its first run.** No recorded verdict changes: the regression 51392932321 stays failed.
 
@@ -6,7 +6,7 @@
 
 - The 0.5 MB of run 51392932321 is ordinary variation: both versions span the same sizes, and in the files that can be compared only the order of the rows differs (section 2).
 - **Method 1 had hidden a real change.** In v3.10.0 the peak memory of `dbt build` is about 20% higher. It was accepted as "run-to-run variation" because the control varied (section 3).
-- With method 2 the next regression will most probably be **blocked by that memory change**, until the owner decides on it.
+- The owner accepted that memory change for C1, up to 1.5 times v3.9.0 ([D-114](#8-the-accepted-memory-change-d-114)). It stays a measurable change: neither natural variation nor absence of a performance regression.
 
 ## 2. The size of the Parquet files
 
@@ -49,7 +49,8 @@ Peak memory of the process, MB, preserved 1x runs:
 - For `dbt_rebuild`, and for `dbt_build` on the reference side, every run of v3.10.0 is above every run of v3.9.0. No other measurement common to both sides moves this consistently.
 - **Likely cause, not proven:** the only files of upstream's dbt project that differ are the rewritten test `assert_fhir_references_resolve.sql` and its new macro `fhir_reference_contract.sql`.
   They check every reference of the FHIR resources per server. No experiment isolated them.
-- **Effect here:** the pipeline task has 16 GB; the largest peak measured is 3.3 GB. How it grows with the volume was not measured, and matters for C2.
+- **Effect here:** the pipeline task has 16 GB; the largest peak measured is 3.3 GB. How it grows with the volume was not measured. Upstream v3.6.0 already
+  peaked at 9.7 GB at 30x (R-22); 20% more would be about 11.6 GB (estimate), over the 10.5 GB trigger and near DuckDB's limit. Required before C2: 0.8-101.
 
 ## 4. The rule
 
@@ -77,9 +78,22 @@ be equal; two runs on one machine, or a run without a record, block. The process
 - The container readings are polled about once a second and miss peaks: v3.9.0 gave 31 MB once and about 46 MB six times. There a change must also be over twice. A reading may be absent only
   if its step took under 5 s.
 - "Proven" means repeated and larger than chance here. It does not name the cause.
-- **An accepted change** needs an entry in `accepted_changes` with one metric, an upper bound and a decision number. It is reported as accepted, never as natural. The list is **empty**.
+- **An accepted change** is a limit, not a waiver: section 8.
 
-**A choice for the owner's review:** each side is measured against its own five controls. The adapted side's five already ran, for information only (D-53); now they judge measurements. Its times
+**Cases confirmed (D-113 review)**
+
+| Case | Treatment |
+|---|---|
+| Controls with no spread at all | their spread counts as one rounding unit (0.1 MB, 0.01 s), so nothing is divided by zero. v3.9.0 one rounding unit outside the six runs is at most inconclusive: added in this review, because 0.01 against 0.02 s would have been "proven" |
+| Value missing, negative, infinite or not a number, in any of the seven runs | evidence missing, blocks |
+| Metric absent or zero in all seven runs of a side | that side does not measure it; judged on the other side alone, never "proven" |
+| Container reading absent | excused only if the step took under 5 s on that run; then inconclusive |
+| Metric with a registered limit | must be measured on both sides, no exception |
+
+**Order, the first that applies:** 1. evidence missing; 2. the limit of an accepted change; 3. proven regression; 4. measurable change on both sides, worse, then better; 5. measurable change on one side, worse,
+then better; 6. natural variation; 7. inconclusive. A worse side is never offset by a better one: a strong change on one side blocks even if the other improves.
+
+**Approved with the method:** each side is measured against its own five controls. The adapted side's five already ran, for information only (D-53); now they judge measurements. Its times
 cannot be compared with the reference's: the platforms differ. All other differences are still judged against reference control 1.
 
 ## 5. What the rule does, on preserved runs
@@ -87,7 +101,7 @@ cannot be compared with the reference's: the platforms differ. All other differe
 36 runs of v3.10.0 (22 adapted, 14 reference), x86_64. Two thousand times, seven runs per side were drawn, one of them playing the previous version ([data](regression-method-2/calibration-pool.json),
 [result](regression-method-2/calibration.json); `python tools/regression/measurements.py calibrate --pool FILE --draws 2000`).
 
-**No change present:** 11% of the draws were blocked by chance, 1.6% with a "proven regression". On average 79 measurements were natural and 62 inconclusive.
+**No change present:** 9% of the draws were blocked by chance, 0.4% with a "proven regression". On average 79 measurements were natural and 62 inconclusive.
 
 **A worsening added to the six runs of v3.10.0: how often it was found**
 
@@ -106,10 +120,12 @@ cannot be compared with the reference's: the platforms differ. All other differe
 - Times on shared machines vary by half. **A slowdown under about two times is mostly not found.** Memory and file sizes are much sharper.
 - v3.9.0 has one run per side. One unusual run of it can imitate or hide a change.
 - About 140 measurements are judged together, and they are not independent: a slow machine moves many at once.
+- An inconclusive result does not block at this stage. **It is no evidence of equal performance.**
+- All runs are at 1x, on GitHub's shared x86_64 machines: nothing here describes AWS, arm64 or larger volumes.
 - The limits 0.5, 1, 3 and 2 were chosen with these same runs, so the real rate of false alarms can be higher.
 
-**Rehearsal** with preserved runs of several workflow runs, not a verdict: 2 proven regressions, both the memory of section 3; 63 inconclusive, 4 favourable, 73 natural. With all pairs of preserved v3.9.0
-and v3.10.0 runs, 90% of the draws are blocked, nearly always by that memory.
+**Rehearsal** with preserved runs of several workflow runs, not a verdict: 2 proven regressions, both the memory of section 3; 63 inconclusive, 4 favourable, 73 natural. Without D-114, 90% of the draws of
+preserved v3.9.0 and v3.10.0 runs are blocked, nearly always by that memory.
 
 ## 6. Tests
 
@@ -122,3 +138,19 @@ Positive cases: the numbers of run 51392932321, equal values, one unusual evalua
 ## 7. The equivalence matrix
 
 Nothing it uses changed after `776a493`: the changes are in `tools/regression`, its workflow, tests and documents. It is not repeated.
+
+## 8. The accepted memory change (D-114)
+
+**Scope:** C1 only; peak memory of the process in `dbt_build` and `dbt_rebuild`; v3.9.0 to v3.10.0. No other operation, metric, version or campaign.
+
+- **Bound:** every one of the six v3.10.0 runs must stay within 1.5 times the v3.9.0 run of the same side and operation. Checked on each side by itself, always, also when the class alone would not block.
+- **Blocks:** one run over the bound; one side not measured; any of the 14 runs with a failed step (an out-of-memory kill ends a step with an error, and so does upstream's guard of free memory); a peak over the
+  R-22 trigger of 10.5 GB; missing records.
+- **Reported** as "accepted change", with the class measured, each side's largest ratio and the decision. The result of the regression names it.
+- **Basis:** in the preserved runs the largest against the smallest is 1.43. In the rehearsal: `dbt_build` 1.384 and 1.348, `dbt_rebuild` 1.309 and 1.183 (reference, adapted).
+- No memory or infrastructure was changed.
+
+## 9. Required before C2
+
+- **0.8-101, memory:** growth with the volume; the whole task and not only the dbt process; sizing at 1x, 10x and 30x; effect on time, cost and the risk of an out-of-memory kill; the relation with the new checks of FHIR references.
+- **0.8-102, gates:** own limits for time, memory, capacity and cost, because this method hardly sees slowdowns under two times.

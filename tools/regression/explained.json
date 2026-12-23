@@ -140,5 +140,28 @@
  },
  "exact_new_in_head": {},
  "cdc_new_in_head": {},
- "accepted_changes": []
+ "accepted_changes": [
+  {
+   "item": "scale / step_peak_rss_mb / dbt_build",
+   "versions": {
+    "base": "v3.9.0",
+    "head": "v3.10.0"
+   },
+   "max_ratio": 1.5,
+   "decision": "D-114",
+   "scope": "C1 only; expires with it",
+   "cause": "peak memory of the process, measured higher in v3.10.0; likely the rewritten test of FHIR references, not proven (0.8-101)"
+  },
+  {
+   "item": "scale / step_peak_rss_mb / dbt_rebuild",
+   "versions": {
+    "base": "v3.9.0",
+    "head": "v3.10.0"
+   },
+   "max_ratio": 1.5,
+   "decision": "D-114",
+   "scope": "C1 only; expires with it",
+   "cause": "peak memory of the process, measured higher in v3.10.0; likely the rewritten test of FHIR references, not proven (0.8-101)"
+  }
+ ]
 }

@@ -13,8 +13,9 @@
 - **Done, consolidated validation at `776a493`** ([record](../evidence/v0.8.0/final-validation-776a493.md)): the matrix with method 2 passed, 6 of 6. The regression **failed**: 0 regressions,
   1 pending (size of the Parquet files; the only reference control had the same value as the v3.10.0 run).
 - **Done, regression method 2 (D-113)**, offline ([record](../evidence/v0.8.0/regression-method-2.md)): five judging controls per side, the rule, its calibration, the Parquet investigation.
-- **Next:** 1. the owner decides on the higher memory of `dbt build` in v3.10.0 (0.8-101): without a decision the regression will most probably be blocked. 2. The owner pushes the workflow change.
-  3. After seven green checks, **exactly one** run of the whole regression. The matrix is not repeated. `images` with `c1_contract=true` only if the regression passes.
+- **D-114:** that memory increase is accepted for C1 only, up to 1.5 times v3.9.0 per operation and side. Before C2: 0.8-101 (memory at 1x, 10x, 30x) and 0.8-102 (performance gates).
+- **Next:** the owner pushes the workflow change. After seven green checks, **exactly one** run of the whole regression, no retry. If it passes: the consolidated result and the go/no-go for the double local run of C1
+  (`images` with `c1_contract=true`). The matrix is not repeated.
 - **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
 
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)

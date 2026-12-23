@@ -1691,3 +1691,9 @@ Figures are measured unless marked as estimates.
 - Found: v3.10.0 needs about 20% more memory in `dbt build`, which method 1 had accepted (0.8-101).
 - Complete tables of the D-111 tests added. The workflow change is a patch for the owner. Nothing dispatched. No AWS operation. USD 0.00.
 - Effort: only the times of the assistant's steps are kept; hours worked were not measured.
+
+## 2026-12-23 — Claude Code (D-114, and the review of regression method 2)
+
+- The higher memory of dbt in v3.10.0 is registered as a limit per operation and side, with the operational limits of all 14 runs checked. Tested offline.
+- Edge cases confirmed; one changed: a difference of one rounding unit is never more than inconclusive.
+- Nothing dispatched. No AWS operation, no infrastructure change. USD 0.00.
