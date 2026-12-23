@@ -1647,3 +1647,16 @@ Figures are measured unless marked as estimates.
 - Owner's second review: approved, no further editorial change (94, then 98 of 100; the owner verified the 57 checksums and the 34 manifest files).
   Decisions: generator 1.1.0 consolidated; served backlog items closed with their gaps explicit; package r2 kept as the editorial reference of rc.7;
   reference for the future standard of the three clouds, other repositories unchanged; merge by the owner. NOT SHOWN EQUIVALENT unchanged.
+
+## 2026-12-23 — Claude Code (upstream v3.10.0 adoption, D-110, offline)
+
+- Start 09:26 (Brasília); first push 09:35. Pin, patch 0001, steps, harness, regression, images; differences and results in
+  [document 18](../18-upstream-v3.10.0-impact.md#7-implementation-log-and-differences-d-110).
+- Rework, all recorded: matrices attempt 1 stopped on a DNS failure of the FHIR package registry; attempt 2 showed the adapted side refused by our
+  own guard (0.8-98), so both matrices were cancelled, corrected and started again; one push was refused because it changed a workflow file.
+- 0.8-09 triaged from the archived artifacts: a public terminology server could not be reached.
+- Second round, after the owner's review: the exception for the emulator tightened (20 of 20 weakening changes caught by its tests); the paired C1 run keeps partial evidence;
+  an exact rule for `rules_version` after a failed regression; C2 design revised in #122.
+- Equivalence at `69320d8` failed in 2 of 6 cases ([record](../evidence/v0.8.0/equivalence-51335162343.md)). Artifacts, job logs, times and checksums preserved outside
+  the repository. The snapshot now keeps sanitized validator, gateway and FHIR server logs (0.8-99).
+- No AWS operation. USD 0.00.

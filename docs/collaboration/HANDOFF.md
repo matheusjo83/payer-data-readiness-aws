@@ -1,5 +1,17 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-23 (Claude Code, upstream v3.10.0 adopted offline)
+
+**Start here:** this checkpoint, then [document 18, section 7](../18-upstream-v3.10.0-impact.md#7-implementation-log-and-differences-d-110).
+
+- Branch `upstream-v3.10.0`, pull request #121 (D-74, D-110). Offline; no AWS call, IAM change, tag or image publication.
+- Separate delivery, planning only: branch `c2-design`, the C1 repeatability plan and the C2 design.
+- Found on the way: the adapted side of the equivalence matrix had not run since 2026-12-12 (0.8-98, fixed). Cause of 0.8-09 established; its proposal waits for the owner.
+- **Open, first:** the equivalence run at `69320d8` failed in 2 of 6 cases, adapted side only (0.8-99). The causes are not known. The next runs keep the logs. No retry, tolerance or
+  exclusion was added.
+- **Open:** the C1 contract run in the `images` workflow is written, but the session's token may not change workflow files. The owner pushes it or declines.
+- **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
+
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)
 
 **Start here:** this checkpoint, then the [derived reports](../evidence/v0.8.0/eef-editorial/README.md).
