@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from tools.equivalence import cdc_replay as R
 from tools.equivalence import compare as C
@@ -146,7 +147,8 @@ class MethodTest(Temporary):
         if edit:
             edit(sides)
         args = [x for n, d in sides.items() for x in (f"--{n}", str(d))]
-        with redirect_stdout(io.StringIO()):
+        # The gold comparison is not under test here (tests/test_equivalence.py), and it needs duckdb.
+        with redirect_stdout(io.StringIO()), mock.patch.object(C, "compare_gold", lambda *a, **k: {"relations": 1, "tables": {}, "equal": True}):
             code = C.main([*args, "--out", str(self.t / "out"), *(["--functional"] if suite == "ci" else []), *extra])
         return code, json.loads((self.t / "out/equivalence.json").read_text())
 
