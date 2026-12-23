@@ -33,6 +33,15 @@ DBT = ["21:20:06  11 of 5 START sql table model gold.load_reliability ..........
        "21:20:26  Done. PASS=4 WARN=1 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=5"]
 
 
+def no_approved_file(case: unittest.TestCase) -> Path:
+    """These tests judge made-up values: they must not depend on the repository's approved baseline."""
+    path = case.root / "c1-expected.json"
+    patch = mock.patch.object(C, "APPROVED", path)
+    patch.start()
+    case.addCleanup(patch.stop)
+    return path
+
+
 def write_run(d: Path, *, n: int = 1, fhir=FHIR, dbt=DBT, seconds=1.0, passed=True, image="sha256:a", network=None,
               mock_name="44unanef", cpu="4096") -> Path:
     d.mkdir(parents=True)
@@ -53,6 +62,7 @@ class CompareRunsTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root, self.count = Path(tmp.name), 0
+        self.approved = no_approved_file(self)
 
     def compare(self, *extra, **second) -> tuple[int, dict]:
         """Run 1 as it is, run 2 with the given changes."""
@@ -121,6 +131,16 @@ class CompareRunsTest(unittest.TestCase):
                 C.main([str(a), "--approved", str(approved), "--out", str(out)])
         self.assertEqual(approved.read_bytes(), before)
 
+    def test_an_approved_file_in_its_place_is_used_without_asking(self):
+        _, doc = self.compare()
+        self.approved.write_text(json.dumps(doc))
+        code, again = self.compare()
+        self.assertEqual((code, again["approved_baseline"]), (0, "equal"))
+        doc["exact"]["fhir types"]["Patient"] += 1
+        self.approved.write_text(json.dumps(doc))
+        code, again = self.compare()
+        self.assertEqual((code, again["approved_baseline"], again["passed"]), (1, "different", False))
+
     def test_a_difference_from_the_reference_run_is_listed_not_judged(self):
         ref = self.root / "facts.json"
         ref.write_text(json.dumps({"workload": {"loaded": [{"source": "synthea", "object": "Patient", "table": "bronze.fhir_patient",
@@ -151,6 +171,7 @@ class PairTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+        no_approved_file(self)
         self.images = self.root / "images.json"
         self.images.write_text(json.dumps({"images": {"pdr-pipeline": {"image_id": "sha256:a"}}}))
         self.started: list[list[str]] = []
