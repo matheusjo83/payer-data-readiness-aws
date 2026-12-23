@@ -274,7 +274,8 @@ class StageIntegrationTest(unittest.TestCase):
         K.collect_execution(ctx, FakeSfn(HISTORY), "prepare", "arn", "pdr-smoke-x", 0)
         self.assertTrue((ctx.out / "orchestration/prepare.json").is_file())  # history collected
         self.assertFalse((ctx.out / "steps/prepare.json").exists())  # logs failed
-        self.assertEqual(ctx.record["evidence_errors"], ["steps/prepare.json: RuntimeError", "facts/prepare.json: RuntimeError"])
+        self.assertEqual(ctx.record["evidence_errors"], ["steps/prepare.json: RuntimeError", "facts/prepare.json: RuntimeError",
+                                                           "exact/prepare.json: RuntimeError"])
 
     def test_the_committed_example_is_a_verified_fixture(self):
         pkg = ROOT / "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture"

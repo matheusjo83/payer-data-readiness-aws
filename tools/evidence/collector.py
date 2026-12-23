@@ -227,7 +227,7 @@ def fetch_step_lines(logs, name_prefix: str, start_ms: int, end_ms: int, pattern
     lines = []
     for g in groups:
         for page in logs.get_paginator("filter_log_events").paginate(
-                logGroupName=g, startTime=start_ms, endTime=end_ms, filterPattern=pattern):
+                logGroupName=g, startTime=start_ms, endTime=end_ms, **({"filterPattern": pattern} if pattern else {})):
             lines += [e.get("message", "") for e in page.get("events", [])]
     return lines
 
@@ -259,6 +259,18 @@ def parse_step_lines(lines: list[str]) -> dict:
             dbt.append({"pass": int(p), "warn": int(w), "error": int(e), "skip": int(s),
                         "no_op": int(noop) if noop else None, "total": int(t)})
     return {"steps": steps, "dbt": dbt}
+
+
+def workload_record(lines: list[str]) -> dict:
+    """Everything the approved C1 baseline compares, from all the task log lines of one execution (0.8-104):
+    the allowlisted facts, dbt's totals, and each dbt node with its kind and result. No line is kept."""
+    totals = parse_step_lines(lines)["dbt"]
+    by_step: dict[str, list[str]] = {}
+    for raw in lines:
+        by_step.setdefault(workload_facts.message(raw)[0], []).append(raw)
+    return {"schema": "pdr-workload-record/1", "lines_read": len(lines), "workload": workload_facts.parse(lines),
+            "dbt_totals": {k: v or 0 for k, v in totals[-1].items()} if totals else {},
+            "dbt_nodes": {f"{step} {n}": v for step, own in by_step.items() for n, v in workload_facts.dbt_nodes(own).items()}}
 
 
 PLANNED_FIELDS = {
@@ -601,7 +613,8 @@ def build(d: Path, out_root: Path, phase: str = "final", repo: dict | None = Non
     for rel in ("deploy/infrastructure-planned.json", "destroy/infrastructure-observed.json"):
         if (d / rel).exists():
             files[f"infrastructure/{Path(rel).name}"] = (d / rel).read_text()
-    for sub, cat in (("smoke/orchestration", "orchestration"), ("smoke/steps", "data-quality"), ("smoke/facts", "workload")):
+    for sub, cat in (("smoke/orchestration", "orchestration"), ("smoke/steps", "data-quality"), ("smoke/facts", "workload"),
+                     ("smoke/exact", "exact")):
         for p in sorted((d / sub).glob("*.json")) if (d / sub).is_dir() else []:
             files[f"{cat}/{p.name}"] = p.read_text()
     for s in STAGES:

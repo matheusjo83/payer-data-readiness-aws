@@ -885,6 +885,9 @@ def collect_execution(ctx: Context, sfn, name: str, arn: str, prefix: str, start
     # apart from the steps' lines, which required indicators need: a refusal here costs only these (0.8-96)
     evidence_write(ctx, f"facts/{name}.json", lambda: collector.workload_facts.parse(collector.fetch_step_lines(
         logs, prefix, started_ms, end_ms, collector.workload_facts.FILTER)))
+    # what the approved C1 baseline compares (tools/contract/compare_aws.py); the logs are deleted with the deployment (0.8-104)
+    evidence_write(ctx, f"exact/{name}.json", lambda: collector.workload_record(collector.fetch_step_lines(
+        logs, prefix, started_ms, end_ms, "")))
 
 
 def lease_handoff(rec: dict) -> dict:

@@ -1,0 +1,28 @@
+{
+  "group": "c1-aws-comparison",
+  "decision": "0.8-104 (D-116, D-117): a C1 run on AWS is held to the approved baseline with the same refusals as a local run; what cannot be judged is inconclusive, never equal",
+  "registered_at": "AWS comparison pull request",
+  "required": {
+    "lease_mutations": [
+      "c104-bound-conditions-ignored",
+      "c104-collection-errors-ignored",
+      "c104-problems-do-not-count",
+      "c104-retries-ignored"
+    ],
+    "unittest": [
+      "tests.test_contract_aws.EqualTest.test_the_approved_values_collected_and_published_are_equal",
+      "tests.test_contract_aws.EqualTest.test_two_deployments_of_one_candidate",
+      "tests.test_contract_aws.EqualTest.test_time_and_memory_are_listed_and_never_judged",
+      "tests.test_contract_aws.DifferentTest.test_a_change_in_any_category_is_a_difference",
+      "tests.test_contract_aws.DifferentTest.test_every_single_node_is_held",
+      "tests.test_contract_aws.DifferentTest.test_an_added_node_is_a_difference",
+      "tests.test_contract_aws.DifferentTest.test_another_upstream_version",
+      "tests.test_contract_aws.InconclusiveTest.test_missing_or_damaged_records",
+      "tests.test_contract_aws.InconclusiveTest.test_two_different_copies_of_a_record",
+      "tests.test_contract_aws.CommandTest.test_exit_codes_and_the_approved_file_is_never_written",
+      "tests.test_contract_aws.CommandTest.test_values_recovered_from_exported_logs_say_so",
+      "tests.test_contract_aws.CommandTest.test_a_proposal_is_not_a_baseline"
+    ]
+  },
+  "retired": []
+}

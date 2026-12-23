@@ -37,6 +37,7 @@ BREAKGLASS = "tools/lifecycle/breakglass.py"
 CAMPAIGN = "tools/lifecycle/campaign.py"
 SUPERVISE = "tools/lifecycle/supervise.py"
 PUBLICATION = "tools/security/publication.py"
+COMPARE_AWS = "tools/contract/compare_aws.py"
 
 
 @dataclass(frozen=True)
@@ -461,6 +462,12 @@ MUTATIONS += [
     Mutation("adr0014-flag-not-written-before-apply", CAMPAIGN,
              '        ctx.job_output({"deployment_id": dep, "apply_started": True})\n', "",
              ("tests.test_campaign.StageTest.test_d5_apply_failed_or_interrupted_still_refuses_the_export",), moto=True),
+    Mutation("c104-collection-errors-ignored", COMPARE_AWS, "for x in smoke.get(\"evidence_errors\", []):", "for x in []:",
+             ("tests.test_contract_aws.InconclusiveTest",)),
+    Mutation("c104-bound-conditions-ignored", COMPARE_AWS, "if now.get(k) != v}:", "if False}:", ("tests.test_contract_aws.DifferentTest",)),
+    Mutation("c104-retries-ignored", COMPARE_AWS, " or run.get(\"retries\") or ", " or ", ("tests.test_contract_aws.InconclusiveTest",)),
+    Mutation("c104-problems-do-not-count", COMPARE_AWS, "\"inconclusive\" if r[\"problems\"] else ", "",
+             ("tests.test_contract_aws.InconclusiveTest",)),
     Mutation("d117-check-ignored", PUBLICATION, "        if problems:\n            raise Withheld(", "        if False:\n            raise Withheld(",
              ("tests.test_publication.RefusalTest",)),
     Mutation("d117-known-values-not-searched", PUBLICATION, "if any(form in data for form in encodings(value))]", "if False]",

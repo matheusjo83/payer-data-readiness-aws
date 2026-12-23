@@ -42,8 +42,8 @@ The expected values come from offline validation of v3.10.0, not from rc.7. **St
 The file is bound to the upstream version, the patches and the inputs: a change of any of them needs a new validation and a new approval. A new image digest does not.
 rc.7's 609,078 FHIR resources in 24 types are equal to the expected value; they are a reference only.
 
-**Still missing (0.8-104):** `compare_runs.py` reads local contract runs. The reader that compares the evidence of an AWS run with the approved file must exist, and be
-tested on the preserved rc.7 evidence, before the first execution.
+**On AWS (0.8-104):** `tools/contract/compare_aws.py` holds the evidence of a campaign run to the approved file. Its result is *equal*, *different* or *inconclusive*. With both
+executions, it also compares them with each other. It was tested on the preserved rc.7 evidence.
 
 ## 4. Functional equality
 
@@ -116,7 +116,7 @@ A missing field does not fail C1 if it is not a required indicator. It is record
 
 **Done:** adoption merged (#121), contract run, expected file approved.
 
-**Before rc.8, offline:** the comparison of an AWS run with the approved file (0.8-104), and the publication barrier (D-117).
+**Before rc.8, offline, both prepared:** the comparison of an AWS run with the approved file (0.8-104), and the publication barrier (D-117, #123).
 
 **Then, each AWS step under its own authorization:** candidate rc.8 pinned, image published, default RDS version checked again (0.8-93), bill of rc.5 to rc.7 (0.8-05),
 go/no-go, execution 1, gate, execution 2, comparison report.

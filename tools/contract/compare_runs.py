@@ -38,8 +38,6 @@ from tools.evidence import workload_facts
 from tools.evidence.collector import DBT_DONE
 
 APPROVED = ROOT / "tools" / "contract" / "c1-expected.json"
-NODE_START = re.compile(r"\d+ of \d+ START (seed file|sql \w+ model|python \w+ model|test|unit_test) (\S+)")
-NODE_END = re.compile(r"\d+ of \d+ (OK|PASS|WARN|FAIL|ERROR|SKIP|NO-OP)\b(.*?)[ .]*\[[^\]]*\]\s*$")
 MOCK_NAME = re.compile(r"[a-z0-9]{8}")  # terraform test's mock value for a computed attribute: random in each render
 REQUIRED = ("conditions", "tasks", "generators", "tables", "fhir types", "dbt totals", "dbt nodes")
 
@@ -53,18 +51,6 @@ def contract_sha256(contract: dict) -> str:
             return [plain(x) for x in v]
         return "<mock>" if isinstance(v, str) and MOCK_NAME.fullmatch(v) and any(c.isdigit() for c in v) else v
     return hashlib.sha256(json.dumps(plain(contract), sort_keys=True).encode()).hexdigest()
-
-
-def dbt_nodes(lines: list[str]) -> dict:
-    """{node: "kind: result"} for every node dbt announced; one without a result says so."""
-    kinds, results = {}, {}
-    for raw in lines:
-        text = workload_facts.message(raw)[1]
-        if m := NODE_START.search(text):
-            kinds[m[2]] = m[1]
-        elif (m := NODE_END.search(text)) and m[2].split():
-            results[m[2].split()[-1].rstrip(".")] = m[1]
-    return {n: f"{kinds.get(n, 'kind unknown')}: {results.get(n, 'no result')}" for n in {**kinds, **results}}
 
 
 def dbt_total(lines: list[str]) -> dict:
@@ -92,7 +78,7 @@ def read_run(d: Path) -> dict:
         own = p.read_text().splitlines()
         lines += own
         step = p.stem.split("-", 2)[2]
-        nodes.update({f"{step} {n}": v for n, v in dbt_nodes(own).items()})
+        nodes.update({f"{step} {n}": v for n, v in workload_facts.dbt_nodes(own).items()})
     exact = workload_values(workload_facts.parse(lines), dbt_total(lines))
     contract = d / "contract.json"
     exact["conditions"] = {"image id": result["image_id"], "commit": result["commit"], "memory": result.get("memory"),

@@ -20,7 +20,9 @@
 - **Done:** #121 merged on 2026-12-23.
 - **Done offline (D-117):** AWS identifiers in published records contained; no credential found; publication barrier, fail closed, in its own pull request ([ADR 0016](../adr/0016-publication-barrier.md)).
 - **Done:** #122 merged on 2026-12-23: the C1 repeatability plan and the C2 design, planning only. C2 is not started.
-- **Next:** the owner reviews the barrier (#123). Then 0.8-104, offline. Both block rc.8.
+- **Done:** the barrier merged (#123). The review of the public artifacts and logs ended: no other exposure, no credential.
+- **Done offline (0.8-104):** an AWS run is compared with the approved baseline (`tools/contract/compare_aws.py`); the smoke stage records the exact values. Proved on rc.7's evidence.
+- **Next:** the owner reviews 0.8-104. Then the preparation of rc.8 needs the owner's authorization.
 - **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
 
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)
