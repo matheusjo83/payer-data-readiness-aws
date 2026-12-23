@@ -29,18 +29,21 @@ minor version differs between the executions, the comparison says so and the res
 
 ## 3. Expected result
 
-The expected values come from offline validation of v3.10.0, not from rc.7:
+The expected values come from offline validation of v3.10.0, not from rc.7. **Steps 1 to 3 are done:** two runs in local containers passed with equal exact values
+([record](evidence/v0.8.0/c1-local-51414317898.md), D-115), and the owner approved them as `tools/contract/c1-expected.json` (D-116). They are simulated, not AWS evidence.
 
 1. `tools/contract/pair.py` runs the C1 workload twice in containers built from the rendered task definitions, on the ID of the image just built. Each run has
    its own network, databases and credentials; their identifiers are recorded and must differ.
 2. `tools/contract/compare_runs.py` compares conditions, tasks, rows by table, FHIR resources by type, dbt totals, every dbt node, warnings and coverage. It fails on
    any difference.
-3. The result is a **proposal**. The owner approves it in a reviewed commit (`tools/contract/c1-expected.json`), **before** the first execution. No program writes that
+3. The result was a **proposal**. The owner approved it in a reviewed commit (`tools/contract/c1-expected.json`), **before** the first execution. No program writes that
    file, and it is never adjusted after a result is seen.
 
-rc.7's 609,078 FHIR resources in 24 types are listed next to the expected value, as a reference only.
+The file is bound to the upstream version, the patches and the inputs: a change of any of them needs a new validation and a new approval. A new image digest does not.
+rc.7's 609,078 FHIR resources in 24 types are equal to the expected value; they are a reference only.
 
-Step 1 needs Docker. It runs in the `images` workflow, only when someone asks for it, once the owner pushes the prepared workflow change (section 9).
+**Still missing (0.8-104):** `compare_runs.py` reads local contract runs. The reader that compares the evidence of an AWS run with the approved file must exist, and be
+tested on the preserved rc.7 evidence, before the first execution.
 
 ## 4. Functional equality
 
@@ -111,8 +114,11 @@ PR #120 changed the collector, and it is tested offline only. Execution 1 is its
 generator, dbt version, FHIR resources by type, dbt summary with `REUSED`, duration of each stage, resources planned, created and removed, and the candidate label.
 A missing field does not fail C1 if it is not a required indicator. It is recorded as a collector defect, and the original evidence is not edited.
 
-**Sequence, each AWS step under its own authorization:** adoption PR merged, contract run and expected file reviewed, candidate rc.8 pinned, image published,
+**Done:** adoption merged (#121), contract run, expected file approved.
+
+**Before rc.8, offline:** the comparison of an AWS run with the approved file (0.8-104), and the publication barrier (D-117).
+
+**Then, each AWS step under its own authorization:** candidate rc.8 pinned, image published, default RDS version checked again (0.8-93), bill of rc.5 to rc.7 (0.8-05),
 go/no-go, execution 1, gate, execution 2, comparison report.
 
-**Open item:** the contract run in the `images` workflow is written and checked offline, but the session's GitHub token may not change workflow files. The owner
-pushes that change, or runs the two commands where Docker is available.
+The higher memory of `dbt build` on v3.10.0 is accepted for C1 only, up to 1.5 times v3.9.0 (D-114). Peak memory is reported, and the C1 task size does not change.

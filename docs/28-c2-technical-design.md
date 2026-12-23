@@ -48,6 +48,9 @@ planned time, the three phases would cost USD 12.04, over the cap. The cost gate
 | **Cost** | spent so far + estimate of the next phase, scaled by the measured ratio, + USD 1.00 held back, is at most USD 11.00 |
 | **Cleanup** | destroy and independent audit agree: nothing left; evidence package sealed and verified outside AWS |
 
+The performance gate above is provisional. The gates for time, memory, capacity and cost are the subject of 0.8-102, required before C2: regression method 2 hardly sees
+slowdowns under two times, and its inconclusive measurements are no evidence of equal performance (D-113).
+
 The scaled ratio matters: if phase 1× takes twice its plan, phases 10× and 30× are priced at twice theirs before they are allowed.
 
 **The infrastructure is removed between phases** (owner's decision).
@@ -143,6 +146,8 @@ because PostgreSQL 16.15 and later refuse `wal2json` by default (0.8-93).
 
 - **Baseline, equal in every phase:** 4 vCPU, 16 GiB, 100 GB; DuckDB limit 70 % of the reported memory, 4 DuckDB threads, 4 dbt threads. These are upstream's
   defaults. Changing them by factor would mix two causes in E2.
+- **Open before C2 (0.8-101):** v3.10.0 raised the peak memory of `dbt build` by about 20 % at 1×. D-114 accepts it for C1 only. Its growth at 10× and 30×, and the memory
+  of the whole task, must be evaluated first. The baseline above is a proposal until then.
 - **Known risk (R-22):** upstream's 30× build peaked at 9.7 GB on v3.6.0. Its 30× FHIR run on v3.10.0 ran out of DuckDB memory once, with a 35 % limit.
 - **The limit is read, not assumed.** Each run records the container limit, DuckDB's limit and the process peak, apart.
 - **If 30× runs out of memory:** that is the result of the baseline. One run may follow with one dbt thread and a 50 % limit. It is reported as another
@@ -186,7 +191,8 @@ The task-storage control (Parquet on the task disk, 3 runs at 1×) is in the met
 3. One EEF package per phase, each complete on its own. A consolidated C2 report is built offline from the three.
 4. Each run keeps upstream's own evidence package, the step times, memory facts and its estimated cost.
 
-**Preconditions for phase 1×:** C1 repeated on v3.10.0 (or the owner's waiver); adoption merged; sections 4 to 10 implemented and simulated against the fake cloud; the
+**Preconditions for phase 1×:** C1 repeated on v3.10.0 (or the owner's waiver); the memory evaluation (0.8-101) and the performance gates (0.8-102) approved; the publication
+barrier in place (D-117); sections 4 to 10 implemented and simulated against the fake cloud; the
 candidate, pipeline and control images published; the analyzer active; 0.8-05 and 0.8-93 checked. The watchdog and schedules stay off.
 
 ## 12. Cost
@@ -242,6 +248,7 @@ almost nothing. Task start and data generation are inside the run times. Each ru
 | C2-07 | Analyzer in the guardrails stack, findings in the audit | offline tests; separate plan and apply authorization |
 | C2-08 | Evidence per phase, consolidated report | collector tests on simulated packages |
 | C2-09 | Cost model with three phases | estimate tests |
+| C2-10 | Memory at 1×, 10× and 30× (0.8-101); gates for time, memory, capacity and cost (0.8-102) | own records, approved by the owner before C2 |
 
 ## 14. Decisions for the owner
 
