@@ -154,10 +154,25 @@ because PostgreSQL 16.15 and later refuse `wal2json` by default (0.8-93).
 ## 10. Control with PostgreSQL in the task
 
 - Two extra containers in the pipeline task: the legacy source and the catalog, PostgreSQL 16 with `wal2json`.
-- **Not the current `legacy-db` image.** Its 4 Critical findings are accepted only because it is never deployed (`tools/security/waivers.json`). The control needs
-  an image of its own on a current base, scanned on its own. If a Critical finding without a fix remains, the owner decides: a new, dated waiver, or no control.
 - They listen on loopback only, have their own temporary volume, and must be healthy before the pipeline starts. Passwords come from the same secret mechanism.
 - Same image digest, inputs, task size and region as the RDS runs. The RDS databases stay idle meanwhile, so the control's cost is reported without them.
+
+**An image of its own, `pdr-control-db`.** The existing `legacy-db` image is not used. Its 4 Critical findings are accepted only because it stands in for RDS and is
+never deployed.
+
+| Topic | Design |
+|---|---|
+| Base | the official PostgreSQL 16 image, pinned by digest in this repository, apart from upstream's `legacy-db` |
+| Version | the same minor version as RDS in that phase, if its scan passes. If not, the nearest version that passes, and the difference is reported with the result |
+| Content | `wal2json` 2.7 at a pinned version; from 16.15 on, the server setting that allows it. Nothing of upstream's data |
+| Removed | `gosu`, which carries 3 of the 4 Critical findings: the container starts as the `postgres` user and does not need it. Perl, as in the other images |
+| Remaining risk | `libxml2` (the fourth): PostgreSQL is linked to it and Debian marks it as not to be fixed |
+| At run time | no root, read-only root filesystem, loopback only, no public port, temporary volume, passwords from the secret mechanism |
+| Scan | its own scope, `image:control-db`. A waiver names one scope, so those of `legacy-db` **cannot** apply. No waiver is written in advance |
+| If a Critical finding remains | publication stops and the owner decides on that finding: a new, dated waiver written for a deployed image, or no control in C2 |
+| Smoke test | logical slot with `wal2json`, TLS, not root, on the campaign's architecture |
+
+Without the control, phase 1× keeps its 3 RDS runs. Experiment E3 is then reported as **not run**.
 
 **Confounder, stated with every result:** in the control, the databases share 4 vCPU and 16 GiB with the pipeline. The comparison measures *managed and separate*
 against *local and shared*. It does not isolate the network or RDS itself.
@@ -222,7 +237,7 @@ almost nothing. Task start and data generation are inside the run times. Each ru
 | C2-02 | Observer slots in `campaign.yml` | `actionlint`, simulation: slot lost, slot cancelled, run longer than a slot. **Needs a push with permission to change workflows** |
 | C2-03 | Lease lifetime per phase | tests of takeover and expiry |
 | C2-04 | Adapter call with explicit memory, threads and workers | unit tests; 1× equivalence |
-| C2-05 | Control with the databases in the task | contract run in containers, `terraform test` |
+| C2-05 | Image `pdr-control-db`, and the control with the databases in the task | build, smoke test and scan without publication; contract run in containers; `terraform test` |
 | C2-06 | CDC checks and slot facts | integration tests with PostgreSQL |
 | C2-07 | Analyzer in the guardrails stack, findings in the audit | offline tests; separate plan and apply authorization |
 | C2-08 | Evidence per phase, consolidated report | collector tests on simulated packages |
