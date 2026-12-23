@@ -1,5 +1,7 @@
 # Targeted tests and the 0.8-100 study (D-111)
 
+> **Later the same day (D-112):** both tests ran once and M1 to M3 were implemented: [results](equivalence-method-2.md). The text below is the preparation, as written before.
+
 Prepared offline on 2026-12-23. **The two tests have not run.** No official criterion changed, no recorded verdict changed, no AWS call; NOT SHOWN EQUIVALENT stays.
 
 They follow the open causes of the [three matrices](equivalence-51345476082.md). Tools: `tools/targeted/`. Dispatch: the manual option `targeted` of the `equivalence` workflow,
@@ -61,7 +63,7 @@ Upstream's Synthea recipe, same seeds, with its default threads and with one thr
 
 ### 3.3 The order of equal messages
 
-`tools/targeted/canonical.py` sorts only neighbours with the same count in the validator's list of frequent messages. The official comparison does not use it.
+`tools/targeted/canonical.py` (now `tools/equivalence/canonical.py`) sorts only neighbours with the same count in the validator's list of frequent messages. The official comparison does not use it.
 
 - Positive: any order of the tied messages gives the same result.
 - Negative, all still detected: each of the 25 values of the test report changed alone; a message missing, added, repeated or replaced; counts or severities exchanged; a list

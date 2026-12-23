@@ -35,6 +35,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.equivalence.canonical import canonical
+
 EXACT = "exact "  # fingerprint items that may never differ (D-48)
 # Keys of report values that measure time, resources or the run itself, not the data.
 VOLATILE_KEYS = re.compile(
@@ -174,7 +177,7 @@ def compare_counts(ref, ada, ignore: list[str], explained: dict | None = None):
             "explained_by_excluded_rows": accepted, "ignored": [k for k in ignore if r.get(k) != a.get(k)]}
 
 
-def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
+def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None, *, method: int = 1):
     """declared: {regex on "<report> <path>": reason} from volatile.json, excluded and reported. A
     reason may instead be {"values": regex, "reason": text}: then the difference is declared only if
     both sides' values match the regex in full (a label whose wording is fixed and one number is not)."""
@@ -203,6 +206,8 @@ def compare_reports(ref_dir: Path, ada_dir: Path, declared: dict | None = None):
             out[rel] = {"equal": False, "missing_in": "reference" if r is None else "adapted"}
             all_equal = False
             continue
+        if method >= 2:
+            r, a = canonical(rel, r), canonical(rel, a)
         rf, af = dict(flatten(keyed(r))), dict(flatten(keyed(a)))
         keys = sorted(set(rf) | set(af))
         excluded = [k for k in keys if volatile(k)]
@@ -233,6 +238,16 @@ BASIS = {
 }
 
 
+def method_lines(report: dict) -> list[str]:
+    if report.get("method", 1) < 2:
+        return []
+    seeded = " The changes of this suite used one recorded seed, and changed the same rows on every side." if report.get("suite") == "ci" else ""
+    if report["method_errors"]:
+        return [f"**Method {report['method']}: its conditions were NOT met, so this case fails.**", "", *(f"- {e}" for e in report["method_errors"]), ""]
+    text = f"Method {report['method']} (tools/equivalence/method.json): every side used the same Synthea files, and its own generation passed its check."
+    return [text + seeded, ""]
+
+
 def markdown(report: dict) -> str:
     v = report["verdict"]
     has_control = report.get("control") is not None
@@ -242,6 +257,7 @@ def markdown(report: dict) -> str:
                 "of upstream itself (the control, pooled with the other controls of the same workflow run: "
                 + str(report.get("pooled_controls", 0)) + " more, and upstream_variation.json from earlier runs)." if has_control else "No control run: every difference counts."), "",
              BASIS.get(report.get("suite"), ""), "",
+             *method_lines(report),
              "| Check | Reference vs adapted | Also between two upstream runs | Unexplained |", "|---|---|---|---|"]
     st = report["steps"]
     lines.append(f"| Step outcomes | {'same' if st['equal'] else 'DIFFERENT'} | | "
@@ -327,7 +343,7 @@ def fingerprint_diff(ref: dict, ada: dict) -> dict:
             "differing": differ}
 
 
-def compare_pair(ref: Path, ada: Path, config: dict) -> dict:
+def compare_pair(ref: Path, ada: Path, config: dict, *, method: int = 1) -> dict:
     """Every check between two runs; nothing is skipped when the datasets differ (the differing
     files are listed and judged against the control)."""
     excluded = {k: list(v) for k, v in config["gold_columns"].items()}
@@ -348,7 +364,7 @@ def compare_pair(ref: Path, ada: Path, config: dict) -> dict:
         "gold": gold,
         "counts": compare_counts(load_json(ref / "counts.json"), load_json(ada / "counts.json"), list(config["count_relations"]),
                                  explained),
-        "reports": compare_reports(rr, ar, config.get("report_values")),
+        "reports": compare_reports(rr, ar, config.get("report_values"), method=method),
     }
 
 
@@ -467,6 +483,53 @@ def matched_cdc_errors(paths: list[tuple[str, Path]]) -> list[str]:
     return errors
 
 
+def method_of(path: Path) -> int:
+    """The version of the method a run was made with (method.json); runs before it was recorded are version 1."""
+    return (load_json(path / "steps.json") or {}).get("method", 1)
+
+
+def generation_errors(paths: list[tuple[str, Path]]) -> list[str]:
+    """M1: every side used the same Synthea files, and its own generation was acceptable. Fails closed."""
+    expected, errors = None, []
+    for label, path in paths:
+        doc = load_json(path / "generation.json") or {}
+        shared = doc.get("shared")
+        if not shared or not doc.get("own") or "problems" not in doc:
+            errors.append(f"{label}: no record of its Synthea generation")
+            continue
+        errors += [f"{label}: own generation: {p}" for p in doc["problems"]]
+        used = {k.removeprefix("data/synthea/fhir/"): v for k, v in ((load_json(path / "fingerprint.json") or {}).get("files") or {}).items()
+                if k.startswith("data/synthea/fhir/")}
+        if used != shared:
+            errors.append(f"{label}: the files it used are not the shared ones")
+        expected = expected or shared
+        if shared != expected:
+            errors.append(f"{label}: other shared files than the reference")
+    return errors
+
+
+def change_errors(paths: list[tuple[str, Path]]) -> list[str]:
+    """M2: the same seed, and the same rows changed, on every side. Fails closed."""
+    first, errors = None, []
+    for label, path in paths:
+        doc = load_json(path / "seeded-changes.json") or {}
+        if doc.get("seed") is None or not doc.get("changes"):
+            errors.append(f"{label}: no record of the seeded changes")
+            continue
+        if first is None:
+            first = doc
+            continue
+        if doc["seed"] != first["seed"]:
+            errors.append(f"{label}: seed {doc['seed']} against {first['seed']}")
+        a, b = ({(c["table"], c["key"]): c for c in d["changes"]} for d in (first, doc))
+        differ = sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+        if differ or len(doc["changes"]) != len(first["changes"]):
+            tables = sorted(t for t in first["before"].keys() | doc["before"].keys() if first["before"].get(t) != doc["before"].get(t))
+            errors.append(f"{label}: {len(differ)} changed rows differ from the reference, first {' '.join(differ[0]) if differ else '-'}; "
+                          f"tables that differed before the changes: {', '.join(tables) or 'none'}; days {first['days']} and {doc['days']}")
+    return errors
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--reference", type=Path, required=True)
@@ -484,15 +547,25 @@ def main(argv=None) -> int:
                        help="gate unseeded CI on step outcomes; retain the data comparison as evidence")
     modes.add_argument("--matched-cdc", action="store_true",
                        help="require matching pre- and post-batch evidence before comparing CI outputs")
+    ap.add_argument("--method", type=int, help="the version every run must have been made with; default: the reference's")
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
+    sides = [("reference", args.reference), ("adapted", args.adapted), *([("control", args.control)] if args.control else [])]
+    method = args.method or method_of(args.reference)
+    pools = [tuple(map(Path, x.split(",", 1))) for x in args.pool]
+    method_errors = [f"{label}: made with method {method_of(p)}, not {method}" for label, p in
+                     [*sides, *((p.name, p) for pair in pools for p in pair if (p / "steps.json").is_file())] if method_of(p) != method]
+    if method >= 2:
+        method_errors += generation_errors(sides)
+        if (load_json(args.reference / "steps.json") or {}).get("suite") == "ci":
+            method_errors += change_errors(sides)
     if args.matched_cdc:
         if not args.control or args.pool or args.record_variation:
             ap.error("--matched-cdc requires its own upstream repeat control without pools or catalogue writes")
         paths = [("reference", args.reference), ("adapted", args.adapted), ("control", args.control)]
         errors = matched_cdc_errors(paths)
         if errors:
-            report = {"label": args.label, "suite": "ci-matched", "equivalent": False,
+            report = {"label": args.label, "suite": "ci-matched", "method": method, "method_errors": method_errors, "equivalent": False,
                       "verdict": {"equivalent": False, "matched_cdc_errors": errors}}
             message = "# Matched CDC inputs did not agree\n\n" + "\n".join(f"- {e}" for e in errors) + "\n"
             (args.out / "equivalence.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -500,12 +573,13 @@ def main(argv=None) -> int:
             print(message)
             return 1
     config = json.loads((HERE / "volatile.json").read_text())
-    report = {"label": args.label, **compare_pair(args.reference, args.adapted, config),
+    report = {"label": args.label, "method": method, "method_errors": method_errors,
+              **compare_pair(args.reference, args.adapted, config, method=method),
               "suite": (load_json(args.reference / "steps.json") or {}).get("suite"),
               "upstream": pinned_version()}
-    control = compare_pair(args.reference, args.control, config) if args.control else None
-    pooled = [compare_pair(Path(r), Path(c), config) for r, c in (x.split(",", 1) for x in args.pool)
-              if (Path(r) / "steps.json").is_file() and (Path(c) / "steps.json").is_file()]
+    control = compare_pair(args.reference, args.control, config, method=method) if args.control else None
+    pooled = [compare_pair(r, c, config, method=method) for r, c in pools
+              if (r / "steps.json").is_file() and (c / "steps.json").is_file()]
     report["control"] = control
     report["pooled_controls"] = len(pooled)
     if args.record_variation:
@@ -515,10 +589,11 @@ def main(argv=None) -> int:
     if args.matched_cdc:
         report["verdict"]["matched_control_steps"] = control["steps"]["equal"]
         report["verdict"]["equivalent"] &= control["steps"]["equal"]
+    report["verdict"]["equivalent"] &= not method_errors
     if args.functional:
         sides = (args.reference, args.adapted, args.control)
         report["functional_passed"] = (
-            control is not None and report["verdict"]["steps"] and control["steps"]["equal"]
+            not method_errors and control is not None and report["verdict"]["steps"] and control["steps"]["equal"]
             and all((load_json(p / "steps.json") or {}).get("suite") == "ci" for p in sides)
         )
     report["equivalent"] = report["verdict"]["equivalent"]

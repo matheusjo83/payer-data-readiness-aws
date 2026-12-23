@@ -1,0 +1,26 @@
+{
+  "group": "equivalence-method",
+  "decision": "D-112 (2026-12-23), 0.8-100: version 2 of the equivalence method (shared Synthea files, seeded changes, canonical order of equal messages); its negative tests stay required, so that a real difference is still found, and earlier evidence stays judged by version 1",
+  "registered_at": "upstream v3.10.0 adoption pull request",
+  "required": {
+    "unittest": [
+      "tests.test_equivalence_method.SharedInputsTest.test_every_side_reads_the_shared_bytes",
+      "tests.test_equivalence_method.SharedInputsTest.test_the_known_variation_is_recorded_not_refused",
+      "tests.test_equivalence_method.SharedInputsTest.test_a_real_difference_of_the_generator_is_a_problem",
+      "tests.test_equivalence_method.SharedInputsTest.test_a_damaged_archive_or_manifest_is_refused",
+      "tests.test_equivalence_method.SharedInputsTest.test_portability_between_architectures",
+      "tests.test_equivalence_method.ChangesTest.test_rows_inserted_changed_and_deleted",
+      "tests.test_equivalence_method.ChangesTest.test_a_value_set_to_null_is_a_change",
+      "tests.test_equivalence_method.MethodTest.test_three_equal_sides_pass",
+      "tests.test_equivalence_method.MethodTest.test_every_missed_condition_fails_the_case",
+      "tests.test_equivalence_method.MethodTest.test_the_other_suites_need_the_shared_files_and_not_the_seed",
+      "tests.test_equivalence_method.MethodTest.test_earlier_evidence_is_judged_by_its_own_method",
+      "tests.test_equivalence_method.MethodTest.test_the_run_refuses_an_incomplete_method",
+      "tests.test_equivalence_canonical.CanonicalTest.test_ties_in_any_order_are_the_same_result",
+      "tests.test_equivalence_canonical.CanonicalTest.test_every_single_changed_value_is_found",
+      "tests.test_equivalence_canonical.CanonicalTest.test_messages_missing_added_repeated_or_replaced_are_found",
+      "tests.test_equivalence_canonical.CanonicalTest.test_an_order_with_a_meaning_still_counts",
+      "tests.test_equivalence_canonical.CanonicalTest.test_a_tie_cut_by_the_list_limit_is_a_difference"
+    ]
+  }
+}

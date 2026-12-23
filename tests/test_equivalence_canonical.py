@@ -1,4 +1,4 @@
-"""Study for 0.8-100 (D-111): the canonical form drops the order of equal counts and nothing else."""
+"""Method 2, M3 (D-112): the canonical form drops the order of equal counts and nothing else."""
 
 from __future__ import annotations
 
@@ -9,9 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.targeted import canonical as K
+from tools.equivalence import compare as C
 
-ROOT = Path(__file__).resolve().parents[1]
 REL = "fhir_validation_carin-bb/summary.json"
 DOC = {"validator_version": "6.9.4", "by_resource": {"Coverage": {"validated": 20, "resources_with_errors": 0}},
        "packages_loaded": ["a", "b"],
@@ -36,7 +35,8 @@ class CanonicalTest(unittest.TestCase):
                 p = Path(t, side, rel)
                 p.parent.mkdir(parents=True)
                 p.write_text(json.dumps(doc))
-            return K.differences(Path(t, "a"), Path(t, "b"), {}, canon=canon)
+            r = C.compare_reports(Path(t, "a"), Path(t, "b"), {}, method=2 if canon else 1)["reports"][rel]
+            return [] if r["equal"] else r["difference_paths"]
 
     def changed(self, edit) -> dict:
         doc = copy.deepcopy(DOC)
@@ -88,10 +88,6 @@ class CanonicalTest(unittest.TestCase):
     def test_a_tie_cut_by_the_list_limit_is_a_difference(self):
         """Upstream keeps the first 60: which messages of the last tie are listed may differ. That is not hidden."""
         self.assertTrue(self.found(self.changed(lambda m: m.__setitem__(4, {**m[4], "message": "another with count 1"}))))
-
-    def test_the_official_comparison_does_not_use_it(self):
-        for p in (ROOT / "tools/equivalence").glob("*.py"):
-            self.assertNotIn("targeted", p.read_text())
 
 
 if __name__ == "__main__":

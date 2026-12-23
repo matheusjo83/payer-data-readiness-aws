@@ -1671,3 +1671,10 @@ Figures are measured unless marked as estimates.
 - Rework: the first generator runs filled the machine's temporary disk (one run discarded, one stopped and repeated), and used the local time zone, which changes the data; repeated
   in UTC. The CARIN test was first prepared without the running servers of the case that failed; corrected before delivery.
 - No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (targeted tests run once, method 2 of the matrix, D-112)
+
+- Runs 51371001007 (export) and 51371032093 (CARIN) at `c79b1cd`, one dispatch each, no retry. Leftover files reproduced on the real FHIR server, with and without our proxy;
+  the CARIN failure did not come back in 27 repetitions.
+- M1 to M3 implemented as method 2, versioned; the 18 recorded verdicts recalculated by the new program are unchanged. The workflow change is a patch for the owner.
+- No AWS operation. USD 0.00.

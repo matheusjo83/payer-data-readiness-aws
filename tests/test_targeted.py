@@ -276,7 +276,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertNotIn("pull_request", text)
         self.assertRegex(text, r"(?s)targeted:.{0,200}default: none")
         self.assertEqual(text.count("contents: read"), 1)
-        self.assertNotRegex(text, r"id-token|secrets\.|: write")
+        self.assertNotRegex(text, r"id-token|\{\{[^}]*secrets\.|: write")
         jobs = dict(re.findall(r"(?ms)^  ([\w-]+):\n(.*?)(?=^  [\w-]+:\n|\Z)", text.split("\njobs:\n")[1]))
         off = "(inputs.targeted || 'none') == 'none'"
         self.assertIn(f"if: {off}", jobs["run"])
