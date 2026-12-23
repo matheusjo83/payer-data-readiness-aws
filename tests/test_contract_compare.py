@@ -1,73 +1,205 @@
-"""tools/contract/compare_runs.py: exact values fail on any difference, observed ones never do (D-110)."""
+"""The C1 workload twice (tools/contract/pair.py) and its comparison (compare_runs.py), D-110: exact
+values fail on any difference, observed ones never do, and no program approves a baseline. The log lines
+and the shape of result.json are those of a real contract run (2026-12-22). No Docker."""
 
 from __future__ import annotations
 
-import copy
+import hashlib
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from tools.contract import compare_runs as C
+from tools.contract import pair as P
 
-LOG = [
-    "Loaded: 5094 member rows (94 duplicates), 300 providers, 25000 claims, 62795 claim lines (312 orphans), 3000 prior auths",
-    json.dumps({"step": "load-fhir", "message": "[success] synthea.Patient -> bronze.fhir_patient (556 rows, 1.0 s)"}),
-    "12 of 402 WARN 44 not_null_stg_legacy__members_birth_date  [WARN 44 in 0.1s]",
-    "Done. PASS=396 WARN=6 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=402",
-]
+SEED = ["Loaded: 5094 member rows (94 duplicates), 300 providers, 25000 claims, 62795 claim lines (312 orphans), 3000 prior auths"]
+FHIR = ["[success] synthea.Patient -> bronze.fhir_patient (556 rows, 1.0 s)",
+        "[success] synthea.Claim -> bronze.fhir_claim (900 rows, 1.0 s)"]
+DBT = ["21:20:06  11 of 5 START sql table model gold.load_reliability .............................. [RUN]",
+       "21:20:06  12 of 5 OK created sql table model gold.load_reliability ..................... [OK in 0.18s]",
+       "21:20:07  24 of 5 START seed file silver.first_name_nicknames .......................... [RUN]",
+       "21:20:07  24 of 5 OK loaded seed file silver.first_name_nicknames ...................... [INSERT 29 in 0.21s]",
+       "21:20:10  81 of 5 START test accepted_values_stg_pbm__members_gender__male__female__unknown .. [RUN]",
+       "21:20:10  81 of 5 PASS accepted_values_stg_pbm__members_gender__male__female__unknown .. [PASS in 0.07s]",
+       "21:20:14  163 of 5 START test not_null_stg_legacy__members_birth_date ..................... [RUN]",
+       "21:20:14  163 of 5 WARN 44 not_null_stg_legacy__members_birth_date ..................... [WARN 44 in 0.08s]",
+       "21:20:21  328 of 5 START unit_test member_xref::member_xref_birth_date_guard ........... [RUN]",
+       "21:20:21  328 of 5 PASS member_xref::member_xref_birth_date_guard ...................... [PASS in 0.1s]",
+       "21:20:26  Done. PASS=4 WARN=1 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=5"]
+
+
+def write_run(d: Path, *, n: int = 1, fhir=FHIR, dbt=DBT, seconds=1.0, passed=True, image="sha256:a", network=None,
+              mock_name="44unanef", cpu="4096") -> Path:
+    d.mkdir(parents=True)
+    for i, (step, lines) in enumerate((("seed", SEED), ("load-fhir", fhir), ("dbt-build", dbt)), 1):
+        (d / f"task-{i:02d}-{step}.log").write_text("\n".join(lines) + "\n")
+    (d / "contract.json").write_text(json.dumps({"cpu": cpu, "Resource": [mock_name, "arn:aws:iam::111111111111:role/b"]}))
+    (d / "result.json").write_text(json.dumps({
+        "schema": "pdr-contract-run/1", "passed": passed, "image_id": image, "commit": "c", "memory": "12g", "started_at": f"t{n}",
+        "provenance": {"upstream": "v3.10.0 x", "input a": "1"},
+        "environment": {"network": network or f"net{n}", "database cluster legacy": f"db{n}"},
+        "tasks": [{"n": 1, "command": ["seed"], "exit_code": 0}, {"n": 2, "command": ["load-fhir"], "exit_code": 0}],
+        "steps": {"steps": [{"step": "seed", "seconds": seconds, "peak_rss_mb": 10}], "dbt": []}}))
+    return d
 
 
 class CompareRunsTest(unittest.TestCase):
-    def run_dir(self, root: Path, name: str, lines=LOG, seconds=1.0, passed=True, image="sha256:a") -> Path:
-        d = root / name
-        d.mkdir()
-        (d / "task-01-x.log").write_text("\n".join(lines) + "\n")
-        (d / "result.json").write_text(json.dumps({"passed": passed, "image_id": image, "commit": "c",
-                                                   "steps": [{"step": "seed", "seconds": seconds, "peak_rss_mb": 10}]}))
-        return d
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root, self.count = Path(tmp.name), 0
 
-    def main(self, *dirs, baseline=None):
-        out = dirs[0].parent / "out.json"
-        extra = []
-        if baseline is not None:
-            b = dirs[0].parent / "base.json"
-            b.write_text(json.dumps(baseline))
-            extra = ["--baseline", str(b)]
-        code = C.main([*map(str, dirs), "--out", str(out), *extra])
-        return code, json.loads(out.read_text())
+    def compare(self, *extra, **second) -> tuple[int, dict]:
+        """Run 1 as it is, run 2 with the given changes."""
+        self.count += 1
+        base = self.root / str(self.count)
+        a, b = write_run(base / "run-1", n=1), write_run(base / "run-2", n=2, **second)
+        with redirect_stdout(io.StringIO()):
+            code = C.main([str(a), str(b), "--out", str(base / "out.json"), *map(str, extra)])
+        return code, json.loads((base / "out.json").read_text())
 
-    def test_times_may_differ_values_may_not(self):
-        with tempfile.TemporaryDirectory() as t:
-            root = Path(t)
-            a, b = self.run_dir(root, "a"), self.run_dir(root, "b", seconds=9.0)
-            code, doc = self.main(a, b)
-            self.assertEqual((code, doc["identical"]), (0, True))
-            self.assertEqual(doc["observed"]["seed"]["seconds"], [1.0, 9.0])
-            self.assertEqual(doc["exact"]["fhir resources"], 556)
-            self.assertEqual(doc["exact"]["dbt total"], 402)
-            c = self.run_dir(root, "c", [x.replace("556", "557") for x in LOG])
-            code, doc = self.main(a, c)
-            self.assertEqual((code, doc["identical"]), (1, False))
-            self.assertIn("rows bronze.fhir_patient", doc["differences_between_runs"]["run 1 and run 2"])
+    def test_equal_values_pass_whatever_the_times_and_mock_names(self):
+        code, doc = self.compare(seconds=9.0, mock_name="gg1qyeo2")
+        self.assertEqual((code, doc["identical"], doc["approved_baseline"]), (0, True, "none"))
+        self.assertEqual(doc["observed"]["seed"]["seconds"], [1.0, 9.0])
+        x = doc["exact"]
+        self.assertEqual(x["tables"], {"bronze.fhir_patient": 556, "bronze.fhir_claim": 900})
+        self.assertEqual(x["fhir types"], {"Patient": 556, "Claim": 900, "(all resources)": 1456, "(types)": 2})
+        self.assertEqual(x["dbt totals"]["total"], 5)
+        self.assertEqual(doc["dbt_nodes_by_kind_and_result"], {"seed file: OK": 1, "sql table model: OK": 1, "test: PASS": 1,
+                                                               "test: WARN": 1, "unit_test: PASS": 1})
+        self.assertIn("not approved", doc["status"])
 
-    def test_a_missing_value_another_image_a_failed_or_an_empty_run_fail(self):
-        with tempfile.TemporaryDirectory() as t:
-            root = Path(t)
-            a = self.run_dir(root, "a")
-            for name, kw in (("m", {"lines": LOG[:-1]}), ("i", {"image": "sha256:b"}), ("f", {"passed": False})):
-                self.assertEqual(self.main(a, self.run_dir(root, name, **kw))[0], 1, name)
-            self.assertEqual(self.main(self.run_dir(root, "e1", []), self.run_dir(root, "e2", []))[0], 1)
+    def test_each_kind_of_difference_fails_and_is_named(self):
+        moved = [FHIR[0].replace("556", "557"), FHIR[1].replace("900", "899")]  # the total stays the same
+        swapped = [x.replace("PASS member_xref", "FAIL 1 member_xref") for x in DBT]
+        for change, category, name in (
+                ({"fhir": moved}, "tables", "bronze.fhir_patient"), ({"fhir": moved}, "fhir types", "Claim"),
+                ({"fhir": FHIR[:1]}, "fhir types", "Claim"),
+                ({"dbt": swapped}, "dbt nodes", "dbt-build member_xref::member_xref_birth_date_guard"),
+                ({"dbt": [x.replace("WARN 44", "WARN 45") for x in DBT]}, "dbt warnings", "not_null_stg_legacy__members_birth_date"),
+                ({"image": "sha256:b"}, "conditions", "image id"), ({"cpu": "2048"}, "conditions", "contract sha256")):
+            code, doc = self.compare(**change)
+            self.assertEqual((code, doc["identical"]), (1, False), change)
+            self.assertIn(name, doc["differences_between_runs"]["run-1 and run-2"][category])
 
-    def test_a_difference_from_the_baseline_is_listed_not_judged(self):
-        with tempfile.TemporaryDirectory() as t:
-            a = self.run_dir(Path(t), "a")
-            facts = {"workload": copy.deepcopy(C.workload_facts.parse(LOG)), "dbt": [C.dbt_total(LOG)]}
-            code, doc = self.main(a, baseline=facts)
-            self.assertEqual((code, doc["differences_from_baseline"]), (0, {}))
-            facts["dbt"][0]["total"] = 401
-            code, doc = self.main(a, baseline=facts)
-            self.assertEqual((code, doc["differences_from_baseline"]), (0, {"dbt total": [401, 402]}))
+    def test_failed_empty_or_shared_runs_fail(self):
+        self.assertEqual(self.compare(passed=False)[0], 1)
+        code, doc = self.compare(dbt=[])
+        self.assertEqual(code, 1)
+        self.assertIn("run-2: dbt nodes", doc["empty_categories"])
+        code, doc = self.compare(network="net1")
+        self.assertEqual((code, doc["identical"], len(doc["environment_problems"])), (1, True, 1))
+
+    def test_one_run_is_never_identical(self):
+        d = write_run(self.root / "only")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(C.main([str(d), "--out", str(self.root / "o.json")]), 1)
+
+    def test_the_approved_baseline_is_enforced_and_never_written(self):
+        _, doc = self.compare()
+        approved = self.root / "approved.json"
+        approved.write_text(json.dumps(doc))
+        before = approved.read_bytes()
+        code, again = self.compare("--approved", approved)
+        self.assertEqual((code, again["approved_baseline"]), (0, "equal"))
+        doc["exact"]["tables"]["bronze.fhir_patient"] = 555
+        doc["exact"]["conditions"]["image id"] = "sha256:older"  # another build: not a result
+        approved.write_text(json.dumps(doc))
+        before = approved.read_bytes()
+        code, again = self.compare("--approved", approved)
+        self.assertEqual((code, again["approved_baseline"]), (1, "different"))
+        self.assertEqual(again["differences_from_approved"], {"tables": {"bronze.fhir_patient": [555, 556]}})
+        a = write_run(self.root / "w/run-1")
+        for out in (approved, C.APPROVED):
+            with self.assertRaises(SystemExit):
+                C.main([str(a), "--approved", str(approved), "--out", str(out)])
+        self.assertEqual(approved.read_bytes(), before)
+
+    def test_a_difference_from_the_reference_run_is_listed_not_judged(self):
+        ref = self.root / "facts.json"
+        ref.write_text(json.dumps({"workload": {"loaded": [{"source": "synthea", "object": "Patient", "table": "bronze.fhir_patient",
+                                                            "rows": 550}]}, "dbt": [{"total": 5}]}))
+        code, doc = self.compare("--reference", ref)
+        self.assertEqual(code, 0)
+        self.assertEqual(doc["differences_from_reference"]["tables"]["bronze.fhir_patient"], [550, 556])
+
+
+class WorkflowTest(unittest.TestCase):
+    def test_the_pair_runs_only_on_request_and_nothing_runs_on_a_schedule(self):
+        workflows = Path(__file__).resolve().parents[1] / ".github/workflows"
+        for p in sorted(workflows.glob("*.yml")):
+            text = p.read_text()
+            self.assertNotRegex(text, r"(?m)^\s*schedule:", p.name)
+            uses = [x for x in text.split("\n      - ") if "tools/contract/pair.py" in x]
+            if uses:
+                self.assertEqual((p.name, len(uses)), ("images.yml", 1))
+                self.assertIn("if: matrix.arch == 'amd64' && inputs.c1_contract\n", uses[0])
+                self.assertRegex(text, r"c1_contract:\n(        .*\n)*        default: false\n")
+                self.assertNotIn("pull_request", text)
+
+
+class PairTest(unittest.TestCase):
+    """Two separate processes on one image ID, nothing left between them, everything kept."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.images = self.root / "images.json"
+        self.images.write_text(json.dumps({"images": {"pdr-pipeline": {"image_id": "sha256:a"}}}))
+        self.started: list[list[str]] = []
+
+    def pair(self, *, fail_on=0, left=(), built="sha256:a"):
+        real = P.subprocess.run
+
+        def docker(*args, **kw):
+            text = built if args[0] == "image" else "\n".join(left) if args[0] == "ps" else ""
+            return mock.Mock(stdout=text + "\n")
+
+        def run(cmd, **kw):
+            if not cmd[1].endswith("run.py"):
+                return real(cmd, **kw)
+            self.started.append(cmd)
+            n = len(self.started)
+            write_run(Path(cmd[cmd.index("--out") + 1]), n=n)
+            return mock.Mock(returncode=int(n == fail_on))
+
+        with mock.patch.object(P.contract_run, "docker", docker), mock.patch.object(P.subprocess, "run", run), \
+                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            return P.main(["--out", str(self.root / "out"), "--images", str(self.images)])
+
+    def sums(self) -> dict:
+        return {name: digest for digest, name in (x.split("  ") for x in (self.root / "out/SHA256SUMS").read_text().splitlines())}
+
+    def test_both_runs_use_the_built_image_and_are_kept_with_checksums(self):
+        self.assertEqual(self.pair(), 0)
+        self.assertEqual([c[c.index("--image") + 1] for c in self.started], ["sha256:a", "sha256:a"])
+        sums, out = self.sums(), self.root / "out"
+        self.assertTrue({"run-1/result.json", "run-2/result.json", "run-1/contract.json", "comparison.json", "sanitize.json",
+                         "run-2/task-03-dbt-build.log"} <= set(sums))
+        for name, digest in sums.items():
+            self.assertEqual(hashlib.sha256((out / name).read_bytes()).hexdigest(), digest, name)
+        self.assertNotIn("arn:aws:", (out / "run-1/contract.json").read_text(), "sanitized before the checksums")
+
+    def test_a_failed_run_stops_the_pair_and_is_still_kept(self):
+        self.assertEqual(self.pair(fail_on=1), 1)
+        self.assertEqual(len(self.started), 1)
+        self.assertIn("run-1/result.json", self.sums())
+        self.assertNotIn("comparison.json", self.sums())
+
+    def test_another_image_or_leftovers_refuse(self):
+        with self.assertRaisesRegex(SystemExit, "the build described"):
+            self.pair(built="sha256:other")
+        self.assertEqual(self.started, [])
+        (self.root / "out").rmdir()
+        with self.assertRaisesRegex(SystemExit, "of another run exist"):
+            self.pair(left=("c1",))
+        self.assertEqual(self.started, [])
 
 
 if __name__ == "__main__":

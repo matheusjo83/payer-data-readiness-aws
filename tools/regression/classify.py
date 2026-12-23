@@ -330,6 +330,9 @@ def judge_entry(e: dict | None, key, values, ctx: dict) -> tuple[str, str | None
         v = ctx.get("versions") or {}
         ok = base == [v.get("base")] and head == [v.get("head")]
         return ("explained" if ok else "regression"), f"{cause} (expected {v.get('base')} and {v.get('head')})"
+    if kind == "exact_values":  # a value computed from the two pins beforehand: nothing else is accepted
+        ok = base == [e["base"]] and head == [e["head"]]
+        return ("explained" if ok else "regression"), f"{cause} (expected {e['base']} and {e['head']})"
     if kind == "identity":
         return "expected", cause
     if kind == "release":

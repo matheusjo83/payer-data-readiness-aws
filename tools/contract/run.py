@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import hashlib
 import json
 import os
 import secrets
@@ -220,6 +221,16 @@ class Run:
         attempt("file missing", True)
         return out
 
+    def environment(self) -> dict:
+        """What is this run's alone: two independent runs share none of these identifiers."""
+        out = {"network": docker("network", "inspect", NET, "--format", "{{.Id}}").stdout.strip()}
+        for c in ("edge", *self.c["databases"]):
+            out[f"container {c}"] = docker("inspect", f"pdr-contract-{c}", "--format", "{{.Id}}").stdout.strip()
+        for db in self.c["databases"]:  # initdb gives every new cluster its own identifier
+            out[f"database cluster {db}"] = docker("exec", f"pdr-contract-{db}", "psql", "-U", "postgres", "-Atc",
+                                                   "SELECT system_identifier FROM pg_control_system()").stdout.strip()
+        return out
+
     # --- one ECS task ----------------------------------------------------------------------------
     def secret(self, family: str, value_from: str) -> str:
         """What ECS injects: read with the task's execution role, a JSON key of an RDS secret."""
@@ -303,6 +314,19 @@ class Run:
         return Local(H.Backends(run_task=lambda c, t: 1, sleep=lambda s: None)).start(name, self.c["machines"][name], payload)
 
 
+def provenance() -> dict:
+    """The fixed conditions of a run that its image ID and contract do not already say."""
+    sha = lambda p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest()
+    pin = json.loads((ROOT / "upstream.lock").read_text())["pinned"]
+    status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True, text=True)
+    return {"upstream": f"{pin['tag']} {pin['commit']}", "upstream.lock sha256": sha("upstream.lock"),
+            "tree": "clean" if status.returncode == 0 and not status.stdout.strip() else "modified",
+            **{f"input {k}": e["sha256"] for k, e in sorted(campaign_inputs.lock().items())},
+            "inputs lock sha256": sha("tools/inputs/campaign-inputs.lock.json"),
+            "PostgreSQL stand-in": RDS_IMAGE, "wal2json": WAL2JSON,
+            "docker": docker("version", "--format", "{{.Server.Version}}").stdout.strip()}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=Path, required=True, help="a new directory")
@@ -322,12 +346,13 @@ def main(argv=None) -> int:
     result = {"schema": "pdr-contract-run/1", "class": "simulated", "started_at": dt.datetime.now(dt.UTC).isoformat(),
               "commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip(),
               "image_id": docker("image", "inspect", args.image, "--format", "{{.Id}}").stdout.strip(),
-              "memory": args.memory, "key_volumes": args.key_volumes, "machines": []}
+              "memory": args.memory, "key_volumes": args.key_volumes, "provenance": provenance(), "machines": []}
     cleanup()
     with tempfile.TemporaryDirectory(prefix="pdr-contract-") as tmp:
         run = Run(contract, args.image, args.out, Path(tmp), args.memory, args.key_volumes)
         try:
             run.start()
+            result["environment"] = run.environment()
             run.inputs(args.inputs_cache)
             if args.faults:
                 result["faults"] = run.faults()

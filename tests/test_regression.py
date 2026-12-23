@@ -139,7 +139,7 @@ class ClassesTest(unittest.TestCase):
 
     def test_explanations_are_well_formed(self):
         x = json.loads((ROOT / "tools" / "regression" / "explained.json").read_text())
-        kinds = {"identity", "eob_net", "metric_count", "new", "removed", "release", "release_tag", "source_runs", "measurement", "dashboard_row", "storage_files", "storage_catalog", "pending"}
+        kinds = {"identity", "eob_net", "metric_count", "new", "removed", "release", "release_tag", "exact_values", "source_runs", "measurement", "dashboard_row", "storage_files", "storage_catalog", "pending"}
         for section in ("quality_metrics", "quality_runs", "checks"):
             for e in x[section]:
                 self.assertIn(e["kind"], kinds, e)
@@ -598,3 +598,9 @@ class NewSourceTest(unittest.TestCase):
         ctx = {"versions": {"base": "v3.6.0", "head": "v3.7.0"}}
         self.assertEqual(K.judge_entry(e, "release", (["v3.6.0"], ["v3.7.0"]), ctx)[0], "explained")
         self.assertEqual(K.judge_entry(e, "release", (["v3.6.0"], ["v3.6.0"]), ctx)[0], "regression")
+
+    def test_exact_values_accept_only_the_two_values_computed_beforehand(self):
+        e = {"kind": "exact_values", "cause": "c", "base": "a", "head": "b"}
+        self.assertEqual(K.judge_entry(e, "rules_version", (["a"], ["b"]), {})[0], "explained")
+        for base, head in ((["a"], ["c"]), (["c"], ["b"]), (["a"], ["a"]), (["a"], ["b", "c"]), (["a"], None)):
+            self.assertEqual(K.judge_entry(e, "rules_version", (base, head), {})[0], "regression", (base, head))
