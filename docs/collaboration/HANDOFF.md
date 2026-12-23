@@ -10,8 +10,9 @@
 - **Open, first:** three equivalence matrices, none passed as a whole ([summary](../evidence/v0.8.0/equivalence-51345476082.md)). Open causes: the CARIN validator on arm64, and
   whether the leftover export files came from the race shown there. No further full matrix without the owner. No retry, tolerance or exclusion was added.
 - **Done (D-111, D-112):** both targeted tests ran once; method 2 of the matrix is implemented and tested offline ([record](../evidence/v0.8.0/equivalence-method-2.md)).
-- **Next:** the owner pushes the workflow change of method 2. Then one matrix with method 2 and the whole regression. The export race is upstream's own behaviour and can still
-  fail the matrix: it is not hidden. `images` with `c1_contract=true` only after the final regression passes.
+- **Done, consolidated validation at `776a493`** ([record](../evidence/v0.8.0/final-validation-776a493.md)): the matrix with method 2 passed, 6 of 6. The regression **failed**: 0 regressions,
+  1 pending (size of the Parquet files; the only reference control had the same value as the v3.10.0 run).
+- **Next:** the owner's decision on more reference controls in the regression. `images` with `c1_contract=true` stays blocked until the regression passes. No rerun without authorization.
 - **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
 
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)

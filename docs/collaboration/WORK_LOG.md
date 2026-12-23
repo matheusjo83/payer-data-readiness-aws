@@ -1678,3 +1678,8 @@ Figures are measured unless marked as estimates.
   the CARIN failure did not come back in 27 repetitions.
 - M1 to M3 implemented as method 2, versioned; the 18 recorded verdicts recalculated by the new program are unchanged. The workflow change is a patch for the owner.
 - No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (consolidated validation at 776a493, D-112)
+
+- One dispatch each, no retry: equivalence with method 2, run 51392927533, 6 of 6 EQUIVALENT; regression, run 51392932321, failed with 0 regressions and 1 pending item.
+- `images` with `c1_contract=true` not dispatched: its condition is not met. No AWS operation. USD 0.00.

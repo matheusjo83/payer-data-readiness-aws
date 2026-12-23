@@ -157,6 +157,9 @@ Each result belongs to the commit named. Later commits are listed with what they
 | Equivalence | `d1363e8` | 51337719009 | **failed**: 1 case, one input file of the generator differs ([record](evidence/v0.8.0/equivalence-51337719009.md)) |
 | CI, seven required checks | `89660c4` | 51345449220 | passed |
 | Equivalence | `89660c4` | 51345476082 | **failed**: 1 case, order of equal messages ([record, and the three runs together](evidence/v0.8.0/equivalence-51345476082.md)) |
+| CI, seven required checks | `776a493` | 51391540054 | passed |
+| Equivalence, method 2 | `776a493` | 51392927533 | **passed**: 6 of 6 cases EQUIVALENT ([record](evidence/v0.8.0/final-validation-776a493.md)) |
+| Regression, v3.9.0 to v3.10.0 | `776a493` | 51392932321 | **failed**: 0 regressions, 1 pending, the size of the Parquet files ([record](evidence/v0.8.0/final-validation-776a493.md#2-regression)) |
 
 After `d1363e8`: `tools/contract` (the paired C1 run), `tools/equivalence/snapshot.py` (diagnostic logs), their tests, and documents. The matrix is run again on that code.
 

@@ -59,7 +59,7 @@ functional test whose data comparison is diagnostic (D-48).
   validator report changed; messages missing, added, repeated or replaced.
 - **History:** the new program was run on the 18 recorded cases of the three matrices. All 18 verdicts are identical, under method 1. Asked to judge them as method 2, it refuses.
 
-The matrix has not run with method 2 yet.
+First matrix with method 2: [6 of 6 cases EQUIVALENT](final-validation-776a493.md).
 
 ## 4. Runner minutes and time
 
