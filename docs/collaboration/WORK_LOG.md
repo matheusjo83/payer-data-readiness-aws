@@ -1641,3 +1641,6 @@ Figures are measured unless marked as estimates.
 - Recovered for rc.7 from the preserved logs: generator settings, dbt version, FHIR resources by type, resources created and removed.
 - Collector: release label from the verified tag; a separate, fail-open read of the workload's facts. Tested offline only.
 - No AWS operation. USD 0.00.
+- Owner's review the same day (direction approved, eight points): dbt tests apart from models and seeds; memory in MiB and as process RSS;
+  elapsed time never as effort; sample sizes in the CI comparison; rc.4 as a workload that started and failed; Terraform resources, AWS
+  objects and exercised components counted apart; API and dashboard shown as not provisioned; `verify` compares every format. Generator 1.1.0.

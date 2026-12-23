@@ -43,6 +43,6 @@
 <text x="544.1" y="209" font-size="11" fill="#666666" text-anchor="middle">100</text>
 <text x="773.1" y="209" font-size="11" fill="#666666" text-anchor="middle">150 s</text>
 <line x1="24" y1="223" x2="936" y2="223" stroke="#e7e7e7" stroke-width="1"/>
-<text x="24" y="244" font-size="11" fill="#666666">Fargate, 4 vCPU and 16 GB per task, one task at a time. One run: no variance is shown.</text>
+<text x="24" y="244" font-size="11" fill="#666666">Fargate, 4 vCPU and 16 GiB per task, one task at a time. One run: no variance is shown.</text>
 <text x="24" y="259" font-size="11" fill="#666666">Source: Step Functions history, ECS task times and pdr-step results, run 51185400363 (v0.8.0-rc.6)</text>
 </svg>

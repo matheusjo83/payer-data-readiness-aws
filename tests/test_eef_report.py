@@ -3,13 +3,14 @@
 import copy
 import json
 import re
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from eef.providers.aws import platform
 from tools.eef_report import __main__ as cli
-from tools.eef_report import cec, extract, figures, page, svg
+from tools.eef_report import cec, consistency, extract, figures, page, svg
 from tools.evidence import workload_facts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,6 +114,49 @@ class ReportTest(unittest.TestCase):
         self.assertTrue(figs)
         self.assertEqual({g.cls for g in figs}, {"simulated"})
         self.assertIn("SIMULATED", page.report(f, figs, None))
+
+
+class ReviewTest(unittest.TestCase):
+    """The owner's review of 2026-12-23: distinctions the reports must keep."""
+
+    def test_every_format_says_the_same_and_a_difference_is_found(self):
+        dirs = [p.parent for p in FACTS.parent.glob("*/report.html")]
+        self.assertEqual(len(dirs), 8)
+        for d in dirs:
+            self.assertEqual(consistency.check(d), [], d.name)
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(shutil.copytree(FACTS.parent / "v0.8.0-rc.7", f"{tmp}/r"))
+            q = d / "tables/fhir.csv"
+            q.write_text(q.read_text().replace("Observation,244809", "Observation,244808"))
+            bad = " ".join(consistency.check(d))
+            for part in ("differs from the CSV", "not in the figure", "FHIR counts differ", "MANIFEST"):
+                self.assertIn(part, bad)
+
+    def test_dbt_tests_are_apart_from_models_and_seeds(self):
+        k = figures.dbt_kinds(facts(7))
+        self.assertEqual((k["tests"], k["tests_passed"], k["built"]), (325, 319, 77))
+        broken = facts(7)
+        broken["workload"]["facts"]["dbt.models"] += 1  # the parts no longer add up: no split is claimed
+        self.assertIsNone(figures.dbt_kinds(broken))
+
+    def test_a_workload_that_started_is_not_one_never_reached(self):
+        got = [figures.functional(facts(n)) for n in range(1, 8)]
+        self.assertEqual(got, ["no: workload not reached"] * 3 + ["no: workload started, stopped at seed", "no: workload started, stopped at synthea",
+                                                                  "no: workload started, stopped between steps", "yes"])
+
+    def test_provisioned_and_not_provisioned_components(self):
+        state = {a: b for col in figures.components(facts(7)) for a, b, _ in col}
+        self.assertEqual((state["legacy-cdc-refresh"], state["scale-benchmark"], state["Task definitions: SMART flows"]), ("idle",) * 3)
+        self.assertEqual(state["API and dashboard services"], "absent")
+        self.assertEqual(figures.exercised(facts(7)), (10, 13))
+        self.assertEqual({b for _, b, _ in figures.components(facts(3))[0]}, {"absent"})  # rc.3 created no state machine
+
+    def test_elapsed_time_is_never_called_effort_and_samples_are_given(self):
+        html = (FACTS.parent / "v0.8.0-rc.7/report.html").read_text()
+        self.assertIn("Human effort was not measured.", html)
+        self.assertIn("These are not hours worked.", html)
+        self.assertRegex(html, r"last 10 runs before the redesign, [\d.]+ min in the \d+ runs")
+        self.assertNotRegex(html, r"peak RSS, MB|16 GB")
 
 
 class DerivedDocumentTest(unittest.TestCase):

@@ -6,7 +6,8 @@
 
 - Branch `eef-editorial`, one draft pull request: `tools/eef_report`, reports of the seven attempts and the fixture, collector fixes
   for later runs (0.8-58, 0.8-96), `docs/status.md`. Offline; no AWS call; no IAM, Terraform or workflow change; the kit is unchanged.
-- **Next:** the owner's visual and technical review, then the merge. After it: the articles, or the C2 prerequisites.
+- The owner reviewed it and asked for eight corrections; they are done (generator 1.1.0).
+- **Next:** the owner's merge. After it: the articles, or the C2 prerequisites.
 - **Blocked:** execution 2, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT.
 
 ## Verified checkpoint — 2026-12-22 (Claude Code, C1 rc.7 execution 1)

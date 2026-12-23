@@ -4,9 +4,9 @@ aws_db_instance,RDS PostgreSQL,2,2,not recorded
 aws_db_parameter_group,RDS PostgreSQL,2,2,not recorded
 aws_db_subnet_group,RDS PostgreSQL,1,1,not recorded
 aws_default_security_group,Network,1,1,not recorded
-aws_ecs_cluster,ECS cluster and tasks,1,1,not recorded
-aws_ecs_cluster_capacity_providers,ECS cluster and tasks,1,1,not recorded
-aws_ecs_task_definition,ECS cluster and tasks,8,8,not recorded
+aws_ecs_cluster,ECS cluster and task definitions,1,1,not recorded
+aws_ecs_cluster_capacity_providers,ECS cluster and task definitions,1,1,not recorded
+aws_ecs_task_definition,ECS cluster and task definitions,8,8,not recorded
 aws_iam_role,IAM roles and policies,22,22,not recorded
 aws_iam_role_policy,IAM roles and policies,22,22,not recorded
 aws_internet_gateway,Network,1,1,not recorded

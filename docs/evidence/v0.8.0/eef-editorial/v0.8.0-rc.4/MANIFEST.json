@@ -1,23 +1,23 @@
 {
  "files": {
-  "cec.json": "1d19316bbc5f3613abd62f8ee6a7a4a9d9a48eea7974126278fd85a2707392a6",
-  "figures/architecture.svg": "3bb5e54af14619ee99fe21719775040bf217af3d451638b17150d0545d20af47",
+  "cec.json": "fb8477e1ba5cf789ad9bd4115f3f752904d10676d2b1f6369edde221acc0ca66",
+  "figures/architecture.svg": "0c421cf9252c6439f3c900d863815c946a5c290f79cb0d6677b4ee3d57b17cf4",
   "figures/cost-run.svg": "3e36cb2559b5a444313a8d2adc91f1034c474151af6b14b3db79513c4656659b",
   "figures/coverage.svg": "39472a15629b788e1cadb60325a5e340e04c3e5209752ec53b34812a7bdc16a1",
-  "figures/infrastructure.svg": "5ba4dca3a2c039061efd1cfd72ced9ab314d6f6609b5fd2f77c8ce44c6563527",
-  "figures/steps.svg": "9eaeb57f01fe09daa408fa9f90b0781117845e34c37ad7a71f3b61bfaf469ae2",
-  "figures/timeline.svg": "d711f3f96edc11b63f405e9e65f64aade8a8f0e6f9983eaa3c67908eb9d8f020",
-  "report.html": "9ac755ad8df796b4e6d8475fc80c5b30281ee2f0d23f709bf70531438b35a224",
-  "tables/architecture.csv": "4330b72e192e80bd5f9f2d5f081cb0f26145d9617406cb444f58e3938389b214",
+  "figures/infrastructure.svg": "55259042c33e01ee4853e2f02b56e3df36cc4ee7b595299a6ace601eba395df5",
+  "figures/steps.svg": "bcec03ebfac8e9dc7758c7d36cfd194a67476523d664ef74741864d49688f87f",
+  "figures/timeline.svg": "1083e7cb7f0648b64e011ee28dd4be3627b4581b386675612be2f441a07b5a73",
+  "report.html": "e02c09e2b589ec7dc0ba000c31d1e8c0abb9288c2d5aa71f5678b98c6897097b",
+  "tables/architecture.csv": "7a17d491ba1b367ad98bc46859d879e3b55f007b2cb3875499712ffb0d8915e2",
   "tables/cost-run.csv": "4d1fb605e493bd874648619c0e2003cd391d14ec0c6a7d9d7570551f5728b85d",
   "tables/coverage.csv": "c80a4c876ef3570a772b57e04fd7e95b231eac2b51259a70cbe2a5c60d8fa340",
-  "tables/infrastructure.csv": "cac82399afeb5989f593c264f4e91c042e7bc2d6940a3803638cd9a8d9acfba4",
+  "tables/infrastructure.csv": "0547718ea1690ebf0ed8005d80c145bf96c6c12457518534075b270e6171c197",
   "tables/steps.csv": "4b220887019671d6481e7b9e117ce9121779c6de8eb2b03a1a8e873993b28dd4",
   "tables/timeline.csv": "78d155abfdc75bb8cf02400575058b2fdc3c2d41cec9ff9e14c5342e778e9695"
  },
  "generator": {
   "name": "pdr-eef-derived-report",
-  "version": "1.0.0"
+  "version": "1.1.0"
  },
  "kind": "derived",
  "sources": [

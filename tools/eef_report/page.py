@@ -8,7 +8,7 @@ import statistics
 from html import escape
 
 from tools.eef_report import NAME, VERSION
-from tools.eef_report.figures import Figure, dur, outlived, recovered, rows_by_step, tasks, value
+from tools.eef_report.figures import Figure, counts, dbt_kinds, dur, outlived, recovered, rows_by_step, tasks, value
 
 CSS = """
 :root{color-scheme:light}*{box-sizing:border-box}
@@ -70,7 +70,9 @@ def tiles(f: dict, booked: dict | None) -> str:
         out.append(("Tasks succeeded", f"{sum(t['ok'] for t in done)} of {len(done)}", f"started; {dur(wl)} of workload" if wl else "started", k("measured")))
     if f["dbt"]:
         d = f["dbt"][-1]
-        out.append(("dbt passed", f"{d['pass']} of {d['total']}", f"{d['warn']} warnings, {d['error']} errors", k("measured")))
+        kinds = dbt_kinds(f)
+        out.append(("dbt tests passed", f"{kinds['tests_passed']} of {kinds['tests']}", f"{d['warn']} warned, {d['error']} failed; {kinds['built']} models and seeds built", "measured") if kinds
+                   else ("dbt results passed", f"{d['pass']} of {d['total']}", "tests, models and seeds, not split", k("measured")))
     if rows_by_step(f):
         n = sum(x["rows"] for x in f["workload"]["loaded"] if x["source"] == "synthea")
         if n:
@@ -81,7 +83,7 @@ def tiles(f: dict, booked: dict | None) -> str:
         out.append(("Cost, booked", f"USD {booked['estimated_usd']:.2f}", "includes the time until recovery" if outlived(f) else "rounded up from the measured hours", k("estimated")))
     res = f["infrastructure"]["residual_at_audit"]
     if res is not None:
-        out.append(("Resources left", f"{res}", "at the campaign's own audit", k("measured")))
+        out.append(("AWS objects left", f"{res}", "at the campaign's own audit", k("measured")))
     return '<div class="tiles">' + "".join(f'<div class="tile"><span>{escape(a)}</span><b>{escape(b)}</b><span>{escape(c_)}</span>'
                                           f'<span class="badge">{d}</span></div>' for a, b, c_, d in out) + "</div>"
 
@@ -93,13 +95,13 @@ def summary(f: dict) -> str:
     if f["outcome"] == "success":
         made = sum((i["created"] or {}).values())
         text = [(f"{f['version']} is the first candidate to complete C1-smoke: infrastructure created, the whole workload run, evidence exported, and "
-                f"everything removed. Terraform created {made} resources and removed {sum((i['removed'] or {}).values())}; the campaign's audit found {i['residual_at_audit']} left."),
+                f"everything removed. Terraform created {made} resources and removed {sum((i['removed'] or {}).values())}; the campaign's audit found {i['residual_at_audit']} AWS objects left."),
                 "It is one execution at 1x scale. It shows that the implementation works on AWS; it does not show that results are equivalent to upstream, how much they vary, or how the design behaves at larger scale."]
     else:
         made = i["created"]
         text = [f"{f['version']} failed. It reached: {e['reached']}. Cause: {e['cause']}. Correction for the next candidate: {e['correction']}.",
                 ("Terraform created no resource." if not sum((made or {}).values()) else f"Terraform created {sum(made.values())} resources. ")
-                + (f"The campaign's own audit found {i['residual_at_audit']} left; the recovery workflow removed them and its check ended \"{i['recovery_verdict']}\"."
+                + (f"The campaign's own audit found {i['residual_at_audit']} AWS objects left; the recovery workflow removed them and its check ended \"{i['recovery_verdict']}\"."
                    if i["residual_at_audit"] and i["recovery_verdict"] else f"The audit found {i['residual_at_audit']} left." if i["residual_at_audit"] is not None and sum((made or {}).values()) else "")]
     return "".join(p(t.strip()) for t in text)
 
@@ -118,6 +120,11 @@ def dbt_section(f: dict, figs: dict) -> str:
         return p("Not applicable: this run stopped before dbt.")
     d, w = f["dbt"][-1], f.get("workload")
     out = fig(figs, "dbt-warnings", f"{d['pass']} of {d['total']} passed, {d['warn']} warnings, {d['error']} errors. The names of the tests that warned are not available: no task log was preserved.")
+    k = dbt_kinds(f)
+    if k:
+        out += "<h3>What dbt counted</h3>" + table([["kind", "results", "passed", "warned", "failed"], ["Data tests", k["data_tests"], k["data_tests"] - d["warn"], d["warn"], 0],
+            ["Unit tests", k["unit_tests"], k["unit_tests"], 0, 0], ["All tests", k["tests"], k["tests_passed"], d["warn"], 0], ["Models built", k["models"], k["models"], 0, 0],
+            ["Seeds loaded", k["seeds"], k["seeds"], 0, 0], ["dbt's own total", d["total"], d["pass"], d["warn"], d["error"]]])
     if w and w["dbt_coverage"]:
         out += "<h3>Documentation and test coverage</h3>" + table([["layer", "models", "models documented, %", "models tested, %", "columns", "columns documented, %", "columns tested, %"]]
                                                                + [[c[k] for k in COVERAGE_KEYS] for c in w["dbt_coverage"]])
@@ -143,12 +150,12 @@ def effort(fs: list[dict], ci: dict) -> str:
             ["Attempts until the first success", len(fs), "measured", "six stopped, each with a different cause"],
             ["Causes of the stops, by layer", ", ".join(f"{k} {v}" for k, v in _count(f["editorial"]["layer"] for f in fs if f["editorial"]["layer"]).items()), "measured", "from the record of each attempt"],
             ["Environment approvals", sum(g["approvals"] for g in ci["gated"]), "measured", f"{sum(g['approvals'] for g in camp)} for campaigns, {sum(g['approvals'] for g in pub)} for image publications"],
-            ["Approval wait, median", dur(statistics.median(g["human_wait_s"] for g in ci["gated"])), "measured", f"longest {dur(max(g['human_wait_s'] for g in ci['gated']))}; includes seconds of queue"],
+            ["Approval wait, median (elapsed)", dur(statistics.median(g["approval_wait_s"] for g in ci["gated"])), "measured", f"longest {dur(max(g['approval_wait_s'] for g in ci['gated']))}; includes seconds of queue; not review time"],
             ["Recovery dispatches", len(ci["cleanup"]), "measured", ", ".join(f"{k} {v}" for k, v in sorted(done.items())) + "; all started by a person"],
             ["Pull requests merged", pr["merged"], "measured", f"{pr['closed_unmerged']} closed without merging; whole project, not only C1"],
-            ["Pull request open to merge, median", f"{pr['open_to_merge_h_median']} h", "measured", f"90th percentile {pr['open_to_merge_h_p90']} h; calendar time"],
+            ["Pull request open to merge, median (elapsed)", f"{pr['open_to_merge_h_median']} h", "measured", f"90th percentile {pr['open_to_merge_h_p90']} h; calendar time, not work"],
             ["CI runs", sum(cc.values()), "measured", ", ".join(f"{k} {v}" for k, v in sorted(cc.items())) + "; some cancellations are superseded runs"],
-            ["Engineering hours", "not available", "unavailable", "nobody recorded them; no figure here may be read as hours worked"],
+            ["Hours worked", "not available", "unavailable", "never recorded; no elapsed time in this report stands for them"],
             ["Owner's review time", "not available", "unavailable", "only the approval waits were recorded"],
             ["AI assistant time and cost", "not available", "unavailable", "not recorded in the repository or the evidence"]]
     return table(rows)
@@ -163,7 +170,7 @@ def _count(xs) -> dict:
 
 def gaps(f: dict) -> str:
     rec = recovered(f)
-    rows = [["indicator", "in the original report", "now", "how"]]
+    rows = [["indicator", "in the original report", "now", "how recovered, or the reason the original gives"]]
     for name, i in sorted(f["indicators"].items()):
         if i["classification"] in ("not_available", "not_applicable"):
             rows.append([name, i["classification"].replace("_", " "), rec.get(name, "unchanged"),
@@ -185,7 +192,8 @@ def report(f: dict, run: list[Figure], history: tuple[list[dict], dict, list[Fig
             ("timeline", "Timeline", fig(figs, "timeline", never + "there is no job timeline for this run.")),
             ("steps", "Duration and volume by step", fig(figs, "steps", "Not applicable: no task started in this run.") + (step_table(f) if tasks(f) else "")
              + fig(figs, "loads") + fig(figs, "memory")),
-            ("infrastructure", "Infrastructure", fig(figs, "infrastructure", "Not applicable: this run stopped at the Terraform plan and created nothing.")),
+            ("infrastructure", "Infrastructure", fig(figs, "infrastructure", "Not applicable: this run stopped at the Terraform plan and created nothing.")
+             + (("<h3>Three different counts</h3>" + table(counts(f))) if counts(f) else "")),
             ("architecture", "Architecture exercised", fig(figs, "architecture", "Nothing to draw: the evidence has no record of created resources per type.")),
             ("quality", "Data quality and dbt", dbt_section(f, figs)),
             ("fhir", "FHIR volume", fig(figs, "fhir", never + "no load-fhir output of this run was preserved, or the run stopped before it. The value is not zero; it is unknown.")),
@@ -195,13 +203,13 @@ def report(f: dict, run: list[Figure], history: tuple[list[dict], dict, list[Fig
         fs, ci, _ = history
         secs += [("attempts", "Evolution of the seven attempts", fig(figs, "attempts") + "<h3>Cause and correction</h3>" + table(
                     [["version", "reached", "cause", "correction"]] + [[x["version"], x["editorial"]["reached"], x["editorial"]["cause"] or "none: success", x["editorial"]["correction"] or "–"] for x in fs])),
-                 ("effort", "Engineering effort, rework and interventions", effort(fs, ci) + fig(figs, "rework")),
+                 ("effort", "Engineering effort, rework and interventions", p("Human effort was not measured. This section has counts of events and elapsed times; neither is hours worked.") + effort(fs, ci) + fig(figs, "rework")),
                  ("cicd", "CI/CD evolution", fig(figs, "ci-evolution") + fig(figs, "campaign-time"))]
     limits = ["Equivalence with upstream: NOT SHOWN EQUIVALENT. C1 does not compare results with the reference.",
               "Repeatability: not shown. There is one complete execution, so no figure here has a variance.",
               "Scale, latency and concurrency: not measured. They belong to C2 and C3, which are not authorized.",
-              "Not exercised: incremental CDC refresh, the scale benchmark, the API, the dashboard and the SMART flows.",
-              "Not collected: CPU use, database metrics, container memory. Only process memory is known.",
+              "Provisioned and not exercised: the incremental CDC refresh, the scale benchmark and the task definitions of the SMART flows. Not provisioned: the API and dashboard services.",
+              "Not collected: CPU use, database metrics, total container memory. Only the peak RSS of single processes is known.",
               "Billed cost: " + ("provisional, and only as one amount for rc.3 and rc.4 together." if (booked or {}).get("billing") == "provisional" else "pending.")
               + " Every amount for this run alone is an estimate at gross list price.",
               "Synthetic data only. Nothing here claims HIPAA, CMS or production readiness."]
@@ -210,7 +218,8 @@ def report(f: dict, run: list[Figure], history: tuple[list[dict], dict, list[Fig
     secs += [("gaps", "Gaps: recovered and remaining", gaps(f)),
              ("limitations", "Limitations and what is not proven", "<ul>" + "".join(f"<li>{escape(x)}</li>" for x in limits) + "</ul>"),
              ("method", "Method and sources", p("Measured: read from a record of the run. Estimated: a quantity times a price or a model rate. Simulated: from the offline fixture. "
-              "Unavailable: not recorded, never drawn as zero. Not applicable: outside this campaign's scope.")
+              "Unavailable: not recorded, never drawn as zero. Not applicable: outside this campaign's scope. "
+              "Units: memory in MiB (1,048,576 bytes), data volume in MB (1,000,000 bytes).")
               + p(f"Derived document, made by {NAME} {VERSION} from the preserved evidence. The original report, manifest and checksums are unchanged. "
                   "Each source below was checked against the checksum file named next to it.") + sources(f))]
     style = base64.b64encode(hashlib.sha256(CSS.encode()).digest()).decode()

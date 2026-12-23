@@ -4,6 +4,7 @@
     python -m tools.eef_report report --facts DIR/facts --out DIR
     python -m tools.eef_report fixture --out DIR
     python -m tools.eef_report png --dir DIR --out DIR        (needs requirements-png.txt)
+    python -m tools.eef_report verify --dir REPORT_DIR        (every format says the same; PNG too when present)
     python -m tools.eef_report package --dir DIR --out FILE.zip
 """
 
@@ -19,7 +20,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from tools.eef_report import NAME, VERSION, cec, cicd, extract, figures, page
+from tools.eef_report import NAME, VERSION, cec, cicd, consistency, extract, figures, page
 from tools.security.sanitize import Sanitizer
 
 HERE = Path(__file__).resolve().parent
@@ -102,6 +103,13 @@ def cmd_png(a) -> None:
         out.write_bytes(bytes(resvg_py.svg_to_bytes(svg_path=str(q), zoom=a.zoom, dpi=300, font_dirs=[a.fonts], font_family="DejaVu Sans")))
 
 
+def cmd_verify(a) -> None:
+    bad = consistency.check(a.dir, png=(a.dir / "png").is_dir())
+    if bad:
+        raise SystemExit("\n".join(bad))
+    print(f"{a.dir}: HTML, SVG, CSV{', PNG' if (a.dir / 'png').is_dir() else ''} and derived document agree")
+
+
 def cmd_package(a) -> None:
     files = [q for q in sorted(a.dir.rglob("*")) if q.is_file()]
     for q in files:
@@ -121,7 +129,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="tools.eef_report", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, fn, opts in (("extract", cmd_extract, ("evidence", "github", "out")), ("report", cmd_report, ("facts", "out")),
-                           ("fixture", cmd_fixture, ("out",)), ("png", cmd_png, ("dir", "out")), ("package", cmd_package, ("dir", "out"))):
+                           ("fixture", cmd_fixture, ("out",)), ("png", cmd_png, ("dir", "out")), ("verify", cmd_verify, ("dir",)), ("package", cmd_package, ("dir", "out"))):
         c = sub.add_parser(name)
         for o in opts:
             c.add_argument(f"--{o}", type=Path, required=True)

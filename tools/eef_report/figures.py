@@ -39,7 +39,7 @@ STAGES = (("preflight", "Preflight"), ("deploy", "Deploy"), ("smoke", "Workload"
 FAMILIES = (("Network", ("aws_vpc", "aws_subnet", "aws_security_group", "aws_default_security_group", "aws_route",
                          "aws_internet_gateway")),
             ("IAM roles and policies", ("aws_iam_",)), ("S3 buckets and settings", ("aws_s3_",)),
-            ("CloudWatch log groups", ("aws_cloudwatch_",)), ("ECS cluster and tasks", ("aws_ecs_",)),
+            ("CloudWatch log groups", ("aws_cloudwatch_",)), ("ECS cluster and task definitions", ("aws_ecs_",)),
             ("Secrets Manager", ("aws_secretsmanager_",)), ("RDS PostgreSQL", ("aws_db_",)),
             ("Step Functions", ("aws_sfn_",)), ("SNS topic", ("aws_sns_",)), ("Terraform guards (no cloud resource)", ("terraform_",)))
 
@@ -129,7 +129,7 @@ def timeline(f: dict) -> Figure | None:
     fig = Fig(f"Campaign timeline, {f['version']}", f"Minutes since the dispatch, {t0:%Y-%m-%d %H:%M} UTC. Each task bar runs from the task's "
               "creation to its stop, so it includes the container's start.", kind(f))
     fig.legend([(BLUE, "Infrastructure"), (AQUA, "Data workload (one ECS task each)"), (ORANGE, "Checks, evidence and audit"),
-                (GRAY, "Waiting for a person")])
+                (GRAY, "Waiting for the approval")])
     left, right = 210, W - MARGIN - 130
     y0, scale = fig.y, (right - left) / end
     ticks = [t for t in svg.nice_ticks(end / 60, 6) if t * 60 <= end]
@@ -173,7 +173,7 @@ def steps(f: dict) -> Figure | None:
     fig.legend([(GRAY, "Container start (placement and image pull)"), (AQUA, "The step's own work"),
                 (BLUE, "Wrapper (working copy, inputs, publishing)"), (ORANGE, "Step Functions hand-over")])
     hbars(fig, rows, lambda v: f"{v:.0f} s", ticks=True, unit="s")
-    notes = [f"Fargate, {int(ts_[0]['cpu']) // 1024} vCPU and {int(ts_[0]['memory']) // 1024} GB per task, one task at a time. One run: no variance is shown."]
+    notes = [f"Fargate, {int(ts_[0]['cpu']) // 1024} vCPU and {int(ts_[0]['memory']) // 1024} GiB per task, one task at a time. One run: no variance is shown."]
     if any(t["work"] is None for t in ts_):
         notes.append("Where a step left no result line, its whole run time is shown as wrapper: it cannot be split.")
     return Figure("steps", "Time per task", fig.finish(origin(f, "Step Functions history, ECS task times and pdr-step results"), notes), table, kind(f))
@@ -185,11 +185,12 @@ def memory(f: dict) -> Figure | None:
         return None
     limit = int(ts_[0]["memory"])
     top = max(t["rss"] for t in ts_)
-    fig = Fig("Peak memory per step", f"MB of process memory (peak RSS). The task had {limit:,} MiB; the largest step used {top / limit:.0%} of it.", kind(f))
-    hbars(fig, [{"label": t["step"], "parts": [(t["rss"], AQUA, "")]} for t in ts_], lambda v: f"{v:,.0f}", ticks=True, unit="MB")
-    return Figure("memory", "Peak memory", fig.finish(origin(f, "pdr-step results"), [
-        "Process memory, not container memory: Fargate exposed no cgroup figures here. CPU use was not collected."]),
-        [["step", "peak RSS, MB", "task memory, MiB"]] + [[t["step"], t["rss"], limit] for t in ts_], kind(f))
+    fig = Fig("Peak process memory per step", f"MiB, peak RSS of the largest process of each step. The highest, {top:,.0f} MiB, is {top / limit:.1%} of the task's {limit:,} MiB.", kind(f))
+    hbars(fig, [{"label": t["step"], "parts": [(t["rss"], AQUA, "")]} for t in ts_], lambda v: f"{v:,.0f}", ticks=True, unit="MiB")
+    return Figure("memory", "Peak process memory", fig.finish(origin(f, "pdr-step results"), [
+        ("RSS of one process, not the container's total: other processes and the page cache are not in it, so the container used at least this much. "
+        "The container's own figure (cgroup) was not available. CPU use was not collected.")]),
+        [["step", "peak process RSS, MiB", "task memory, MiB", "RSS as % of task memory"]] + [[t["step"], t["rss"], limit, round(100 * t["rss"] / limit, 1)] for t in ts_], kind(f))
 
 
 def fhir(f: dict) -> Figure | None:
@@ -218,12 +219,27 @@ def loads(f: dict) -> Figure | None:
         [["step", "source", "rows", "step's own work, s"]] + [[k, names.get(k, k), v, secs.get(k)] for k, v in by.items()], kind(f))
 
 
+def dbt_kinds(f: dict) -> dict | None:
+    """dbt's summary counts results: models and seeds built, and tests. The split, when the log gives the
+    parts and they add up; every warning is a test's, because only tests can warn by name here."""
+    w = f.get("workload")
+    if not f["dbt"] or not w or "dbt.models" not in w["facts"]:
+        return None
+    d, x = f["dbt"][-1], w["facts"]
+    built, tests = x["dbt.models"] + x["dbt.seeds"], x["dbt.data_tests"] + x["dbt.unit_tests"]
+    if built + tests != d["total"] or d["error"] or d["skip"] or len(w["dbt_warnings"]) != d["warn"]:
+        return None
+    return {"built": built, "models": x["dbt.models"], "seeds": x["dbt.seeds"], "tests": tests, "data_tests": x["dbt.data_tests"],
+            "unit_tests": x["dbt.unit_tests"], "tests_passed": tests - d["warn"]}
+
+
 def dbt_warnings(f: dict) -> Figure | None:
     w = sorted((f.get("workload") or {}).get("dbt_warnings", []), key=lambda r: -r["rows"])
     if not w or not f["dbt"]:
         return None
-    d = f["dbt"][-1]
-    fig = Fig(f"dbt: {d['pass']} of {d['total']} passed, {d['warn']} warnings, {d['error']} errors", "Rows reported by each test that ended in a warning.", kind(f))
+    d, k = f["dbt"][-1], dbt_kinds(f)
+    fig = Fig(f"dbt: {k['tests_passed']} of {k['tests']} tests passed, {d['warn']} warned, {d['error']} failed" if k else f"dbt: {d['pass']} of {d['total']} results passed",
+              (f"dbt also built {k['built']} models and seeds, so its own total is {d['total']} results. " if k else "") + "Bars: rows reported by each test that warned.", kind(f))
     top, room = w[0]["rows"], W - 2 * MARGIN - 70
     for r in w:
         fig.text(MARGIN, fig.y, r["test"], svg.LABEL)
@@ -232,9 +248,7 @@ def dbt_warnings(f: dict) -> Figure | None:
         fig.y += 40
     fig.y -= 14
     return Figure("dbt-warnings", "dbt warnings", fig.finish(origin(f, "dbt output in the preserved task log"), [
-        "The synthetic data carries injected defects; upstream sets these tests to warn. Of the total, "
-        + (f"{f['workload']['facts']['dbt.data_tests']} are data tests, {f['workload']['facts']['dbt.unit_tests']} unit tests, and the rest are models and seeds built."
-           if "dbt.data_tests" in f["workload"]["facts"] else "some are tests and some are models and seeds.")]),
+        "The synthetic data carries injected defects; upstream sets these tests to warn, not to fail."]),
         [["test", "rows"]] + [[r["test"], r["rows"]] for r in w], kind(f))
 
 
@@ -285,56 +299,94 @@ def infrastructure(f: dict) -> Figure | None:
                    ["total", "", *["not recorded" if s[p] is None else s[p] for p, _ in phases]]], kind(f))
 
 
+FLOWS = "smart-"  # task definitions of the SMART flows; smart-clients is the workload's own
+
+
+def components(f: dict) -> tuple[list, list, list]:
+    """(state machines, workload steps, data and other), each row (name, state, evidence). States:
+    used, failed, idle (provisioned and not exercised), waiting (a step that never started) and
+    absent (not provisioned). Provisioned means Terraform's log names it as created."""
+    names = f["infrastructure"].get("created_names") or {}
+    planned = f["infrastructure"]["planned"] or {}
+    status = {o["machine"]: o["status"] for o in f["orchestration"]}
+    done = {t["step"]: t["ok"] for t in tasks(f)}
+    loaded, inputs, published = bool(rows_by_step(f)), f.get("inputs") or {}, value(f, "data.artifacts_published") or {}
+
+    def one(label: str, kind: str, name: str, used: str | bool, idle: str = "no use recorded") -> tuple[str, str, str]:
+        if name not in names.get(kind, []):
+            return label, "absent", "not provisioned"
+        return (label, "used", str(used)) if used else (label, "idle", idle)
+
+    machines = []
+    for m in MACHINES:
+        row = one(m, "aws_sfn_state_machine", m, "succeeded" if m in status else False, "not run")
+        machines.append((m, "failed", status[m].lower()) if m in status and status[m] != "SUCCEEDED" else row)
+    steps_ = [(s, "used" if done.get(s) else "failed" if s in done else "waiting",
+               "ran, exit 0" if done.get(s) else "started and failed" if s in done else "not started") for s in STEP_OF_STATE.values()]
+    defs = names.get("aws_ecs_task_definition", [])
+    started = sorted({fam for o in f["orchestration"] for t in o["tasks"] for fam in ("pipeline", "smart-clients") if str(t.get("family", "")).endswith(f"-{fam}")})
+    flows = [d for d in defs if d.startswith(FLOWS) and d != "smart-clients"]
+    other = [one("RDS: legacy source", "aws_db_instance", "legacy", "seeded, read by CDC" if done.get("cdc-sync") else "seeded" if done.get("seed") else False),
+             one("RDS: DuckLake catalog", "aws_db_instance", "catalog", "used by the loads and dbt" if loaded else False),
+             one("S3: inputs", "aws_s3_bucket", "input", f"{inputs['files']} files, {inputs['bytes'] / 1e6:,.0f} MB" if inputs.get("files") else False),
+             one("S3: lakehouse", "aws_s3_bucket", "lakehouse", f"{sum(v['bytes'] for v in published.values()) / 1e6:,.0f} MB of step output" if published else False),
+             one("S3: evidence", "aws_s3_bucket", "evidence", "exported and verified" if f["stages"].get("export") == "success" else False, "no export"),
+             one("Secrets: SMART client keys", "aws_secretsmanager_secret", "providers", "written by fhir-clients" if done.get("fhir-clients") else False),
+             ("Task definitions: workload", "used" if started else "idle" if "pipeline" in defs else "absent",
+              f"tasks started from {' and '.join(started)}" if started else "no task started" if "pipeline" in defs else "not provisioned"),
+             ("Task definitions: SMART flows", "idle" if flows else "absent", f"{len(flows)} provisioned, none started" if flows else "not provisioned"),
+             ("API and dashboard services", "absent" if not any(k in planned for k in ("aws_ecs_service", "aws_lb")) else "idle",
+              "not in the C1 plan" if not any(k in planned for k in ("aws_ecs_service", "aws_lb")) else "planned")]
+    return machines, steps_, other
+
+
+def exercised(f: dict) -> tuple[int, int]:
+    """(exercised, provisioned) components. The workload's steps are not components: they are tasks."""
+    rows = [r for col in (components(f)[0], components(f)[2]) for r in col if r[1] != "absent"]
+    return sum(r[1] in ("used", "failed") for r in rows), len(rows)
+
+
 def architecture(f: dict) -> Figure | None:
     if not f["infrastructure"]["created"]:
         return None
-    run = {o["machine"]: o["status"] for o in f["orchestration"]}
-    done = {t["step"]: t["ok"] for t in tasks(f)}
-    ok = lambda s: done.get(s) is True
-    made = f["infrastructure"]["created"]
-    loaded = bool(rows_by_step(f))
-    inputs = f.get("inputs") or {}
-    published = value(f, "data.artifacts_published") or {}
-    machines = [(m, "SUCCEEDED" if run.get(m) == "SUCCEEDED" else run.get(m, ""), run.get(m)) for m in MACHINES]
-    col1 = [(m, "used" if s == "SUCCEEDED" else "failed" if s else "idle", {"SUCCEEDED": "succeeded", None: "not run"}.get(s, str(s).lower()))
-            for m, _, s in machines] if made.get("aws_sfn_state_machine") else []
-    col2 = [(s, "used" if done.get(s) else "failed" if s in done else "idle", "ran, exit 0" if done.get(s) else "failed" if s in done else "not reached")
-            for s in STEP_OF_STATE.values()] if made.get("aws_ecs_task_definition") else []
-    col3 = []
-    if made.get("aws_db_instance"):
-        col3 += [("RDS: legacy source", "used" if ok("seed") else "idle", "seeded, read by CDC" if ok("cdc-sync") else "seeded" if ok("seed") else "no use shown"),
-                 ("RDS: DuckLake catalog", "used" if loaded else "idle", "used by the loads and dbt" if loaded else "no use shown")]
-    if made.get("aws_s3_bucket"):
-        col3 += [("S3: inputs", "used" if inputs.get("files") else "idle", f"{inputs['files']} files, {inputs['bytes'] / 1e6:,.0f} MB" if inputs.get("files") else "no use shown"),
-                 ("S3: lakehouse", "used" if published else "idle",
-                  f"{sum(v['bytes'] for v in published.values()) / 1e6:,.0f} MB published" if published else "no use shown"),
-                 ("S3: evidence", "used" if f["stages"].get("export") == "success" else "idle",
-                  "exported and verified" if f["stages"].get("export") == "success" else "no export")]
-    if made.get("aws_secretsmanager_secret"):
-        col3.append(("Secrets: SMART keys", "used" if ok("fhir-clients") else "idle", "client keys written" if ok("fhir-clients") else "no use shown"))
-    if made.get("aws_ecs_task_definition"):
-        col3.append(("API, dashboard, SMART flows", "idle", "not run in C1"))
-    fig = Fig("Architecture: created and actually exercised", "AWS us-east-1. A component counts as exercised only when a record of this run shows its use.", kind(f))
-    fig.legend([(AQUA, "Exercised"), (BAD, "Failed"), (PALE, "Created, not exercised")])
+    cols = components(f)
+    fig = Fig("Architecture: provisioned and actually exercised", "AWS us-east-1. A component counts as exercised only when a record of this run shows its use.", kind(f))
+    fig.legend([(AQUA, "Exercised"), (BAD, "Failed"), (GRAY, "Provisioned, not exercised"), (PALE, "Step not started, or component not provisioned (dashed)")])
     top, cw = fig.y, (W - 2 * MARGIN - 2 * 24) / 3
-    for c, (head, col) in enumerate((("Orchestration: Step Functions", col1), ("Processing: ECS Fargate tasks", col2), ("Data and secrets", col3))):
+    for c, (head, col) in enumerate(zip(("Orchestration: Step Functions", "Workload steps: one ECS task each", "Data, secrets and services"), cols, strict=True)):
         x, y = MARGIN + c * (cw + 24), top
         fig.text(x, y + 4, head, svg.LABEL, bold=True)
         y += 14
-        if not col:
-            fig.text(x, y + 18, "not created in this run", SMALL, color=MUTED)
         for name, state, why in col:
-            fig.rect(x, y, cw, 32, "#ffffff", rx=5, stroke=svg.AXIS, tip=f"{name}: {why}", dash=state == "idle")
-            fig.rect(x, y, 6, 32, {"used": AQUA, "failed": BAD, "idle": PALE}[state], rx=3)
-            fig.text(x + 14, y + 14, name, SMALL + 0.5, bold=state != "idle", color=INK if state != "idle" else MUTED)
+            on = state in ("used", "failed")
+            fig.rect(x, y, cw, 32, "#ffffff", rx=5, stroke=svg.AXIS, tip=f"{name}: {why}", dash=state in ("absent", "waiting"))
+            fig.rect(x, y, 6, 32, {"used": AQUA, "failed": BAD, "idle": GRAY}.get(state, PALE), rx=3)
+            fig.text(x + 14, y + 14, name, SMALL + 0.5, bold=on, color=INK if on else MUTED)
             fig.text(x + 14, y + 27, why, 10, color=MUTED)
             y += 38
         fig.y = max(fig.y, y)
-    used = sum(s == "used" for c in (col1, col2, col3) for _, s, _ in c)
-    n = sum(len(c) for c in (col1, col2, col3))
-    return Figure("architecture", "Architecture exercised", fig.finish(origin(f, "Step Functions history, task exit codes, step results, deploy and export records"), [
-        f"{used} of the {n} components shown were exercised. Network, IAM and logging are created by every campaign and are in the infrastructure figure."]),
-        [["component", "state", "evidence"]] + [[a, {"used": "exercised", "failed": "failed", "idle": "not exercised"}[b], c] for col in (col1, col2, col3) for a, b, c in col], kind(f))
+    used, n = exercised(f)
+    words = {"used": "exercised", "failed": "failed", "idle": "provisioned, not exercised", "waiting": "step not started", "absent": "not provisioned"}
+    return Figure("architecture", "Architecture exercised", fig.finish(origin(f, "Terraform plan and apply log, Step Functions history, task exit codes, step results, deploy and export records"), [
+        f"{used} of the {n} provisioned components shown were exercised, with success or failure. Steps are tasks, not components, and are not in that count.",
+        "Network, IAM and logging support every run and are only in the infrastructure figure."]),
+        [["component or step", "state", "evidence"]] + [[a, words[b], c] for col in cols for a, b, c in col], kind(f))
+
+
+def counts(f: dict) -> list[list] | None:
+    """Three counts that are easy to take for one another."""
+    i = f["infrastructure"]
+    if not i["created"]:
+        return None
+    guards = sum(n for k, n in i["created"].items() if not k.startswith("aws_"))
+    inv, (used, n) = i["inventory_before_cleanup"] or {}, exercised(f)
+    ran = inv.get("task", 0)
+    return [["count", "value", "what it counts"],
+            ["Terraform resources created", sum(i["created"].values()),
+             f"{sum(i['created'].values()) - guards} entries in AWS, many of them settings, rules or policies of another object, and {guards} checks that exist only in Terraform"],
+            ["AWS objects found by tag before the cleanup", sum(inv.values()) - ran,
+             f"standing objects; {ran} records of ECS tasks are left out. IAM roles are not in this inventory; objects AWS services create by themselves are"],
+            ["Components exercised", f"{used} of {n}", "of the provisioned components in the architecture figure, those with a record of use"]]
 
 
 CAT = {"identity": "Identity and versions", "infrastructure": "Infrastructure", "orchestration": "Orchestration", "execution": "Execution",
@@ -393,7 +445,7 @@ def service_estimate(f: dict) -> list[tuple[str, float, str]]:
     if ts_:
         th = sum(t["startup"] + t["run"] for t in ts_) / 3600
         out += [("ECS Fargate", th * (int(ts_[0]["cpu"]) / 1024 * p["fargate.x86.vcpu_hour"] + int(ts_[0]["memory"]) / 1024 * p["fargate.x86.gb_hour"]),
-                 f"{len(ts_)} tasks, {th:.3f} task-hours from creation to stop, 4 vCPU and 16 GB"), ("Public IPv4", th * p["vpc.public_ipv4.in_use.hour"], "one per running task")]
+                 f"{len(ts_)} tasks, {th:.3f} task-hours from creation to stop, {int(ts_[0]['cpu']) // 1024} vCPU and {int(ts_[0]['memory']) // 1024} GiB"), ("Public IPv4", th * p["vpc.public_ipv4.in_use.hour"], "one per running task")]
     n = (f["infrastructure"]["inventory_before_cleanup"] or {}).get("secret")
     if n:
         out.append(("Secrets Manager", n * h / 730 * p["secretsmanager.secret.month"], f"{n} secrets, prorated"))
@@ -438,6 +490,15 @@ def cost_service(f: dict) -> Figure | None:
 # --------------------------------------------------------------------------------------- history
 
 
+def functional(f: dict) -> str:
+    """Did the workload do its job? A workload that started and failed is not one that was never reached."""
+    if value(f, "quality.functional") is True:
+        return "yes"
+    if tasks(f):
+        return f"no: workload started, stopped at {tasks(f)[-1]['step']}" if not tasks(f)[-1]["ok"] else "no: workload started, stopped between steps"
+    return "no: workload not reached"
+
+
 def attempts(fs: list[dict], ci: dict) -> Figure:
     fig = Fig(f"{len(fs)} attempts at C1-smoke", "Outcome of each stage as recorded by the campaign, and what it left as evidence.", "measured")
     look = {"success": (GOOD, "passed"), "failure": (BAD, "failed"), "recovery": (WARN, "recovery"), "refused": (WARN, "refused"), "not run": (PALE, "not run")}
@@ -446,10 +507,10 @@ def attempts(fs: list[dict], ci: dict) -> Figure:
     xs = [x0 + i * cw for i in range(6)] + [x0 + 6 * cw + i * 74 for i in range(4)]
     for x, c in zip(xs, cols, strict=True):
         fig.text(x, fig.y, c, SMALL, bold=True)
-    for x, c in zip(xs[6:], ("resources", "of 11", "indicators", "runs"), strict=True):
+    for x, c in zip(xs[6:], ("by Terraform", "of started", "indicators", "runs"), strict=True):
         fig.text(x, fig.y + 14, c, 10, color=MUTED)
     fig.y += 26
-    table = [["version", *[n for _, n in STAGES], "resources created", "resources planned", "tasks succeeded", "required indicators", "required total",
+    table = [["version", *[n for _, n in STAGES], "resources created", "resources planned", "tasks started", "tasks succeeded", "required indicators", "required total",
               "recovery runs", "functional success", "minutes, dispatch to end"]]
     for f in fs:
         fig.line(MARGIN, fig.y - 4, W - MARGIN, fig.y - 4)
@@ -463,41 +524,43 @@ def attempts(fs: list[dict], ci: dict) -> Figure:
         made, plan = f["infrastructure"]["created"], f["infrastructure"]["planned"]
         n_ok, rec = sum(t["ok"] for t in tasks(f)), sum(c["deployment_id"] == f["deployment_id"] for c in ci["cleanup"])
         c = f["completeness"]
-        for x, v in zip(xs[6:], (sum(made.values()), n_ok, f"{c['satisfied']} of {c['required']}", rec), strict=True):
+        n_run = len(tasks(f))
+        for x, v in zip(xs[6:], (sum(made.values()), f"{n_ok} of {n_run}" if n_run else "none", f"{c['satisfied']} of {c['required']}", rec), strict=True):
             fig.text(x, fig.y + 15, v, SMALL)
         g = next(g for g in ci["gated"] if g["run_id"] == f["run_id"])
-        table.append([f["version"], *row, sum(made.values()), sum(plan.values()) if plan else "no plan", n_ok, c["satisfied"], c["required"], rec,
-                      {True: "yes", False: "no"}.get(value(f, "quality.functional"), "no (workload not reached)"), round(g["wall_s"] / 60, 1)])
+        table.append([f["version"], *row, sum(made.values()), sum(plan.values()) if plan else "no plan", n_run, n_ok, c["satisfied"], c["required"], rec,
+                      functional(f), round(g["wall_s"] / 60, 1)])
         fig.y += 28
     fig.y -= 12
     return Figure("attempts", "The seven attempts", fig.finish("campaign report of each attempt; GitHub Actions for the recovery runs", [
         "Recovery runs are dispatches of the cleanup workflow for that deployment, plans and executions, successful or not.",
         "Recovery: the stage stopped and left the cleanup to the recovery workflow. Refused: the stage declined to run.",
+        "Tasks: rc.4 started its first step three times (one run and two automatic retries) and each failed. A complete workload has 11 tasks.",
         "A recorded indicator is not a success: rc.5 and rc.6 recorded 57 of 58 and failed."]), table, "measured")
 
 
 def campaign_time(ci: dict) -> Figure:
     camp = [g for g in ci["gated"] if g["workflow"] == "campaign"]
-    fig = Fig("Campaign runs: execution, queue and human wait", "Minutes from the first job's creation to the last job's end.", "measured")
+    fig = Fig("Campaign runs: execution, queue and approval wait", "Minutes from the first job's creation to the last job's end.", "measured")
     fig.legend([(BLUE, "Jobs running"), (AQUA, "Runner queue between jobs"), (GRAY, "Waiting for the approval")])
-    hbars(fig, [{"label": g["version"], "total": f"{(g['execution_s'] + g['queue_s'] + g['human_wait_s']) / 60:.1f}", "parts": [
-        (g["execution_s"] / 60, BLUE, "running"), (g["queue_s"] / 60, AQUA, "queue"), (g["human_wait_s"] / 60, GRAY, "approval")]} for g in camp],
+    hbars(fig, [{"label": g["version"], "total": f"{(g['execution_s'] + g['queue_s'] + g['approval_wait_s']) / 60:.1f}", "parts": [
+        (g["execution_s"] / 60, BLUE, "running"), (g["queue_s"] / 60, AQUA, "queue"), (g["approval_wait_s"] / 60, GRAY, "approval")]} for g in camp],
         lambda v: f"{v:.1f} min", ticks=True, unit="min")
     return Figure("campaign-time", "Campaign time by kind", fig.finish("GitHub Actions job times, snapshot of 2026-12-23", [
         "The bars add up job times, so they differ from the run's wall time by the seconds between jobs or by jobs that overlap."]),
         [["version", "running, s", "queue, s", "approval wait, s", "wall, s", "conclusion"]] + [
-            [g["version"], g["execution_s"], g["queue_s"], g["human_wait_s"], g["wall_s"], g["conclusion"]] for g in camp], "measured")
+            [g["version"], g["execution_s"], g["queue_s"], g["approval_wait_s"], g["wall_s"], g["conclusion"]] for g in camp], "measured")
 
 
 def rework(fs: list[dict], ci: dict) -> Figure:
-    fig = Fig("Calendar time from one attempt to the next", "Hours from the end of an attempt to the next dispatch.", "measured")
+    fig = Fig("Elapsed calendar time between attempts", "Hours on the calendar from the end of an attempt to the next dispatch. These are not hours worked.", "measured")
     hbars(fig, [{"label": f"{g['from'].split('-')[1]} to {g['to'].split('-')[1]}, {g['pull_requests_merged']} pull requests merged", "parts": [(g["hours"], BLUE, "")]}
                 for g in ci["gaps"]], lambda v: f"{v:.1f} h")
     cause = {f["version"]: f["editorial"] for f in fs}
-    return Figure("rework", "Rework between attempts", fig.finish("GitHub Actions and pull request times, snapshot of 2026-12-23", [
-        "Calendar time, not effort: it includes nights, unrelated work and waiting. Engineering time was not recorded.",
+    return Figure("rework", "Elapsed time between attempts", fig.finish("GitHub Actions and pull request times, snapshot of 2026-12-23", [
+        "It includes nights, unrelated work and waiting. Hours worked were never recorded, and cannot be derived from this.",
         "The interval before rc.5 includes the CI/CD optimization (0.8-75) and the financial control (0.8-74), not only the correction."]),
-        [["from", "to", "hours", "pull requests merged", "cause of the stop", "correction"]] + [
+        [["from", "to", "elapsed calendar hours (not hours worked)", "pull requests merged", "cause of the stop", "correction"]] + [
             [g["from"], g["to"], g["hours"], g["pull_requests_merged"], cause[g["from"]]["cause"], cause[g["from"]]["correction"]] for g in ci["gaps"]], "measured")
 
 
@@ -527,10 +590,10 @@ def ci_evolution(ci: dict) -> Figure:
     change = ts(ci["ci_change_at"])
     m = lambda sel, k: statistics.median(p[k] for p in sel) / 60
     days = sorted({p["t"].date() for p in full})
-    before = [p for p in full if p["t"] < change and p["t"] >= change - dt.timedelta(days=1)]
+    before = [p for p in full if p["t"] < change and not p["redesign_branch"]][-10:]
     after = [p for p in full if p["t"] >= change]
-    fig = Fig("CI time grew with the checks, then fell with the redesign", f"Successful runs of the ci workflow. Median full validation: {m(before, 'wall_s'):.1f} min on the "
-              f"last day before the change, {m(after, 'wall_s'):.1f} min after it.", "measured")
+    fig = Fig("CI time grew with the checks, then fell after the redesign", f"Successful runs of the ci workflow. Median full validation: {m(before, 'wall_s'):.1f} min in the "
+              f"last {len(before)} runs before the redesign, {m(after, 'wall_s'):.1f} min in the {len(after)} runs after it.", "measured")
     fig.legend([(BLUE, "Full validation, one dot per run"), (AQUA, "Light lane (records or text only)"), (INK, "Daily median, full validation")])
     left, right, h = MARGIN + 44, W - MARGIN - 10, 170
     X = lambda t: left + (right - left) * (t - d0).total_seconds() / (d1 - d0).total_seconds()
@@ -554,16 +617,22 @@ def ci_evolution(ci: dict) -> Figure:
         for i in range(0, (d1 - d0).days, 2):
             t = d0 + dt.timedelta(days=i)
             fig.text(X(t), base + 16, f"{t:%b} {t.day}", SMALL, color=MUTED)
-        fig.y = base + 42
+        if key == "wall_s":
+            for d in days:
+                n = sum(p["t"].date() == d for p in full)
+                fig.text(X(dt.datetime.combine(d, dt.time(), dt.UTC)) + 3, base + 32, f"n={n}", 10, color=MUTED)
+        fig.y = base + 48
     fig.y -= 20
     q = statistics.median(c["queue_s"] for c in ci["ci"])
-    table = [["date (UTC)", "lane", "runs", "median wall, min", "median runner, min", "median queue per job, s"]]
+    table = [["date (UTC)", "lane", "runs (n)", "median wall, min", "shortest wall, min", "longest wall, min", "median runner, min", "median queue per job, s"]]
     for d, lane in sorted({(p["t"].date(), p["lane"]) for p in pts}):
         sel = [p for p in pts if p["t"].date() == d and p["lane"] == lane]
-        table.append([str(d), lane, len(sel), round(m(sel, "wall_s"), 1), round(m(sel, "runner_s"), 1), round(m(sel, "queue_s") * 60, 1)])
+        table.append([str(d), lane, len(sel), round(m(sel, "wall_s"), 1), round(min(p["wall_s"] for p in sel) / 60, 1), round(max(p["wall_s"] for p in sel) / 60, 1), round(m(sel, "runner_s"), 1), round(m(sel, "queue_s") * 60, 1)])
     return Figure("ci-evolution", "CI/CD evolution", fig.finish(f"GitHub Actions, {len(pts)} successful ci runs, snapshot of 2026-12-23", [
         f"GitHub-hosted runners. Queue is not the bottleneck: the median job waited {q:.0f} s. Failed and cancelled runs are in the effort table, not here.",
-        "The set of checks changed over the period, so runs of different days did not do the same work: the difference is not a pure speed-up."]), table, "measured")
+        "The set of checks changed over the period, so runs of different days did not do the same work: this is an observation, not a controlled test.",
+        "n is the number of successful full runs that day; a median of few runs is weak. The redesign's own branch is drawn, but is left out of the last-ten figure.",
+        "The acceptance record of 0.8-75 gives 20.2 min for its own choice of ten runs."]), table, "measured")
 
 
 def run_figures(f: dict, booked: dict | None) -> list[Figure]:

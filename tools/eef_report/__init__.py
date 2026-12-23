@@ -5,5 +5,5 @@ evidence of a campaign, verifies its checksums, and writes derived files to a se
 Original files are never modified. No cloud call and no network. See README.md.
 """
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAME = "pdr-eef-derived-report"

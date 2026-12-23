@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="353" viewBox="0 0 960 353" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
-<title>Campaign runs: execution, queue and human wait</title>
+<title>Campaign runs: execution, queue and approval wait</title>
 <desc>Minutes from the first job's creation to the last job's end. Evidence class: measured.</desc>
 <rect width="960" height="353" fill="#ffffff"/>
-<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Campaign runs: execution, queue and human wait</text>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Campaign runs: execution, queue and approval wait</text>
 <rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
 <circle cx="859.5" cy="29" r="4" fill="#257de0"/>
 <text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>

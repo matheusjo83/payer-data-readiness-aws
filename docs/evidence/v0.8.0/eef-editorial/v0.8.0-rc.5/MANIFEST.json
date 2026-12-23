@@ -1,27 +1,27 @@
 {
  "files": {
-  "cec.json": "b4ade8c4eda75898fa92a1438c1dc61826511b8e2cf4d31fbfd90cfb4a159a16",
-  "figures/architecture.svg": "d6a921aacaabc8478e58024bb05df31f5c5a36aa8ad0769e7c61b7448ead5a66",
+  "cec.json": "4b9ebca00853368c59dbf0b14c7d8fd336dbd0f318818b4f54a10c3003dbd07a",
+  "figures/architecture.svg": "8625bce3ebfe3e2d3abdb89d64f960ea6ec8202750e6c9143767097a525e4b38",
   "figures/cost-run.svg": "030cf995319922dda4f1fa48be7881f9818413c742a8fb60234f5604b8bd17c6",
   "figures/cost-service.svg": "526321ef135f16366eaada6f46add0960fcd05dff7b6783da3d4b06e87e4a6e2",
   "figures/coverage.svg": "884c00ffd1e453b0268b4bc2f0a76d2512fb15c2c9ccec2e6712224de83f84b5",
-  "figures/infrastructure.svg": "6579dd4a34ebabe7412ee0276b38a7e611d300a551f9e7211be65159fbbd882b",
-  "figures/memory.svg": "b1fec3324e8f4cf7aa1a545392a308b6c21d6745cb412ec9d5ed21450cd205f7",
-  "figures/steps.svg": "5503188cfc39a10d8bd6dd10699ffde81665f96f080bebf64ab64f7fa2511e56",
-  "figures/timeline.svg": "6727b2737a878df0308ba72ec8e84e1be211bcd2ffdf10fcdf6111b0914b6575",
-  "report.html": "f5d9e32f26be9e608de92cf2639d187f0bc833a5fc5deef471f5bbd83bc9f0dc",
-  "tables/architecture.csv": "d777552eb2531658dd94a4214dde90d176322fb6bf79abcbba5fbbef6d6c6cee",
+  "figures/infrastructure.svg": "8abfc8d5192dbdf47612a2a3f783032108f356310b1d28efb0fd8eb281814b91",
+  "figures/memory.svg": "63b9c4e232f582416727ade3fb60bf31f89c21c9f5272766f2a7ec3ca74a7342",
+  "figures/steps.svg": "f6f47fdd7de545c03141f36d6268e74aaf551ca816a548af438a2796ba74ebbc",
+  "figures/timeline.svg": "636cfd5d7feb212325baf078a38581588f2f98ae6ed0748fd11cec7ed542a336",
+  "report.html": "d1e709506ec32685bfd328af4afc1563cfd46717ee873e2b11468beca69cba52",
+  "tables/architecture.csv": "9602b1781b488374dac1a6394d852b3d80f613585e41c7d9e171a3b3724d0a02",
   "tables/cost-run.csv": "352294ba57c6cef1dc302e3d0b6ec5dea4d2073382686485e376e242f26b7dfe",
-  "tables/cost-service.csv": "b61cd1a1dd7cd9a421d4444d0245a89e020bee120e5fa30af54289f410650174",
+  "tables/cost-service.csv": "6a90f9e2a07f91d94884476f07d9666241678f2974f34ec647d0d49d955c66ec",
   "tables/coverage.csv": "e16da459ee3746e8b3897f9ea38ff6540e05431a31bfea645a8aab13b8c2ffe0",
-  "tables/infrastructure.csv": "9d2b47f33fafed95a31a4043e40a79eb31521f8e2187faf536b5a4fdb5372d2f",
-  "tables/memory.csv": "7bb7f6762707a403e638373024c9582b3eda854541d82a8fb21d5c5af0e63432",
+  "tables/infrastructure.csv": "c220635aa41ffc02bf1cf803c9572fac7a864e5383b6f685f8b164d9e59f3e56",
+  "tables/memory.csv": "cc8056c06696bd24d9bcf082cc41e6b3555133c16e5c1f3404fb520a05461104",
   "tables/steps.csv": "79544fa6e339e702eef82f47da6a14497d188901eed3c41c5b88e5793b28712c",
   "tables/timeline.csv": "852747863122f2ffebae90c91afa465cbb7dcdd714cabc1cec7e362cf46e92f3"
  },
  "generator": {
   "name": "pdr-eef-derived-report",
-  "version": "1.0.0"
+  "version": "1.1.0"
  },
  "kind": "derived",
  "sources": [

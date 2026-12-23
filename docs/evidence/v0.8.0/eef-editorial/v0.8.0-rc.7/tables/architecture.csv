@@ -1,9 +1,9 @@
-component,state,evidence
+component or step,state,evidence
 prepare,exercised,succeeded
 lakehouse-full-refresh,exercised,succeeded
 smart-key-writer,exercised,succeeded
-legacy-cdc-refresh,not exercised,not run
-scale-benchmark,not exercised,not run
+legacy-cdc-refresh,"provisioned, not exercised",not run
+scale-benchmark,"provisioned, not exercised",not run
 seed,exercised,"ran, exit 0"
 pbm,exercised,"ran, exit 0"
 synthea,exercised,"ran, exit 0"
@@ -18,7 +18,9 @@ fhir-clients,exercised,"ran, exit 0"
 RDS: legacy source,exercised,"seeded, read by CDC"
 RDS: DuckLake catalog,exercised,used by the loads and dbt
 S3: inputs,exercised,"8 files, 226 MB"
-S3: lakehouse,exercised,"1,207 MB published"
+S3: lakehouse,exercised,"1,207 MB of step output"
 S3: evidence,exercised,exported and verified
-Secrets: SMART keys,exercised,client keys written
-"API, dashboard, SMART flows",not exercised,not run in C1
+Secrets: SMART client keys,exercised,written by fhir-clients
+Task definitions: workload,exercised,tasks started from pipeline and smart-clients
+Task definitions: SMART flows,"provisioned, not exercised","6 provisioned, none started"
+API and dashboard services,not provisioned,not in the C1 plan

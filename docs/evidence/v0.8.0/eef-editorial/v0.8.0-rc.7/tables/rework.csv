@@ -1,4 +1,4 @@
-from,to,hours,pull requests merged,cause of the stop,correction
+from,to,elapsed calendar hours (not hours worked),pull requests merged,cause of the stop,correction
 v0.8.0-rc.1,v0.8.0-rc.2,27.53,9,a Terraform rule refused the candidate's version format,version rule; recovery path
 v0.8.0-rc.2,v0.8.0-rc.3,4.5,5,our own IAM deny refused tags written at creation,tag condition (ADR 0015)
 v0.8.0-rc.3,v0.8.0-rc.4,44.64,10,IAM: the provider's own validation call was not allowed,"the action, for deploy and cleanup"

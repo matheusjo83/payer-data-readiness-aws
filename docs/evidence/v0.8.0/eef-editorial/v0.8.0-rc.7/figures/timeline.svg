@@ -15,7 +15,7 @@
 <rect x="398.3" y="90" width="12" height="12" fill="#f47230" rx="2"/>
 <text x="416.3" y="100" font-size="12" fill="#666666">Checks, evidence and audit</text>
 <rect x="604.3" y="90" width="12" height="12" fill="#b4b4b4" rx="2"/>
-<text x="622.3" y="100" font-size="12" fill="#666666">Waiting for a person</text>
+<text x="622.3" y="100" font-size="12" fill="#666666">Waiting for the approval</text>
 <line x1="210" y1="122" x2="210" y2="520" stroke="#e7e7e7" stroke-width="1"/>
 <line x1="404.6" y1="122" x2="404.6" y2="520" stroke="#e7e7e7" stroke-width="1"/>
 <line x1="599.1" y1="122" x2="599.1" y2="520" stroke="#e7e7e7" stroke-width="1"/>

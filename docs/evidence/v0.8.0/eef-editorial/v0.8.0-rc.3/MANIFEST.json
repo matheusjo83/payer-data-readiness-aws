@@ -1,21 +1,21 @@
 {
  "files": {
-  "cec.json": "9a821e9e013a2fe31e6b34bc6f8fe190b107ee3a1558bc8c910edbc6c6e698ae",
-  "figures/architecture.svg": "dd75e89cb72c3561169b9e0c946f0f6cbc5134242291d8bcad60be17dbfb8d95",
+  "cec.json": "d960b48063c57f176a1c186341ed1fb36606232ec205acd1d5ad59d7bdd47faf",
+  "figures/architecture.svg": "c4477409b8866265a5942ba6cbff41df8a3870f241d2dd90587c01f8f0e1c5a9",
   "figures/cost-run.svg": "6c01a894b276072bce747a83581ae236fe86cadb010b144cba233d2290a077a1",
   "figures/coverage.svg": "13f4a8b5bcf0ea1fd64efb5a75650b0718d3f42e07e9a90693062813d92e3203",
-  "figures/infrastructure.svg": "372d07dde240d53d273903e936281c3ea4ffc0991431dee3b180ade07660c538",
-  "figures/timeline.svg": "c525fedc8a6f4cad27de7656630e729db0a3a38e87fbe98567bfd0476ed9810a",
-  "report.html": "ff0b1668d16c79537c2f96d4bad4ac74133b3469e7070246bf38fd58751c9482",
-  "tables/architecture.csv": "0179c53956ca4d2b0c658d6bfa314fb09db318660c028c93bcdef7c8ca50098d",
+  "figures/infrastructure.svg": "393e34d329e06c8a067d36a8fbddc3dbd63675fb8dab5269b34cd2137615422f",
+  "figures/timeline.svg": "9a85143a8a43d0ab7edb60edde8a495c24418f89ebaafd7fe2a83714259f1351",
+  "report.html": "dc671d28a58d924429391f4f889022d0de47acf713ab6275aa946c2f77aceb69",
+  "tables/architecture.csv": "3ce9fc253ef4177b88fe578de9d432f403fda02af79ec4cadad64645049d70f6",
   "tables/cost-run.csv": "8caad98c83f6d3d2c35e96140f6174d855b0616bd5bdf17382156994a5420bcd",
   "tables/coverage.csv": "43eb19da66eb8315fba2c2f021eff453243add55540b8eaab84f7aa78f628391",
-  "tables/infrastructure.csv": "a3cab0822ebf1515f3b10d39f208adebbefe7bb40540880b4fe34de1f2c08481",
+  "tables/infrastructure.csv": "1d222c531be9da40041e029ebb60646d0f1252c8e5a8321a5129760a997b6d2d",
   "tables/timeline.csv": "c83e88b1e9b43e7eb76bc86fc92d1f86d438829f5fcf728449a62cdf9824f562"
  },
  "generator": {
   "name": "pdr-eef-derived-report",
-  "version": "1.0.0"
+  "version": "1.1.0"
  },
  "kind": "derived",
  "sources": [

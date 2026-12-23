@@ -1,6 +1,6 @@
-step,"peak RSS, MB","task memory, MiB"
-seed,74.2,16384
-pbm,50.8,16384
-synthea,29.0,16384
-synthea,29.2,16384
-synthea,29.1,16384
+step,"peak process RSS, MiB","task memory, MiB",RSS as % of task memory
+seed,74.2,16384,0.5
+pbm,50.8,16384,0.3
+synthea,29.0,16384,0.2
+synthea,29.2,16384,0.2
+synthea,29.1,16384,0.2

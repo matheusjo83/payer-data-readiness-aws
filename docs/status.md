@@ -5,7 +5,7 @@ Last updated: 2026-12-23.
 ## Now
 
 - **Released:** v0.1.0 to v0.7.0. v0.8.0 is not released.
-- **C1-smoke passed in AWS on 2026-12-22**, on the seventh candidate, v0.8.0-rc.7: 11 tasks, dbt 396 passed, 6 warnings, 0 errors, 58 of
+- **C1-smoke passed in AWS on 2026-12-22**, on the seventh candidate, v0.8.0-rc.7: 11 tasks, dbt 319 of 325 tests passed, 6 warned, 0 failed, 58 of
   58 required indicators, everything removed ([record](evidence/v0.8.0/c1-rc7-execution-1.md), D-109). The first six stopped, each with a
   recorded cause ([seven attempts](evidence/v0.8.0/c1-seven-attempts.md)).
 - **Cost:** C1 booked USD 1.02 of USD 4.00 (estimates). Billed so far: USD 0.41 for rc.3 and rc.4, provisional; rc.5 to rc.7 pending.

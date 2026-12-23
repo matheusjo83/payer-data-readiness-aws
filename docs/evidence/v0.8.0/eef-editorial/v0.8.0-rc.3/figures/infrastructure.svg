@@ -37,10 +37,10 @@
 <path d="M290,241 h155.8 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-155.8 z" fill="#00b894"><title>CloudWatch log groups, created: 12</title></path>
 <text x="455.8" y="249" font-size="9.5" fill="#666666">12</text>
 <text x="295" y="260" font-size="9" fill="#666666">not recorded per resource</text>
-<text x="280" y="291" font-size="12.5" fill="#191919" text-anchor="end">ECS cluster and tasks</text>
-<path d="M290,272 h129.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-129.2 z" fill="#257de0"><title>ECS cluster and tasks, planned: 10</title></path>
+<text x="280" y="291" font-size="12.5" fill="#191919" text-anchor="end">ECS cluster and task definitions</text>
+<path d="M290,272 h129.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-129.2 z" fill="#257de0"><title>ECS cluster and task definitions, planned: 10</title></path>
 <text x="429.2" y="280" font-size="9.5" fill="#666666">10</text>
-<path d="M290,283 h129.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-129.2 z" fill="#00b894"><title>ECS cluster and tasks, created: 10</title></path>
+<path d="M290,283 h129.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-129.2 z" fill="#00b894"><title>ECS cluster and task definitions, created: 10</title></path>
 <text x="429.2" y="291" font-size="9.5" fill="#666666">10</text>
 <text x="295" y="302" font-size="9" fill="#666666">not recorded per resource</text>
 <text x="280" y="333" font-size="12.5" fill="#191919" text-anchor="end">Secrets Manager</text>

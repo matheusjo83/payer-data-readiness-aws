@@ -665,7 +665,9 @@
   "Database and per-task CloudWatch metrics are not collected (no role holds GetMetricData).",
   "Historical controls are referenced, not observed in this run.",
   "Offline conformance shows the document follows the contract; it does not show the collectors work in a real run.",
-  "Retrospective document: derived from the original one, which is unchanged. The outcome, the classification and the count of required indicators are the original ones."
+  "Retrospective document: derived from the original one, which is unchanged. The outcome, the classification and the count of required indicators are the original ones.",
+  "quality.dbt_summary counts dbt results, not only tests: 402 results are 325 tests (319 passed, 6 warned) and 77 models and seeds built.",
+  "performance.memory_peak_mb is the peak RSS, in MiB, of the largest process of each step, not the container's total."
  ],
  "metrics": [
   {
@@ -2837,7 +2839,7 @@
  "provenance": {
   "generator": {
    "name": "pdr-eef-derived-report",
-   "version": "1.0.0"
+   "version": "1.1.0"
   },
   "sources": [
    {

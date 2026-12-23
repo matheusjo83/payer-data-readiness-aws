@@ -1,24 +1,26 @@
-component,state,evidence
+component or step,state,evidence
 prepare,failed,failed
-lakehouse-full-refresh,not exercised,not run
-smart-key-writer,not exercised,not run
-legacy-cdc-refresh,not exercised,not run
-scale-benchmark,not exercised,not run
-seed,failed,failed
-pbm,not exercised,not reached
-synthea,not exercised,not reached
-cdc-sync,not exercised,not reached
-load-fhir,not exercised,not reached
-load-pbm,not exercised,not reached
-load-terminology,not exercised,not reached
-views-check,not exercised,not reached
-dbt-build,not exercised,not reached
-dbt-coverage,not exercised,not reached
-fhir-clients,not exercised,not reached
-RDS: legacy source,not exercised,no use shown
-RDS: DuckLake catalog,not exercised,no use shown
-S3: inputs,not exercised,no use shown
-S3: lakehouse,not exercised,no use shown
+lakehouse-full-refresh,"provisioned, not exercised",not run
+smart-key-writer,"provisioned, not exercised",not run
+legacy-cdc-refresh,"provisioned, not exercised",not run
+scale-benchmark,"provisioned, not exercised",not run
+seed,failed,started and failed
+pbm,step not started,not started
+synthea,step not started,not started
+cdc-sync,step not started,not started
+load-fhir,step not started,not started
+load-pbm,step not started,not started
+load-terminology,step not started,not started
+views-check,step not started,not started
+dbt-build,step not started,not started
+dbt-coverage,step not started,not started
+fhir-clients,step not started,not started
+RDS: legacy source,"provisioned, not exercised",no use recorded
+RDS: DuckLake catalog,"provisioned, not exercised",no use recorded
+S3: inputs,"provisioned, not exercised",no use recorded
+S3: lakehouse,"provisioned, not exercised",no use recorded
 S3: evidence,exercised,exported and verified
-Secrets: SMART keys,not exercised,no use shown
-"API, dashboard, SMART flows",not exercised,not run in C1
+Secrets: SMART client keys,"provisioned, not exercised",no use recorded
+Task definitions: workload,exercised,tasks started from pipeline
+Task definitions: SMART flows,"provisioned, not exercised","6 provisioned, none started"
+API and dashboard services,not provisioned,not in the C1 plan

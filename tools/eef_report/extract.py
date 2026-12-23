@@ -24,6 +24,11 @@ CREATED = re.compile(r"(?:^|\.)((?:aws|terraform)_\w+)\.[\w-]+(?:\[[^\]]*\])?: C
 REMOVED = re.compile(r"(?:^|\.)((?:aws|terraform)_\w+)\.[\w-]+(?:\[[^\]]*\])?: Destruction complete")
 
 
+# Fixed names in the Terraform code ("pipeline", "legacy"), for the components the architecture figure lists.
+NAMED = re.compile(r"\.(aws_ecs_task_definition|aws_sfn_state_machine|aws_db_instance|aws_s3_bucket|aws_secretsmanager_secret)"
+                   r'\.this\["([a-z0-9-]+)"\]: Creation complete')
+
+
 class ChecksumMismatch(Exception):
     pass
 
@@ -127,7 +132,10 @@ def attempt_facts(spec: dict, root: Path, github: Path | None) -> tuple[dict, di
              "inventory_before_cleanup": ind.get("infra.observed.by_kind", {}).get("value"),
              "residual_at_audit": ind.get("audit.residual_count", {}).get("value"), "recovery_verdict": None}
     if spec.get("apply_log"):
-        infra["created"] = _count(CREATED, src.read(spec["apply_log"]).read_text())
+        log = src.read(spec["apply_log"]).read_text()
+        infra["created"], infra["created_names"] = _count(CREATED, log), {}
+        for kind, name in sorted(NAMED.findall(workload_facts.ANSI.sub("", log))):
+            infra["created_names"].setdefault(kind, []).append(name)
     elif out["stages"].get("deploy") != "success" and infra["planned"] is None:
         infra["created"] = {}  # the plan itself failed: Terraform created nothing
     if spec.get("destroy_log"):

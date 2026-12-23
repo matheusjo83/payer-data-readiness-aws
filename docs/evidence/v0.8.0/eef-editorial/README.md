@@ -1,6 +1,6 @@
 # Derived EEF reports of the C1 campaign
 
-Made on 2026-12-23 by [`tools/eef_report`](../../../../tools/eef_report/README.md) 1.0.0, offline, from the preserved evidence of the seven
+Made on 2026-12-23 by [`tools/eef_report`](../../../../tools/eef_report/README.md) 1.1.0, offline, from the preserved evidence of the seven
 C1-smoke attempts. These are **derived documents**. The original packages, manifests and checksums are unchanged.
 
 - [v0.8.0-rc.7](v0.8.0-rc.7/report.html): the reference report, with the history, effort, cost and CI/CD sections.
@@ -22,7 +22,7 @@ version and the SHA-256 of every source. `facts/` holds the extracted values. Do
 | Tests | [before](../campaigns/C1-smoke/rc.7-run-51197284240/campaign-report/evidence/results/eef/chart-tests.svg) | [after](v0.8.0-rc.7/figures/dbt-warnings.svg) | dbt results and each warning |
 
 New: infrastructure planned, created and removed; FHIR volume; rows loaded; memory; cost by service and by attempt; indicator
-coverage; the seven attempts; rework; CI/CD evolution; campaign time split into execution, queue and human wait.
+coverage; the seven attempts; rework; CI/CD evolution; campaign time split into execution, queue and approval wait.
 
 ## Gaps
 
@@ -45,5 +45,10 @@ recorded; only the final verdict (clean) was.
 
 - Estimated cost by service (USD 0.089) uses measured quantities at list price. It leaves out S3, logs, transfer and KMS, and has no
   contingency. It does not replace the booked USD 0.20.
-- Calendar time between attempts is not effort.
+- Elapsed time between attempts, approval waits and pull request times are calendar time, **not hours worked**. Human effort was not measured.
+- dbt's 402 results are 325 tests (319 passed, 6 warned) and 77 models and seeds built. The original report calls all of them tests.
+- Memory is the peak RSS of the largest process of a step, in MiB. The container's total was not available and is at least that much.
+- Three counts differ on purpose: Terraform resources (130), AWS objects found by tag (48, without task records), and components exercised
+  (10 of 13 provisioned). The API and dashboard services were not provisioned in C1; the SMART flows only had task definitions.
+- CI/CD medians are observations with their sample size, not a controlled test: the set of checks changed over the period.
 - C1 is one execution at 1x: no variance, no scale result. **NOT SHOWN EQUIVALENT** is unchanged.

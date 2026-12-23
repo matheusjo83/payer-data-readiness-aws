@@ -33,7 +33,7 @@
  },
  "generator": {
   "name": "pdr-eef-derived-report",
-  "version": "1.0.0"
+  "version": "1.1.0"
  },
  "indicators": {
   "audit.audited_clean": {
@@ -1031,6 +1031,44 @@
    "aws_vpc_security_group_egress_rule": 4,
    "aws_vpc_security_group_ingress_rule": 2,
    "terraform_data": 3
+  },
+  "created_names": {
+   "aws_db_instance": [
+    "catalog",
+    "legacy"
+   ],
+   "aws_ecs_task_definition": [
+    "pipeline",
+    "smart-api-check",
+    "smart-clients",
+    "smart-failure",
+    "smart-prior-auth",
+    "smart-provider-api",
+    "smart-publish",
+    "smart-security"
+   ],
+   "aws_s3_bucket": [
+    "evidence",
+    "input",
+    "lakehouse"
+   ],
+   "aws_secretsmanager_secret": [
+    "admin-patient-access",
+    "admin-provider-access",
+    "failure-check",
+    "gateway-patient-access",
+    "gateway-provider-access",
+    "payer-new-payer",
+    "payer-other-payer",
+    "providers"
+   ],
+   "aws_sfn_state_machine": [
+    "lakehouse-full-refresh",
+    "legacy-cdc-refresh",
+    "prepare",
+    "scale-benchmark",
+    "smart-key-writer"
+   ]
   },
   "inventory_before_cleanup": {
    "bucket": 3,

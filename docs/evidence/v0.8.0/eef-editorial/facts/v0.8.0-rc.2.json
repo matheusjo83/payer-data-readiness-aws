@@ -44,7 +44,7 @@
  },
  "generator": {
   "name": "pdr-eef-derived-report",
-  "version": "1.0.0"
+  "version": "1.1.0"
  },
  "indicators": {
   "audit.audited_clean": {
@@ -978,6 +978,13 @@
    "aws_vpc_security_group_egress_rule": 4,
    "aws_vpc_security_group_ingress_rule": 2,
    "terraform_data": 3
+  },
+  "created_names": {
+   "aws_s3_bucket": [
+    "evidence",
+    "input",
+    "lakehouse"
+   ]
   },
   "inventory_before_cleanup": {
    "bucket": 3,

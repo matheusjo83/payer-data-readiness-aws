@@ -18,8 +18,8 @@
 <text x="882" y="112" font-size="9.5" fill="#666666">1</text>
 <text x="295" y="123" font-size="9" fill="#666666">not recorded per resource</text>
 <text x="295" y="134" font-size="9" fill="#666666">not recorded per resource</text>
-<text x="280" y="165" font-size="12.5" fill="#191919" text-anchor="end">ECS cluster and tasks</text>
-<path d="M290,146 h582 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-582 z" fill="#257de0"><title>ECS cluster and tasks, planned: 1</title></path>
+<text x="280" y="165" font-size="12.5" fill="#191919" text-anchor="end">ECS cluster and task definitions</text>
+<path d="M290,146 h582 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-582 z" fill="#257de0"><title>ECS cluster and task definitions, planned: 1</title></path>
 <text x="882" y="154" font-size="9.5" fill="#666666">1</text>
 <text x="295" y="165" font-size="9" fill="#666666">not recorded per resource</text>
 <text x="295" y="176" font-size="9" fill="#666666">not recorded per resource</text>
