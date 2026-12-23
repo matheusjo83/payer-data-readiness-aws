@@ -1,4 +1,4 @@
-# Effort record: preparation of rc.8 (D-118, D-119)
+# Effort record: preparation of rc.8 (D-118 to D-120)
 
 EEF effort record, 2026-12-23, UTC. Labels: **measured** (git, GitHub, logs), **estimate**, **not measured**. Wall-clock times include waiting for CI and for the owner.
 
@@ -11,7 +11,9 @@ EEF effort record, 2026-12-23, UTC. Labels: **measured** (git, GitHub, logs), **
 | Review of D-119 written | 21:37 | measured |
 | Machine time: local build of the image, uncached layers | 1 min 43 s | measured |
 | Machine time: lifecycle simulation tests, 9 in parallel | 1 min 24 s | measured |
-| Owner's decisions in this preparation | 2 (D-118, D-119); D-119 was sent twice, the first time incomplete | measured |
+| `images` run, amd64 and arm64 in parallel | 5 min 9 s and 6 min 35 s | measured |
+| Machine time: two builds from zero, in parallel | 2 min 31 s | measured |
+| Owner's decisions in this preparation | 3 (D-118 to D-120); D-119 was sent twice, the first time incomplete | measured |
 | Engineering time and AI time | not separated | not measured |
 | AWS cost | USD 0.00 | measured: no AWS call |
 
