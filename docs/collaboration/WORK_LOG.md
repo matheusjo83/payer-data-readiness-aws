@@ -1726,3 +1726,23 @@ Figures are measured unless marked as estimates.
 - Found: the campaign kept no result per dbt node, no warnings and no coverage; they were lost with the logs. The smoke stage now records them, from an allowlist.
 - `tools/contract/compare_aws.py`: equal, different or inconclusive; the approved file is never written. rc.7's evidence: 402 nodes read, refused only for upstream v3.9.0 and its 525 macros.
 - D-117: review of the public material complete. No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (rc.8 authorization package, D-118, offline)
+
+- Reference commit 17f49f6, seven checks green. The three validations of v3.10.0 still hold: nothing in the pin, patches, adapters, images, infrastructure or inputs changed after them.
+- Found: `botocore` is not pinned in the pipeline image (0.8-106); the gate of execution 2 does not check the baseline comparison or the RDS version, so these are manual steps; two runs at the limits of their jobs would not fit the balance, so a 2 h limit on execution 1 is proposed.
+- Tried on rc.7's records after the publication barrier: the gate of execution 2 accepts them, and refuses them without the audit.
+- No AWS operation, tag, image publication or IAM change. USD 0.00.
+
+## 2026-12-23 — Claude Code (review of the rc.8 package, D-119, offline)
+
+- The 33 fixable High findings are 12 CVEs: none known to be exploited; the affected OpenSSL functions are used only by the `openssl` command, which C1 does not call.
+- `botocore` 1.45.7 to 1.45.8: files, dependencies and 13 captured requests compared; 58 tests pass with each. A constraints file, tried on a local copy, gives the validated package list. Not applied: the owner decides.
+- Package: 12 conditions for execution 2, one consolidated authorization, times, presence, safe stops. Backlog 0.8-106 updated, 0.8-107 and 0.8-108 added.
+- One local image built, none published. No AWS query or operation, tag, IAM, Terraform or workflow change. USD 0.00.
+
+## 2026-12-23 — Claude Code (rc.8 preparation closed, D-120, offline)
+
+- `images/pipeline/constraints.txt`: 72 validated versions; the build refuses a missing, extra or different package (three failing builds as proof). New test in `tests/test_images.py`.
+- `images` run 51446123978, dispatched once at 7f13745, both architectures: 191 packages equal to the validated ones, 54 checks, no Critical, no new High. amd64 image reproducible, also between GitHub and a local clean checkout.
+- Formal, temporary acceptance of the 12 CVEs. Equivalence, regression and the double local run not repeated. No AWS query or operation, tag, publication, IAM, Terraform or workflow change. USD 0.00.

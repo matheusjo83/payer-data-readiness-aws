@@ -22,7 +22,11 @@
 - **Done:** #122 merged on 2026-12-23: the C1 repeatability plan and the C2 design, planning only. C2 is not started.
 - **Done:** the barrier merged (#123). The review of the public artifacts and logs ended: no other exposure, no credential.
 - **Done offline (0.8-104):** an AWS run is compared with the approved baseline (`tools/contract/compare_aws.py`); the smoke stage records the exact values. Proved on rc.7's evidence.
-- **Next:** the owner reviews 0.8-104. Then the preparation of rc.8 needs the owner's authorization.
+- **Done:** 0.8-104 merged (#124).
+- **Prepared offline (D-118):** the [authorization package of rc.8](../evidence/v0.8.0/rc8-authorization-package.md), draft pull request, rc.8 `proposed`. No tag, image or AWS operation.
+- **D-119 applied:** the 12 conditions of execution 2, the [security review](../evidence/v0.8.0/rc8-security-review.md), the consolidated authorization with times and stop points, the [effort record](../evidence/v0.8.0/effort-record-rc8.md).
+- **D-120 applied:** the Python versions of the pipeline image are fixed (0.8-106) and proved equal to the validated ones; the 12 High CVEs are [accepted](../evidence/v0.8.0/rc8-accepted-vulnerabilities.md) for the two executions of rc.8 only.
+- **Next:** the owner's merge of #125. Then, each with its own authorization: the bill of rc.5 to rc.7, the operational authorization (package, section 6.4), later execution 2. rc.8 stays `proposed`.
 - **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
 
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)

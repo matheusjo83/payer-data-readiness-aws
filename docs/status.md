@@ -14,6 +14,7 @@ Last updated: 2026-12-23.
 - **Not shown:** equivalence on AWS (NOT SHOWN EQUIVALENT), repetition, scale, incremental CDC, the API, the dashboard, the SMART flows.
 - **Upstream v3.10.0** adopted offline, merged in #121: matrix 6 of 6, regression passed with one accepted change, C1 twice in local containers, C1 baseline approved (D-116) ([results](18-upstream-v3.10.0-impact.md#7-implementation-log-and-differences-d-110), D-110). v3.9.0 and
   rc.7 stay as the historical baseline.
+- **Prepared:** the [authorization package of rc.8](evidence/v0.8.0/rc8-authorization-package.md) (D-118 to D-120), two C1 executions on v3.10.0; `proposed`, not authorized.
 - **Needs a separate approval:** the C1 repetition, C2, C3, C4, release v0.8.0.
 
 The history below is kept as written at each date.

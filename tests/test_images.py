@@ -60,3 +60,22 @@ class ImagesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_pipeline_python_packages_are_all_fixed(self):
+        """0.8-106 (D-120): exact versions only, the adapters' own pins repeated, and a build that refuses
+        any package that is missing, extra or at another version."""
+        folder = ROOT / "images" / "pipeline"
+        lines = [l for l in (folder / "constraints.txt").read_text().splitlines() if not l.startswith("#")]
+        for line in lines:
+            self.assertRegex(line, r"^[A-Za-z0-9._-]+==[A-Za-z0-9.+!]+$")
+        fixed = dict(l.split("==") for l in lines)
+        self.assertEqual(len(fixed), len(lines))
+        for name in ("botocore", "s3transfer", "urllib3", "jmespath", "python-dateutil"):
+            self.assertIn(name, fixed)
+        for line in (folder / "requirements.txt").read_text().splitlines():
+            if line and not line.startswith("#"):
+                self.assertIn(line, lines)
+        install = next(l for l in (folder / "Dockerfile").read_text().replace("\\\n", " ").splitlines() if "pip install" in l)
+        self.assertIn("-c /tmp/constraints.txt", install)
+        self.assertIn("pip check", install)
+        self.assertIn("grep -v '^#' /tmp/constraints.txt | diff - /tmp/installed.txt", install)
