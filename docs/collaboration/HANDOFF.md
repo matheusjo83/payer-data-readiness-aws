@@ -7,8 +7,8 @@
 - Branch `upstream-v3.10.0`, pull request #121 (D-74, D-110). Offline; no AWS call, IAM change, tag or image publication.
 - Separate delivery, planning only: branch `c2-design`, the C1 repeatability plan and the C2 design.
 - Found on the way: the adapted side of the equivalence matrix had not run since 2026-12-12 (0.8-98, fixed). Cause of 0.8-09 established; its proposal waits for the owner.
-- **Open, first:** three equivalence matrices, none passed as a whole ([summary](../evidence/v0.8.0/equivalence-51345476082.md)). Open causes: the CARIN validator on arm64, and
-  whether the leftover export files came from the race shown there. No further full matrix without the owner. No retry, tolerance or exclusion was added.
+- **History:** the first three equivalence matrices failed, each for a recorded cause ([summary](../evidence/v0.8.0/equivalence-51345476082.md)). The matrix with method 2 passed, below. Still unknown: why
+  the CARIN validator stopped once on arm64 (27 of 27 repetitions passed). No retry, tolerance or exclusion was added.
 - **Done (D-111, D-112):** both targeted tests ran once; method 2 of the matrix is implemented and tested offline ([record](../evidence/v0.8.0/equivalence-method-2.md)).
 - **Done, consolidated validation at `776a493`** ([record](../evidence/v0.8.0/final-validation-776a493.md)): the matrix with method 2 passed, 6 of 6. The regression **failed**: 0 regressions,
   1 pending (size of the Parquet files; the only reference control had the same value as the v3.10.0 run).
