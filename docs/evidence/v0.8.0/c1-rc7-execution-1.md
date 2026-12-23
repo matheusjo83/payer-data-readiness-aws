@@ -81,5 +81,6 @@ USD 2.98. rc.7 is closed as `consumed`.
 | Owner-only folder, and a sealed archive with its checksum | every stage artifact, task logs, state machine histories, IAM validation, publication, go/no-go, independent audit |
 | GitHub Actions | the run's artifacts, 90 days |
 
-The EEF report leaves some fields as "unavailable": what was provisioned and removed per resource, the dataset section, the dbt
-version. They are gaps of the report, already in the editorial backlog (0.8-57 to 0.8-61), not missing C1 indicators.
+The EEF report shows the version as "unknown" (0.8-58) and leaves some fields as "unavailable": what was provisioned and removed per
+resource (0.8-60), the dataset section, the dbt version and the FHIR resource counts (0.8-96). They are gaps of the report, kept in the
+editorial backlog; they are not missing required C1 indicators, and the original evidence stays as it is.
