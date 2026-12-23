@@ -16,6 +16,11 @@ on:
       - tools/security/**
       - .github/workflows/images.yml
   workflow_dispatch:
+    inputs:
+      c1_contract:
+        description: Also run the C1 workload twice in the amd64 image (simulation, before a candidate)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -81,3 +86,22 @@ jobs:
           name: images-${{ matrix.arch }}
           path: out/
           retention-days: 30
+      # 0.8-94, D-110: on request only. The C1 workload in the image built above, from the task definitions
+      # alone (R-1), twice, in separate environments; fails if the exact values differ. A simulation (no
+      # AWS call), and a proposal: no program approves its values. amd64 is the campaign's architecture.
+      - name: C1 workload twice from the rendered contract
+        if: matrix.arch == 'amd64' && inputs.c1_contract
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q --disable-pip-version-check -r tools/requirements-dev.txt
+          tools/terraform/install.sh > /dev/null
+          export PATH="$PWD/.tools/bin:$RUNNER_TEMP/venv/bin:$PATH"
+          python tools/contract/pair.py --out c1-contract --images out/images.json \
+            --reference docs/evidence/v0.8.0/eef-editorial/facts/v0.8.0-rc.7.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always() && matrix.arch == 'amd64' && inputs.c1_contract
+        with:
+          name: c1-contract
+          path: c1-contract/
+          if-no-files-found: error
+          retention-days: 90

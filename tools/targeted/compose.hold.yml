@@ -1,0 +1,8 @@
+# D-111, targeted test only: the Provider Access gateway through tools/targeted/hold_gateway.py. Used after the
+# other compose files of the adapted side, never by the equivalence matrix.
+services:
+  fhir-gateway:
+    command: ["python", "-I", "/opt/pdr/hold_gateway.py", "--port", "8080"]
+    volumes:
+      - ${PDR_HOLD_SRC:?}:/opt/pdr/hold_gateway.py:ro
+      - ${PDR_HOLD_HOST_DIR:?}:/run/pdr-hold

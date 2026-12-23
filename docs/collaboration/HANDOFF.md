@@ -1,5 +1,25 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-23 (Claude Code, upstream v3.10.0 adopted offline)
+
+**Start here:** this checkpoint, then [document 18, section 7](../18-upstream-v3.10.0-impact.md#7-implementation-log-and-differences-d-110).
+
+- Branch `upstream-v3.10.0`, pull request #121 (D-74, D-110). Offline; no AWS call, IAM change, tag or image publication.
+- Separate delivery, planning only: branch `c2-design`, the C1 repeatability plan and the C2 design.
+- Found on the way: the adapted side of the equivalence matrix had not run since 2026-12-12 (0.8-98, fixed). Cause of 0.8-09 established; its proposal waits for the owner.
+- **History:** the first three equivalence matrices failed, each for a recorded cause ([summary](../evidence/v0.8.0/equivalence-51345476082.md)). The matrix with method 2 passed, below. Still unknown: why
+  the CARIN validator stopped once on arm64 (27 of 27 repetitions passed). No retry, tolerance or exclusion was added.
+- **Done (D-111, D-112):** both targeted tests ran once; method 2 of the matrix is implemented and tested offline ([record](../evidence/v0.8.0/equivalence-method-2.md)).
+- **Done, consolidated validation at `776a493`** ([record](../evidence/v0.8.0/final-validation-776a493.md)): the matrix with method 2 passed, 6 of 6. The regression **failed**: 0 regressions,
+  1 pending (size of the Parquet files; the only reference control had the same value as the v3.10.0 run).
+- **Done, regression method 2 (D-113)**, offline ([record](../evidence/v0.8.0/regression-method-2.md)): five judging controls per side, the rule, its calibration, the Parquet investigation.
+- **D-114:** that memory increase is accepted for C1 only, up to 1.5 times v3.9.0 per operation and side. Before C2: 0.8-101 (memory at 1x, 10x, 30x) and 0.8-102 (performance gates).
+- **Done:** the regression with method 2 passed at `947f6bf`, one run ([record](../evidence/v0.8.0/regression-51410989139.md)). 79 measurements are inconclusive: no evidence of equal performance.
+- **Done (D-115):** C1 twice in local containers at `af30e64`, one dispatch: passed, exact values equal ([record](../evidence/v0.8.0/c1-local-51414317898.md)). Simulated, not AWS evidence.
+- **Done (D-116):** that baseline is approved, `tools/contract/c1-expected.json`, bound to v3.10.0 and the inputs; the sanitizer is corrected (0.8-103) and proved on the existing artifacts.
+- **Next:** the owner merges #121. Then #122 is updated on the new `main`, checked to be planning only, and presented. Before rc.8: 0.8-104.
+- **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
+
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)
 
 **Start here:** this checkpoint, then the [derived reports](../evidence/v0.8.0/eef-editorial/README.md).

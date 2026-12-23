@@ -3,7 +3,9 @@
 
 Each distinct value is replaced by a stable placeholder (`<account-1>`, `<arn-2>`, ...), the same
 for the same value across all files of one run, so a sanitized log stays readable; the counts per
-kind go into the evidence. Upstream's own redaction runs first and is not changed.
+kind go into the evidence. JSON stays JSON (0.8-103): in a JSON document, or a line that is one, each
+string is decoded, sanitized and encoded again, also JSON inside a string, and an account ID written as
+a number becomes a string. Nothing else in the file changes, not even its layout. Upstream's own redaction runs first and is not changed.
 
     python tools/security/sanitize.py FILE_OR_DIR... [--report sanitize.json]   (in place)
 """
@@ -12,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -19,6 +22,21 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.security.patterns import REPLACE
+
+TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?')
+AFTER_NAME = re.compile(r"\s*:")
+SECRET_NAME = re.compile(r"(?i)(?:aws_?)?(?:secret_?access_?key|session_?token)")
+
+
+def is_json(text: str) -> bool:
+    """An object or an array: a bare word or number is ordinary text."""
+    if not text.lstrip().startswith(("{", "[")):
+        return False
+    try:
+        json.loads(text)
+    except (ValueError, RecursionError):
+        return False
+    return True
 
 
 class Sanitizer:
@@ -33,11 +51,44 @@ class Sanitizer:
             self.placeholders[key] = f"<{kind}-{n}>"
         return self.placeholders[key]
 
+    def _masked(self, kind: str, value: str) -> str:
+        self.counts[kind] += 1
+        return self._placeholder(kind, value)
+
     def text(self, text: str) -> str:
+        if is_json(text):
+            return self._json(text)
+        out, plain = [], []
+        for line in text.splitlines(keepends=True):
+            if is_json(line):
+                out += [self._plain("".join(plain)), self._json(line)]
+                plain = []
+            else:
+                plain.append(line)
+        return "".join([*out, self._plain("".join(plain))])
+
+    def _json(self, text: str) -> str:
+        name = None  # the last string that was the name of a member
+
+        def token(m):
+            nonlocal name
+            raw = m.group(0)
+            if raw[0] != '"':
+                return f'"{self._masked("account", raw)}"' if REPLACE["account"][0].fullmatch(raw) else raw
+            value, named = json.loads(raw, strict=False), name
+            name = value if AFTER_NAME.match(text, m.end()) else None
+            if named and SECRET_NAME.fullmatch(named) and re.fullmatch(r"[A-Za-z0-9/+=]{16,}", value):
+                clean = self._masked("secret", value)
+            else:
+                clean = self.text(value)
+            return raw if clean == value else json.dumps(clean, ensure_ascii=raw.isascii())
+
+        return TOKEN.sub(token, text)
+
+    def _plain(self, text: str) -> str:
         for kind, (rx, _) in REPLACE.items():
             def repl(m, kind=kind):
-                self.counts[kind] += 1
-                return self._placeholder(kind, m.group(0))
+                return self._masked(kind, m.group(0))
             text = rx.sub(repl, text)
         return text
 

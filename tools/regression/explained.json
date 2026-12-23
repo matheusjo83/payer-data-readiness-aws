@@ -19,43 +19,66 @@
    "metric": "^disk_mb$",
    "dimension": "^lakehouse_parquet$",
    "kind": "measurement",
-   "cause": "size of the lakehouse's Parquet files"
+   "cause": "size of the lakehouse's Parquet files",
+   "unit": 0.1,
+   "worse": "higher"
   },
   {
    "area": "^performance$",
    "metric": "^dbt_build_seconds$",
    "kind": "measurement",
-   "cause": "wall time of dbt build"
+   "cause": "wall time of dbt build",
+   "unit": 0.01,
+   "worse": "higher"
   },
   {
    "area": "^scale$",
    "metric": "^(step_seconds|total_seconds|splink_model_seconds)$",
    "kind": "measurement",
-   "cause": "wall times of the benchmark's steps and Splink models"
+   "cause": "wall times of the benchmark's steps and Splink models",
+   "unit": 0.01,
+   "worse": "higher"
   },
   {
    "area": "^scale$",
-   "metric": "^(step_peak_rss_mb|step_min_available_mb)$",
+   "metric": "^step_peak_rss_mb$",
    "kind": "measurement",
-   "cause": "memory readings of the benchmark process and of the runner"
+   "cause": "memory readings of the benchmark process and of the runner",
+   "unit": 0.1,
+   "worse": "higher"
+  },
+  {
+   "area": "^scale$",
+   "metric": "^step_min_available_mb$",
+   "kind": "measurement",
+   "cause": "memory readings of the benchmark process and of the runner",
+   "unit": 0.1,
+   "worse": "lower"
   },
   {
    "area": "^scale$",
    "metric": "^(container_peak_mem_mb|container_mean_cpu_pct)$",
    "kind": "measurement",
-   "cause": "docker stats readings of the two database containers; upstream's sampler polls about once a second (scripts/scale_benchmark.py DockerSampler), so a step shorter than that (change_batch, blocking_analysis) has a reading only when a poll fell inside it"
+   "cause": "docker stats readings of the two database containers; upstream's sampler polls about once a second (scripts/scale_benchmark.py DockerSampler), so a step shorter than that (change_batch, blocking_analysis) has a reading only when a poll fell inside it",
+   "unit": 0.1,
+   "worse": "higher",
+   "sampled": true
   },
   {
    "area": "^cdc$",
    "metric": "^cdc_(p50|p95|max)_latency_seconds$",
    "kind": "measurement",
-   "cause": "change data capture latency, commit to load, of the change batch"
+   "cause": "change data capture latency, commit to load, of the change batch",
+   "unit": 0.01,
+   "worse": "higher"
   },
   {
    "area": "^load$",
    "metric": "^load_avg_seconds$",
    "kind": "measurement",
-   "cause": "average load time per source table"
+   "cause": "average load time per source table",
+   "unit": 0.01,
+   "worse": "higher"
   }
  ],
  "quality_runs": [
@@ -116,5 +139,29 @@
   "cause": "slot_max_pending_mb (gold.cdc_slot_lag, the largest of pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn) over the syncs) is a diagnostic, not gated, without a numeric tolerance (A-45): it measures when background writes (the post-load autovacuum and autoanalyze, about 205 KB; an unidentified write of about 22.6 KB) fall against slot creation and sync 2 (docs/evidence/v0.5.0/slot-backlog.md). Not explained and kept documented: the 22.6 KB write and the 2.92 and 3.09 MB readings of v3.5.0 adapted runs 48110763711 and 48118217967 (before the probe)"
  },
  "exact_new_in_head": {},
- "cdc_new_in_head": {}
+ "cdc_new_in_head": {},
+ "accepted_changes": [
+  {
+   "item": "scale / step_peak_rss_mb / dbt_build",
+   "versions": {
+    "base": "v3.9.0",
+    "head": "v3.10.0"
+   },
+   "max_ratio": 1.5,
+   "decision": "D-114",
+   "scope": "C1 only; expires with it",
+   "cause": "peak memory of the process, measured higher in v3.10.0; likely the rewritten test of FHIR references, not proven (0.8-101)"
+  },
+  {
+   "item": "scale / step_peak_rss_mb / dbt_rebuild",
+   "versions": {
+    "base": "v3.9.0",
+    "head": "v3.10.0"
+   },
+   "max_ratio": 1.5,
+   "decision": "D-114",
+   "scope": "C1 only; expires with it",
+   "cause": "peak memory of the process, measured higher in v3.10.0; likely the rewritten test of FHIR references, not proven (0.8-101)"
+  }
+ ]
 }

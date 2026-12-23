@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("eq_compare", ROOT / "tools" / "equivalence" / "compare.py")
@@ -297,12 +298,59 @@ class ExportJobsDiagnosticTest(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("psycopg"), "psycopg not installed")
     def test_unreachable_database_is_recorded_not_raised(self):
         import os
-        from unittest import mock
         spec = importlib.util.spec_from_file_location("eq_snapshot", ROOT / "tools" / "equivalence" / "snapshot.py")
         S = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(S)
         with mock.patch.dict(os.environ, {"LEGACY_PG_DSN": "host=127.0.0.1 port=1 dbname=x user=x connect_timeout=1"}):
             self.assertIn("error", S.export_jobs())
+
+
+class DiagnosticsTest(unittest.TestCase):
+    """0.8-99: why a step failed is kept beside the snapshot and never compared."""
+
+    def test_logs_are_kept_and_do_not_change_the_comparison(self):
+        spec = importlib.util.spec_from_file_location("eq_snapshot_diag", ROOT / "tools" / "equivalence" / "snapshot.py")
+        snap = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(snap)
+
+        def docker(cmd, **kw):
+            found = cmd[-1] == "payer-fhir-gateway"
+            return mock.Mock(returncode=int(not found), stdout="Could not discard\n" if found else "", stderr="")
+
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t)
+            log = base / "up/data/fhir_validation_carin-bb/validator.log"
+            log.parent.mkdir(parents=True)
+            log.write_text("java.net.ConnectException\nauthorization: Bearer " + "a1" * 20 + "\n")
+            ref, ada = side(base, "ref"), side(base, "ada")
+            before = C.compare_reports(ref / "reports", ada / "reports")
+            with mock.patch.object(snap.subprocess, "run", docker):
+                kept = snap.keep_diagnostics(base / "up", ada)
+            self.assertEqual(kept, ["fhir_validation_carin-bb.validator.log", "payer-fhir-gateway.log"])
+            self.assertIn("ConnectException", (ada / "diagnostics" / kept[0]).read_text())
+            self.assertEqual(before, C.compare_reports(ref / "reports", ada / "reports"))
+            self.assertFalse(list((ada / "reports").rglob("*.log")))
+            self.assertNotIn("a1a1", "".join(x.read_text() for x in (ada / "diagnostics").iterdir()))
+            with mock.patch.object(snap.subprocess, "run", side_effect=FileNotFoundError):
+                self.assertEqual(snap.keep_diagnostics(base / "none", ref), [])
+
+
+    def test_credentials_go_and_the_cause_of_a_failure_stays(self):
+        spec = importlib.util.spec_from_file_location("eq_snapshot_clean", ROOT / "tools" / "equivalence" / "snapshot.py")
+        snap = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(snap)
+        v = "Zq7-" + "x_9T" * 6
+        for line in (f"postgresql://gateway:{v}@db/payer", f"host=db password={v} dbname=x", f"spring.datasource.password: {v}",
+                     f"SPRING_DATASOURCE_PASSWORD={v}", f'{{"client_secret": "{v}"}}', f'{{\\"password\\": \\"{v}\\"}}',
+                     f"POST /token?client_assertion={v}&access_token={v}", f"Authorization: Basic {v}", f"Authorization: Bearer {v}"):
+            with self.subTest(line):
+                self.assertNotIn(v, snap.sanitized(line, snap.Sanitizer()))
+        for line in ("java.net.ConnectException: Connection refused at tx.fhir.org:443", "java.lang.OutOfMemoryError: Java heap space",
+                     'FATAL: password authentication failed for user "hapi"',
+                     "Could not discard http://fhir-outage-proxy:8080/fhir/$export-poll-status?_jobId=8087868d-4899-4b59: timed out",
+                     "Could not delete the upstream export file http://fhir-server-provider:8080/fhir/Binary/abc123XYZ: HTTP 500"):
+            with self.subTest(line):
+                self.assertEqual(snap.sanitized(line, snap.Sanitizer()), line)
 
 
 class FhirUpDirectoriesTest(unittest.TestCase):

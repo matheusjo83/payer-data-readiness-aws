@@ -46,7 +46,7 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
   deploy and smoke stages use the same module (0.8-24).
 - `python tools/contract/requirements.py` — what each C1 step needs against the rendered task definitions and policies (in the
   Terraform check); `python tools/contract/run.py --out DIR [--faults]` — the C1 workload in containers from that contract
-  alone (R-1; needs Docker, moto and the local images; always a simulation, never AWS evidence).
+  alone (R-1; needs Docker, moto and the local images; always a simulation, never AWS evidence). `tools/contract/c1-expected.json` is the approved C1 baseline (D-116): only a reviewed commit changes it.
 - `python tools/asl/harness.py infra/state-machines/NAME.asl.json --set key=value ...` — run a state
   machine locally (ECS tasks become `pdr-step`); tests in `tests/test_asl.py`.
 - `tools/lambda/build_slot_check.sh` — reproducible arm64 package of the slot check Lambda in `.build/lambda/`.
@@ -56,6 +56,8 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
 - `tools/regression/overlay.py --base DIR --harness DIR --out DIR [--patches]`, `lineage.py --check|--write` (identity lineage from `dbt ls`, `lineage.json`), `classify.py --base --head --control
   [--head-other] --side --out` — cross-version regression (workflow `regression`): previous pin's pipeline on the pinned
   harness, classes E/T/Q/R, upstream's published 1x identity figures (`published.json`); explanations only in `explained.json`.
+- `python tools/regression/measurements.py judge|calibrate` — regression method 2 (D-113): times, memory and sizes judged by five controls per side;
+  `classify.py` without `--method 2` stays method 1 (`tools/regression/method.json`).
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.
 - `tools/security/install.sh` — pinned Ruff, ShellCheck, actionlint, zizmor, OSV-Scanner, Grype into `.tools/`
   (job `lint`); `python tools/security/scan.py deps|images --out DIR FILES...` — scan gates, waivers only in

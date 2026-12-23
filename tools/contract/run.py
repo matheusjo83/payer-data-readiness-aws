@@ -28,12 +28,14 @@ import datetime as dt
 import hashlib
 import json
 import os
+import platform
 import secrets
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+from importlib import metadata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -314,6 +316,14 @@ class Run:
         return Local(H.Backends(run_task=lambda c, t: 1, sleep=lambda s: None)).start(name, self.c["machines"][name], payload)
 
 
+def tool_versions() -> dict:
+    """What renders, drives and stands in; the workload's own tools are fixed by the image ID."""
+    terraform = subprocess.run([render.iam_render.terraform(), "version", "-json"], capture_output=True, text=True, check=True)
+    return {"python": platform.python_version(), "terraform": json.loads(terraform.stdout)["terraform_version"],
+            "docker": docker("version", "--format", "{{.Server.Version}}").stdout.strip(),
+            **{p: metadata.version(p) for p in ("boto3", "botocore", "moto")}}
+
+
 def provenance() -> dict:
     """The fixed conditions of a run that its image ID and contract do not already say."""
     sha = lambda p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest()
@@ -324,7 +334,11 @@ def provenance() -> dict:
             **{f"input {k}": e["sha256"] for k, e in sorted(campaign_inputs.lock().items())},
             "inputs lock sha256": sha("tools/inputs/campaign-inputs.lock.json"),
             "PostgreSQL stand-in": RDS_IMAGE, "wal2json": WAL2JSON,
-            "docker": docker("version", "--format", "{{.Server.Version}}").stdout.strip()}
+            **{f"tool {k}": v for k, v in tool_versions().items()}}
+
+
+def commit() -> str:
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
 def main(argv=None) -> int:
@@ -344,37 +358,50 @@ def main(argv=None) -> int:
     contract = render.render()
     (args.out / "contract.json").write_text(json.dumps(contract, indent=1, sort_keys=True) + "\n")
     result = {"schema": "pdr-contract-run/1", "class": "simulated", "started_at": dt.datetime.now(dt.UTC).isoformat(),
-              "commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip(),
+              "commit": commit(),
               "image_id": docker("image", "inspect", args.image, "--format", "{{.Id}}").stdout.strip(),
               "memory": args.memory, "key_volumes": args.key_volumes, "provenance": provenance(), "machines": []}
+    result["passed"] = False
+    save = lambda: (args.out / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+    save()  # whatever happens next, the run's identity is kept
     cleanup()
-    with tempfile.TemporaryDirectory(prefix="pdr-contract-") as tmp:
-        run = Run(contract, args.image, args.out, Path(tmp), args.memory, args.key_volumes)
-        try:
-            run.start()
-            result["environment"] = run.environment()
-            run.inputs(args.inputs_cache)
-            if args.faults:
-                result["faults"] = run.faults()
-                workload = []
-            for name, payload in workload:
-                ex = run.machine(name, payload)
-                result["machines"].append({"machine": name, "status": ex.status, "error": ex.error})
-                print(json.dumps(result["machines"][-1]), flush=True)
-                if ex.status != "SUCCEEDED":
-                    break
-        finally:
-            with contextlib.suppress(Exception):
-                (args.out / "edge.log").write_text(docker("logs", "pdr-contract-edge").stderr[-20000:])
-            cleanup()
-    calls = [json.loads(x) for x in (args.out / "requests.jsonl").read_text().splitlines()]
-    used = sorted({(c["role"] or "unsigned", a) for c in calls for a, _ in c["calls"]})
-    denied = [c for c in calls if not c["allowed"]]
-    result.update(tasks=run.tasks, steps=collector.parse_step_lines(run.lines), finished_at=dt.datetime.now(dt.UTC).isoformat(),
-                  aws_calls={"requests": len(calls), "denied": len(denied), "actions_by_role": used},
-                  passed=len(result["machines"]) == len(workload) and all(m["status"] == "SUCCEEDED" for m in result["machines"])
-                  and all(f["passed"] for f in result.get("faults", [])))
-    (args.out / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+    run = None
+    try:
+        with tempfile.TemporaryDirectory(prefix="pdr-contract-") as tmp:
+            run = Run(contract, args.image, args.out, Path(tmp), args.memory, args.key_volumes)
+            try:
+                run.start()
+                result["environment"] = run.environment()
+                run.inputs(args.inputs_cache)
+                if args.faults:
+                    result["faults"] = run.faults()
+                    workload = []
+                for name, payload in workload:
+                    ex = run.machine(name, payload)
+                    result["machines"].append({"machine": name, "status": ex.status, "error": ex.error})
+                    print(json.dumps(result["machines"][-1]), flush=True)
+                    if ex.status != "SUCCEEDED":
+                        break
+            finally:
+                with contextlib.suppress(Exception):
+                    (args.out / "edge.log").write_text(docker("logs", "pdr-contract-edge").stderr[-20000:])
+                cleanup()
+        result["passed"] = (len(result["machines"]) == len(workload) and all(m["status"] == "SUCCEEDED" for m in result["machines"])
+                            and all(f["passed"] for f in result.get("faults", [])))
+    except BaseException as exc:  # recorded, then raised again: a partial run is evidence too
+        text = f"{type(exc).__name__}: {exc}"
+        for value in run.passwords.values() if run else ():
+            text = text.replace(value, "<password>")
+        result["stopped_by"] = text[:2000]
+        raise
+    finally:
+        requests = args.out / "requests.jsonl"
+        calls = [json.loads(x) for x in requests.read_text().splitlines()] if requests.is_file() else []
+        used = sorted({(c["role"] or "unsigned", a) for c in calls for a, _ in c["calls"]})
+        result.update(tasks=run.tasks if run else [], steps=collector.parse_step_lines(run.lines if run else []),
+                      finished_at=dt.datetime.now(dt.UTC).isoformat(),
+                      aws_calls={"requests": len(calls), "denied": sum(not c["allowed"] for c in calls), "actions_by_role": used})
+        save()
     print(json.dumps({k: result[k] for k in ("passed", "machines", "aws_calls")}))
     return 0 if result["passed"] else 1
 

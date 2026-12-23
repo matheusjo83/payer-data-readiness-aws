@@ -10,18 +10,22 @@ The two documented placeholder accounts (111111111111, 222222222222) are allowed
 
 import re
 
+# In escaped text the letter of "\\n" or "\\t" comes just before the value: it is no part of a word (0.8-103).
+AFTER_ESCAPE = r"(?<=\\[bfnrt])"
+WORD = rf"(?:\b|{AFTER_ESCAPE})"
+
 DETECT = {
     "12-digit number (possible AWS account ID)": re.compile(
-        r"(?<![0-9A-Za-z])(?!1{12}(?![0-9])|2{12}(?![0-9]))[0-9]{12}(?![0-9A-Za-z])"),
+        rf"(?:(?<![0-9A-Za-z])|{AFTER_ESCAPE})(?!1{{12}}(?![0-9])|2{{12}}(?![0-9]))[0-9]{{12}}(?![0-9A-Za-z])"),
     # ARNs whose account field is a literal: empty (S3), interpolated (${...}) and the two
     # documented placeholders are allowed (D-18 forbids ARNs carrying account IDs).
     "ARN with an account ID": re.compile(
         r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:(?!(?:1{12}|2{12})?:|\$\{)[^:\s\"']+:"),
-    "AWS access key ID": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    "AWS access key ID": re.compile(WORD + r"(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
     # IAM unique IDs (A-69): a role's (AROA) appears in an assumed-role session's UserId, a user's
     # (AIDA) in GetCallerIdentity; groups, policies and instance profiles for completeness. Not a
     # credential, but stable and tied to one principal of one account.
-    "AWS unique ID": re.compile(r"\b(?:AROA|AIDA|AGPA|ANPA|ANVA|AIPA)[0-9A-Z]{16,17}\b"),
+    "AWS unique ID": re.compile(WORD + r"(?:AROA|AIDA|AGPA|ANPA|ANVA|AIPA)[0-9A-Z]{16,17}\b"),
     "secret access key assignment": re.compile(r"aws_secret_access_key\s*[=:]", re.IGNORECASE),
     "resource endpoint": re.compile(
         r"[a-z0-9-]+\.(?:[a-z0-9-]+\.)?(?:rds|execute-api|elb|cloudfront|lambda-url)\.[a-z0-9.-]*amazonaws\.com"
@@ -34,22 +38,23 @@ DETECT = {
 
 # Order matters: whole ARNs and endpoints first, so an account ID inside them is replaced once.
 REPLACE = {
-    # First: the whole block, header to footer (also inside JSON, where line breaks are "\\n"); a
+    # First: the whole block, header to footer (also inside JSON, where line breaks are "\\n", or JSON in JSON, "\\\\n"); a
     # block cut before its footer loses the header and every base64 character after it.
     "private-key": (re.compile(r"-----BEGIN (RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"
-                               r"(?:.*?-----END \1?PRIVATE KEY-----|(?:[A-Za-z0-9+/=\s]|\\n)*)", re.DOTALL),
+                               r"(?:.*?-----END \1?PRIVATE KEY-----|(?:[A-Za-z0-9+/=\s]|\\+[nr])*)", re.DOTALL),
                     "PEM private key"),
-    "arn": (re.compile(r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:[^\s\"'<>,;)\]}]+"),
+    # A backslash is never part of an ARN: it escapes the quote that follows it (0.8-103).
+    "arn": (re.compile(r"arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:[^\s\"'\\<>,;)\]}]+"),
             "ARN with an account ID"),
     "endpoint": (DETECT["resource endpoint"], "resource endpoint"),
-    # The whole assignment: the key name alone is what DETECT refuses.
-    "secret": (re.compile(r"(?i)aws_secret_access_key\s*[=:]\s*[\"']?[A-Za-z0-9/+=]{16,}[\"']?"),
+    # The whole assignment: the key name alone is what DETECT refuses. A closing quote goes only with its opening one.
+    "secret": (re.compile(r"(?i)aws_secret_access_key(?:\\*[\"'])?\s*[=:]\s*(\\*[\"'])?[A-Za-z0-9/+=]{16,}(?(1)(?:\1)?)"),
                "secret access key assignment"),
     "access-key": (DETECT["AWS access key ID"], "AWS access key ID"),
     "unique-id": (DETECT["AWS unique ID"], "AWS unique ID"),
-    "token": (re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
-                         r"|\b(?:ghp|gho|ghs|ghu|github_pat)_[A-Za-z0-9_]{20,}"
+    "token": (re.compile(WORD + r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
+                         r"|" + WORD + r"(?:ghp|gho|ghs|ghu|github_pat)_[A-Za-z0-9_]{20,}"
                          r"|(?i:(?<=bearer )|(?<=x-amz-security-token: ))[A-Za-z0-9._~+/=-]{20,}"), None),
-    "account": (re.compile(r"(?<![0-9A-Za-z])[0-9]{12}(?![0-9A-Za-z])"),
+    "account": (re.compile(rf"(?:(?<![0-9A-Za-z])|{AFTER_ESCAPE})[0-9]{{12}}(?![0-9A-Za-z])"),
                 "12-digit number (possible AWS account ID)"),
 }

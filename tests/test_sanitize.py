@@ -3,6 +3,7 @@ check_repo.py refuses is what the sanitizer removes."""
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -147,6 +148,85 @@ class SanitizeTest(unittest.TestCase):
             self.assertEqual(main([str(d / "a.log"), str(d / "b.bin"), "--report", str(rep)]), 0)
             self.assertNotIn(ACCOUNT, (d / "a.log").read_text())
             self.assertIn("b.bin", rep.read_text())
+
+
+class JsonTest(unittest.TestCase):
+    """0.8-103: sanitized JSON is still JSON, nothing in it escapes the mask, and nothing else changes."""
+
+    ARN = f"arn:aws:secretsmanager:us-east-1:{ACCOUNT}:secret:pdr/x-AbCdEf"
+    KEY = "AKIA" + "ABCDEFGHIJKLMNOP"
+    SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+    TOKEN = "ghs_" + "a" * 36
+
+    def nested(self, value, depth: int) -> str:
+        """The value inside `depth` levels of JSON kept as a string, as in a rendered task definition."""
+        for _ in range(depth):
+            value = json.dumps({"value": value, "next": 1})
+        return value
+
+    def test_every_kind_at_every_depth_is_masked_and_parses(self):
+        for sample in (self.ARN, ACCOUNT, self.KEY, self.TOKEN, f"aws_secret_access_key={self.SECRET}",
+                       f'aws_secret_access_key="{self.SECRET}"', pem(""), "db.c1abcdefgh.us-east-1.rds.amazonaws.com",
+                       "AROA" + "QWERTYUIOPASDFGHJ"):
+            for around in ("{}", "x\n{}", "x\t{}\n", '"{}"'):
+                for depth in (1, 2, 3):
+                    with self.subTest(sample[:12], around=around, depth=depth):
+                        out = Sanitizer().text(self.nested(around.replace("{}", sample), depth))
+                        value = out
+                        for _ in range(depth):
+                            value = json.loads(value)
+                            self.assertEqual(value["next"], 1)
+                            value = value["value"]
+                        self.assertRegex(value, r"<[a-z-]+-1>")
+                        for secret in (ACCOUNT, self.KEY, self.SECRET, self.TOKEN, "MIIEvQ", "c1abcdefgh", "QWERTYUIOP"):
+                            self.assertNotIn(secret, out)
+
+    def test_the_defect_as_found(self):
+        inner = json.dumps({"admin": self.ARN, "failure-check": self.ARN + "2"})
+        doc = json.dumps([{"name": "PDR_SMART_SECRETS", "value": inner}], indent=1)
+        s = Sanitizer()
+        out = json.loads(s.text(doc))
+        self.assertEqual(json.loads(out[0]["value"]), {"admin": "<arn-1>", "failure-check": "<arn-2>"})
+        self.assertEqual(s.report()["replacements"], {"arn": 2})
+
+    def test_an_account_as_a_number_becomes_a_string_and_measurements_stay(self):
+        doc = f'{{"account": {ACCOUNT}, "seconds": 0.123456789012, "ms": 1797983227252, "x": 1e5}}'
+        self.assertEqual(Sanitizer().text(doc), '{"account": "<account-1>", "seconds": 0.123456789012, "ms": 1797983227252, "x": 1e5}')
+
+    def test_a_secret_is_known_by_its_name(self):
+        for name in ("aws_secret_access_key", "SecretAccessKey", "SessionToken", "AWS_SESSION_TOKEN"):
+            with self.subTest(name):
+                self.assertEqual(Sanitizer().text(json.dumps({name: self.SECRET, "b": self.SECRET[:5]})),
+                                 json.dumps({name: "<secret-1>", "b": self.SECRET[:5]}))
+
+    def test_layout_and_clean_documents_do_not_change(self):
+        for text in ('{ "a" :1.50,\n\t"b":["\\u00e9","\\/", "é"] }\n', '{"a": 1}\n{"b": "x\\ny"}\n', "[]", "{broken\n", ""):
+            with self.subTest(text):
+                s = Sanitizer()
+                self.assertEqual(s.text(text), text)
+                self.assertEqual(s.report()["replacements"], {})
+        self.assertEqual(Sanitizer().text(f'{{ "a" :1.50,\n\t"é":"{ACCOUNT}" }}\n'), '{ "a" :1.50,\n\t"é":"<account-1>" }\n')
+
+    def test_json_lines_among_plain_lines(self):
+        text = f"start {ACCOUNT}\n" + json.dumps({"message": f"x\n{ACCOUNT}"}) + "\n" + pem("") + "\nend\n"
+        self.assertEqual(Sanitizer().text(text),
+                         "start <account-1>\n" + json.dumps({"message": "x\n<account-1>"}) + "\n<private-key-1>\nend\n")
+
+    def test_escaped_text_that_is_not_json(self):
+        for value in (ACCOUNT, self.KEY, self.TOKEN):
+            with self.subTest(value[:4]):
+                self.assertNotIn(value, Sanitizer().text(f'cut {{"message": "x\\n{value}'))
+        self.assertEqual(Sanitizer().text(f'cut {{"a": "{{\\"b\\":\\"{self.ARN}\\"'), 'cut {"a": "{\\"b\\":\\"<arn-1>\\"')
+
+    def test_a_second_pass_changes_nothing(self):
+        once = Sanitizer().text(self.nested(PLANTED, 2) + "\n" + PLANTED)
+        s = Sanitizer()
+        self.assertEqual(s.text(once), once)
+        self.assertEqual(s.report()["replacements"], {})
+
+    def test_the_repository_check_sees_a_value_after_an_escape(self):
+        for value in (ACCOUNT, self.KEY, "AROA" + "QWERTYUIOPASDFGHJ"):
+            self.assertTrue(any(rx.search(f'"x\\n{value}"') for rx in patterns.DETECT.values()), value[:4])
 
 
 if __name__ == "__main__":

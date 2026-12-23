@@ -4,9 +4,10 @@ How each upstream area maps to this project, per upstream version. **Confirmed**
 source or documentation of a released tag. **Planned** means listed in the upstream backlog and not
 released: nothing planned is assumed to arrive as planned. Upstream `main` is never consumed.
 
-Active integration: AWS **v0.7.0** on upstream **v3.9.0** (D-68).
-Released comparison baseline: AWS **v0.6.0** on upstream **v3.7.0** (D-64, D-67).
-See [upstream.lock](../upstream.lock) for image digests, tool pins and earlier versions.
+Active integration: AWS **v0.8.0 in development** on upstream **v3.10.0** (D-74, D-110).
+Historical baseline: AWS **v0.7.0** and candidate **v0.8.0-rc.7** on upstream **v3.9.0** (D-68).
+See [upstream.lock](../upstream.lock) for image digests, tool pins and earlier versions, and
+[document 18](18-upstream-v3.10.0-impact.md#7-implementation-log-and-differences-d-110) for the differences between the two.
 The older tables below document the history through v0.6.0.
 
 ## Released baseline, active integration and proposed convergence

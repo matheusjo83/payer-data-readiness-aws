@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import shutil
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -32,6 +33,15 @@ DBT = ["21:20:06  11 of 5 START sql table model gold.load_reliability ..........
        "21:20:26  Done. PASS=4 WARN=1 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=5"]
 
 
+def no_approved_file(case: unittest.TestCase) -> Path:
+    """These tests judge made-up values: they must not depend on the repository's approved baseline."""
+    path = case.root / "c1-expected.json"
+    patch = mock.patch.object(C, "APPROVED", path)
+    patch.start()
+    case.addCleanup(patch.stop)
+    return path
+
+
 def write_run(d: Path, *, n: int = 1, fhir=FHIR, dbt=DBT, seconds=1.0, passed=True, image="sha256:a", network=None,
               mock_name="44unanef", cpu="4096") -> Path:
     d.mkdir(parents=True)
@@ -52,6 +62,7 @@ class CompareRunsTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root, self.count = Path(tmp.name), 0
+        self.approved = no_approved_file(self)
 
     def compare(self, *extra, **second) -> tuple[int, dict]:
         """Run 1 as it is, run 2 with the given changes."""
@@ -120,6 +131,16 @@ class CompareRunsTest(unittest.TestCase):
                 C.main([str(a), "--approved", str(approved), "--out", str(out)])
         self.assertEqual(approved.read_bytes(), before)
 
+    def test_an_approved_file_in_its_place_is_used_without_asking(self):
+        _, doc = self.compare()
+        self.approved.write_text(json.dumps(doc))
+        code, again = self.compare()
+        self.assertEqual((code, again["approved_baseline"]), (0, "equal"))
+        doc["exact"]["fhir types"]["Patient"] += 1
+        self.approved.write_text(json.dumps(doc))
+        code, again = self.compare()
+        self.assertEqual((code, again["approved_baseline"], again["passed"]), (1, "different", False))
+
     def test_a_difference_from_the_reference_run_is_listed_not_judged(self):
         ref = self.root / "facts.json"
         ref.write_text(json.dumps({"workload": {"loaded": [{"source": "synthea", "object": "Patient", "table": "bronze.fhir_patient",
@@ -150,11 +171,12 @@ class PairTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+        no_approved_file(self)
         self.images = self.root / "images.json"
         self.images.write_text(json.dumps({"images": {"pdr-pipeline": {"image_id": "sha256:a"}}}))
         self.started: list[list[str]] = []
 
-    def pair(self, *, fail_on=0, left=(), built="sha256:a"):
+    def pair(self, *, fail_on=0, left=(), built="sha256:a", interrupt=0, sanitizer=0):
         real = P.subprocess.run
 
         def docker(*args, **kw):
@@ -162,44 +184,109 @@ class PairTest(unittest.TestCase):
             return mock.Mock(stdout=text + "\n")
 
         def run(cmd, **kw):
+            if cmd[1].endswith("sanitize.py") and len(self.started) == sanitizer > 0:
+                raise P.subprocess.CalledProcessError(1, cmd)
             if not cmd[1].endswith("run.py"):
                 return real(cmd, **kw)
             self.started.append(cmd)
             n = len(self.started)
             write_run(Path(cmd[cmd.index("--out") + 1]), n=n)
+            if n == interrupt:
+                raise KeyboardInterrupt
             return mock.Mock(returncode=int(n == fail_on))
 
         with mock.patch.object(P.contract_run, "docker", docker), mock.patch.object(P.subprocess, "run", run), \
+                mock.patch.object(P.contract_run, "provenance", lambda: {"input a": "1", "tool terraform": "1"}), \
+                mock.patch.object(P.contract_run, "commit", lambda: "c0"), \
                 redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             return P.main(["--out", str(self.root / "out"), "--images", str(self.images)])
 
-    def sums(self) -> dict:
-        return {name: digest for digest, name in (x.split("  ") for x in (self.root / "out/SHA256SUMS").read_text().splitlines())}
+    def kept(self) -> tuple[dict, set]:
+        """pair.json and the kept files, every one matching SHA256SUMS and free of ARNs."""
+        out = self.root / "out"
+        sums = {name: digest for digest, name in (x.split("  ") for x in (out / "SHA256SUMS").read_text().splitlines())}
+        files = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()} - {"SHA256SUMS"}
+        self.assertEqual(set(sums), files)
+        for name, digest in sums.items():
+            data = (out / name).read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), digest, name)
+            self.assertNotIn(b"arn:aws:iam", data, name)
+        return json.loads((out / "pair.json").read_text()), files
 
     def test_both_runs_use_the_built_image_and_are_kept_with_checksums(self):
         self.assertEqual(self.pair(), 0)
         self.assertEqual([c[c.index("--image") + 1] for c in self.started], ["sha256:a", "sha256:a"])
-        sums, out = self.sums(), self.root / "out"
-        self.assertTrue({"run-1/result.json", "run-2/result.json", "run-1/contract.json", "comparison.json", "sanitize.json",
-                         "run-2/task-03-dbt-build.log"} <= set(sums))
-        for name, digest in sums.items():
-            self.assertEqual(hashlib.sha256((out / name).read_bytes()).hexdigest(), digest, name)
-        self.assertNotIn("arn:aws:", (out / "run-1/contract.json").read_text(), "sanitized before the checksums")
+        record, files = self.kept()
+        self.assertEqual((record["outcome"], record["commit"], record["image_id"], record["provenance"]["tool terraform"]),
+                         ("equal", "c0", "sha256:a", "1"))
+        self.assertTrue({"run-1/result.json", "run-2/result.json", "run-1/contract.json", "comparison.json",
+                         "run-2/task-03-dbt-build.log"} <= files)
 
-    def test_a_failed_run_stops_the_pair_and_is_still_kept(self):
-        self.assertEqual(self.pair(fail_on=1), 1)
-        self.assertEqual(len(self.started), 1)
-        self.assertIn("run-1/result.json", self.sums())
-        self.assertNotIn("comparison.json", self.sums())
+    def test_whichever_run_fails_everything_done_is_kept(self):
+        for n in (1, 2):
+            with self.subTest(n), tempfile.TemporaryDirectory() as t:
+                self.root, self.started = Path(t), []
+                self.assertEqual(self.pair(fail_on=n), 1)
+                record, files = self.kept()
+                self.assertEqual(record["outcome"], f"run {n} failed: nothing is compared")
+                self.assertEqual([r["exit_code"] for r in record["runs"]], [0] * (n - 1) + [1])
+                self.assertTrue({f"run-{i}/result.json" for i in range(1, n + 1)} <= files)
+                self.assertNotIn("comparison.json", files)
+
+    def test_an_interrupted_second_run_keeps_both(self):
+        with self.assertRaises(KeyboardInterrupt):
+            self.pair(interrupt=2)
+        record, files = self.kept()
+        self.assertIn("KeyboardInterrupt", record["outcome"])
+        self.assertTrue({"run-1/result.json", "run-2/task-01-seed.log"} <= files)
+
+    def test_if_the_sanitizer_fails_nothing_unsanitized_is_published(self):
+        with self.assertRaises(P.subprocess.CalledProcessError):
+            self.pair(sanitizer=1)
+        record, files = self.kept()  # the state published before run 1
+        self.assertEqual((files, record["runs"][0]["exit_code"]), ({"pair.json", "sanitize.json"}, None))
+        self.assertTrue((self.root / "out.work/run-1/result.json").is_file())
 
     def test_another_image_or_leftovers_refuse(self):
         with self.assertRaisesRegex(SystemExit, "the build described"):
             self.pair(built="sha256:other")
-        self.assertEqual(self.started, [])
-        (self.root / "out").rmdir()
+        self.assertIn("the build described", self.kept()[0]["outcome"])
+        for name in ("out", "out.work"):
+            shutil.rmtree(self.root / name)
         with self.assertRaisesRegex(SystemExit, "of another run exist"):
             self.pair(left=("c1",))
         self.assertEqual(self.started, [])
+
+
+class PartialRunTest(unittest.TestCase):
+    """tools/contract/run.py leaves result.json whatever stops it."""
+
+    def run_main(self, root: Path, start):
+        R = P.contract_run
+
+        class Fake(R.Run):
+            def __init__(self, *a):
+                super().__init__(*a)
+                self.passwords, self.tasks = {"legacy": "s3cret"}, [{"n": 1, "command": ["seed"], "exit_code": 0}]
+
+        Fake.start = start
+        with mock.patch.object(R, "Run", Fake), mock.patch.object(R.render, "render", lambda: {"tasks": {}, "databases": {}}), \
+                mock.patch.object(R, "docker", lambda *a, **k: mock.Mock(stdout="sha256:a\n", stderr="")), \
+                mock.patch.object(R, "provenance", lambda: {"input a": "1"}), redirect_stdout(io.StringIO()):
+            R.main(["--out", str(root / "run")])
+
+    def test_a_crash_keeps_identity_cause_and_finished_tasks_without_the_password(self):
+        def start(self):
+            raise SystemExit("docker exec failed: PASSWORD 's3cret'")
+
+        with tempfile.TemporaryDirectory() as t:
+            with self.assertRaises(SystemExit):
+                self.run_main(Path(t), start)
+            doc = json.loads((Path(t) / "run/result.json").read_text())
+        self.assertEqual((doc["passed"], doc["image_id"], doc["provenance"], len(doc["tasks"])), (False, "sha256:a", {"input a": "1"}, 1))
+        self.assertIn("docker exec failed", doc["stopped_by"])
+        self.assertNotIn("s3cret", json.dumps(doc))
+        self.assertTrue(doc["commit"])
 
 
 if __name__ == "__main__":

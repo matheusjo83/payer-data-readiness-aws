@@ -13,7 +13,8 @@ RUN is an output directory of tools/contract/run.py. Two parts, never mixed:
 
 Exit 1 if a run did not pass, two runs differ, a category is empty, the runs shared an environment,
 or the values differ from the approved ones (--approved, by default tools/contract/c1-expected.json
-once the owner has approved one). This program never writes the approved file: its output is a
+once the owner has approved one; approved: D-116, upstream v3.10.0). A baseline is good only for the
+upstream version and the inputs in its bound_conditions: with others, the comparison fails. This program never writes the approved file: its output is a
 proposal, and approving it is a reviewed commit.
 
 --reference compares with the kept facts of an earlier AWS run (rc.7 on upstream v3.9.0). Those
@@ -155,8 +156,11 @@ def compare(runs: list[dict], approved: dict | None = None, reference: dict | No
     out["identical"] = len(runs) > 1 and not between and not empty
     if approved is None:
         out["approved_baseline"] = "none"
-    else:  # the image and commit change with every build: only the results are held to the approved file
+    else:  # the image and commit change with every build: held to the approved file are the results, and what it is bound to
         d = {c: v for c, v in differences(approved["exact"], first["exact"]).items() if c != "conditions"}
+        bound, now = approved.get("bound_conditions", {}), first["exact"]["conditions"]
+        if other := {k: [v, now.get(k)] for k, v in bound.items() if now.get(k) != v}:
+            d["bound conditions"] = other
         out["approved_baseline"] = "equal" if not d else "different"
         out["differences_from_approved"] = d
     if reference is not None:

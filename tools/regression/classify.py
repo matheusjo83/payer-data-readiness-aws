@@ -282,6 +282,14 @@ def judge_entry(e: dict | None, key, values, ctx: dict) -> tuple[str, str | None
     kind, cause = e["kind"], e["cause"]
     if kind == "pending":
         return "unexplained", f"pending: {cause}"
+    if kind == "measurement" and ctx.get("measurements") is not None and not e.get("control_differs_from"):
+        # method 2 (D-113): judged with five controls per side by measurements.py, never by one control
+        cls = ctx["measurements"].get(" / ".join(key) if isinstance(key, tuple) else key)
+        if cls is None:
+            return "unexplained", f"{cause}; not judged by measurements.py"
+        return {"proven regression": "regression", "measurable change, adverse": "unexplained",
+                "over the accepted bound": "regression",
+                "inconclusive, evidence missing": "unexplained"}.get(cls, cls), f"{cause} (measurements.py: {cls})"
     if kind == "measurement":
         if e["family"](key) in ctx["control_families"]:
             return "run-to-run variation", f"{cause} (the control run varies in this metric)"
@@ -427,12 +435,14 @@ def storage_diff(base: Path, head: Path, metric_net: int, source: dict | None = 
 
 
 def quality_items(base: Path, head: Path, control: Path, explained: dict, eob: dict,
-                  source: dict | None = None, versions: dict | None = None) -> list[dict]:
+                  source: dict | None = None, versions: dict | None = None,
+                  measurements: dict | None = None) -> list[dict]:
     items = []
     bm, hm, cm = quality_metrics(base), quality_metrics(head), quality_metrics(control)
     metric_net = len(set(hm or {}) - set(bm or {})) - len(set(bm or {}) - set(hm or {}))
     ctx = {"eob": eob, "metric_net": metric_net, "control_families": {family_of_metric(k) for k in diff_keys(hm, cm)},
-           "storage": storage_diff(base, head, metric_net, source), "source": source or {}, "versions": versions or {}}
+           "storage": storage_diff(base, head, metric_net, source), "source": source or {}, "versions": versions or {},
+           "measurements": measurements}
     entries = [dict(e, family=family_of_metric) for e in explained.get("quality_metrics", [])]
     for key, values in diff_keys(bm, hm).items():
         e = match_entry(entries, area=key[0], metric=key[1], dimension=key[2])
@@ -594,7 +604,7 @@ def slot_gate_item(runs: dict[str, Path], sides: dict[str, str], versions: dict[
 
 def classify(base: Path, head: Path, control: Path, head_other: Path | None, side: str,
              versions: dict[str, str], side_control: Path | None = None,
-             loader_tables: list[str] | None = None) -> dict:
+             loader_tables: list[str] | None = None, measurements: dict | None = None) -> dict:
     config = json.loads((ROOT / "tools" / "equivalence" / "volatile.json").read_text())
     explained = json.loads((HERE / "explained.json").read_text())
     published = json.loads((HERE / "published.json").read_text())
@@ -721,7 +731,7 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
     if explained.get("slot_gate"):  # judged by the gate below, on every run, not by the difference
         opened.append((re.compile(explained["slot_gate"]["area"]), re.compile(explained["slot_gate"]["metric"])))
     items += [i for i in quality_items(base, head, control, explained, eob, source,
-                                       {"base": versions.get("base"), "head": versions.get("head")})
+                                       {"base": versions.get("base"), "head": versions.get("head")}, measurements)
               if not (i["section"] == "quality metric" and any(
                   a.search(i["item"].split(" / ")[0]) and m.search(i["item"].split(" / ")[1]) for a, m in opened))]
     other = "reference" if side == "adapted" else "adapted"
@@ -740,7 +750,8 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
     failing = [i for i in items if i["verdict"] in ("regression", "unexplained")]
     investigate = [f for f in figures if f["status"] == "investigate"]
     steps_ok = pair["steps"]["equal"] and ctl["steps"]["equal"] and not pair["steps"].get("failed")
-    return {"side": side, "versions": versions, "lineage": {"upstream": LINEAGE["upstream"], "models": len(IDENTITY)},
+    v2 = {} if measurements is None else {"accepted_changes": sorted(k for k, c in measurements.items() if c == "accepted change")}
+    return {"side": side, "method": 1 if measurements is None else 2, **v2, "versions": versions, "lineage": {"upstream": LINEAGE["upstream"], "models": len(IDENTITY)},
             "same_data": same_data, "data_differences": data_diffs,
             "items": items, "identity_figures": figures, "eob_identity_link": eob, "terminology_equivalence": term,
             "steps": {"base": pair["steps"], "control": ctl["steps"]},
@@ -750,12 +761,25 @@ def classify(base: Path, head: Path, control: Path, head_other: Path | None, sid
             "passed": same_data and not failing and not investigate and steps_ok}
 
 
+def result(r: dict) -> str:
+    if not r["passed"]:
+        return "NOT SHOWN FREE OF REGRESSION"
+    if r.get("method") != 2:
+        return "NO REGRESSION"
+    return "NO REGRESSION OF DATA, COUNTS, QUALITY OR BEHAVIOUR" + (
+        "; PERFORMANCE: ACCEPTED CHANGES" if r["accepted_changes"] else "")
+
+
 def markdown(r: dict) -> str:
     v = r["versions"]
     lines = [f"# Regression report ({r['side']} side): {v['base']} pipeline against {v['head']}", "",
-             (f"Result: **{'NO REGRESSION' if r['passed'] else 'NOT SHOWN FREE OF REGRESSION'}** (measured): "
+             (f"Result: **{result(r)}** (measured): "
              f"{len(r['regressions'])} regression(s), {len(r['pending'])} pending, "
              f"{len(r['investigate'])} run(s) off the published figures."), "",
+             *(["Method 2 (tools/regression/method.json): times, memory and sizes are judged in the measurements report. "
+                + (f"Accepted changes, not absence of a performance regression: {', '.join(r['accepted_changes'])}. "
+                   if r["accepted_changes"] else "")
+                + "Inconclusive measurements are no evidence of equal performance.", ""] if r.get("method") == 2 else []),
              "Same data on every run (initial dataset, change batch parameters, legacy tables after the batch): "
              + ("**yes**." if r["same_data"] else "**NO**: " + ", ".join(r["data_differences"][:20])), "",
              (f"Identity lineage: {r['lineage']['models']} models, `dbt ls` on {r['lineage']['upstream']['tag']} "
@@ -837,11 +861,20 @@ def main(argv=None) -> int:
     ap.add_argument("--side-control", type=Path, help="a second run of the pinned release on this side (D-53)")
     ap.add_argument("--side", choices=["reference", "adapted"], required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--method", type=int, choices=[1, 2], default=1, help="tools/regression/method.json")
+    ap.add_argument("--measurements", type=Path, help="method 2: measurements.json of measurements.py")
     args = ap.parse_args(argv)
     lock = json.loads((ROOT / "upstream.lock").read_text())
     head_v, base_v = lock["pinned"]["version"], lock["previous_pins"][0]["version"]
     versions = {"base": base_v, "head": head_v, "control": head_v, "head_other": head_v}
-    r = classify(args.base, args.head, args.control, args.head_other, args.side, versions, args.side_control)
+    if (args.method == 2) != bool(args.measurements):
+        ap.error("--method 2 and --measurements go together")
+    measured = None
+    if args.measurements:
+        doc = C.load_json(args.measurements) or {}  # missing or unreadable: every measurement stays unexplained
+        measured = {i["item"]: i["class"] for i in doc.get("items", [])}
+    r = classify(args.base, args.head, args.control, args.head_other, args.side, versions, args.side_control,
+                 measurements=measured)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "regression.json").write_text(json.dumps(r, indent=2, default=str) + "\n")
     (args.out / "regression.md").write_text(markdown(r))

@@ -105,11 +105,21 @@ def main(argv=None) -> int:
     ap.add_argument("--around", action="append", default=[], metavar="STEP=COMMAND",
                     help="run COMMAND before (argument 'before') and after ('after') STEP, from the upstream "
                          "copy's directory; not a step: recorded in OUT/hooks.json, a failure fails the run")
+    ap.add_argument("--method", type=int, choices=[1, 2], default=1, help="version of the experimental method (method.json)")
+    ap.add_argument("--shared-synthea", type=Path, help="method 2: the Synthea files every side uses (shared_inputs.py pack)")
+    ap.add_argument("--change-seed", type=int, help="method 2, suite ci: the seed of the changes, one per run")
     args = ap.parse_args(argv)
+    if args.method == 2 and (not args.shared_synthea or (args.suite == "ci" and args.change_seed is None)):
+        ap.error("method 2 needs --shared-synthea, and --change-seed in the ci suite")
+    if args.method == 1 and (args.shared_synthea or args.change_seed is not None):
+        ap.error("--shared-synthea and --change-seed belong to method 2")
     steps = args.steps or {"ci": SEQUENCE, "ci-matched": MATCHED_SEQUENCE, "scale": SCALE_SEQUENCE}[args.suite]
     upstream, out = args.upstream.resolve(), args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    cdc_evidence = out / "matched-cdc.json"
+    cdc_evidence, change_evidence = out / "matched-cdc.json", out / "seeded-changes.json"
+    seeded = args.method == 2 and args.suite == "ci"
+    if seeded:
+        change_evidence.unlink(missing_ok=True)
     if args.suite == "ci-matched":
         cdc_evidence.unlink(missing_ok=True)
     results, hooks = [], []
@@ -131,9 +141,11 @@ def main(argv=None) -> int:
         runs[step] = runs.get(step, 0) + 1
         cmd = command(args.mode, step, upstream, runs[step])
         env = None
-        if args.suite == "ci-matched" and step == "cdc-check":
+        if step == "cdc-check" and (args.suite == "ci-matched" or seeded):
             wrapper = Path(__file__).with_name("cdc_replay.py").resolve()
             env = {**os.environ, "EQ_CDC_PYTHON": sys.executable, "EQ_CDC_EVIDENCE": str(cdc_evidence)}
+            if seeded:
+                env |= {"EQ_CHANGE_SEED": str(args.change_seed), "EQ_CHANGE_EVIDENCE": str(change_evidence)}
             if args.mode == "reference":
                 cmd.append(f"PY={wrapper}")
             else:
@@ -150,12 +162,17 @@ def main(argv=None) -> int:
             rc = subprocess.run([sys.executable, str(ROOT / "tools" / "equivalence" / "snapshot.py"), "after-scale",
                                  "--upstream", str(upstream), "--out", str(out)]).returncode
             results.append({"step": "exact-data", "exit": rc, "seconds": 0.0})
+        if step == "synthea" and code == 0 and args.method == 2:
+            # M1: this side's own generation is checked and recorded, then every side reads the same files.
+            rc = subprocess.run([sys.executable, str(ROOT / "tools" / "equivalence" / "shared_inputs.py"), "apply",
+                                 "--upstream", str(upstream), "--shared", str(args.shared_synthea.resolve()), "--out", str(out)]).returncode
+            results.append({"step": "shared-synthea", "exit": rc, "seconds": 0.0})
         if step == "synthea":
             # In the scale suite no legacy database exists yet (the benchmark creates it).
             subprocess.run([sys.executable, str(ROOT / "tools" / "equivalence" / "snapshot.py"), "fingerprint",
                             "--upstream", str(upstream), "--out", str(out),
                             *(["--files-only"] if args.suite == "scale" else [])], check=False)
-        (out / "steps.json").write_text(json.dumps({"mode": args.mode, "suite": args.suite, "steps": results}, indent=2) + "\n")
+        (out / "steps.json").write_text(json.dumps({"mode": args.mode, "suite": args.suite, "method": args.method, "steps": results}, indent=2) + "\n")
     failed = [r["step"] for r in results if r["exit"] != 0]
     failed_hooks = [f"{h['step']} ({h['phase']})" for h in hooks if h["exit"] != 0]
     print("failed steps:", failed or "none")
