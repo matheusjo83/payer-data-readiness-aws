@@ -11,6 +11,10 @@ C1-smoke attempts. These are **derived documents**. The original packages, manif
 Each folder has `report.html`, `figures/`, `tables/`, `cec.json` (real attempts) and `MANIFEST.json`, which gives the generator
 version and the SHA-256 of every source. `facts/` holds the extracted values. Download the HTML to read it: GitHub shows only its source.
 
+**Editorial reference of rc.7:** package r2, approved by the owner on 2026-12-23 and kept outside the repository, SHA-256
+`743efb32acfbc0fb5dd7fa612c2ed22a6b393247ce51891b04167d720cc0b961`. Its report, figures, tables and `cec.json` are the files in `v0.8.0-rc.7/`;
+it adds the PNG files. A later generator version makes a new package and does not replace it.
+
 ## Before and after (rc.7)
 
 | View | Original | Derived | What changed |

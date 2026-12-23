@@ -10,7 +10,7 @@ Last updated: 2026-12-23.
   recorded cause ([seven attempts](evidence/v0.8.0/c1-seven-attempts.md)).
 - **Cost:** C1 booked USD 1.02 of USD 4.00 (estimates). Billed so far: USD 0.41 for rc.3 and rc.4, provisional; rc.5 to rc.7 pending.
 - **AWS:** nothing deployed by a campaign, no work in progress. rc.7 is consumed: another run needs a new candidate.
-- **In review:** the [derived EEF reports](evidence/v0.8.0/eef-editorial/README.md) (0.8-57 to 0.8-61, 0.8-96), offline.
+- **Reports:** the [derived EEF reports](evidence/v0.8.0/eef-editorial/README.md) of the seven attempts, approved by the owner on 2026-12-23.
 - **Not shown:** equivalence on AWS (NOT SHOWN EQUIVALENT), repetition, scale, incremental CDC, the API, the dashboard, the SMART flows.
 - **Needs a separate approval:** execution 2, C2, C3, C4, release v0.8.0. Upstream v3.10.0 is adopted after C1 and before C2 (D-74).
 

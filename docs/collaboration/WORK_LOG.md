@@ -1644,3 +1644,6 @@ Figures are measured unless marked as estimates.
 - Owner's review the same day (direction approved, eight points): dbt tests apart from models and seeds; memory in MiB and as process RSS;
   elapsed time never as effort; sample sizes in the CI comparison; rc.4 as a workload that started and failed; Terraform resources, AWS
   objects and exercised components counted apart; API and dashboard shown as not provisioned; `verify` compares every format. Generator 1.1.0.
+- Owner's second review: approved, no further editorial change (94, then 98 of 100; the owner verified the 57 checksums and the 34 manifest files).
+  Decisions: generator 1.1.0 consolidated; served backlog items closed with their gaps explicit; package r2 kept as the editorial reference of rc.7;
+  reference for the future standard of the three clouds, other repositories unchanged; merge by the owner. NOT SHOWN EQUIVALENT unchanged.
