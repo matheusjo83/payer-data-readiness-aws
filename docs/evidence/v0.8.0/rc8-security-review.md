@@ -1,6 +1,7 @@
 # rc.8: review of the fixable High findings, and of `botocore`
 
-Recorded 2026-12-23 (D-119). Offline and with public sources only: no AWS call, no image published. **A proposal for the owner**; nothing is accepted by this document.
+Recorded 2026-12-23 (D-119). Offline and with public sources only: no AWS call, no image published. The owner approved both proposals (D-120): the [acceptance](rc8-accepted-vulnerabilities.md) is a
+separate record, and the fixed versions are applied (section 8). Sections 1 to 7 are kept as presented.
 
 ## 1. The findings
 
@@ -100,3 +101,23 @@ extensions, which the package list does not show, are equal to those of a local 
 With B, rc.8 does not need `botocore` 1.45.8 at all. B is **not applied**: it changes `images/`, so the owner decides. C is proposed before C2, with the new base images.
 
 **Not fixed by B:** Debian packages and DuckDB extensions are downloaded at build time. The comparison after publication covers both.
+
+## 8. The fixed versions, applied (D-120)
+
+`images/pipeline/constraints.txt` has the 72 validated versions, equal on both architectures. pip uses them for direct and indirect dependencies. pip alone would still accept a package that is not in the
+file, so the build also requires the installed list to be exactly the file, and `pip check` to pass.
+
+| Check | Result |
+|---|---|
+| A package removed from the file; an extra line; an impossible version | the build fails in the three cases |
+| `images` run 51446123978 at `7f137459e3f9`, amd64 and arm64, one dispatch | passed: build, 54 image checks, software lists, scans |
+| Software list against the validated one, by architecture | 191 and 191 packages, **no difference** |
+| Files outside upstream's code, against an earlier local image with the same packages (`/usr/lib`, `/usr/bin`, Python, Java, DuckDB extensions) | 14,170 files; only Python's compiled cache differs |
+| Scan of the pipeline | Critical 0, High 112, of which 33 fixable: the same findings on both architectures; none in KEV |
+| Known vulnerabilities of the 72 packages (OSV-Scanner) | none |
+| Two local builds from zero, separate builders, amd64 | same image |
+| A clean checkout built locally, against GitHub's amd64 build | same image configuration, `sha256:da431015c1d3...` |
+| User, volumes and entry point | 10001, the three declared volumes, `pdr-step`: unchanged |
+
+**Limits.** The image was built twice on amd64 only, the architecture of C1. A build from a working folder with older files gives another ID, because 26 files keep their older dates; contents, modes and owners
+are equal. `publish.yml` builds from a clean checkout and compares two builds. The image of X8 will have another ID, because the commit's time is part of it. Tools that pip downloads only to build a package are not fixed.

@@ -1,6 +1,6 @@
 # v0.8.0-rc.8: consolidated authorization package (proposal)
 
-Prepared 2026-12-23, offline (D-118), revised with the owner's decisions (D-119). AWS cost USD 0.00. **Nothing here is authorized or has run.** rc.8 is `proposed` in `release-gates.json`: a definition, refused by
+Prepared 2026-12-23, offline (D-118), revised with the owner's decisions (D-119, D-120). AWS cost USD 0.00. **Nothing here is authorized or has run.** rc.8 is `proposed` in `release-gates.json`: a definition, refused by
 the admission check. No tag and no image exist. Equivalence on AWS stays **NOT SHOWN EQUIVALENT**. Figures are labelled measured, estimate or hypothesis.
 
 **What is asked for later:** one candidate, on upstream v3.10.0, and two independent C1-smoke executions of it, following the
@@ -9,7 +9,7 @@ the admission check. No tag and no image exist. Equivalence on AWS stays **NOT S
 | Term | Meaning |
 |---|---|
 | Reference commit | `17f49f61e74a`, `main` after #124. Its [CI run](https://github.com/matheusjo83/payer-data-readiness-aws/actions/runs/51439155485) passed all seven required checks |
-| X8 | the candidate's commit: the merge commit of this pull request. It adds records and the `proposed` entry to the reference commit, no code |
+| X8 | the candidate's commit: the merge commit of this pull request. It adds records, the `proposed` entry and the fixed Python versions of the pipeline image, with their test |
 | Baseline | `tools/contract/c1-expected.json`: 534 exact values, approved (D-116) |
 
 ## 1. Technical integrity
@@ -26,16 +26,22 @@ Compared with `git diff` from each commit to the reference commit, without docum
 
 | Part | Changed since the validations? |
 |---|---|
-| `upstream.lock`, `patches/`, `adapters/`, `images/`, `infra/`, `lifecycle/`, `tools/inputs/` | **no** |
+| `upstream.lock`, `patches/`, `adapters/`, `infra/`, `lifecycle/`, `tools/inputs/` | **no** |
+| `images/` | **only the way the Python versions are fixed** (0.8-106, D-120). The packages are the same: see below |
 | Regression method and its workflow | since `776a493` only, and before the regression ran |
 | Evidence collector, campaign controller, sanitizer, publication barrier, comparison, baseline | yes. They read or publish the results. None is copied into an image |
 
 **Conclusion:** no later change invalidates the three validations, so none needs to be repeated. The changed tools have their own tests and mutations, and were run
 on the preserved rc.7 evidence.
 
-**One limit, found in this review.** The Python packages of the image are not fully pinned: `botocore` was 1.45.7 in the validated image and 1.45.8 in the one built at `20f8175`. The other packages
-are equal. Both executions use one digest, so they cannot differ from each other. [The review](rc8-security-review.md#6-botocore-1457-to-1458) found no incompatibility in 1.45.8, and proposes a
-[constraints file](rc8-security-review.md#7-fixing-the-versions) that keeps the validated versions. No range of versions is accepted (D-119).
+**The Python packages are now fixed.** pip used to take the newest indirect dependencies, and `botocore` had moved from 1.45.7 to 1.45.8. The 72 validated versions are now in `images/pipeline/constraints.txt`,
+and the build fails if a package is missing, extra or at another version. [Proof](rc8-security-review.md#8-the-fixed-versions-applied-d-120), at `7f137459e3f9`, for amd64 and arm64:
+
+- the 191 packages of the software list are equal to the validated ones, Python and Debian included, with `botocore` 1.45.7;
+- 54 image checks pass (non-root user, read-only root, steps, keys); the scan has no Critical and no new High;
+- two builds from zero give the same image, and a clean checkout gives the image that GitHub built.
+
+So the functional components did not change, and equivalence, regression and the double local run are not repeated.
 
 ### 1.2 Open items
 
@@ -43,7 +49,7 @@ are equal. Both executions use one digest, so they cannot differ from each other
 |---|---|---|
 | 0.8-104 comparison, 0.8-105 barrier | done, merged | they blocked rc.8 (D-117) |
 | 0.8-93 RDS version and `wal2json` | **checked in steps 6 and 8** | the default can change at any time (section 2.1) |
-| 0.8-106 Python versions not pinned | **decision 1 in section 6**, and checked in step 5 | the constraints file changes `images/` |
+| 0.8-106 Python versions not pinned | **done** (D-120), and checked again in step 5 | checksums of the files stay for the work before C2 |
 | 0.8-107 automation of the manual checks | no | the owner accepted them as manual for rc.8 (D-119) |
 | 0.8-108 new base images, second security review | no | **mandatory before C2** |
 | Billing of rc.5 to rc.7 | **step 1** | the balance depends on it |
@@ -66,8 +72,9 @@ Source: the `images` run 51436154733 at `20f8175`, both architectures, 2026-12-2
 
 - The gate blocks Critical findings only (D-37). The 112 High findings of the pipeline are all in Debian packages: 33 have a fix, 79 have none or Debian will not fix them.
 - **The 33 fixable findings are 12 CVEs, reviewed [one by one](rc8-security-review.md).** None is in CISA's list of known exploited vulnerabilities. Ten are not reachable in C1; two need code already running in
-  the task or control of its environment. **Proposal:** temporary acceptance, for rc.8 only; the base images are renewed before C2.
-- **NO-GO** for any Critical, or any High with known exploitation that applies. Checked again before each execution.
+  the task or control of its environment. **Accepted temporarily** for the two executions of rc.8 (D-120, [record](rc8-accepted-vulnerabilities.md)); the base images are renewed before C2.
+- The other 79 High findings receive no exception. Their detailed review, and the inspection of the embedded copies of OpenSSL, are required before C2.
+- **NO-GO** for any Critical, or any High with known exploitation that applies. Checked again before the publication and before each execution.
 - Perl (0.8-81): Debian still lists CVE-2026-151128 without a fixed version ([tracker](https://security-tracker.debian.org/tracker/CVE-2026-151128), read 2026-12-23). The images
   do not contain perl, and the scan finds none.
 - `publish.yml` scans again before the push. A new Critical stops the publication. ECR's own scan counts differently (17 High for rc.7's image).
@@ -223,8 +230,8 @@ Any "no" ends the sequence. A correction means a new candidate, and the pair sta
 | 2 | Merge this pull request (X8). On X8: seven checks, the four lifecycle simulations (fake cloud), `prepin.py` | owner merges, Claude checks |
 | 3 | Records pull request: rc.8 `authorized` at X8, cap, both manifests, the decision row | Claude prepares, owner merges |
 | 4 | Tag `v0.8.0-rc.8` on X8; `publish.yml` once, pipeline image | the tag by the owner, or Claude if authorized; `aws-publish` approved by the owner |
-| 5 | Digest records; no Critical, SBOM and provenance verified; **packages compared with the validated image** and DuckDB extensions with the recorded ones: any difference not decided in section 6 goes back to the owner | Claude prepares, owner merges |
-| 6 | Go/no-go, read-only: sections 2.1, 2.2 and 2.3, admission, finance | Claude, in the owner's read-only session |
+| 5 | Digest records; security [revalidation](rc8-accepted-vulnerabilities.md#3-revalidation) before the publication; no Critical, SBOM and provenance verified; **packages compared with the validated image** and DuckDB extensions with the recorded ones: any difference goes back to the owner | Claude prepares, owner merges |
+| 6 | Go/no-go, read-only: sections 2.1, 2.2 and 2.3, admission, finance, security revalidation | Claude, in the owner's read-only session |
 | 7 | **Execution 1**, dispatched once; evidence; comparison; independent audit | dispatch by Claude, `aws-campaign` approved by the owner |
 | 8 | Gate (section 5.1), presented to the owner | Claude presents, owner authorizes execution 2 or stops |
 | 9 | **Execution 2**, dispatched once with the run of execution 1; evidence; audit | as in step 7 |
@@ -300,9 +307,8 @@ Estimates. Bases: rc.7's publication (13 min) and campaign (31 min), CI (8 min) 
 
 **Decided (D-119):** the 2 h limit with the cumulative gate; the state machines unchanged, any repetition inconclusive; cap of USD 2.98 at most; the manual checks and the 12 conditions; NO-GO from RDS 16.15.
 
-| Open | Recommendation |
-|---|---|
-| 1. The Python versions of the image | **option B** of the [review](rc8-security-review.md#7-fixing-the-versions): the constraints file with the validated versions, `botocore` 1.45.7, added to this pull request before the merge. The `images` workflow then builds and scans it. No validation is repeated, because the package list is the validated one |
-| 2. The 12 fixable High CVEs | temporary acceptance, rc.8 only, under the conditions of the review |
+**Decided (D-120):** the fixed Python versions, applied; the temporary acceptance of the 12 CVEs, for the two executions of rc.8 only.
+
+**Still needed, each a separate act of the owner:** the merge, the bill of rc.5 to rc.7, the operational authorization (section 6.4) and, after the gate, the authorization of execution 2.
 
 The preparation effort is in the [effort record](effort-record-rc8.md).

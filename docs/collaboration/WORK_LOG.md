@@ -1740,3 +1740,9 @@ Figures are measured unless marked as estimates.
 - `botocore` 1.45.7 to 1.45.8: files, dependencies and 13 captured requests compared; 58 tests pass with each. A constraints file, tried on a local copy, gives the validated package list. Not applied: the owner decides.
 - Package: 12 conditions for execution 2, one consolidated authorization, times, presence, safe stops. Backlog 0.8-106 updated, 0.8-107 and 0.8-108 added.
 - One local image built, none published. No AWS query or operation, tag, IAM, Terraform or workflow change. USD 0.00.
+
+## 2026-12-23 — Claude Code (rc.8 preparation closed, D-120, offline)
+
+- `images/pipeline/constraints.txt`: 72 validated versions; the build refuses a missing, extra or different package (three failing builds as proof). New test in `tests/test_images.py`.
+- `images` run 51446123978, dispatched once at 7f13745, both architectures: 191 packages equal to the validated ones, 54 checks, no Critical, no new High. amd64 image reproducible, also between GitHub and a local clean checkout.
+- Formal, temporary acceptance of the 12 CVEs. Equivalence, regression and the double local run not repeated. No AWS query or operation, tag, publication, IAM, Terraform or workflow change. USD 0.00.
