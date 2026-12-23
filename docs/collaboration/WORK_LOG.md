@@ -1662,3 +1662,12 @@ Figures are measured unless marked as estimates.
 - Two more matrices, at `d1363e8` and `89660c4`, each failed in one other case, with causes shown (generator input; order of equal messages). The export race was reproduced
   offline with upstream's own functions. Rework: the diagnostic sanitizer missed passwords and was corrected before any matrix used it.
 - No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (targeted tests and the 0.8-100 study, D-111, offline)
+
+- `tools/targeted`: the interrupted-export test, the CARIN repetitions and the canonical form of the study; the manual workflow is a patch for the owner. Nothing dispatched.
+- The export driver was run against upstream's real gateway, authorization server and job store, with a stand-in FHIR server: 0, 2 and 0 files left at the three points.
+- Study ([record](../evidence/v0.8.0/targeted-tests-d111.md)): one generator thread gave the same data in 11 of 11 runs; three proposals wait for the owner.
+- Rework: the first generator runs filled the machine's temporary disk (one run discarded, one stopped and repeated), and used the local time zone, which changes the data; repeated
+  in UTC. The CARIN test was first prepared without the running servers of the case that failed; corrected before delivery.
+- No AWS operation. USD 0.00.

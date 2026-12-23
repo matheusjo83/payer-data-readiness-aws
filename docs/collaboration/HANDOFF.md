@@ -9,7 +9,9 @@
 - Found on the way: the adapted side of the equivalence matrix had not run since 2026-12-12 (0.8-98, fixed). Cause of 0.8-09 established; its proposal waits for the owner.
 - **Open, first:** three equivalence matrices, none passed as a whole ([summary](../evidence/v0.8.0/equivalence-51345476082.md)). Open causes: the CARIN validator on arm64, and
   whether the leftover export files came from the race shown there. No further full matrix without the owner. No retry, tolerance or exclusion was added.
-- **Open:** the C1 contract run in the `images` workflow is written, but the session's token may not change workflow files. The owner pushes it or declines.
+- **Prepared, not run (D-111):** two targeted tests and the study for 0.8-100 ([record](../evidence/v0.8.0/targeted-tests-d111.md)). The real FHIR server is first exercised by the workflow.
+- **Open:** one workflow patch for the owner to push (targeted tests, and the C1 contract run in `images`); the session's token may not change workflow files. Then the owner's word
+  for each dispatch, and the decision on M1 to M3. In the `equivalence` dispatch, `targeted` left at `none` starts the full matrix.
 - **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
 
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)
