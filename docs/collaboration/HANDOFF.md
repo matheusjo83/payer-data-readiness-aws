@@ -1,5 +1,21 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-22 (Claude Code, C1 rc.7 execution 1)
+
+**Start here:** this checkpoint, then the [rc.7 execution 1 record](../evidence/v0.8.0/c1-rc7-execution-1.md).
+
+- Run 51197284240: **C1-smoke completed functionally in AWS**, 11 tasks, no retry; dbt 396 passed, 6 known warnings, 0 errors;
+  58 of 58 required indicators. Destroy, audit and independent audit clean. NOT SHOWN EQUIVALENT unchanged.
+- rc.7 is `consumed`, USD 0.20 booked (D-109): C1 booked USD 1.02, balance USD 2.98; billing of rc.5 to rc.7 pending.
+- History for the articles: [seven attempts](../evidence/v0.8.0/c1-seven-attempts.md).
+- **Budget:** USD 50 total, USD 15 reserve, C1 cap USD 4.00: unchanged. Reconcile the bill of rc.5 to rc.7 when it is available.
+- **Pull requests:** none open after #119. **AWS:** no work in progress, nothing deployed; the boundary change of D-108 is applied.
+- **Evidence:** the full package of the seven attempts is with the owner, outside the repository; the owner makes an independent copy.
+- **Next, the owner's choice:** the editorial EEF backlog (0.8-57 to 0.8-61, 0.8-96) and the articles, offline; or the C2 prerequisites (v3.10.0
+  assessment after C1, D-74; 0.8-06 credentials); or a repetition of C1, which needs a new candidate.
+- **Blocked:** execution 2, C2, C3, v0.8.0: each needs its own approval, and a new run needs a new candidate.
+- **Not proven:** repetition, continuous CDC, API, dashboard, SMART flows. NOT SHOWN EQUIVALENT.
+
 ## Verified checkpoint — 2026-12-22 (Claude Code, C1 rc.6 execution 1)
 
 **Start here:** this checkpoint, then the [rc.6 execution 1 record](../evidence/v0.8.0/c1-rc6-execution-1.md).

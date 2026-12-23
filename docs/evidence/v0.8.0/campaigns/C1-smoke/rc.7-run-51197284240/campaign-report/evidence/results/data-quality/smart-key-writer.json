@@ -1,0 +1,17 @@
+{
+  "steps": [
+    {
+      "step": "fhir-clients",
+      "exit_code": 0,
+      "seconds": 1.39,
+      "upstream_exit_code": 0,
+      "peak_rss_mb": 145.4,
+      "cgroup_memory_peak_mb": null,
+      "mean_cpu_pct": null,
+      "cpu_count": 4,
+      "architecture": "x86_64",
+      "artifacts_published": null
+    }
+  ],
+  "dbt": []
+}

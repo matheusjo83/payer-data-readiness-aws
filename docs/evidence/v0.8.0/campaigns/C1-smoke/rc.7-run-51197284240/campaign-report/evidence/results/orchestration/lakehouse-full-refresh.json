@@ -1,0 +1,203 @@
+{
+  "machine": "lakehouse-full-refresh",
+  "status": "SUCCEEDED",
+  "started_at": "2026-12-22T23:40:45.336000Z",
+  "stopped_at": "2026-12-22T23:49:07.524000Z",
+  "seconds": 502.188,
+  "states": [
+    {
+      "name": "OneRunAtATime",
+      "entered_at": "2026-12-22T23:40:45.356000Z",
+      "exited_at": "2026-12-22T23:40:45.477000Z",
+      "seconds": 0.121
+    },
+    {
+      "name": "AnotherRunActive",
+      "entered_at": "2026-12-22T23:40:45.477000Z",
+      "exited_at": "2026-12-22T23:40:45.477000Z",
+      "seconds": 0.0
+    },
+    {
+      "name": "CdcSync",
+      "entered_at": "2026-12-22T23:40:45.477000Z",
+      "exited_at": "2026-12-22T23:41:36.864000Z",
+      "seconds": 51.387
+    },
+    {
+      "name": "LoadFhir",
+      "entered_at": "2026-12-22T23:41:36.864000Z",
+      "exited_at": "2026-12-22T23:42:49.035000Z",
+      "seconds": 72.171
+    },
+    {
+      "name": "LoadPbm",
+      "entered_at": "2026-12-22T23:42:49.035000Z",
+      "exited_at": "2026-12-22T23:44:13.316000Z",
+      "seconds": 84.281
+    },
+    {
+      "name": "LoadTerminology",
+      "entered_at": "2026-12-22T23:44:13.316000Z",
+      "exited_at": "2026-12-22T23:45:15.245000Z",
+      "seconds": 61.929
+    },
+    {
+      "name": "ViewsCheck",
+      "entered_at": "2026-12-22T23:45:15.245000Z",
+      "exited_at": "2026-12-22T23:46:16.447000Z",
+      "seconds": 61.202
+    },
+    {
+      "name": "DbtBuild",
+      "entered_at": "2026-12-22T23:46:16.447000Z",
+      "exited_at": "2026-12-22T23:48:08.071000Z",
+      "seconds": 111.624
+    },
+    {
+      "name": "DbtCoverage",
+      "entered_at": "2026-12-22T23:48:08.071000Z",
+      "exited_at": "2026-12-22T23:49:07.487000Z",
+      "seconds": 59.416
+    }
+  ],
+  "tasks": [
+    {
+      "state": "CdcSync",
+      "result": "TaskSucceeded",
+      "family": "pdr-smoke-12222327-ce55-pipeline",
+      "cpu": "4096",
+      "memory": "16384",
+      "launch_type": "FARGATE",
+      "platform_version": "1.4.0",
+      "created_at": "2026-12-22T23:40:46.205000Z",
+      "started_at": "2026-12-22T23:41:18.334000Z",
+      "stopped_at": "2026-12-22T23:41:35.689000Z",
+      "startup_seconds": 32.129,
+      "pull_seconds": 13.972,
+      "run_seconds": 17.355,
+      "stop_code": "EssentialContainerExited",
+      "exit_codes": [
+        0
+      ]
+    },
+    {
+      "state": "LoadFhir",
+      "result": "TaskSucceeded",
+      "family": "pdr-smoke-12222327-ce55-pipeline",
+      "cpu": "4096",
+      "memory": "16384",
+      "launch_type": "FARGATE",
+      "platform_version": "1.4.0",
+      "created_at": "2026-12-22T23:41:37.860000Z",
+      "started_at": "2026-12-22T23:42:14.738000Z",
+      "stopped_at": "2026-12-22T23:42:47.844000Z",
+      "startup_seconds": 36.878,
+      "pull_seconds": 13.62,
+      "run_seconds": 33.106,
+      "stop_code": "EssentialContainerExited",
+      "exit_codes": [
+        0
+      ]
+    },
+    {
+      "state": "LoadPbm",
+      "result": "TaskSucceeded",
+      "family": "pdr-smoke-12222327-ce55-pipeline",
+      "cpu": "4096",
+      "memory": "16384",
+      "launch_type": "FARGATE",
+      "platform_version": "1.4.0",
+      "created_at": "2026-12-22T23:42:49.979000Z",
+      "started_at": "2026-12-22T23:43:54.039000Z",
+      "stopped_at": "2026-12-22T23:44:12.146000Z",
+      "startup_seconds": 64.06,
+      "pull_seconds": 45.943,
+      "run_seconds": 18.107,
+      "stop_code": "EssentialContainerExited",
+      "exit_codes": [
+        0
+      ]
+    },
+    {
+      "state": "LoadTerminology",
+      "result": "TaskSucceeded",
+      "family": "pdr-smoke-12222327-ce55-pipeline",
+      "cpu": "4096",
+      "memory": "16384",
+      "launch_type": "FARGATE",
+      "platform_version": "1.4.0",
+      "created_at": "2026-12-22T23:44:14.310000Z",
+      "started_at": "2026-12-22T23:44:55.080000Z",
+      "stopped_at": "2026-12-22T23:45:14.031000Z",
+      "startup_seconds": 40.77,
+      "pull_seconds": 13.217,
+      "run_seconds": 18.951,
+      "stop_code": "EssentialContainerExited",
+      "exit_codes": [
+        0
+      ]
+    },
+    {
+      "state": "ViewsCheck",
+      "result": "TaskSucceeded",
+      "family": "pdr-smoke-12222327-ce55-pipeline",
+      "cpu": "4096",
+      "memory": "16384",
+      "launch_type": "FARGATE",
+      "platform_version": "1.4.0",
+      "created_at": "2026-12-22T23:45:16.189000Z",
+      "started_at": "2026-12-22T23:46:00.601000Z",
+      "stopped_at": "2026-12-22T23:46:15.278000Z",
+      "startup_seconds": 44.412,
+      "pull_seconds": 22.741,
+      "run_seconds": 14.677,
+      "stop_code": "EssentialContainerExited",
+      "exit_codes": [
+        0
+      ]
+    },
+    {
+      "state": "DbtBuild",
+      "result": "TaskSucceeded",
+      "family": "pdr-smoke-12222327-ce55-pipeline",
+      "cpu": "4096",
+      "memory": "16384",
+      "launch_type": "FARGATE",
+      "platform_version": "1.4.0",
+      "created_at": "2026-12-22T23:46:17.380000Z",
+      "started_at": "2026-12-22T23:46:57.382000Z",
+      "stopped_at": "2026-12-22T23:48:06.843000Z",
+      "startup_seconds": 40.002,
+      "pull_seconds": 13.349,
+      "run_seconds": 69.461,
+      "stop_code": "EssentialContainerExited",
+      "exit_codes": [
+        0
+      ]
+    },
+    {
+      "state": "DbtCoverage",
+      "result": "TaskSucceeded",
+      "family": "pdr-smoke-12222327-ce55-pipeline",
+      "cpu": "4096",
+      "memory": "16384",
+      "launch_type": "FARGATE",
+      "platform_version": "1.4.0",
+      "created_at": "2026-12-22T23:48:08.789000Z",
+      "started_at": "2026-12-22T23:48:39.822000Z",
+      "stopped_at": "2026-12-22T23:49:06.309000Z",
+      "startup_seconds": 31.033,
+      "pull_seconds": 13.613,
+      "run_seconds": 26.487,
+      "stop_code": "EssentialContainerExited",
+      "exit_codes": [
+        0
+      ]
+    }
+  ],
+  "errors": [],
+  "retries": 0,
+  "throttling": 0,
+  "timeouts": 0,
+  "aborted": false
+}

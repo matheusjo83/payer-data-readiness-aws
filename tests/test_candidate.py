@@ -191,6 +191,16 @@ class NeverAReleaseTest(unittest.TestCase):
         earlier = [c for c in c1 if int(c["version"].rsplit(".", 1)[1]) < 7]
         self.assertEqual((round(sum(c["recorded_aws_spend_usd"] for c in earlier), 2), by["v0.8.0-rc.7"]["max_authorized_aws_spend_usd"]), (0.82, round(allocation - sum(c["recorded_aws_spend_usd"] for c in earlier), 2)))
 
+    def test_repository_rc7_consumed_and_never_run_again(self):
+        """D-109: rc.7 ran C1 successfully and is consumed; USD 0.20 booked, USD 1.02 for C1, USD 2.98 left."""
+        g = json.loads((ROOT / "release-gates.json").read_text())
+        allocation = json.loads((ROOT / "cost/cost-model.json").read_text())["budget"]["allocations_usd"]["smoke_test"]
+        by = {c["version"]: c for c in g["candidates"] if "C1-smoke" in c["campaigns"]}
+        self.assertEqual((by["v0.8.0-rc.7"]["status"], by["v0.8.0-rc.7"]["recorded_aws_spend_usd"]), ("consumed", 0.2))
+        self.assertFalse(preflight.gate_condition(g, "v0.8.0-rc.7", "aws", "C1-smoke")[0])
+        booked = round(sum(by[f"v0.8.0-rc.{n}"]["recorded_aws_spend_usd"] for n in range(1, 8)), 2)
+        self.assertEqual((booked, round(allocation - booked, 2)), (1.02, 2.98))
+
     def test_ledger_keeps_estimated_and_billed_apart(self):
         """D-105: the ledger's estimates repeat the booked figures of the release gates; a billed
         amount is only in `billed`."""

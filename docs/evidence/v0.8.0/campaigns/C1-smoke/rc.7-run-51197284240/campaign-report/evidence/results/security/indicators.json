@@ -1,0 +1,106 @@
+[
+  {
+    "category": "security",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "stage records",
+    "name": "security.stage_identities",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "stage records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "roles",
+    "value": {
+      "audit": true,
+      "deploy": true,
+      "destroy": true,
+      "export": true,
+      "preflight": null,
+      "smoke": true
+    },
+    "window": null
+  },
+  {
+    "category": "security",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "digest record",
+    "name": "security.image_scan",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "images/digests.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "findings",
+    "value": {
+      "critical": 0,
+      "high": 17,
+      "status": "COMPLETE"
+    },
+    "window": null
+  },
+  {
+    "category": "security",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "digest record",
+    "name": "security.sbom_and_provenance",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "images/digests.json",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "hashes",
+    "value": {
+      "provenance": "attested",
+      "sbom_sha256": "e1b6f9eecb1b9bedcc2ca01cf66048486312fad9a43b329d4e57e3c0fc8c6aa4"
+    },
+    "window": null
+  },
+  {
+    "category": "security",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "stage records",
+    "name": "security.lease",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "deploy, destroy and audit records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "generations",
+    "value": {
+      "audit": "released",
+      "deploy": 1,
+      "destroy": 1
+    },
+    "window": null
+  },
+  {
+    "category": "security",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [
+      "historical: validated before this run, against the controls at that time; not observed here"
+    ],
+    "method": "historical; not observed in this run",
+    "name": "security.historical_controls",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "repository evidence",
+    "tier": "c1-complementary",
+    "timestamp": null,
+    "unit": "references",
+    "value": {
+      "A1a": "docs/evidence/v0.8.0/a1a-results.md",
+      "A1b": "29/29 (D-88)",
+      "A2, watchdog, F-12": "docs/evidence/v0.8.0/o1-results.md"
+    },
+    "window": null
+  }
+]

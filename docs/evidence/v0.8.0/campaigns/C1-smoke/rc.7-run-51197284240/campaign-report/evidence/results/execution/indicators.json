@@ -1,0 +1,28 @@
+[
+  {
+    "category": "execution",
+    "classification": "measured",
+    "contract_version": "2.0.1",
+    "limitations": [],
+    "method": "stage records",
+    "name": "campaign.stage_outcomes",
+    "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+    "scope": "common",
+    "source": "stage records",
+    "tier": "c1-required",
+    "timestamp": null,
+    "unit": "outcomes",
+    "value": {
+      "audit": "success",
+      "benchmark": "success",
+      "deploy": "success",
+      "destroy": "success",
+      "export": "success",
+      "preflight": "success",
+      "reconcile": "not run",
+      "report": "success",
+      "smoke": "success"
+    },
+    "window": null
+  }
+]

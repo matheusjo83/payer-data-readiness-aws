@@ -1,0 +1,669 @@
+{
+  "stage": "export",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-22T23:51:16Z",
+  "guards": [
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "state bucket named",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "evidence bucket",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "package",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "campaign lease window known",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "inside the campaign lease window",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [],
+  "outcome": "success",
+  "lease_window": [
+    {
+      "before": "the export",
+      "seconds_left": 7161
+    },
+    {
+      "before": "uploading LIMITATIONS.md",
+      "seconds_left": 7160
+    },
+    {
+      "before": "uploading REPRODUCE.md",
+      "seconds_left": 7160
+    },
+    {
+      "before": "uploading SHA256SUMS",
+      "seconds_left": 7160
+    },
+    {
+      "before": "uploading manifest.json",
+      "seconds_left": 7160
+    },
+    {
+      "before": "uploading contract.json",
+      "seconds_left": 7159
+    },
+    {
+      "before": "uploading indicators.json",
+      "seconds_left": 7159
+    },
+    {
+      "before": "uploading indicators.json",
+      "seconds_left": 7159
+    },
+    {
+      "before": "uploading lakehouse-full-refresh.json",
+      "seconds_left": 7159
+    },
+    {
+      "before": "uploading prepare.json",
+      "seconds_left": 7159
+    },
+    {
+      "before": "uploading smart-key-writer.json",
+      "seconds_left": 7159
+    },
+    {
+      "before": "uploading MANIFEST.json",
+      "seconds_left": 7158
+    },
+    {
+      "before": "uploading cec.json",
+      "seconds_left": 7158
+    },
+    {
+      "before": "uploading chart-costs.svg",
+      "seconds_left": 7158
+    },
+    {
+      "before": "uploading chart-summary-s.svg",
+      "seconds_left": 7158
+    },
+    {
+      "before": "uploading chart-tests.svg",
+      "seconds_left": 7158
+    },
+    {
+      "before": "uploading chart-timeline.svg",
+      "seconds_left": 7158
+    },
+    {
+      "before": "uploading checkpoints.csv",
+      "seconds_left": 7158
+    },
+    {
+      "before": "uploading costs.csv",
+      "seconds_left": 7157
+    },
+    {
+      "before": "uploading diagram-planned.svg",
+      "seconds_left": 7157
+    },
+    {
+      "before": "uploading metrics.csv",
+      "seconds_left": 7157
+    },
+    {
+      "before": "uploading report.html",
+      "seconds_left": 7157
+    },
+    {
+      "before": "uploading report.md",
+      "seconds_left": 7157
+    },
+    {
+      "before": "uploading resources.csv",
+      "seconds_left": 7157
+    },
+    {
+      "before": "uploading tests.csv",
+      "seconds_left": 7157
+    },
+    {
+      "before": "uploading environment.json",
+      "seconds_left": 7156
+    },
+    {
+      "before": "uploading benchmark.json",
+      "seconds_left": 7156
+    },
+    {
+      "before": "uploading deploy.json",
+      "seconds_left": 7156
+    },
+    {
+      "before": "uploading indicators.json",
+      "seconds_left": 7156
+    },
+    {
+      "before": "uploading preflight.json",
+      "seconds_left": 7156
+    },
+    {
+      "before": "uploading smoke.json",
+      "seconds_left": 7156
+    },
+    {
+      "before": "uploading indicators.json",
+      "seconds_left": 7156
+    },
+    {
+      "before": "uploading indicators.json",
+      "seconds_left": 7155
+    },
+    {
+      "before": "uploading indicators.json",
+      "seconds_left": 7155
+    },
+    {
+      "before": "uploading infrastructure-planned.json",
+      "seconds_left": 7155
+    },
+    {
+      "before": "uploading indicators.json",
+      "seconds_left": 7155
+    },
+    {
+      "before": "uploading lakehouse-full-refresh.json",
+      "seconds_left": 7155
+    },
+    {
+      "before": "uploading prepare.json",
+      "seconds_left": 7155
+    },
+    {
+      "before": "uploading smart-key-writer.json",
+      "seconds_left": 7155
+    },
+    {
+      "before": "uploading indicators.json",
+      "seconds_left": 7154
+    },
+    {
+      "before": "uploading provenance.json",
+      "seconds_left": 7154
+    },
+    {
+      "before": "uploading indicators.json",
+      "seconds_left": 7154
+    },
+    {
+      "before": "uploading summary.csv",
+      "seconds_left": 7154
+    },
+    {
+      "before": "uploading summary.json",
+      "seconds_left": 7154
+    },
+    {
+      "before": "uploading summary.md",
+      "seconds_left": 7154
+    }
+  ],
+  "evidence": {
+    "phase": "pre-cleanup",
+    "required": 58,
+    "satisfied": 47,
+    "gaps": []
+  },
+  "verification": "verified",
+  "finished_at": "2026-12-22T23:51:31Z"
+}

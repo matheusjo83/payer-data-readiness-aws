@@ -1,0 +1,10 @@
+{
+  "stage": "benchmark",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-22T23:50:49Z",
+  "guards": [],
+  "actions": [],
+  "outcome": "success",
+  "note": "C1-smoke has no benchmark work",
+  "finished_at": "2026-12-22T23:50:49Z"
+}

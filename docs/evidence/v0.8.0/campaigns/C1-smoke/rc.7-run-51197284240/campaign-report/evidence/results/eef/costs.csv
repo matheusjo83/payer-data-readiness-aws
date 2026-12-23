@@ -1,0 +1,5 @@
+kind,service,value,currency,period,exchange rate,source
+estimate,campaign,2.478 USD [estimated],USD,,,"cost.estimate_usd: list prices, us-east-1"
+estimate,execution,1.08 USD [estimated],USD,,,"cost.execution_estimate_usd: list prices, us-east-1"
+provisional_observation,,0.1478 USD [estimated],USD,,,smoke records
+billed_gross,,"unavailable (pending; billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05))",USD,,,

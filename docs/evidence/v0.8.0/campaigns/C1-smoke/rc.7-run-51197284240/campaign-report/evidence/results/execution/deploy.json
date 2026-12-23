@@ -1,0 +1,89 @@
+{
+  "stage": "deploy",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-22T23:27:45Z",
+  "guards": [
+    {
+      "guard": "campaign known to the controller",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "images pinned by digest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "estimate within allocation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "identity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "run budget from the preflight",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "guard": "registry allows a new deployment",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "actions": [
+    {
+      "action": "terraform apply",
+      "exit": 0,
+      "interrupted": null,
+      "signals": [],
+      "potentially_started": []
+    }
+  ],
+  "outcome": "success",
+  "inputs": {
+    "files": 8,
+    "bytes": 225991907,
+    "manifest_sha256": "8c1a8828a5e0dfcd0a96bc10f6e8eb692a0502f998dfa95bcfb5e3a347e84efa"
+  },
+  "deployment_id": "smoke-12222327-ce55",
+  "name_prefix": "pdr-smoke-12222327-ce55",
+  "expires_at": "2026-12-23T05:27:54Z",
+  "costs": {
+    "allocation_usd": 4.0,
+    "window_hours": 6.0,
+    "estimate_usd": 2.4782,
+    "hourly_usd": 0.41303333333333336
+  },
+  "phase": "applied",
+  "apply_started": true,
+  "registry": "registered",
+  "timings": {
+    "plan_seconds": 4.95,
+    "apply_seconds": 443.62
+  },
+  "plan_problems": [],
+  "databases": {
+    "legacy": {
+      "engine_version": "16.13",
+      "parameters": [
+        "in-sync"
+      ]
+    },
+    "catalog": {
+      "engine_version": "16.13",
+      "parameters": [
+        "in-sync"
+      ]
+    }
+  },
+  "lease_handoff": {
+    "generation": 1,
+    "expires_at": "2026-12-23T02:00:37Z",
+    "valid_until": "2026-12-23T01:50:37Z"
+  },
+  "finished_at": "2026-12-22T23:35:37Z"
+}

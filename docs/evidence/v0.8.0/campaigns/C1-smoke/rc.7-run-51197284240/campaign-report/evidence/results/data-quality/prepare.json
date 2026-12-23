@@ -1,0 +1,47 @@
+{
+  "steps": [
+    {
+      "step": "seed",
+      "exit_code": 0,
+      "seconds": 2.67,
+      "upstream_exit_code": 0,
+      "peak_rss_mb": 73.4,
+      "cgroup_memory_peak_mb": null,
+      "mean_cpu_pct": null,
+      "cpu_count": 4,
+      "architecture": "x86_64",
+      "artifacts_published": null
+    },
+    {
+      "step": "pbm",
+      "exit_code": 0,
+      "seconds": 0.98,
+      "upstream_exit_code": 0,
+      "peak_rss_mb": 50.8,
+      "cgroup_memory_peak_mb": null,
+      "mean_cpu_pct": null,
+      "cpu_count": 4,
+      "architecture": "x86_64",
+      "artifacts_published": {
+        "bytes": 859326,
+        "files": 4
+      }
+    },
+    {
+      "step": "synthea",
+      "exit_code": 0,
+      "seconds": 110.98,
+      "upstream_exit_code": 0,
+      "peak_rss_mb": 4381.9,
+      "cgroup_memory_peak_mb": null,
+      "mean_cpu_pct": null,
+      "cpu_count": 4,
+      "architecture": "x86_64",
+      "artifacts_published": {
+        "bytes": 1206495387,
+        "files": 27
+      }
+    }
+  ],
+  "dbt": []
+}

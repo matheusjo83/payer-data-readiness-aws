@@ -1,0 +1,213 @@
+{
+  "resource_count": 130,
+  "by_type": {
+    "aws_cloudwatch_log_group": 12,
+    "aws_db_instance": 2,
+    "aws_db_parameter_group": 2,
+    "aws_db_subnet_group": 1,
+    "aws_default_security_group": 1,
+    "aws_ecs_cluster": 1,
+    "aws_ecs_cluster_capacity_providers": 1,
+    "aws_ecs_task_definition": 8,
+    "aws_iam_role": 22,
+    "aws_iam_role_policy": 22,
+    "aws_internet_gateway": 1,
+    "aws_route": 1,
+    "aws_route_table": 2,
+    "aws_route_table_association": 3,
+    "aws_s3_bucket": 3,
+    "aws_s3_bucket_lifecycle_configuration": 3,
+    "aws_s3_bucket_ownership_controls": 3,
+    "aws_s3_bucket_policy": 3,
+    "aws_s3_bucket_public_access_block": 3,
+    "aws_s3_bucket_server_side_encryption_configuration": 3,
+    "aws_s3_bucket_versioning": 2,
+    "aws_secretsmanager_secret": 8,
+    "aws_security_group": 3,
+    "aws_sfn_state_machine": 5,
+    "aws_sns_topic": 1,
+    "aws_subnet": 3,
+    "aws_vpc": 1,
+    "aws_vpc_endpoint": 1,
+    "aws_vpc_security_group_egress_rule": 4,
+    "aws_vpc_security_group_ingress_rule": 2,
+    "terraform_data": 3
+  },
+  "compute": [
+    {
+      "family": "pdr-smoke-12222327-ce55-pipeline",
+      "cpu": "4096",
+      "memory": "16384",
+      "requires_compatibilities": [
+        "FARGATE"
+      ],
+      "network_mode": "awsvpc",
+      "cpu_architecture": "X86_64"
+    },
+    {
+      "family": "pdr-smoke-12222327-ce55-smart-api-check",
+      "cpu": "4096",
+      "memory": "16384",
+      "requires_compatibilities": [
+        "FARGATE"
+      ],
+      "network_mode": "awsvpc",
+      "cpu_architecture": "X86_64"
+    },
+    {
+      "family": "pdr-smoke-12222327-ce55-smart-clients",
+      "cpu": "4096",
+      "memory": "16384",
+      "requires_compatibilities": [
+        "FARGATE"
+      ],
+      "network_mode": "awsvpc",
+      "cpu_architecture": "X86_64"
+    },
+    {
+      "family": "pdr-smoke-12222327-ce55-smart-failure",
+      "cpu": "4096",
+      "memory": "16384",
+      "requires_compatibilities": [
+        "FARGATE"
+      ],
+      "network_mode": "awsvpc",
+      "cpu_architecture": "X86_64"
+    },
+    {
+      "family": "pdr-smoke-12222327-ce55-smart-prior-auth",
+      "cpu": "4096",
+      "memory": "16384",
+      "requires_compatibilities": [
+        "FARGATE"
+      ],
+      "network_mode": "awsvpc",
+      "cpu_architecture": "X86_64"
+    },
+    {
+      "family": "pdr-smoke-12222327-ce55-smart-provider-api",
+      "cpu": "4096",
+      "memory": "16384",
+      "requires_compatibilities": [
+        "FARGATE"
+      ],
+      "network_mode": "awsvpc",
+      "cpu_architecture": "X86_64"
+    },
+    {
+      "family": "pdr-smoke-12222327-ce55-smart-publish",
+      "cpu": "4096",
+      "memory": "16384",
+      "requires_compatibilities": [
+        "FARGATE"
+      ],
+      "network_mode": "awsvpc",
+      "cpu_architecture": "X86_64"
+    },
+    {
+      "family": "pdr-smoke-12222327-ce55-smart-security",
+      "cpu": "4096",
+      "memory": "16384",
+      "requires_compatibilities": [
+        "FARGATE"
+      ],
+      "network_mode": "awsvpc",
+      "cpu_architecture": "X86_64"
+    }
+  ],
+  "database": [
+    {
+      "instance_class": "db.t4g.small",
+      "allocated_storage": 20,
+      "engine": "postgres",
+      "engine_version": "16",
+      "multi_az": false,
+      "storage_type": "gp3"
+    },
+    {
+      "instance_class": "db.t4g.small",
+      "allocated_storage": 20,
+      "engine": "postgres",
+      "engine_version": "16",
+      "multi_az": false,
+      "storage_type": "gp3"
+    }
+  ],
+  "orchestration": [
+    {
+      "name": "pdr-smoke-12222327-ce55-lakehouse-full-refresh",
+      "type": "STANDARD"
+    },
+    {
+      "name": "pdr-smoke-12222327-ce55-legacy-cdc-refresh",
+      "type": "STANDARD"
+    },
+    {
+      "name": "pdr-smoke-12222327-ce55-prepare",
+      "type": "STANDARD"
+    },
+    {
+      "name": "pdr-smoke-12222327-ce55-scale-benchmark",
+      "type": "STANDARD"
+    },
+    {
+      "name": "pdr-smoke-12222327-ce55-smart-key-writer",
+      "type": "STANDARD"
+    }
+  ],
+  "logs": [
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/api",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/load",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/pipeline",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/smart-api-check",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/smart-clients",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/smart-failure",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/smart-prior-auth",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/smart-provider-api",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/smart-publish",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/smart-security",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/states",
+      "retention_in_days": 1
+    },
+    {
+      "name": "/pdr/pdr-smoke-12222327-ce55/utility",
+      "retention_in_days": 1
+    }
+  ],
+  "network": [
+    {
+      "cidr_block": "10.42.0.0/16"
+    }
+  ]
+}

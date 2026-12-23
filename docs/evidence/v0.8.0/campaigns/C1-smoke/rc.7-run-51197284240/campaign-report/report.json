@@ -1,0 +1,36 @@
+{
+  "stage": "report",
+  "campaign": "C1-smoke",
+  "started_at": "2026-12-22T23:55:59Z",
+  "guards": [],
+  "actions": [],
+  "outcome": "success",
+  "execution_cost": {
+    "infrastructure_hours": 0.461,
+    "estimate_usd": 1.08,
+    "basis": "estimate at list prices from the measured hours; the billed amount comes later (0.8-05)"
+  },
+  "stages": {
+    "preflight": "success",
+    "deploy": "success",
+    "smoke": "success",
+    "benchmark": "success",
+    "export": "success",
+    "destroy": "success",
+    "audit": "success",
+    "reconcile": "not run"
+  },
+  "clean": true,
+  "recovery_needed": false,
+  "recovery_stages": [],
+  "cost": "reconciliation pending: billed cost from Cost Explorer (0.8-05) after the campaign",
+  "evidence": {
+    "phase": "final",
+    "required": 58,
+    "satisfied": 58,
+    "gaps": [],
+    "complete": true,
+    "problems": []
+  },
+  "finished_at": "2026-12-22T23:55:59Z"
+}

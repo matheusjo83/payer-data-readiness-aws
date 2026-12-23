@@ -1,0 +1,300 @@
+{
+  "resource_count": 59,
+  "by_kind": {
+    "bucket": 3,
+    "cluster": 1,
+    "db-instance": 2,
+    "db-parameter-group": 2,
+    "db-subnet-group": 1,
+    "internet-gateway": 1,
+    "log-group": 12,
+    "route-table": 2,
+    "secret": 10,
+    "security-group": 3,
+    "state-machine": 5,
+    "subnet": 3,
+    "task": 11,
+    "topic": 1,
+    "vpc": 1,
+    "vpc-endpoint": 1
+  },
+  "resources": [
+    {
+      "kind": "vpc-endpoint",
+      "state": "available",
+      "type": "Gateway"
+    },
+    {
+      "kind": "vpc",
+      "state": "available",
+      "is_default": false
+    },
+    {
+      "kind": "subnet",
+      "state": "available"
+    },
+    {
+      "kind": "subnet",
+      "state": "available"
+    },
+    {
+      "kind": "subnet",
+      "state": "available"
+    },
+    {
+      "kind": "security-group",
+      "state": null
+    },
+    {
+      "kind": "security-group",
+      "state": null
+    },
+    {
+      "kind": "security-group",
+      "state": null
+    },
+    {
+      "kind": "internet-gateway",
+      "state": null
+    },
+    {
+      "kind": "route-table",
+      "state": null
+    },
+    {
+      "kind": "route-table",
+      "state": null
+    },
+    {
+      "kind": "db-instance",
+      "state": "available",
+      "class": "db.t4g.small",
+      "multi_az": false,
+      "storage_gb": 20
+    },
+    {
+      "kind": "db-instance",
+      "state": "available",
+      "class": "db.t4g.small",
+      "multi_az": false,
+      "storage_gb": 20
+    },
+    {
+      "kind": "db-subnet-group",
+      "state": null
+    },
+    {
+      "kind": "db-parameter-group",
+      "state": null
+    },
+    {
+      "kind": "db-parameter-group",
+      "state": null
+    },
+    {
+      "kind": "cluster",
+      "state": "ACTIVE"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "task",
+      "state": "STOPPED",
+      "cpu": 4096,
+      "memory_mb": 16384,
+      "arch": "x86"
+    },
+    {
+      "kind": "bucket",
+      "state": null
+    },
+    {
+      "kind": "bucket",
+      "state": null
+    },
+    {
+      "kind": "bucket",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "log-group",
+      "state": null
+    },
+    {
+      "kind": "secret",
+      "state": null
+    },
+    {
+      "kind": "secret",
+      "state": null
+    },
+    {
+      "kind": "secret",
+      "state": null
+    },
+    {
+      "kind": "secret",
+      "state": null
+    },
+    {
+      "kind": "secret",
+      "state": null
+    },
+    {
+      "kind": "secret",
+      "state": null
+    },
+    {
+      "kind": "secret",
+      "state": null
+    },
+    {
+      "kind": "secret",
+      "state": null
+    },
+    {
+      "kind": "secret",
+      "state": null
+    },
+    {
+      "kind": "secret",
+      "state": null
+    },
+    {
+      "kind": "state-machine",
+      "state": null
+    },
+    {
+      "kind": "state-machine",
+      "state": null
+    },
+    {
+      "kind": "state-machine",
+      "state": null
+    },
+    {
+      "kind": "state-machine",
+      "state": null
+    },
+    {
+      "kind": "state-machine",
+      "state": null
+    },
+    {
+      "kind": "topic",
+      "state": null
+    }
+  ]
+}
