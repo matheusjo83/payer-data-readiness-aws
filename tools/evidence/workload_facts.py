@@ -37,6 +37,8 @@ GROUPS = (
      ("dbt.models", "dbt.data_tests", "dbt.seeds", "dbt.sources", "dbt.macros", "dbt.unit_tests"), (int,) * 6),
     (re.compile(r"(\d+) clients \((\d+) providers\) written"), ("smart.clients", "smart.provider_clients"), (int, int)),
 )
+NODE_START = re.compile(r"\d+ of \d+ START (seed file|sql \w+ model|python \w+ model|test|unit_test) (\S+)")
+NODE_END = re.compile(r"\d+ of \d+ (OK|PASS|WARN|FAIL|ERROR|SKIP|NO-OP)\b(.*?)[ .]*\[[^\]]*\]\s*$")
 LOADED = re.compile(r"\[success\] (\w+)\.([\w.]+) -> (bronze\.\w+) \((\d+) rows")
 WARNING = re.compile(r"\d+ of \d+ WARN (\d+) (\w+)")
 COVERAGE = re.compile(r"^(gold|silver)\s+(\d+)\s+([\d.]+)%\s+([\d.]+)%\s+(\d+)\s+([\d.]+)%\s+([\d.]+)%")
@@ -85,6 +87,18 @@ def parse(lines: list[str]) -> dict:
                                     "columns_documented_pct": float(m.group(6)), "columns_tested_pct": float(m.group(7))}
     return {"facts": facts, "loaded": list(loaded.values()),
             "dbt_warnings": [{"test": k, "rows": v} for k, v in warnings.items()], "dbt_coverage": list(coverage.values())}
+
+
+def dbt_nodes(lines: list[str]) -> dict:
+    """{node: "kind: result"} for every node dbt announced; one without a result says so."""
+    kinds, results = {}, {}
+    for raw in lines:
+        text = message(raw)[1]
+        if m := NODE_START.search(text):
+            kinds[m[2]] = m[1]
+        elif (m := NODE_END.search(text)) and m[2].split():
+            results[m[2].split()[-1].rstrip(".")] = m[1]
+    return {n: f"{kinds.get(n, 'kind unknown')}: {results.get(n, 'no result')}" for n in {**kinds, **results}}
 
 
 def fhir_by_type(parsed: dict) -> dict[str, int]:

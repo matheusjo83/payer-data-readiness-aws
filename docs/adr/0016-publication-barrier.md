@@ -1,6 +1,6 @@
 # ADR 0016: A fail-closed barrier before publication
 
-- **Status:** approved in principle by the owner on 2026-12-23 (D-117); this implementation waits for review
+- **Status:** accepted: approved by the owner on 2026-12-23 (D-117), merged in #123
 - **Date:** 2026-12-23
 - **Decision ID:** D-117
 

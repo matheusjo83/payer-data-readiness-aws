@@ -1720,3 +1720,9 @@ Figures are measured unless marked as estimates.
 - Published records with AWS resource identifiers removed after their private copies were verified. Other artifacts, job logs, history, pull requests and releases reviewed, read only: no credential.
 - `tools/security/publication.py`: private directory, sanitized copy, independent check, then publication; the controller and `sanitize.py` use it. No workflow change. ADR 0016.
 - Backlog 0.8-105; it and 0.8-104 block rc.8. No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (AWS run against the approved baseline, 0.8-104)
+
+- Found: the campaign kept no result per dbt node, no warnings and no coverage; they were lost with the logs. The smoke stage now records them, from an allowlist.
+- `tools/contract/compare_aws.py`: equal, different or inconclusive; the approved file is never written. rc.7's evidence: 402 nodes read, refused only for upstream v3.9.0 and its 525 macros.
+- D-117: review of the public material complete. No AWS operation. USD 0.00.
