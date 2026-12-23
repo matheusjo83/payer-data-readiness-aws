@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="614" viewBox="0 0 960 614" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Infrastructure: planned, created, removed</title>
+<desc>Terraform resources by family: 130 planned, 130 created, removal not recorded per resource. Evidence class: measured.</desc>
+<rect width="960" height="614" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Infrastructure: planned, created, removed</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Terraform resources by family: 130 planned, 130 created, removal not recorded per resource.</text>
+<rect x="24" y="70" width="12" height="12" fill="#257de0" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Planned (Terraform plan)</text>
+<rect x="215.2" y="70" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="233.2" y="80" font-size="12" fill="#666666">Created (apply log)</text>
+<rect x="371.3" y="70" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="389.3" y="80" font-size="12" fill="#666666">Removed (destroy log)</text>
+<text x="280" y="123" font-size="12.5" fill="#191919" text-anchor="end">Network</text>
+<path d="M290,104 h289 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-289 z" fill="#257de0"><title>Network, planned: 22</title></path>
+<text x="589" y="112" font-size="9.5" fill="#666666">22</text>
+<path d="M290,115 h289 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-289 z" fill="#00b894"><title>Network, created: 22</title></path>
+<text x="589" y="123" font-size="9.5" fill="#666666">22</text>
+<text x="295" y="134" font-size="9" fill="#666666">not recorded per resource</text>
+<text x="280" y="165" font-size="12.5" fill="#191919" text-anchor="end">IAM roles and policies</text>
+<path d="M290,146 h582 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-582 z" fill="#257de0"><title>IAM roles and policies, planned: 44</title></path>
+<text x="882" y="154" font-size="9.5" fill="#666666">44</text>
+<path d="M290,157 h582 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-582 z" fill="#00b894"><title>IAM roles and policies, created: 44</title></path>
+<text x="882" y="165" font-size="9.5" fill="#666666">44</text>
+<text x="295" y="176" font-size="9" fill="#666666">not recorded per resource</text>
+<text x="280" y="207" font-size="12.5" fill="#191919" text-anchor="end">S3 buckets and settings</text>
+<path d="M290,188 h262.4 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-262.4 z" fill="#257de0"><title>S3 buckets and settings, planned: 20</title></path>
+<text x="562.4" y="196" font-size="9.5" fill="#666666">20</text>
+<path d="M290,199 h262.4 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-262.4 z" fill="#00b894"><title>S3 buckets and settings, created: 20</title></path>
+<text x="562.4" y="207" font-size="9.5" fill="#666666">20</text>
+<text x="295" y="218" font-size="9" fill="#666666">not recorded per resource</text>
+<text x="280" y="249" font-size="12.5" fill="#191919" text-anchor="end">CloudWatch log groups</text>
+<path d="M290,230 h155.8 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-155.8 z" fill="#257de0"><title>CloudWatch log groups, planned: 12</title></path>
+<text x="455.8" y="238" font-size="9.5" fill="#666666">12</text>
+<path d="M290,241 h155.8 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-155.8 z" fill="#00b894"><title>CloudWatch log groups, created: 12</title></path>
+<text x="455.8" y="249" font-size="9.5" fill="#666666">12</text>
+<text x="295" y="260" font-size="9" fill="#666666">not recorded per resource</text>
+<text x="280" y="291" font-size="12.5" fill="#191919" text-anchor="end">ECS cluster and tasks</text>
+<path d="M290,272 h129.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-129.2 z" fill="#257de0"><title>ECS cluster and tasks, planned: 10</title></path>
+<text x="429.2" y="280" font-size="9.5" fill="#666666">10</text>
+<path d="M290,283 h129.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-129.2 z" fill="#00b894"><title>ECS cluster and tasks, created: 10</title></path>
+<text x="429.2" y="291" font-size="9.5" fill="#666666">10</text>
+<text x="295" y="302" font-size="9" fill="#666666">not recorded per resource</text>
+<text x="280" y="333" font-size="12.5" fill="#191919" text-anchor="end">Secrets Manager</text>
+<path d="M290,314 h102.5 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-102.5 z" fill="#257de0"><title>Secrets Manager, planned: 8</title></path>
+<text x="402.5" y="322" font-size="9.5" fill="#666666">8</text>
+<path d="M290,325 h102.5 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-102.5 z" fill="#00b894"><title>Secrets Manager, created: 8</title></path>
+<text x="402.5" y="333" font-size="9.5" fill="#666666">8</text>
+<text x="295" y="344" font-size="9" fill="#666666">not recorded per resource</text>
+<text x="280" y="375" font-size="12.5" fill="#191919" text-anchor="end">RDS PostgreSQL</text>
+<path d="M290,356 h62.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-62.6 z" fill="#257de0"><title>RDS PostgreSQL, planned: 5</title></path>
+<text x="362.6" y="364" font-size="9.5" fill="#666666">5</text>
+<path d="M290,367 h62.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-62.6 z" fill="#00b894"><title>RDS PostgreSQL, created: 5</title></path>
+<text x="362.6" y="375" font-size="9.5" fill="#666666">5</text>
+<text x="295" y="386" font-size="9" fill="#666666">not recorded per resource</text>
+<text x="280" y="417" font-size="12.5" fill="#191919" text-anchor="end">Step Functions</text>
+<path d="M290,398 h62.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-62.6 z" fill="#257de0"><title>Step Functions, planned: 5</title></path>
+<text x="362.6" y="406" font-size="9.5" fill="#666666">5</text>
+<path d="M290,409 h62.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-62.6 z" fill="#00b894"><title>Step Functions, created: 5</title></path>
+<text x="362.6" y="417" font-size="9.5" fill="#666666">5</text>
+<text x="295" y="428" font-size="9" fill="#666666">not recorded per resource</text>
+<text x="280" y="459" font-size="12.5" fill="#191919" text-anchor="end">SNS topic</text>
+<path d="M290,440 h9.3 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-9.3 z" fill="#257de0"><title>SNS topic, planned: 1</title></path>
+<text x="309.3" y="448" font-size="9.5" fill="#666666">1</text>
+<path d="M290,451 h9.3 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-9.3 z" fill="#00b894"><title>SNS topic, created: 1</title></path>
+<text x="309.3" y="459" font-size="9.5" fill="#666666">1</text>
+<text x="295" y="470" font-size="9" fill="#666666">not recorded per resource</text>
+<text x="280" y="501" font-size="12.5" fill="#191919" text-anchor="end">Terraform guards (no cloud resource)</text>
+<path d="M290,482 h36 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-36 z" fill="#257de0"><title>Terraform guards (no cloud resource), planned: 3</title></path>
+<text x="336" y="490" font-size="9.5" fill="#666666">3</text>
+<path d="M290,493 h36 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-36 z" fill="#00b894"><title>Terraform guards (no cloud resource), created: 3</title></path>
+<text x="336" y="501" font-size="9.5" fill="#666666">3</text>
+<text x="295" y="512" font-size="9" fill="#666666">not recorded per resource</text>
+<line x1="290" y1="100" x2="290" y2="519" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="534" x2="936" y2="534" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="555" font-size="11" fill="#666666">Terraform counts settings and policies as resources, so its total is higher than an inventory of cloud objects (51 found by tag before the cleanup, task records</text>
+<text x="24" y="570" font-size="11" fill="#666666">included).</text>
+<text x="24" y="585" font-size="11" fill="#666666">The campaign's own audit found 70 resource(s) left. A later recovery run removed them; its independent check says: clean.</text>
+<text x="24" y="600" font-size="11" fill="#666666">Source: Terraform plan, apply and destroy logs, audit, run 49917263176 (v0.8.0-rc.4)</text>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="292" viewBox="0 0 960 292" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Architecture: created and actually exercised</title>
+<desc>AWS us-east-1. A component counts as exercised only when a record of this run shows its use. Evidence class: measured.</desc>
+<rect width="960" height="292" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Architecture: created and actually exercised</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">AWS us-east-1. A component counts as exercised only when a record of this run shows its use.</text>
+<rect x="24" y="70" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Exercised</text>
+<rect x="122.2" y="70" width="12" height="12" fill="#dc3c3d" rx="2"/>
+<text x="140.2" y="80" font-size="12" fill="#666666">Failed</text>
+<rect x="198.1" y="70" width="12" height="12" fill="#dedede" rx="2"/>
+<text x="216.1" y="80" font-size="12" fill="#666666">Created, not exercised</text>
+<text x="24" y="108" font-size="12.5" fill="#191919" font-weight="bold">Orchestration: Step Functions</text>
+<text x="24" y="136" font-size="11" fill="#666666">not created in this run</text>
+<text x="336" y="108" font-size="12.5" fill="#191919" font-weight="bold">Processing: ECS Fargate tasks</text>
+<text x="336" y="136" font-size="11" fill="#666666">not created in this run</text>
+<text x="648" y="108" font-size="12.5" fill="#191919" font-weight="bold">Data and secrets</text>
+<rect x="648" y="118" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>S3: inputs: no use shown</title></rect>
+<rect x="648" y="118" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="662" y="132" font-size="11.5" fill="#666666">S3: inputs</text>
+<text x="662" y="145" font-size="10" fill="#666666">no use shown</text>
+<rect x="648" y="156" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>S3: lakehouse: no use shown</title></rect>
+<rect x="648" y="156" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="662" y="170" font-size="11.5" fill="#666666">S3: lakehouse</text>
+<text x="662" y="183" font-size="10" fill="#666666">no use shown</text>
+<rect x="648" y="194" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>S3: evidence: no export</title></rect>
+<rect x="648" y="194" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="662" y="208" font-size="11.5" fill="#666666">S3: evidence</text>
+<text x="662" y="221" font-size="10" fill="#666666">no export</text>
+<line x1="24" y1="242" x2="936" y2="242" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="263" font-size="11" fill="#666666">0 of the 3 components shown were exercised. Network, IAM and logging are created by every campaign and are in the infrastructure figure.</text>
+<text x="24" y="278" font-size="11" fill="#666666">Source: Step Functions history, task exit codes, step results, deploy and export records, run 49388094230 (v0.8.0-rc.2)</text>
+</svg>

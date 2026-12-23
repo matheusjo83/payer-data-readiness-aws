@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="255" viewBox="0 0 960 255" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Estimated cost by service: USD 0.046</title>
+<desc>USD, measured quantities at list price, without contingency. Evidence class: estimated.</desc>
+<rect width="960" height="255" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Estimated cost by service: USD 0.046</text>
+<rect x="847.5" y="19" width="88.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="858.5" cy="29" r="4" fill="#f47230"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">estimated</text>
+<text x="24" y="54" font-size="13" fill="#666666">USD, measured quantities at list price, without contingency.</text>
+<text x="131.5" y="92.5" font-size="12.5" fill="#191919" text-anchor="end">RDS PostgreSQL</text>
+<path d="M141.5,80 h736.8 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-736.8 z" fill="#f47230"><title>RDS PostgreSQL: 0.0264</title></path>
+<text x="889.3" y="92.5" font-size="12.5" fill="#191919">0.0264</text>
+<text x="131.5" y="117.5" font-size="12.5" fill="#191919" text-anchor="end">ECS Fargate</text>
+<path d="M141.5,105 h463.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-463.2 z" fill="#f47230"><title>ECS Fargate: 0.0167</title></path>
+<text x="615.7" y="117.5" font-size="12.5" fill="#191919">0.0167</text>
+<text x="131.5" y="142.5" font-size="12.5" fill="#191919" text-anchor="end">Secrets Manager</text>
+<path d="M141.5,130 h53.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-53.7 z" fill="#f47230"><title>Secrets Manager: 0.0021</title></path>
+<text x="206.2" y="142.5" font-size="12.5" fill="#191919">0.0021</text>
+<text x="131.5" y="167.5" font-size="12.5" fill="#191919" text-anchor="end">Public IPv4</text>
+<path d="M141.5,155 h6 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-6 z" fill="#f47230"><title>Public IPv4: 0.0004</title></path>
+<text x="158.5" y="167.5" font-size="12.5" fill="#191919">0.0004</text>
+<line x1="141.5" y1="76" x2="141.5" y2="175" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="190" x2="936" y2="190" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="211" font-size="11" fill="#666666">Not included, because their quantities were not measured: S3 requests and storage, log ingestion, data transfer, KMS and Step Functions transitions.</text>
+<text x="24" y="226" font-size="11" fill="#666666">Derived now for this report. It does not replace the booked figure.</text>
+<text x="24" y="241" font-size="11" fill="#666666">Source: infrastructure hours, ECS task times, plan, price list of 2026-11, run 51160080592 (v0.8.0-rc.5)</text>
+</svg>

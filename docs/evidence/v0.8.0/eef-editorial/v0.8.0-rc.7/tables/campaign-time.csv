@@ -1,0 +1,8 @@
+version,"running, s","queue, s","approval wait, s","wall, s",conclusion
+v0.8.0-rc.1,167.0,23.0,17.0,208.0,failure
+v0.8.0-rc.2,292.0,24.0,21.0,338.0,failure
+v0.8.0-rc.3,659.0,25.0,21.0,707.0,failure
+v0.8.0-rc.4,1022.0,28.0,272.0,1324.0,failure
+v0.8.0-rc.5,1439.0,26.0,46.0,1512.0,failure
+v0.8.0-rc.6,1234.0,25.0,12.0,1272.0,failure
+v0.8.0-rc.7,1736.0,28.0,71.0,1838.0,success

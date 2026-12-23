@@ -1,0 +1,9 @@
+row,"start, s","end, s","duration, s",outcome
+Preflight,5.0,30.0,25.0,ok
+Approval wait,30.0,51.0,21.0,ok
+Deploy,51.0,561.0,510.0,failed
+Export,566.0,578.0,12.0,failed
+Destroy,582.0,634.0,52.0,failed
+Audit,639.0,665.0,26.0,failed
+Reconcile,669.0,689.0,20.0,failed
+Report,693.0,707.0,14.0,failed

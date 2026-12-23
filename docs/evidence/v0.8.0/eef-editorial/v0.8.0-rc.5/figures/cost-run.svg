@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="354" viewBox="0 0 960 354" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>What this run cost, and what was planned</title>
+<desc>USD. The upper group estimates this run; the lower group is planning limits, not spending. Evidence class: estimated.</desc>
+<rect width="960" height="354" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">What this run cost, and what was planned</text>
+<rect x="847.5" y="19" width="88.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="858.5" cy="29" r="4" fill="#f47230"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">estimated</text>
+<text x="24" y="54" font-size="13" fill="#666666">USD. The upper group estimates this run; the lower group is planning limits, not spending.</text>
+<rect x="24" y="70" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Estimate of this run</text>
+<rect x="182.1" y="70" width="12" height="12" fill="#b4b4b4" rx="2"/>
+<text x="200.1" y="80" font-size="12" fill="#666666">Planning figure</text>
+<text x="291.7" y="116.5" font-size="12.5" fill="#191919" text-anchor="end">Measured quantities at list price</text>
+<path d="M301.7,104 h3.4 a3.4,3.4 0 0 1 3.4,3.4 v9.2 a3.4,3.4 0 0 1 -3.4,3.4 h-3.4 z" fill="#f47230"><title>Measured quantities at list price: 0.05</title></path>
+<text x="315.5" y="116.5" font-size="12.5" fill="#191919">0.05</text>
+<text x="291.7" y="141.5" font-size="12.5" fill="#191919" text-anchor="end">Model rate for 0.376 h (30 % contingency)</text>
+<path d="M301.7,129 h19.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-19.2 z" fill="#f47230"><title>Model rate for 0.376 h (30 % contingency): 0.16</title></path>
+<text x="331.9" y="141.5" font-size="12.5" fill="#191919">0.16</text>
+<text x="291.7" y="166.5" font-size="12.5" fill="#191919" text-anchor="end">Booked in the ledger</text>
+<path d="M301.7,154 h19.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-19.9 z" fill="#f47230"><title>Booked in the ledger: 0.16</title></path>
+<text x="332.6" y="166.5" font-size="12.5" fill="#191919">0.16</text>
+<text x="291.7" y="191.5" font-size="12.5" fill="#191919" text-anchor="end">Billed</text>
+<rect x="301.7" y="179" width="60.7" height="16" fill="none" stroke="#c2c2c2" stroke-dasharray="4 3"/>
+<text x="309.7" y="191" font-size="11" fill="#666666">pending</text>
+<text x="291.7" y="216.5" font-size="12.5" fill="#191919" text-anchor="end">Planned execution, 3 h (planning floor)</text>
+<path d="M301.7,204 h157 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-157 z" fill="#b4b4b4"><title>Planned execution, 3 h (planning floor): 1.08</title></path>
+<text x="469.8" y="216.5" font-size="12.5" fill="#191919">1.08</text>
+<text x="291.7" y="241.5" font-size="12.5" fill="#191919" text-anchor="end">Preflight estimate, two lifecycles</text>
+<path d="M301.7,229 h365.5 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-365.5 z" fill="#b4b4b4"><title>Preflight estimate, two lifecycles: 2.48</title></path>
+<text x="678.3" y="241.5" font-size="12.5" fill="#191919">2.48</text>
+<text x="291.7" y="266.5" font-size="12.5" fill="#191919" text-anchor="end">Campaign ceiling</text>
+<path d="M301.7,254 h592.4 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-592.4 z" fill="#b4b4b4"><title>Campaign ceiling: 4.00</title></path>
+<text x="905.2" y="266.5" font-size="12.5" fill="#191919">4.00</text>
+<line x1="301.7" y1="100" x2="301.7" y2="274" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="289" x2="936" y2="289" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="310" font-size="11" fill="#666666">The original report draws the planning floor (USD 1.08) as this run's estimate; the controller never reports less than the planned execution.</text>
+<text x="24" y="325" font-size="11" fill="#666666">Gross list prices; no free tier or credit is assumed.</text>
+<text x="24" y="340" font-size="11" fill="#666666">Source: campaign cost records, cost model, price list, campaign ledger, run 51160080592 (v0.8.0-rc.5)</text>
+</svg>

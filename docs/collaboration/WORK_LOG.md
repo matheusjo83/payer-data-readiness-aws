@@ -1633,3 +1633,11 @@ Figures are measured unless marked as estimates.
 
 - D-108: boundary applied (1 changed), every campaign role checked with its boundary by the AWS simulator, rc.7 tagged and published.
 - C1-smoke run once: functional success, teardown and audits clean ([record](../evidence/v0.8.0/c1-rc7-execution-1.md)).
+
+## 2026-12-23 — Claude Code (derived EEF reports, 0.8-57 to 0.8-61 and 0.8-96, offline)
+
+- New generator `tools/eef_report`: seven real attempts and the fixture, SVG, CSV, HTML and derived contract documents. Originals verified
+  against their checksums and not modified; the kit not changed (proposals in 0.8-97).
+- Recovered for rc.7 from the preserved logs: generator settings, dbt version, FHIR resources by type, resources created and removed.
+- Collector: release label from the verified tag; a separate, fail-open read of the workload's facts. Tested offline only.
+- No AWS operation. USD 0.00.

@@ -1,0 +1,7 @@
+from,to,hours,pull requests merged,cause of the stop,correction
+v0.8.0-rc.1,v0.8.0-rc.2,27.53,9,a Terraform rule refused the candidate's version format,version rule; recovery path
+v0.8.0-rc.2,v0.8.0-rc.3,4.5,5,our own IAM deny refused tags written at creation,tag condition (ADR 0015)
+v0.8.0-rc.3,v0.8.0-rc.4,44.64,10,IAM: the provider's own validation call was not allowed,"the action, for deploy and cleanup"
+v0.8.0-rc.4,v0.8.0-rc.5,141.81,14,the image wrote outside /scratch on a read-only root,"working copy, declared volumes"
+v0.8.0-rc.5,v0.8.0-rc.6,1.63,6,the staged inputs never reached the task,locked inputs through S3
+v0.8.0-rc.6,v0.8.0-rc.7,0.69,3,the permissions boundary refused a call the role allowed,one action in the boundary

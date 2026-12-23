@@ -1,0 +1,12 @@
+step,"peak RSS, MB","task memory, MiB"
+seed,73.4,16384
+pbm,50.8,16384
+synthea,4381.9,16384
+cdc-sync,186.7,16384
+load-fhir,1275.4,16384
+load-pbm,150.2,16384
+load-terminology,817.7,16384
+views-check,29.1,16384
+dbt-build,2574.5,16384
+dbt-coverage,287.1,16384
+fhir-clients,145.4,16384

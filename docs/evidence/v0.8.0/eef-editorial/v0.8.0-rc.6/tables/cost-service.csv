@@ -1,0 +1,5 @@
+service,USD,quantity
+RDS PostgreSQL,0.02285,2 instances and their storage for 0.325 h
+ECS Fargate,0.01876,"3 tasks, 0.081 task-hours from creation to stop, 4 vCPU and 16 GB"
+Public IPv4,0.0004,one per running task
+Secrets Manager,0.00178,"10 secrets, prorated"

@@ -1,0 +1,78 @@
+{
+ "files": {
+  "figures/coverage.svg": "91dcb6b27c03f7e737c2c514cd9813140e33da1a3017e7ae9d95e540d17d7aad",
+  "figures/infrastructure.svg": "c00bb8f7beadce08845de81583bb6b53bddc96e88bb92a778c37e974976cd156",
+  "figures/steps.svg": "77a1efc5b7d29e6e871fb3ba3faa48b0ecc3be85dbddb09cb12602613a5ca2ca",
+  "report.html": "baa983c7760e5406c0ff1b0694609d9a193b4086d8620504fdda217792c3f0e3",
+  "tables/coverage.csv": "1666c834fddcf5f12fd9048471c694c99d4de1172bc35cc8e6d079e99ca6d7dc",
+  "tables/infrastructure.csv": "96e6fd6ea524c8fe509c17e8c9c5e0325eba56d4c9f14cf67d7ee8d9a7f5c9c9",
+  "tables/steps.csv": "79497d74407eced7024df78469f4033f95e65ed0255f620c5b87c2d4cc0edf9f"
+ },
+ "generator": {
+  "name": "pdr-eef-derived-report",
+  "version": "1.0.0"
+ },
+ "kind": "derived",
+ "sources": [
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/data-quality/all.json",
+   "sha256": "f0f20d67f06cf16e91875e995c54538cd29ee1cad1ef521ce3ff204aa4c53f1b"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/execution/audit.json",
+   "sha256": "106fa33843d3fa728459903e50918af4b2033bfd9ca336d3320bc3d428595f25"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/execution/deploy.json",
+   "sha256": "2902400220ee9c4770c000a5fb00a8993186b5989a75b3a54d4f99c5f38882e9"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/execution/destroy.json",
+   "sha256": "43dd01006be5ff117df53b7bd60f8292a1e5f7156bef293d986b314a904292a3"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/execution/export.json",
+   "sha256": "c6288e98397c942f13b0422cd6890390a0cf6456bc6083d5040d1f36ee6bbc98"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/execution/preflight.json",
+   "sha256": "f8c93141da904057640400edd83c04560801ea29391ea565320f0d1da3258863"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/execution/report.json",
+   "sha256": "0e59a4e3a5971e4dfd90183e589c6b94bf5969f97cce08e02149bb95afd90a9d"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/execution/smoke.json",
+   "sha256": "0ab660df85d76f5800a51dc2ab95aff5b2bbd74c2963503d804266f3c66b2421"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/orchestration/lakehouse-full-refresh.json",
+   "sha256": "e8c1440c5edd9175708b07ef1f172ca9aa0167dc5d5036f863c38220115ad311"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/orchestration/prepare.json",
+   "sha256": "f9fbed1614b06e244fc503cba00a3f4e37b5c5e14c2e869949ae70d2800f7868"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/orchestration/smart-key-writer.json",
+   "sha256": "a7c43dbb2878fa4ef6272abb4a1cbd3f0a0d1b3f3a02dda3a417af43b847192d"
+  },
+  {
+   "check": "verified against docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/SHA256SUMS",
+   "path": "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture/results/summary.json",
+   "sha256": "8e1e4c9516bbb5a0a57c4b7bde9673eff890cb73dde1014926853915454c97c9"
+  }
+ ]
+}

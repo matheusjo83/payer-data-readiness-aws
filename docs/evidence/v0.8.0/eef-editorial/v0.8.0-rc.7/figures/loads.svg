@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="240" viewBox="0 0 960 240" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>1,523,057 rows loaded into the bronze layer</title>
+<desc>Rows by source. Evidence class: measured.</desc>
+<rect width="960" height="240" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">1,523,057 rows loaded into the bronze layer</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Rows by source.</text>
+<text x="274.1" y="92.5" font-size="12.5" fill="#191919" text-anchor="end">Legacy payer database (CDC snapshot)</text>
+<path d="M284.1,80 h70.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-70.7 z" fill="#257de0"><title>Legacy payer database (CDC snapshot): 101,326</title></path>
+<text x="365.7" y="92.5" font-size="12.5" fill="#191919">101,326</text>
+<text x="274.1" y="117.5" font-size="12.5" fill="#191919" text-anchor="end">FHIR clinical data (Synthea)</text>
+<path d="M284.1,105 h444.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-444.9 z" fill="#257de0"><title>FHIR clinical data (Synthea): 609,078</title></path>
+<text x="740" y="117.5" font-size="12.5" fill="#191919">609,078</text>
+<text x="274.1" y="142.5" font-size="12.5" fill="#191919" text-anchor="end">Pharmacy benefit feed</text>
+<path d="M284.1,130 h4.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-4.7 z" fill="#257de0"><title>Pharmacy benefit feed: 11,838</title></path>
+<text x="299.8" y="142.5" font-size="12.5" fill="#191919">11,838</text>
+<text x="274.1" y="167.5" font-size="12.5" fill="#191919" text-anchor="end">Terminology (ICD-10-CM, NDC)</text>
+<path d="M284.1,155 h586.3 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-586.3 z" fill="#257de0"><title>Terminology (ICD-10-CM, NDC): 800,815</title></path>
+<text x="881.3" y="167.5" font-size="12.5" fill="#191919">800,815</text>
+<line x1="284.1" y1="76" x2="284.1" y2="175" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="190" x2="936" y2="190" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="211" font-size="11" fill="#666666">The legacy load is the initial snapshot only: no incremental change was captured.</text>
+<text x="24" y="226" font-size="11" fill="#666666">Source: load lines in the preserved task log, run 51197284240 (v0.8.0-rc.7)</text>
+</svg>

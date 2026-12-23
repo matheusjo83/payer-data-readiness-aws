@@ -1,0 +1,6 @@
+task,outcome,"container start, s","of which image pull, s","step's own work, s","wrapper, s","Step Functions, s","total, s"
+seed,ok,45.0,30.0,185.0,5.0,5.0,240.0
+pbm,ok,45.0,30.0,185.0,5.0,5.0,240.0
+synthea,ok,45.0,30.0,185.0,5.0,5.0,240.0
+lakehouse,ok,45.0,30.0,185.0,5.0,5.0,240.0
+fhir-clients,ok,45.0,30.0,185.0,5.0,5.0,240.0

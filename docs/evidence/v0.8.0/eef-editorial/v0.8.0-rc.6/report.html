@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-QYmX480P/eZFKHIcKaZaeXHK5HXy6pvxUxgPO2EhBrA='"><title>C1-smoke on AWS, v0.8.0-rc.6</title><style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 "DejaVu Sans",Verdana,sans-serif;color:#191919;background:#fff}
+a{color:#1b62b3}nav{position:fixed;top:0;left:0;bottom:0;width:250px;overflow:auto;padding:24px 16px;background:#f6f6f6;border-right:1px solid #e7e7e7;font-size:13.5px}
+nav strong{display:block;margin-bottom:12px}nav a{display:block;padding:5px 8px;text-decoration:none;color:#191919;border-radius:4px}nav a:hover{background:#e7e7e7}
+main{margin-left:250px;padding:32px 40px 80px;max-width:1080px}h1{font-size:28px;line-height:1.25;margin:0 0 6px}
+h2{font-size:21px;margin:56px 0 10px;padding-top:12px;border-top:1px solid #c2c2c2}h3{font-size:16px;margin:26px 0 6px}
+p{max-width:75ch}.meta{color:#666;font-size:13.5px}.banner{border:2px solid #dc3c3d;padding:10px 14px;font-weight:bold}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:22px 0}
+.tile{border:1px solid #e7e7e7;border-radius:6px;padding:12px 14px}.tile b{display:block;font-size:23px;line-height:1.3}.tile span{display:block;font-size:13px;color:#666}
+.tile .badge{display:inline-block;font-size:11.5px}.badge{display:inline-block;margin-top:6px;border:1px solid #c2c2c2;border-radius:10px;padding:0 9px;font-size:11.5px;color:#444}
+figure{margin:22px 0}figure svg{width:100%;height:auto;display:block;border:1px solid #e7e7e7;border-radius:6px}
+details{margin:6px 0 0;font-size:13.5px}summary{cursor:pointer;color:#1b62b3}.scroll{overflow-x:auto}
+table{border-collapse:collapse;margin:10px 0;font-size:13.5px}th,td{text-align:left;vertical-align:top;padding:6px 12px 6px 0;border-bottom:1px solid #e7e7e7}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}code{font-size:12.5px;overflow-wrap:anywhere}
+.src{list-style:none;padding:0;font-size:13px}.src li{padding:8px 0;border-bottom:1px solid #e7e7e7}
+@media(max-width:900px){nav{position:static;width:auto}main{margin:0;padding:20px 16px}}
+@media print{nav,details{display:none}main{margin:0;padding:0}figure{break-inside:avoid}}
+</style></head><body><nav><strong>C1-smoke on AWS, v0.8.0-rc.6</strong><a href="#summary">Executive summary</a><a href="#timeline">Timeline</a><a href="#steps">Duration and volume by step</a><a href="#infrastructure">Infrastructure</a><a href="#architecture">Architecture exercised</a><a href="#quality">Data quality and dbt</a><a href="#fhir">FHIR volume</a><a href="#costs">Costs</a><a href="#coverage">EEF indicator coverage</a><a href="#gaps">Gaps: recovered and remaining</a><a href="#limitations">Limitations and what is not proven</a><a href="#method">Method and sources</a></nav><main><h1>C1-smoke on AWS, v0.8.0-rc.6</h1><p class="meta">EEF derived technical report. Deployment smoke-12222223-e258, run 51185400363. Generator pdr-eef-derived-report 1.0.0.</p><section id="summary"><h2>Executive summary</h2><p>v0.8.0-rc.6 failed. It reached: lakehouse state machine. Cause: the permissions boundary refused a call the role allowed. Correction for the next candidate: one action in the boundary.</p><p>Terraform created 130 resources. The audit found 0 left.</p><div class="tiles"><div class="tile"><span>Outcome</span><b>Failed</b><span>stopped at: lakehouse state machine</span><span class="badge">measured</span></div><div class="tile"><span>Dispatch to end</span><b>21 min 12 s</b><span>approval wait included</span><span class="badge">measured</span></div><div class="tile"><span>Tasks succeeded</span><b>3 of 3</b><span>started; 6 min 59 s of workload</span><span class="badge">measured</span></div><div class="tile"><span>Required indicators</span><b>57 of 58</b><span>recorded</span><span class="badge">measured</span></div><div class="tile"><span>Cost, booked</span><b>USD 0.14</b><span>rounded up from the measured hours</span><span class="badge">estimated</span></div><div class="tile"><span>Resources left</span><b>0</b><span>at the campaign&#x27;s own audit</span><span class="badge">measured</span></div></div></section><section id="timeline"><h2>Timeline</h2><figure id="fig-timeline"><svg xmlns="http://www.w3.org/2000/svg" width="960" height="422" viewBox="0 0 960 422" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Campaign timeline, v0.8.0-rc.6</title>
+<desc>Minutes since the dispatch, 2026-12-22 22:22 UTC. Each task bar runs from the task's creation to its stop, so it includes the container's start. Evidence class: measured.</desc>
+<rect width="960" height="422" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Campaign timeline, v0.8.0-rc.6</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Minutes since the dispatch, 2026-12-22 22:22 UTC. Each task bar runs from the task's creation to its stop, so it includes the container's</text>
+<text x="24" y="74" font-size="13" fill="#666666">start.</text>
+<rect x="24" y="90" width="12" height="12" fill="#257de0" rx="2"/>
+<text x="42" y="100" font-size="12" fill="#666666">Infrastructure</text>
+<rect x="146.4" y="90" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="164.4" y="100" font-size="12" fill="#666666">Data workload (one ECS task each)</text>
+<rect x="398.3" y="90" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="416.3" y="100" font-size="12" fill="#666666">Checks, evidence and audit</text>
+<rect x="604.3" y="90" width="12" height="12" fill="#b4b4b4" rx="2"/>
+<text x="622.3" y="100" font-size="12" fill="#666666">Waiting for a person</text>
+<line x1="210" y1="122" x2="210" y2="344" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="350.6" y1="122" x2="350.6" y2="344" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="491.1" y1="122" x2="491.1" y2="344" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="631.7" y1="122" x2="631.7" y2="344" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="772.3" y1="122" x2="772.3" y2="344" stroke="#e7e7e7" stroke-width="1"/>
+<text x="198" y="136" font-size="12.5" fill="#191919" text-anchor="end">Preflight</text>
+<path d="M211.9,124 h8.9 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-8.9 z" fill="#f47230"><title>Preflight: 19 s, from minute 0.1</title></path>
+<text x="227.8" y="136" font-size="11" fill="#666666">19 s</text>
+<text x="198" y="158" font-size="12.5" fill="#191919" text-anchor="end">Approval wait</text>
+<path d="M220.8,146 h5.6 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-5.6 z" fill="#b4b4b4"><title>Approval wait: 12 s, from minute 0.4</title></path>
+<text x="233.4" y="158" font-size="11" fill="#666666">12 s</text>
+<text x="198" y="180" font-size="12.5" fill="#191919" text-anchor="end">Deploy</text>
+<path d="M226.4,168 h224.9 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-224.9 z" fill="#257de0"><title>Deploy: 8 min 00 s, from minute 0.6</title></path>
+<text x="458.3" y="180" font-size="11" fill="#666666">8 min 00 s</text>
+<text x="198" y="202" font-size="12.5" fill="#191919" text-anchor="end">seed</text>
+<path d="M459.2,190 h33 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-33 z" fill="#00b894"><title>seed: 71 s, from minute 8.9</title></path>
+<text x="499.2" y="202" font-size="11" fill="#666666">71 s</text>
+<text x="198" y="224" font-size="12.5" fill="#191919" text-anchor="end">pbm</text>
+<path d="M493.2,212 h21.4 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-21.4 z" fill="#00b894"><title>pbm: 46 s, from minute 10.1</title></path>
+<text x="521.7" y="224" font-size="11" fill="#666666">46 s</text>
+<text x="198" y="246" font-size="12.5" fill="#191919" text-anchor="end">synthea</text>
+<path d="M515.7,234 h81.3 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-81.3 z" fill="#00b894"><title>synthea: 2 min 54 s, from minute 10.9</title></path>
+<text x="604" y="246" font-size="11" fill="#666666">2 min 54 s</text>
+<text x="198" y="268" font-size="12.5" fill="#191919" text-anchor="end">Export</text>
+<path d="M668.7,256 h9.8 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-9.8 z" fill="#f47230"><title>Export: 21 s, from minute 16.3</title></path>
+<text x="685.6" y="268" font-size="11" fill="#666666">21 s</text>
+<text x="198" y="290" font-size="12.5" fill="#191919" text-anchor="end">Destroy</text>
+<path d="M680.4,278 h111.5 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-111.5 z" fill="#257de0"><title>Destroy: 3 min 58 s, from minute 16.7</title></path>
+<text x="798.9" y="290" font-size="11" fill="#666666">3 min 58 s</text>
+<text x="198" y="312" font-size="12.5" fill="#191919" text-anchor="end">Audit</text>
+<path d="M794.3,300 h7 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-7 z" fill="#f47230"><title>Audit: 15 s, from minute 20.8</title></path>
+<text x="808.3" y="312" font-size="11" fill="#666666">15 s</text>
+<text x="198" y="334" font-size="12.5" fill="#191919" text-anchor="end">Report</text>
+<path d="M802.7,322 h3.3 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-3.3 z" fill="#f47230"><title>Report: 7 s, from minute 21.1</title></path>
+<text x="813" y="334" font-size="11" fill="#191919" font-weight="bold">7 s, failed</text>
+<line x1="210" y1="344" x2="806" y2="344" stroke="#c2c2c2" stroke-width="1"/>
+<text x="210" y="359" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="350.6" y="359" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<text x="491.1" y="359" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<text x="631.7" y="359" font-size="11" fill="#666666" text-anchor="middle">15</text>
+<text x="772.3" y="359" font-size="11" fill="#666666" text-anchor="middle">20</text>
+<text x="816" y="359" font-size="11" fill="#666666">min</text>
+<line x1="24" y1="372" x2="936" y2="372" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="393" font-size="11" fill="#666666">The approval wait runs from the deploy job's creation to its start: the owner's approval plus a few seconds of queue.</text>
+<text x="24" y="408" font-size="11" fill="#666666">Source: GitHub Actions job times and Step Functions task records, run 51185400363 (v0.8.0-rc.6)</text>
+</svg>
+<details><summary>Data table: Campaign timeline</summary><div class="scroll"><table><thead><tr><th>row</th><th class=n>start, s</th><th class=n>end, s</th><th class=n>duration, s</th><th>outcome</th></tr></thead><tbody><tr><td>Preflight</td><td class="n">4.0</td><td class="n">23.0</td><td class="n">19.0</td><td>ok</td></tr><tr><td>Approval wait</td><td class="n">23.0</td><td class="n">35.0</td><td class="n">12.0</td><td>ok</td></tr><tr><td>Deploy</td><td class="n">35.0</td><td class="n">515.0</td><td class="n">480.0</td><td>ok</td></tr><tr><td>seed</td><td class="n">531.8</td><td class="n">602.3</td><td class="n">70.5</td><td>ok</td></tr><tr><td>pbm</td><td class="n">604.5</td><td class="n">650.2</td><td class="n">45.8</td><td>ok</td></tr><tr><td>synthea</td><td class="n">652.5</td><td class="n">826.0</td><td class="n">173.6</td><td>ok</td></tr><tr><td>Export</td><td class="n">979.0</td><td class="n">1,000.0</td><td class="n">21.0</td><td>ok</td></tr><tr><td>Destroy</td><td class="n">1,004.0</td><td class="n">1,242.0</td><td class="n">238.0</td><td>ok</td></tr><tr><td>Audit</td><td class="n">1,247.0</td><td class="n">1,262.0</td><td class="n">15.0</td><td>ok</td></tr><tr><td>Report</td><td class="n">1,265.0</td><td class="n">1,272.0</td><td class="n">7.0</td><td>failed</td></tr></tbody></table></div></details></figure></section><section id="steps"><h2>Duration and volume by step</h2><figure id="fig-steps"><svg xmlns="http://www.w3.org/2000/svg" width="960" height="273" viewBox="0 0 960 273" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Where each task's time went</title>
+<desc>Seconds per task. The steps' own work is 38% of the time; starting containers takes most of the rest. Evidence class: measured.</desc>
+<rect width="960" height="273" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Where each task's time went</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Seconds per task. The steps' own work is 38% of the time; starting containers takes most of the rest.</text>
+<rect x="24" y="70" width="12" height="12" fill="#b4b4b4" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Container start (placement and image pull)</text>
+<rect x="324.6" y="70" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="342.6" y="80" font-size="12" fill="#666666">The step's own work</text>
+<rect x="487.7" y="70" width="12" height="12" fill="#257de0" rx="2"/>
+<text x="505.7" y="80" font-size="12" fill="#666666">Wrapper (working copy, inputs, publishing)</text>
+<rect x="24" y="90" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="42" y="100" font-size="12" fill="#666666">Step Functions hand-over</text>
+<line x1="86" y1="122" x2="86" y2="199" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="315" y1="122" x2="315" y2="199" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="544.1" y1="122" x2="544.1" y2="199" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="773.1" y1="122" x2="773.1" y2="199" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="136.5" font-size="12.5" fill="#191919" text-anchor="end">seed</text>
+<path d="M86,124 h239.2 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-239.2 z" fill="#b4b4b4"><title>seed: container start 53 s</title></path>
+<path d="M327.2,124 h10.6 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-10.6 z" fill="#00b894"><title>seed: step's own work 3 s</title></path>
+<path d="M339.8,124 h67.3 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-67.3 z" fill="#257de0"><title>seed: wrapper 15 s</title></path>
+<path d="M409.1,124 h13.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-13.7 z" fill="#f47230"><title>seed: Step Functions 4 s</title></path>
+<text x="433.8" y="136.5" font-size="12.5" fill="#191919">74 s</text>
+<text x="76" y="161.5" font-size="12.5" fill="#191919" text-anchor="end">pbm</text>
+<path d="M86,149 h144.4 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-144.4 z" fill="#b4b4b4"><title>pbm: container start 32 s</title></path>
+<path d="M232.4,149 h2.4 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-2.4 z" fill="#00b894"><title>pbm: step's own work 1 s</title></path>
+<path d="M236.9,149 h56.7 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-56.7 z" fill="#257de0"><title>pbm: wrapper 13 s</title></path>
+<path d="M295.6,149 h6 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-6 z" fill="#f47230"><title>pbm: Step Functions 2 s</title></path>
+<text x="312.6" y="161.5" font-size="12.5" fill="#191919">48 s</text>
+<text x="76" y="186.5" font-size="12.5" fill="#191919" text-anchor="end">synthea</text>
+<path d="M86,174 h165.8 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-165.8 z" fill="#b4b4b4"><title>synthea: container start 37 s</title></path>
+<path d="M253.8,174 h497.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-497.1 z" fill="#00b894"><title>synthea: step's own work 109 s</title></path>
+<path d="M752.9,174 h126.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-126.1 z" fill="#257de0"><title>synthea: wrapper 28 s</title></path>
+<path d="M881,174 h6.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-6.7 z" fill="#f47230"><title>synthea: Step Functions 2 s</title></path>
+<text x="898.7" y="186.5" font-size="12.5" fill="#191919">176 s</text>
+<line x1="86" y1="120" x2="86" y2="194" stroke="#c2c2c2" stroke-width="1"/>
+<text x="86" y="209" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="315" y="209" font-size="11" fill="#666666" text-anchor="middle">50</text>
+<text x="544.1" y="209" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<text x="773.1" y="209" font-size="11" fill="#666666" text-anchor="middle">150 s</text>
+<line x1="24" y1="223" x2="936" y2="223" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="244" font-size="11" fill="#666666">Fargate, 4 vCPU and 16 GB per task, one task at a time. One run: no variance is shown.</text>
+<text x="24" y="259" font-size="11" fill="#666666">Source: Step Functions history, ECS task times and pdr-step results, run 51185400363 (v0.8.0-rc.6)</text>
+</svg>
+<details><summary>Data table: Time per task</summary><div class="scroll"><table><thead><tr><th>task</th><th>outcome</th><th class=n>container start, s</th><th class=n>of which image pull, s</th><th class=n>step&#x27;s own work, s</th><th class=n>wrapper, s</th><th class=n>Step Functions, s</th><th class=n>total, s</th></tr></thead><tbody><tr><td>seed</td><td>ok</td><td class="n">52.661</td><td class="n">14.311</td><td class="n">2.74</td><td class="n">15.12</td><td class="n">3.86</td><td class="n">74.39</td></tr><tr><td>pbm</td><td>ok</td><td class="n">31.967</td><td class="n">13.474</td><td class="n">0.97</td><td class="n">12.82</td><td class="n">2.19</td><td class="n">47.95</td></tr><tr><td>synthea</td><td>ok</td><td class="n">36.624</td><td class="n">13.553</td><td class="n">108.97</td><td class="n">27.96</td><td class="n">2.33</td><td class="n">175.88</td></tr></tbody></table></div></details></figure><h3>Duration and volume by step</h3><div class="scroll"><table><thead><tr><th>step</th><th>outcome</th><th class=n>container run, s</th><th class=n>step&#x27;s own work, s</th><th>rows loaded</th><th>MB published</th></tr></thead><tbody><tr><td>seed</td><td>ok</td><td class="n">17.865</td><td class="n">2.74</td><td>–</td><td>–</td></tr><tr><td>pbm</td><td>ok</td><td class="n">13.79</td><td class="n">0.97</td><td>–</td><td class="n">0.9</td></tr><tr><td>synthea</td><td>ok</td><td class="n">136.932</td><td class="n">108.97</td><td>–</td><td class="n">1,206.5</td></tr></tbody></table></div><p>Rows per load are not available: no task log of this run with load lines was preserved, or no load ran.</p><figure id="fig-memory"><svg xmlns="http://www.w3.org/2000/svg" width="960" height="229" viewBox="0 0 960 229" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Peak memory per step</title>
+<desc>MB of process memory (peak RSS). The task had 16,384 MiB; the largest step used 25% of it. Evidence class: measured.</desc>
+<rect width="960" height="229" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Peak memory per step</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">MB of process memory (peak RSS). The task had 16,384 MiB; the largest step used 25% of it.</text>
+<line x1="86" y1="78" x2="86" y2="155" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="282.2" y1="78" x2="282.2" y2="155" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="478.4" y1="78" x2="478.4" y2="155" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="674.7" y1="78" x2="674.7" y2="155" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="870.9" y1="78" x2="870.9" y2="155" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="92.5" font-size="12.5" fill="#191919" text-anchor="end">seed</text>
+<path d="M86,80 h10.6 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-10.6 z" fill="#00b894"><title>seed: 74</title></path>
+<text x="107.6" y="92.5" font-size="12.5" fill="#191919">74</text>
+<text x="76" y="117.5" font-size="12.5" fill="#191919" text-anchor="end">pbm</text>
+<path d="M86,105 h5.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.9 z" fill="#00b894"><title>pbm: 51</title></path>
+<text x="103" y="117.5" font-size="12.5" fill="#191919">51</text>
+<text x="76" y="142.5" font-size="12.5" fill="#191919" text-anchor="end">synthea</text>
+<path d="M86,130 h800.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-800.2 z" fill="#00b894"><title>synthea: 4,099</title></path>
+<text x="897.2" y="142.5" font-size="12.5" fill="#191919">4,099</text>
+<line x1="86" y1="76" x2="86" y2="150" stroke="#c2c2c2" stroke-width="1"/>
+<text x="86" y="165" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="282.2" y="165" font-size="11" fill="#666666" text-anchor="middle">1,000</text>
+<text x="478.4" y="165" font-size="11" fill="#666666" text-anchor="middle">2,000</text>
+<text x="674.7" y="165" font-size="11" fill="#666666" text-anchor="middle">3,000</text>
+<text x="870.9" y="165" font-size="11" fill="#666666" text-anchor="middle">4,000 MB</text>
+<line x1="24" y1="179" x2="936" y2="179" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="200" font-size="11" fill="#666666">Process memory, not container memory: Fargate exposed no cgroup figures here. CPU use was not collected.</text>
+<text x="24" y="215" font-size="11" fill="#666666">Source: pdr-step results, run 51185400363 (v0.8.0-rc.6)</text>
+</svg>
+<details><summary>Data table: Peak memory</summary><div class="scroll"><table><thead><tr><th>step</th><th class=n>peak RSS, MB</th><th class=n>task memory, MiB</th></tr></thead><tbody><tr><td>seed</td><td class="n">74.3</td><td class="n">16,384</td></tr><tr><td>pbm</td><td class="n">50.7</td><td class="n">16,384</td></tr><tr><td>synthea</td><td class="n">4,098.6</td><td class="n">16,384</td></tr></tbody></table></div></details></figure></section><section id="infrastructure"><h2>Infrastructure</h2><figure id="fig-infrastructure"><svg xmlns="http://www.w3.org/2000/svg" width="960" height="614" viewBox="0 0 960 614" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Infrastructure: planned, created, removed</title>
+<desc>Terraform resources by family: 130 planned, 130 created, 130 removed by the campaign. Evidence class: measured.</desc>
+<rect width="960" height="614" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Infrastructure: planned, created, removed</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Terraform resources by family: 130 planned, 130 created, 130 removed by the campaign.</text>
+<rect x="24" y="70" width="12" height="12" fill="#257de0" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Planned (Terraform plan)</text>
+<rect x="215.2" y="70" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="233.2" y="80" font-size="12" fill="#666666">Created (apply log)</text>
+<rect x="371.3" y="70" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="389.3" y="80" font-size="12" fill="#666666">Removed (destroy log)</text>
+<text x="280" y="123" font-size="12.5" fill="#191919" text-anchor="end">Network</text>
+<path d="M290,104 h289 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-289 z" fill="#257de0"><title>Network, planned: 22</title></path>
+<text x="589" y="112" font-size="9.5" fill="#666666">22</text>
+<path d="M290,115 h289 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-289 z" fill="#00b894"><title>Network, created: 22</title></path>
+<text x="589" y="123" font-size="9.5" fill="#666666">22</text>
+<path d="M290,126 h289 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-289 z" fill="#f47230"><title>Network, removed: 22</title></path>
+<text x="589" y="134" font-size="9.5" fill="#666666">22</text>
+<text x="280" y="165" font-size="12.5" fill="#191919" text-anchor="end">IAM roles and policies</text>
+<path d="M290,146 h582 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-582 z" fill="#257de0"><title>IAM roles and policies, planned: 44</title></path>
+<text x="882" y="154" font-size="9.5" fill="#666666">44</text>
+<path d="M290,157 h582 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-582 z" fill="#00b894"><title>IAM roles and policies, created: 44</title></path>
+<text x="882" y="165" font-size="9.5" fill="#666666">44</text>
+<path d="M290,168 h582 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-582 z" fill="#f47230"><title>IAM roles and policies, removed: 44</title></path>
+<text x="882" y="176" font-size="9.5" fill="#666666">44</text>
+<text x="280" y="207" font-size="12.5" fill="#191919" text-anchor="end">S3 buckets and settings</text>
+<path d="M290,188 h262.4 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-262.4 z" fill="#257de0"><title>S3 buckets and settings, planned: 20</title></path>
+<text x="562.4" y="196" font-size="9.5" fill="#666666">20</text>
+<path d="M290,199 h262.4 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-262.4 z" fill="#00b894"><title>S3 buckets and settings, created: 20</title></path>
+<text x="562.4" y="207" font-size="9.5" fill="#666666">20</text>
+<path d="M290,210 h262.4 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-262.4 z" fill="#f47230"><title>S3 buckets and settings, removed: 20</title></path>
+<text x="562.4" y="218" font-size="9.5" fill="#666666">20</text>
+<text x="280" y="249" font-size="12.5" fill="#191919" text-anchor="end">CloudWatch log groups</text>
+<path d="M290,230 h155.8 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-155.8 z" fill="#257de0"><title>CloudWatch log groups, planned: 12</title></path>
+<text x="455.8" y="238" font-size="9.5" fill="#666666">12</text>
+<path d="M290,241 h155.8 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-155.8 z" fill="#00b894"><title>CloudWatch log groups, created: 12</title></path>
+<text x="455.8" y="249" font-size="9.5" fill="#666666">12</text>
+<path d="M290,252 h155.8 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-155.8 z" fill="#f47230"><title>CloudWatch log groups, removed: 12</title></path>
+<text x="455.8" y="260" font-size="9.5" fill="#666666">12</text>
+<text x="280" y="291" font-size="12.5" fill="#191919" text-anchor="end">ECS cluster and tasks</text>
+<path d="M290,272 h129.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-129.2 z" fill="#257de0"><title>ECS cluster and tasks, planned: 10</title></path>
+<text x="429.2" y="280" font-size="9.5" fill="#666666">10</text>
+<path d="M290,283 h129.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-129.2 z" fill="#00b894"><title>ECS cluster and tasks, created: 10</title></path>
+<text x="429.2" y="291" font-size="9.5" fill="#666666">10</text>
+<path d="M290,294 h129.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-129.2 z" fill="#f47230"><title>ECS cluster and tasks, removed: 10</title></path>
+<text x="429.2" y="302" font-size="9.5" fill="#666666">10</text>
+<text x="280" y="333" font-size="12.5" fill="#191919" text-anchor="end">Secrets Manager</text>
+<path d="M290,314 h102.5 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-102.5 z" fill="#257de0"><title>Secrets Manager, planned: 8</title></path>
+<text x="402.5" y="322" font-size="9.5" fill="#666666">8</text>
+<path d="M290,325 h102.5 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-102.5 z" fill="#00b894"><title>Secrets Manager, created: 8</title></path>
+<text x="402.5" y="333" font-size="9.5" fill="#666666">8</text>
+<path d="M290,336 h102.5 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-102.5 z" fill="#f47230"><title>Secrets Manager, removed: 8</title></path>
+<text x="402.5" y="344" font-size="9.5" fill="#666666">8</text>
+<text x="280" y="375" font-size="12.5" fill="#191919" text-anchor="end">RDS PostgreSQL</text>
+<path d="M290,356 h62.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-62.6 z" fill="#257de0"><title>RDS PostgreSQL, planned: 5</title></path>
+<text x="362.6" y="364" font-size="9.5" fill="#666666">5</text>
+<path d="M290,367 h62.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-62.6 z" fill="#00b894"><title>RDS PostgreSQL, created: 5</title></path>
+<text x="362.6" y="375" font-size="9.5" fill="#666666">5</text>
+<path d="M290,378 h62.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-62.6 z" fill="#f47230"><title>RDS PostgreSQL, removed: 5</title></path>
+<text x="362.6" y="386" font-size="9.5" fill="#666666">5</text>
+<text x="280" y="417" font-size="12.5" fill="#191919" text-anchor="end">Step Functions</text>
+<path d="M290,398 h62.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-62.6 z" fill="#257de0"><title>Step Functions, planned: 5</title></path>
+<text x="362.6" y="406" font-size="9.5" fill="#666666">5</text>
+<path d="M290,409 h62.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-62.6 z" fill="#00b894"><title>Step Functions, created: 5</title></path>
+<text x="362.6" y="417" font-size="9.5" fill="#666666">5</text>
+<path d="M290,420 h62.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-62.6 z" fill="#f47230"><title>Step Functions, removed: 5</title></path>
+<text x="362.6" y="428" font-size="9.5" fill="#666666">5</text>
+<text x="280" y="459" font-size="12.5" fill="#191919" text-anchor="end">SNS topic</text>
+<path d="M290,440 h9.3 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-9.3 z" fill="#257de0"><title>SNS topic, planned: 1</title></path>
+<text x="309.3" y="448" font-size="9.5" fill="#666666">1</text>
+<path d="M290,451 h9.3 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-9.3 z" fill="#00b894"><title>SNS topic, created: 1</title></path>
+<text x="309.3" y="459" font-size="9.5" fill="#666666">1</text>
+<path d="M290,462 h9.3 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-9.3 z" fill="#f47230"><title>SNS topic, removed: 1</title></path>
+<text x="309.3" y="470" font-size="9.5" fill="#666666">1</text>
+<text x="280" y="501" font-size="12.5" fill="#191919" text-anchor="end">Terraform guards (no cloud resource)</text>
+<path d="M290,482 h36 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-36 z" fill="#257de0"><title>Terraform guards (no cloud resource), planned: 3</title></path>
+<text x="336" y="490" font-size="9.5" fill="#666666">3</text>
+<path d="M290,493 h36 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-36 z" fill="#00b894"><title>Terraform guards (no cloud resource), created: 3</title></path>
+<text x="336" y="501" font-size="9.5" fill="#666666">3</text>
+<path d="M290,504 h36 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-36 z" fill="#f47230"><title>Terraform guards (no cloud resource), removed: 3</title></path>
+<text x="336" y="512" font-size="9.5" fill="#666666">3</text>
+<line x1="290" y1="100" x2="290" y2="519" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="534" x2="936" y2="534" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="555" font-size="11" fill="#666666">Terraform counts settings and policies as resources, so its total is higher than an inventory of cloud objects (51 found by tag before the cleanup, task records</text>
+<text x="24" y="570" font-size="11" fill="#666666">included).</text>
+<text x="24" y="585" font-size="11" fill="#666666">The campaign's own audit found 0 resource(s) left.</text>
+<text x="24" y="600" font-size="11" fill="#666666">Source: Terraform plan, apply and destroy logs, audit, run 51185400363 (v0.8.0-rc.6)</text>
+</svg>
+<details><summary>Data table: Planned, created and removed</summary><div class="scroll"><table><thead><tr><th>terraform type</th><th>family</th><th class=n>planned</th><th class=n>created</th><th class=n>removed</th></tr></thead><tbody><tr><td>aws_cloudwatch_log_group</td><td>CloudWatch log groups</td><td class="n">12</td><td class="n">12</td><td class="n">12</td></tr><tr><td>aws_db_instance</td><td>RDS PostgreSQL</td><td class="n">2</td><td class="n">2</td><td class="n">2</td></tr><tr><td>aws_db_parameter_group</td><td>RDS PostgreSQL</td><td class="n">2</td><td class="n">2</td><td class="n">2</td></tr><tr><td>aws_db_subnet_group</td><td>RDS PostgreSQL</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr><tr><td>aws_default_security_group</td><td>Network</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr><tr><td>aws_ecs_cluster</td><td>ECS cluster and tasks</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr><tr><td>aws_ecs_cluster_capacity_providers</td><td>ECS cluster and tasks</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr><tr><td>aws_ecs_task_definition</td><td>ECS cluster and tasks</td><td class="n">8</td><td class="n">8</td><td class="n">8</td></tr><tr><td>aws_iam_role</td><td>IAM roles and policies</td><td class="n">22</td><td class="n">22</td><td class="n">22</td></tr><tr><td>aws_iam_role_policy</td><td>IAM roles and policies</td><td class="n">22</td><td class="n">22</td><td class="n">22</td></tr><tr><td>aws_internet_gateway</td><td>Network</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr><tr><td>aws_route</td><td>Network</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr><tr><td>aws_route_table</td><td>Network</td><td class="n">2</td><td class="n">2</td><td class="n">2</td></tr><tr><td>aws_route_table_association</td><td>Network</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr><tr><td>aws_s3_bucket</td><td>S3 buckets and settings</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr><tr><td>aws_s3_bucket_lifecycle_configuration</td><td>S3 buckets and settings</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr><tr><td>aws_s3_bucket_ownership_controls</td><td>S3 buckets and settings</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr><tr><td>aws_s3_bucket_policy</td><td>S3 buckets and settings</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr><tr><td>aws_s3_bucket_public_access_block</td><td>S3 buckets and settings</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr><tr><td>aws_s3_bucket_server_side_encryption_configuration</td><td>S3 buckets and settings</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr><tr><td>aws_s3_bucket_versioning</td><td>S3 buckets and settings</td><td class="n">2</td><td class="n">2</td><td class="n">2</td></tr><tr><td>aws_secretsmanager_secret</td><td>Secrets Manager</td><td class="n">8</td><td class="n">8</td><td class="n">8</td></tr><tr><td>aws_security_group</td><td>Network</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr><tr><td>aws_sfn_state_machine</td><td>Step Functions</td><td class="n">5</td><td class="n">5</td><td class="n">5</td></tr><tr><td>aws_sns_topic</td><td>SNS topic</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr><tr><td>aws_subnet</td><td>Network</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr><tr><td>aws_vpc</td><td>Network</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr><tr><td>aws_vpc_endpoint</td><td>Network</td><td class="n">1</td><td class="n">1</td><td class="n">1</td></tr><tr><td>aws_vpc_security_group_egress_rule</td><td>Network</td><td class="n">4</td><td class="n">4</td><td class="n">4</td></tr><tr><td>aws_vpc_security_group_ingress_rule</td><td>Network</td><td class="n">2</td><td class="n">2</td><td class="n">2</td></tr><tr><td>terraform_data</td><td>Terraform guards (no cloud resource)</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr><tr><td>total</td><td></td><td class="n">130</td><td class="n">130</td><td class="n">130</td></tr></tbody></table></div></details></figure></section><section id="architecture"><h2>Architecture exercised</h2><figure id="fig-architecture"><svg xmlns="http://www.w3.org/2000/svg" width="960" height="596" viewBox="0 0 960 596" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Architecture: created and actually exercised</title>
+<desc>AWS us-east-1. A component counts as exercised only when a record of this run shows its use. Evidence class: measured.</desc>
+<rect width="960" height="596" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Architecture: created and actually exercised</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">AWS us-east-1. A component counts as exercised only when a record of this run shows its use.</text>
+<rect x="24" y="70" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Exercised</text>
+<rect x="122.2" y="70" width="12" height="12" fill="#dc3c3d" rx="2"/>
+<text x="140.2" y="80" font-size="12" fill="#666666">Failed</text>
+<rect x="198.1" y="70" width="12" height="12" fill="#dedede" rx="2"/>
+<text x="216.1" y="80" font-size="12" fill="#666666">Created, not exercised</text>
+<text x="24" y="108" font-size="12.5" fill="#191919" font-weight="bold">Orchestration: Step Functions</text>
+<rect x="24" y="118" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2"><title>prepare: succeeded</title></rect>
+<rect x="24" y="118" width="6" height="32" fill="#00b894" rx="3"/>
+<text x="38" y="132" font-size="11.5" fill="#191919" font-weight="bold">prepare</text>
+<text x="38" y="145" font-size="10" fill="#666666">succeeded</text>
+<rect x="24" y="156" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2"><title>lakehouse-full-refresh: failed</title></rect>
+<rect x="24" y="156" width="6" height="32" fill="#dc3c3d" rx="3"/>
+<text x="38" y="170" font-size="11.5" fill="#191919" font-weight="bold">lakehouse-full-refresh</text>
+<text x="38" y="183" font-size="10" fill="#666666">failed</text>
+<rect x="24" y="194" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>smart-key-writer: not run</title></rect>
+<rect x="24" y="194" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="38" y="208" font-size="11.5" fill="#666666">smart-key-writer</text>
+<text x="38" y="221" font-size="10" fill="#666666">not run</text>
+<rect x="24" y="232" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>legacy-cdc-refresh: not run</title></rect>
+<rect x="24" y="232" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="38" y="246" font-size="11.5" fill="#666666">legacy-cdc-refresh</text>
+<text x="38" y="259" font-size="10" fill="#666666">not run</text>
+<rect x="24" y="270" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>scale-benchmark: not run</title></rect>
+<rect x="24" y="270" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="38" y="284" font-size="11.5" fill="#666666">scale-benchmark</text>
+<text x="38" y="297" font-size="10" fill="#666666">not run</text>
+<text x="336" y="108" font-size="12.5" fill="#191919" font-weight="bold">Processing: ECS Fargate tasks</text>
+<rect x="336" y="118" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2"><title>seed: ran, exit 0</title></rect>
+<rect x="336" y="118" width="6" height="32" fill="#00b894" rx="3"/>
+<text x="350" y="132" font-size="11.5" fill="#191919" font-weight="bold">seed</text>
+<text x="350" y="145" font-size="10" fill="#666666">ran, exit 0</text>
+<rect x="336" y="156" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2"><title>pbm: ran, exit 0</title></rect>
+<rect x="336" y="156" width="6" height="32" fill="#00b894" rx="3"/>
+<text x="350" y="170" font-size="11.5" fill="#191919" font-weight="bold">pbm</text>
+<text x="350" y="183" font-size="10" fill="#666666">ran, exit 0</text>
+<rect x="336" y="194" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2"><title>synthea: ran, exit 0</title></rect>
+<rect x="336" y="194" width="6" height="32" fill="#00b894" rx="3"/>
+<text x="350" y="208" font-size="11.5" fill="#191919" font-weight="bold">synthea</text>
+<text x="350" y="221" font-size="10" fill="#666666">ran, exit 0</text>
+<rect x="336" y="232" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>cdc-sync: not reached</title></rect>
+<rect x="336" y="232" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="350" y="246" font-size="11.5" fill="#666666">cdc-sync</text>
+<text x="350" y="259" font-size="10" fill="#666666">not reached</text>
+<rect x="336" y="270" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>load-fhir: not reached</title></rect>
+<rect x="336" y="270" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="350" y="284" font-size="11.5" fill="#666666">load-fhir</text>
+<text x="350" y="297" font-size="10" fill="#666666">not reached</text>
+<rect x="336" y="308" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>load-pbm: not reached</title></rect>
+<rect x="336" y="308" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="350" y="322" font-size="11.5" fill="#666666">load-pbm</text>
+<text x="350" y="335" font-size="10" fill="#666666">not reached</text>
+<rect x="336" y="346" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>load-terminology: not reached</title></rect>
+<rect x="336" y="346" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="350" y="360" font-size="11.5" fill="#666666">load-terminology</text>
+<text x="350" y="373" font-size="10" fill="#666666">not reached</text>
+<rect x="336" y="384" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>views-check: not reached</title></rect>
+<rect x="336" y="384" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="350" y="398" font-size="11.5" fill="#666666">views-check</text>
+<text x="350" y="411" font-size="10" fill="#666666">not reached</text>
+<rect x="336" y="422" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>dbt-build: not reached</title></rect>
+<rect x="336" y="422" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="350" y="436" font-size="11.5" fill="#666666">dbt-build</text>
+<text x="350" y="449" font-size="10" fill="#666666">not reached</text>
+<rect x="336" y="460" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>dbt-coverage: not reached</title></rect>
+<rect x="336" y="460" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="350" y="474" font-size="11.5" fill="#666666">dbt-coverage</text>
+<text x="350" y="487" font-size="10" fill="#666666">not reached</text>
+<rect x="336" y="498" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>fhir-clients: not reached</title></rect>
+<rect x="336" y="498" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="350" y="512" font-size="11.5" fill="#666666">fhir-clients</text>
+<text x="350" y="525" font-size="10" fill="#666666">not reached</text>
+<text x="648" y="108" font-size="12.5" fill="#191919" font-weight="bold">Data and secrets</text>
+<rect x="648" y="118" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2"><title>RDS: legacy source: seeded</title></rect>
+<rect x="648" y="118" width="6" height="32" fill="#00b894" rx="3"/>
+<text x="662" y="132" font-size="11.5" fill="#191919" font-weight="bold">RDS: legacy source</text>
+<text x="662" y="145" font-size="10" fill="#666666">seeded</text>
+<rect x="648" y="156" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>RDS: DuckLake catalog: no use shown</title></rect>
+<rect x="648" y="156" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="662" y="170" font-size="11.5" fill="#666666">RDS: DuckLake catalog</text>
+<text x="662" y="183" font-size="10" fill="#666666">no use shown</text>
+<rect x="648" y="194" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2"><title>S3: inputs: 8 files, 226 MB</title></rect>
+<rect x="648" y="194" width="6" height="32" fill="#00b894" rx="3"/>
+<text x="662" y="208" font-size="11.5" fill="#191919" font-weight="bold">S3: inputs</text>
+<text x="662" y="221" font-size="10" fill="#666666">8 files, 226 MB</text>
+<rect x="648" y="232" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2"><title>S3: lakehouse: 1,207 MB published</title></rect>
+<rect x="648" y="232" width="6" height="32" fill="#00b894" rx="3"/>
+<text x="662" y="246" font-size="11.5" fill="#191919" font-weight="bold">S3: lakehouse</text>
+<text x="662" y="259" font-size="10" fill="#666666">1,207 MB published</text>
+<rect x="648" y="270" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2"><title>S3: evidence: exported and verified</title></rect>
+<rect x="648" y="270" width="6" height="32" fill="#00b894" rx="3"/>
+<text x="662" y="284" font-size="11.5" fill="#191919" font-weight="bold">S3: evidence</text>
+<text x="662" y="297" font-size="10" fill="#666666">exported and verified</text>
+<rect x="648" y="308" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>Secrets: SMART keys: no use shown</title></rect>
+<rect x="648" y="308" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="662" y="322" font-size="11.5" fill="#666666">Secrets: SMART keys</text>
+<text x="662" y="335" font-size="10" fill="#666666">no use shown</text>
+<rect x="648" y="346" width="288" height="32" fill="#ffffff" rx="5" stroke="#c2c2c2" stroke-dasharray="4 3"><title>API, dashboard, SMART flows: not run in C1</title></rect>
+<rect x="648" y="346" width="6" height="32" fill="#dedede" rx="3"/>
+<text x="662" y="360" font-size="11.5" fill="#666666">API, dashboard, SMART flows</text>
+<text x="662" y="373" font-size="10" fill="#666666">not run in C1</text>
+<line x1="24" y1="546" x2="936" y2="546" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="567" font-size="11" fill="#666666">8 of the 23 components shown were exercised. Network, IAM and logging are created by every campaign and are in the infrastructure figure.</text>
+<text x="24" y="582" font-size="11" fill="#666666">Source: Step Functions history, task exit codes, step results, deploy and export records, run 51185400363 (v0.8.0-rc.6)</text>
+</svg>
+<details><summary>Data table: Architecture exercised</summary><div class="scroll"><table><thead><tr><th>component</th><th>state</th><th>evidence</th></tr></thead><tbody><tr><td>prepare</td><td>exercised</td><td>succeeded</td></tr><tr><td>lakehouse-full-refresh</td><td>failed</td><td>failed</td></tr><tr><td>smart-key-writer</td><td>not exercised</td><td>not run</td></tr><tr><td>legacy-cdc-refresh</td><td>not exercised</td><td>not run</td></tr><tr><td>scale-benchmark</td><td>not exercised</td><td>not run</td></tr><tr><td>seed</td><td>exercised</td><td>ran, exit 0</td></tr><tr><td>pbm</td><td>exercised</td><td>ran, exit 0</td></tr><tr><td>synthea</td><td>exercised</td><td>ran, exit 0</td></tr><tr><td>cdc-sync</td><td>not exercised</td><td>not reached</td></tr><tr><td>load-fhir</td><td>not exercised</td><td>not reached</td></tr><tr><td>load-pbm</td><td>not exercised</td><td>not reached</td></tr><tr><td>load-terminology</td><td>not exercised</td><td>not reached</td></tr><tr><td>views-check</td><td>not exercised</td><td>not reached</td></tr><tr><td>dbt-build</td><td>not exercised</td><td>not reached</td></tr><tr><td>dbt-coverage</td><td>not exercised</td><td>not reached</td></tr><tr><td>fhir-clients</td><td>not exercised</td><td>not reached</td></tr><tr><td>RDS: legacy source</td><td>exercised</td><td>seeded</td></tr><tr><td>RDS: DuckLake catalog</td><td>not exercised</td><td>no use shown</td></tr><tr><td>S3: inputs</td><td>exercised</td><td>8 files, 226 MB</td></tr><tr><td>S3: lakehouse</td><td>exercised</td><td>1,207 MB published</td></tr><tr><td>S3: evidence</td><td>exercised</td><td>exported and verified</td></tr><tr><td>Secrets: SMART keys</td><td>not exercised</td><td>no use shown</td></tr><tr><td>API, dashboard, SMART flows</td><td>not exercised</td><td>not run in C1</td></tr></tbody></table></div></details></figure></section><section id="quality"><h2>Data quality and dbt</h2><p>Not applicable: this run stopped before dbt.</p></section><section id="fhir"><h2>FHIR volume</h2><p>Not available: no load-fhir output of this run was preserved, or the run stopped before it. The value is not zero; it is unknown.</p></section><section id="costs"><h2>Costs</h2><figure id="fig-cost-run"><svg xmlns="http://www.w3.org/2000/svg" width="960" height="354" viewBox="0 0 960 354" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>What this run cost, and what was planned</title>
+<desc>USD. The upper group estimates this run; the lower group is planning limits, not spending. Evidence class: estimated.</desc>
+<rect width="960" height="354" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">What this run cost, and what was planned</text>
+<rect x="847.5" y="19" width="88.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="858.5" cy="29" r="4" fill="#f47230"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">estimated</text>
+<text x="24" y="54" font-size="13" fill="#666666">USD. The upper group estimates this run; the lower group is planning limits, not spending.</text>
+<rect x="24" y="70" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Estimate of this run</text>
+<rect x="182.1" y="70" width="12" height="12" fill="#b4b4b4" rx="2"/>
+<text x="200.1" y="80" font-size="12" fill="#666666">Planning figure</text>
+<text x="291.7" y="116.5" font-size="12.5" fill="#191919" text-anchor="end">Measured quantities at list price</text>
+<path d="M301.7,104 h3.3 a3.3,3.3 0 0 1 3.3,3.3 v9.5 a3.3,3.3 0 0 1 -3.3,3.3 h-3.3 z" fill="#f47230"><title>Measured quantities at list price: 0.04</title></path>
+<text x="315.3" y="116.5" font-size="12.5" fill="#191919">0.04</text>
+<text x="291.7" y="141.5" font-size="12.5" fill="#191919" text-anchor="end">Model rate for 0.325 h (30 % contingency)</text>
+<path d="M301.7,129 h16 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-16 z" fill="#f47230"><title>Model rate for 0.325 h (30 % contingency): 0.13</title></path>
+<text x="328.8" y="141.5" font-size="12.5" fill="#191919">0.13</text>
+<text x="291.7" y="166.5" font-size="12.5" fill="#191919" text-anchor="end">Booked in the ledger</text>
+<path d="M301.7,154 h16.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-16.9 z" fill="#f47230"><title>Booked in the ledger: 0.14</title></path>
+<text x="329.6" y="166.5" font-size="12.5" fill="#191919">0.14</text>
+<text x="291.7" y="191.5" font-size="12.5" fill="#191919" text-anchor="end">Billed</text>
+<rect x="301.7" y="179" width="60.7" height="16" fill="none" stroke="#c2c2c2" stroke-dasharray="4 3"/>
+<text x="309.7" y="191" font-size="11" fill="#666666">pending</text>
+<text x="291.7" y="216.5" font-size="12.5" fill="#191919" text-anchor="end">Planned execution, 3 h (planning floor)</text>
+<path d="M301.7,204 h157 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-157 z" fill="#b4b4b4"><title>Planned execution, 3 h (planning floor): 1.08</title></path>
+<text x="469.8" y="216.5" font-size="12.5" fill="#191919">1.08</text>
+<text x="291.7" y="241.5" font-size="12.5" fill="#191919" text-anchor="end">Preflight estimate, two lifecycles</text>
+<path d="M301.7,229 h365.5 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-365.5 z" fill="#b4b4b4"><title>Preflight estimate, two lifecycles: 2.48</title></path>
+<text x="678.3" y="241.5" font-size="12.5" fill="#191919">2.48</text>
+<text x="291.7" y="266.5" font-size="12.5" fill="#191919" text-anchor="end">Campaign ceiling</text>
+<path d="M301.7,254 h592.4 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-592.4 z" fill="#b4b4b4"><title>Campaign ceiling: 4.00</title></path>
+<text x="905.2" y="266.5" font-size="12.5" fill="#191919">4.00</text>
+<line x1="301.7" y1="100" x2="301.7" y2="274" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="289" x2="936" y2="289" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="310" font-size="11" fill="#666666">The original report draws the planning floor (USD 1.08) as this run's estimate; the controller never reports less than the planned execution.</text>
+<text x="24" y="325" font-size="11" fill="#666666">Gross list prices; no free tier or credit is assumed.</text>
+<text x="24" y="340" font-size="11" fill="#666666">Source: campaign cost records, cost model, price list, campaign ledger, run 51185400363 (v0.8.0-rc.6)</text>
+</svg>
+<details><summary>Data table: Cost of the run against the plan</summary><div class="scroll"><table><thead><tr><th>figure</th><th class=n>USD</th><th>kind</th></tr></thead><tbody><tr><td>Measured quantities at list price</td><td class="n">0.0438</td><td>this run</td></tr><tr><td>Model rate for 0.325 h (30 % contingency)</td><td class="n">0.1342</td><td>this run</td></tr><tr><td>Booked in the ledger</td><td class="n">0.14</td><td>this run</td></tr><tr><td>Billed</td><td>pending</td><td>this run</td></tr><tr><td>Planned execution, 3 h (planning floor)</td><td class="n">1.08</td><td>planning</td></tr><tr><td>Preflight estimate, two lifecycles</td><td class="n">2.4782</td><td>planning</td></tr><tr><td>Campaign ceiling</td><td class="n">4.0</td><td>planning</td></tr></tbody></table></div></details></figure><figure id="fig-cost-service"><svg xmlns="http://www.w3.org/2000/svg" width="960" height="255" viewBox="0 0 960 255" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Estimated cost by service: USD 0.044</title>
+<desc>USD, measured quantities at list price, without contingency. Evidence class: estimated.</desc>
+<rect width="960" height="255" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Estimated cost by service: USD 0.044</text>
+<rect x="847.5" y="19" width="88.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="858.5" cy="29" r="4" fill="#f47230"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">estimated</text>
+<text x="24" y="54" font-size="13" fill="#666666">USD, measured quantities at list price, without contingency.</text>
+<text x="131.5" y="92.5" font-size="12.5" fill="#191919" text-anchor="end">RDS PostgreSQL</text>
+<path d="M141.5,80 h736.8 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-736.8 z" fill="#f47230"><title>RDS PostgreSQL: 0.0228</title></path>
+<text x="889.3" y="92.5" font-size="12.5" fill="#191919">0.0228</text>
+<text x="131.5" y="117.5" font-size="12.5" fill="#191919" text-anchor="end">ECS Fargate</text>
+<path d="M141.5,105 h604.3 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-604.3 z" fill="#f47230"><title>ECS Fargate: 0.0188</title></path>
+<text x="756.8" y="117.5" font-size="12.5" fill="#191919">0.0188</text>
+<text x="131.5" y="142.5" font-size="12.5" fill="#191919" text-anchor="end">Secrets Manager</text>
+<path d="M141.5,130 h53.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-53.7 z" fill="#f47230"><title>Secrets Manager: 0.0018</title></path>
+<text x="206.2" y="142.5" font-size="12.5" fill="#191919">0.0018</text>
+<text x="131.5" y="167.5" font-size="12.5" fill="#191919" text-anchor="end">Public IPv4</text>
+<path d="M141.5,155 h9.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-9.1 z" fill="#f47230"><title>Public IPv4: 0.0004</title></path>
+<text x="161.6" y="167.5" font-size="12.5" fill="#191919">0.0004</text>
+<line x1="141.5" y1="76" x2="141.5" y2="175" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="190" x2="936" y2="190" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="211" font-size="11" fill="#666666">Not included, because their quantities were not measured: S3 requests and storage, log ingestion, data transfer, KMS and Step Functions transitions.</text>
+<text x="24" y="226" font-size="11" fill="#666666">Derived now for this report. It does not replace the booked figure.</text>
+<text x="24" y="241" font-size="11" fill="#666666">Source: infrastructure hours, ECS task times, plan, price list of 2026-11, run 51185400363 (v0.8.0-rc.6)</text>
+</svg>
+<details><summary>Data table: Cost by service</summary><div class="scroll"><table><thead><tr><th>service</th><th class=n>USD</th><th>quantity</th></tr></thead><tbody><tr><td>RDS PostgreSQL</td><td class="n">0.02285</td><td>2 instances and their storage for 0.325 h</td></tr><tr><td>ECS Fargate</td><td class="n">0.01876</td><td>3 tasks, 0.081 task-hours from creation to stop, 4 vCPU and 16 GB</td></tr><tr><td>Public IPv4</td><td class="n">0.0004</td><td>one per running task</td></tr><tr><td>Secrets Manager</td><td class="n">0.00178</td><td>10 secrets, prorated</td></tr></tbody></table></div></details></figure></section><section id="coverage"><h2>EEF indicator coverage</h2><figure id="fig-coverage"><svg xmlns="http://www.w3.org/2000/svg" width="960" height="439" viewBox="0 0 960 439" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>EEF indicators: 57 of 58 required recorded</title>
+<desc>All 72 indicators by category and class. Coverage says what was recorded, not that the run succeeded. Evidence class: mixed.</desc>
+<rect width="960" height="439" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">EEF indicators: 57 of 58 required recorded</text>
+<rect x="755.2" y="19" width="180.8" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="766.2" cy="29" r="4" fill="#666666"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured and estimated</text>
+<text x="24" y="54" font-size="13" fill="#666666">All 72 indicators by category and class. Coverage says what was recorded, not that the run succeeded.</text>
+<rect x="24" y="70" width="12" height="12" fill="#257de0" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Measured</text>
+<rect x="122.9" y="70" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="140.9" y="80" font-size="12" fill="#666666">Estimated</text>
+<rect x="223.5" y="70" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="241.5" y="80" font-size="12" fill="#666666">Recovered from the logs</text>
+<rect x="411.5" y="70" width="12" height="12" fill="#b4b4b4" rx="2"/>
+<text x="429.5" y="80" font-size="12" fill="#666666">Not available</text>
+<rect x="530.5" y="70" width="12" height="12" fill="#dedede" rx="2"/>
+<text x="548.5" y="80" font-size="12" fill="#666666">Not applicable to C1</text>
+<text x="157.7" y="116.5" font-size="12.5" fill="#191919" text-anchor="end">Identity and versions</text>
+<path d="M167.7,104 h662.3 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-662.3 z" fill="#257de0"><title>Identity and versions: Measured 17</title></path>
+<path d="M832,104 h74.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-74.1 z" fill="#b4b4b4"><title>Identity and versions: Not available 2</title></path>
+<text x="917.1" y="116.5" font-size="12.5" fill="#191919">19</text>
+<text x="157.7" y="141.5" font-size="12.5" fill="#191919" text-anchor="end">Infrastructure</text>
+<path d="M167.7,129 h425.8 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-425.8 z" fill="#257de0"><title>Infrastructure: Measured 11</title></path>
+<text x="604.5" y="141.5" font-size="12.5" fill="#191919">11</text>
+<text x="157.7" y="166.5" font-size="12.5" fill="#191919" text-anchor="end">Orchestration</text>
+<path d="M167.7,154 h425.8 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-425.8 z" fill="#257de0"><title>Orchestration: Measured 11</title></path>
+<text x="604.5" y="166.5" font-size="12.5" fill="#191919">11</text>
+<text x="157.7" y="191.5" font-size="12.5" fill="#191919" text-anchor="end">Execution</text>
+<path d="M167.7,179 h35.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-35.1 z" fill="#257de0"><title>Execution: Measured 1</title></path>
+<text x="213.8" y="191.5" font-size="12.5" fill="#191919">1</text>
+<text x="157.7" y="216.5" font-size="12.5" fill="#191919" text-anchor="end">Data quality</text>
+<path d="M167.7,204 h115.2 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-115.2 z" fill="#257de0"><title>Data quality: Measured 3</title></path>
+<path d="M284.9,204 h35.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-35.1 z" fill="#b4b4b4"><title>Data quality: Not available 1</title></path>
+<text x="331" y="216.5" font-size="12.5" fill="#191919">4</text>
+<text x="157.7" y="241.5" font-size="12.5" fill="#191919" text-anchor="end">FHIR</text>
+<path d="M167.7,229 h76.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-76.1 z" fill="#b4b4b4"><title>FHIR: Not available 2</title></path>
+<path d="M245.8,229 h74.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-74.1 z" fill="#dedede"><title>FHIR: Not applicable to C1 2</title></path>
+<text x="331" y="241.5" font-size="12.5" fill="#191919">4</text>
+<text x="157.7" y="266.5" font-size="12.5" fill="#191919" text-anchor="end">Performance</text>
+<path d="M167.7,254 h76.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-76.1 z" fill="#257de0"><title>Performance: Measured 2</title></path>
+<path d="M245.8,254 h76.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-76.1 z" fill="#b4b4b4"><title>Performance: Not available 2</title></path>
+<path d="M324,254 h35.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-35.1 z" fill="#dedede"><title>Performance: Not applicable to C1 1</title></path>
+<text x="370.1" y="266.5" font-size="12.5" fill="#191919">5</text>
+<text x="157.7" y="291.5" font-size="12.5" fill="#191919" text-anchor="end">Security</text>
+<path d="M167.7,279 h191.4 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-191.4 z" fill="#257de0"><title>Security: Measured 5</title></path>
+<text x="370.1" y="291.5" font-size="12.5" fill="#191919">5</text>
+<text x="157.7" y="316.5" font-size="12.5" fill="#191919" text-anchor="end">Costs</text>
+<path d="M167.7,304 h37.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-37.1 z" fill="#257de0"><title>Costs: Measured 1</title></path>
+<path d="M206.8,304 h115.2 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-115.2 z" fill="#f47230"><title>Costs: Estimated 3</title></path>
+<path d="M324,304 h35.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-35.1 z" fill="#b4b4b4"><title>Costs: Not available 1</title></path>
+<text x="370.1" y="316.5" font-size="12.5" fill="#191919">5</text>
+<text x="157.7" y="341.5" font-size="12.5" fill="#191919" text-anchor="end">Cleanup</text>
+<path d="M167.7,329 h113.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-113.2 z" fill="#257de0"><title>Cleanup: Measured 3</title></path>
+<text x="291.9" y="341.5" font-size="12.5" fill="#191919">3</text>
+<text x="157.7" y="366.5" font-size="12.5" fill="#191919" text-anchor="end">Audit</text>
+<path d="M167.7,354 h152.3 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-152.3 z" fill="#257de0"><title>Audit: Measured 4</title></path>
+<text x="331" y="366.5" font-size="12.5" fill="#191919">4</text>
+<line x1="167.7" y1="100" x2="167.7" y2="374" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="389" x2="936" y2="389" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="410" font-size="11" fill="#666666">Recovered indicators are complementary, not required: the count of required indicators is the original one.</text>
+<text x="24" y="425" font-size="11" fill="#666666">Source: indicator records of the original package, run 51185400363 (v0.8.0-rc.6)</text>
+</svg>
+<details><summary>Data table: EEF indicator coverage</summary><div class="scroll"><table><thead><tr><th>category</th><th class=n>Measured</th><th class=n>Estimated</th><th class=n>Recovered from the logs</th><th class=n>Not available</th><th class=n>Not applicable to C1</th></tr></thead><tbody><tr><td>Identity and versions</td><td class="n">17</td><td class="n">0</td><td class="n">0</td><td class="n">2</td><td class="n">0</td></tr><tr><td>Infrastructure</td><td class="n">11</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr><tr><td>Orchestration</td><td class="n">11</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr><tr><td>Execution</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr><tr><td>Data quality</td><td class="n">3</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">0</td></tr><tr><td>FHIR</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">2</td><td class="n">2</td></tr><tr><td>Performance</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">2</td><td class="n">1</td></tr><tr><td>Security</td><td class="n">5</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr><tr><td>Costs</td><td class="n">1</td><td class="n">3</td><td class="n">0</td><td class="n">1</td><td class="n">0</td></tr><tr><td>Cleanup</td><td class="n">3</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr><tr><td>Audit</td><td class="n">4</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr></tbody></table></div></details></figure></section><section id="gaps"><h2>Gaps: recovered and remaining</h2><div class="scroll"><table><thead><tr><th>indicator</th><th>in the original report</th><th>now</th><th>how</th></tr></thead><tbody><tr><td>cost.billed_usd</td><td>not available</td><td>unchanged</td><td>billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05)</td></tr><tr><td>dataset.generator</td><td>not available</td><td>unchanged</td><td>C1 uses upstream&#x27;s pinned generator defaults; they are not exported separately by the workload (the prepared manifest records files and hashes)</td></tr><tr><td>fhir.resources_by_type</td><td>not available</td><td>unchanged</td><td>not printed by the C1 workload&#x27;s steps in a parseable form</td></tr><tr><td>fhir.validation</td><td>not applicable</td><td>unchanged</td><td>reserved for C2</td></tr><tr><td>interop.crd_dtr_pas</td><td>not applicable</td><td>unchanged</td><td>reserved for C3</td></tr><tr><td>performance.cpu_mean_pct</td><td>not available</td><td>unchanged</td><td>no cgroup CPU sample in the step results</td></tr><tr><td>performance.database_metrics</td><td>not available</td><td>unchanged</td><td>needs cloudwatch:GetMetricData, not granted to any campaign role</td></tr><tr><td>performance.latency</td><td>not applicable</td><td>unchanged</td><td>reserved for C3 (k6)</td></tr><tr><td>quality.dbt_summary</td><td>not available</td><td>unchanged</td><td>dbt&#x27;s summary line was not found in the task logs</td></tr><tr><td>smart.key_writer</td><td>not available</td><td>unchanged</td><td>the SMART key writer did not run</td></tr><tr><td>toolchain.dbt_version</td><td>not available</td><td>unchanged</td><td>upstream requirements not fetched where the package was built</td></tr><tr><td>release label</td><td>unknown</td><td>v0.8.0-rc.6</td><td>the tag the candidate check verified</td></tr></tbody></table></div></section><section id="limitations"><h2>Limitations and what is not proven</h2><ul><li>Equivalence with upstream: NOT SHOWN EQUIVALENT. C1 does not compare results with the reference.</li><li>This run failed: figures describe only what ran before the stop.</li><li>Scale, latency and concurrency: not measured. They belong to C2 and C3, which are not authorized.</li><li>Not exercised: incremental CDC refresh, the scale benchmark, the API, the dashboard and the SMART flows.</li><li>Not collected: CPU use, database metrics, container memory. Only process memory is known.</li><li>Billed cost: pending. Every amount for this run alone is an estimate at gross list price.</li><li>Synthetic data only. Nothing here claims HIPAA, CMS or production readiness.</li></ul></section><section id="method"><h2>Method and sources</h2><p>Measured: read from a record of the run. Estimated: a quantity times a price or a model rate. Simulated: from the offline fixture. Unavailable: not recorded, never drawn as zero. Not applicable: outside this campaign&#x27;s scope.</p><p>Derived document, made by pdr-eef-derived-report 1.0.0 from the preserved evidence. The original report, manifest and checksums are unchanged. Each source below was checked against the checksum file named next to it.</p><ul class="src"><li><code>github/jobs/51185400363.json</code><br>SHA-256 <code>07b25b40a33cd722cbdb09140aa82461e42582c76022af8fcf0f9a0e77b516f0</code><br>GitHub API snapshot</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/data-quality/lakehouse-full-refresh.json</code><br>SHA-256 <code>dbca1d4812c90638eba4e7a5b652647ac2126af8b454d9625896082156a0ef17</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/data-quality/prepare.json</code><br>SHA-256 <code>3b8f8932ce2796148ed6bf2980c2a211aadef5db6096794210686e054cb06d7e</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/eef/cec.json</code><br>SHA-256 <code>e64a014eacc97d305a63faca0d11615cace4d172a7dc68e07a65c7b64f8c2a00</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/execution/audit.json</code><br>SHA-256 <code>5bcd57a491fe08082cb7a0855c35d9fc205be30c8d82259c55c5fc13fd61677f</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/execution/deploy.json</code><br>SHA-256 <code>e70580c398d413c7b1bfc6cffa584aaddaf49e1191fff75910e8c37ab70cea8f</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/execution/destroy.json</code><br>SHA-256 <code>966025a9127a14e55fbd46fc0e5f73663893edb04728bee334b256b00624f5a7</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/execution/export.json</code><br>SHA-256 <code>88b7de6e91b0a74bbfad52afe00c9c83d3210b89062f5527fb36e58f0990ed17</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/execution/preflight.json</code><br>SHA-256 <code>d08f2510123b1e24e61bd1daf3afe42301472961dc912c126ffcccc6245acdb2</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/execution/smoke.json</code><br>SHA-256 <code>327ec0a0c874a24ad93c025a7dd164ce50a85b44da821666ed47720ed1fbdd6c</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/orchestration/lakehouse-full-refresh.json</code><br>SHA-256 <code>4d3d31635dc4859742c13bb126d3d6047d0e11b175ee5968b1e7e89fe52305c0</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/orchestration/prepare.json</code><br>SHA-256 <code>8b0d9d778aeb96a726dfde37166ed0d82f0bccc7e709e683e4a57da005ffcb77</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/results/summary.json</code><br>SHA-256 <code>0667b9ec79d68a3321a7b7213a1c630f3bf40dd1811697120f84f69637418f3d</code><br>verified against v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/evidence/SHA256SUMS</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-report/report.json</code><br>SHA-256 <code>cb6c26aa267d04461a4738f029eb2ae0e40e2b62893aa38a56e86173805740a0</code><br>verified against v0.8.0-rc.6/SHA256SUMS.all</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-stage-deploy/deploy/apply.log</code><br>SHA-256 <code>fa82c724cb5d03a023325277aa8ab82bb2af936e8afa0a355d8965d1c3383b18</code><br>verified against v0.8.0-rc.6/SHA256SUMS.all</li><li><code>v0.8.0-rc.6/C1-smoke/run-51185400363/artifacts/campaign-stage-destroy/destroy/destroy.log</code><br>SHA-256 <code>d3a8c898f77afe75e70747b0062aaba6ed25ce0c0ee4e24acdeed8b75e7a93ab</code><br>verified against v0.8.0-rc.6/SHA256SUMS.all</li></ul></section></main></body></html>

@@ -1,0 +1,97 @@
+{
+ "description": "Billed gross amounts by campaign (0.8-74, D-102), read by the second-execution gate in tools/lifecycle/campaign.py. Gross: credits are never deducted. A group covers candidates whose billing cannot be split; it raises their count only when it is higher than their booked spend in release-gates.json. outside_campaigns: project operations that count against the overall budget. Account administrative costs (the IAM Identity Center KMS key, D-100) and the Cost Explorer query are outside the project and not listed. Provisional until the month closes.",
+ "basis": "gross",
+ "currency": "USD",
+ "estimated_description": "Booked estimates by candidate (D-105), the same figures as recorded_aws_spend_usd in release-gates.json, which is what the financial gates read. Kept apart from the billed amounts below; never added to them.",
+ "estimated": [
+  {
+   "candidate": "v0.8.0-rc.1",
+   "campaign": "C1-smoke",
+   "estimated_usd": 0.01,
+   "billing": "not itemized",
+   "source": "docs/evidence/v0.8.0/c1-attempt-1.md"
+  },
+  {
+   "candidate": "v0.8.0-rc.2",
+   "campaign": "C1-smoke",
+   "estimated_usd": 0.01,
+   "billing": "not itemized",
+   "source": "docs/evidence/v0.8.0/c1-rc2-cycle-1.md"
+  },
+  {
+   "candidate": "v0.8.0-rc.3",
+   "campaign": "C1-smoke",
+   "estimated_usd": 0.25,
+   "billing": "provisional",
+   "source": "docs/evidence/v0.8.0/c1-rc3-cycle-1.md"
+  },
+  {
+   "candidate": "v0.8.0-rc.4",
+   "campaign": "C1-smoke",
+   "estimated_usd": 0.25,
+   "billing": "provisional",
+   "source": "docs/evidence/v0.8.0/c1-rc4-cycle-1.md"
+  },
+  {
+   "candidate": "v0.8.0-rc.5",
+   "campaign": "C1-smoke",
+   "estimated_usd": 0.16,
+   "billing": "pending",
+   "source": "docs/evidence/v0.8.0/c1-rc5-execution-1.md"
+  },
+  {
+   "candidate": "v0.8.0-rc.6",
+   "campaign": "C1-smoke",
+   "estimated_usd": 0.14,
+   "billing": "pending",
+   "source": "docs/evidence/v0.8.0/c1-rc6-execution-1.md"
+  },
+  {
+   "candidate": "v0.8.0-rc.7",
+   "campaign": "C1-smoke",
+   "estimated_usd": 0.2,
+   "execution_estimate_usd": 0.19,
+   "billing": "pending",
+   "source": "docs/evidence/v0.8.0/c1-rc7-execution-1.md"
+  }
+ ],
+ "billed": [
+  {
+   "id": "c1-rc3-rc4",
+   "campaign": "C1-smoke",
+   "covers": [
+    "v0.8.0-rc.3",
+    "v0.8.0-rc.4"
+   ],
+   "billed_gross_usd": 0.41,
+   "status": "provisional",
+   "source": "docs/evidence/v0.8.0/billing-2026-12-21.md (RDS 0.37, Secrets Manager 0.03, Fargate 0.01; console, month open)"
+  }
+ ],
+ "outside_campaigns": [
+  {
+   "item": "F-12 validation: private NAT gateway, one hour billed",
+   "gross_usd": 0.05,
+   "status": "provisional",
+   "source": "docs/evidence/v0.8.0/billing-2026-12-21.md"
+  },
+  {
+   "item": "Image registry storage (project baseline)",
+   "gross_usd": 0.02,
+   "status": "provisional",
+   "source": "docs/evidence/v0.8.0/billing-2026-12-21.md"
+  },
+  {
+   "item": "S3 requests and storage, not split between campaigns and the state bucket",
+   "gross_usd": 0.01,
+   "status": "provisional",
+   "source": "docs/evidence/v0.8.0/billing-2026-12-21.md"
+  },
+  {
+   "item": "D-101 operations (cleanup role, retained bucket removal): booked ceiling",
+   "gross_usd": 0.01,
+   "status": "estimate",
+   "source": "docs/evidence/v0.8.0/cleanup-079-results.md"
+  }
+ ]
+}

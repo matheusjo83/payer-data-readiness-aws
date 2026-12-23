@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="473" viewBox="0 0 960 473" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Where each task's time went</title>
+<desc>Seconds per task. The steps' own work is 25% of the time; starting containers takes most of the rest. Evidence class: measured.</desc>
+<rect width="960" height="473" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Where each task's time went</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Seconds per task. The steps' own work is 25% of the time; starting containers takes most of the rest.</text>
+<rect x="24" y="70" width="12" height="12" fill="#b4b4b4" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Container start (placement and image pull)</text>
+<rect x="324.6" y="70" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="342.6" y="80" font-size="12" fill="#666666">The step's own work</text>
+<rect x="487.7" y="70" width="12" height="12" fill="#257de0" rx="2"/>
+<text x="505.7" y="80" font-size="12" fill="#666666">Wrapper (working copy, inputs, publishing)</text>
+<rect x="24" y="90" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="42" y="100" font-size="12" fill="#666666">Step Functions hand-over</text>
+<line x1="142.7" y1="122" x2="142.7" y2="399" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="359.3" y1="122" x2="359.3" y2="399" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="576" y1="122" x2="576" y2="399" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="792.6" y1="122" x2="792.6" y2="399" stroke="#e7e7e7" stroke-width="1"/>
+<text x="132.7" y="136.5" font-size="12.5" fill="#191919" text-anchor="end">seed</text>
+<path d="M142.7,124 h172.6 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-172.6 z" fill="#b4b4b4"><title>seed: container start 40 s</title></path>
+<path d="M317.2,124 h9.6 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-9.6 z" fill="#00b894"><title>seed: step's own work 3 s</title></path>
+<path d="M328.8,124 h51.6 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-51.6 z" fill="#257de0"><title>seed: wrapper 12 s</title></path>
+<path d="M382.4,124 h5.6 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.6 z" fill="#f47230"><title>seed: Step Functions 2 s</title></path>
+<text x="399" y="136.5" font-size="12.5" fill="#191919">58 s</text>
+<text x="132.7" y="161.5" font-size="12.5" fill="#191919" text-anchor="end">pbm</text>
+<path d="M142.7,149 h169.7 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-169.7 z" fill="#b4b4b4"><title>pbm: container start 40 s</title></path>
+<path d="M314.3,149 h2.2 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-2.2 z" fill="#00b894"><title>pbm: step's own work 1 s</title></path>
+<path d="M318.6,149 h55.2 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-55.2 z" fill="#257de0"><title>pbm: wrapper 13 s</title></path>
+<path d="M375.7,149 h5.4 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.4 z" fill="#f47230"><title>pbm: Step Functions 2 s</title></path>
+<text x="392.2" y="161.5" font-size="12.5" fill="#191919">56 s</text>
+<text x="132.7" y="186.5" font-size="12.5" fill="#191919" text-anchor="end">synthea</text>
+<path d="M142.7,174 h148.4 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-148.4 z" fill="#b4b4b4"><title>synthea: container start 35 s</title></path>
+<path d="M293.1,174 h478.9 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-478.9 z" fill="#00b894"><title>synthea: step's own work 111 s</title></path>
+<path d="M774,174 h106.5 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-106.5 z" fill="#257de0"><title>synthea: wrapper 25 s</title></path>
+<path d="M882.5,174 h5.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.2 z" fill="#f47230"><title>synthea: Step Functions 2 s</title></path>
+<text x="898.7" y="186.5" font-size="12.5" fill="#191919">173 s</text>
+<text x="132.7" y="211.5" font-size="12.5" fill="#191919" text-anchor="end">cdc-sync</text>
+<path d="M142.7,199 h137.2 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-137.2 z" fill="#b4b4b4"><title>cdc-sync: container start 32 s</title></path>
+<path d="M281.9,199 h20.3 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-20.3 z" fill="#00b894"><title>cdc-sync: step's own work 5 s</title></path>
+<path d="M304.1,199 h50.9 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-50.9 z" fill="#257de0"><title>cdc-sync: wrapper 12 s</title></path>
+<path d="M357.1,199 h4.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-4.2 z" fill="#f47230"><title>cdc-sync: Step Functions 2 s</title></path>
+<text x="372.3" y="211.5" font-size="12.5" fill="#191919">51 s</text>
+<text x="132.7" y="236.5" font-size="12.5" fill="#191919" text-anchor="end">load-fhir</text>
+<path d="M142.7,224 h157.8 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-157.8 z" fill="#b4b4b4"><title>load-fhir: container start 37 s</title></path>
+<path d="M302.5,224 h46.6 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-46.6 z" fill="#00b894"><title>load-fhir: step's own work 11 s</title></path>
+<path d="M351,224 h92.9 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-92.9 z" fill="#257de0"><title>load-fhir: wrapper 22 s</title></path>
+<path d="M445.9,224 h5.5 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.5 z" fill="#f47230"><title>load-fhir: Step Functions 2 s</title></path>
+<text x="462.4" y="236.5" font-size="12.5" fill="#191919">72 s</text>
+<text x="132.7" y="261.5" font-size="12.5" fill="#191919" text-anchor="end">load-pbm</text>
+<path d="M142.7,249 h275.6 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-275.6 z" fill="#b4b4b4"><title>load-pbm: container start 64 s</title></path>
+<path d="M420.2,249 h5.8 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-5.8 z" fill="#00b894"><title>load-pbm: step's own work 2 s</title></path>
+<path d="M428,249 h68.7 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-68.7 z" fill="#257de0"><title>load-pbm: wrapper 16 s</title></path>
+<path d="M498.7,249 h5.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.2 z" fill="#f47230"><title>load-pbm: Step Functions 2 s</title></path>
+<text x="514.9" y="261.5" font-size="12.5" fill="#191919">84 s</text>
+<text x="132.7" y="286.5" font-size="12.5" fill="#191919" text-anchor="end">load-terminology</text>
+<path d="M142.7,274 h174.7 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-174.7 z" fill="#b4b4b4"><title>load-terminology: container start 41 s</title></path>
+<path d="M319.3,274 h18.8 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-18.8 z" fill="#00b894"><title>load-terminology: step's own work 5 s</title></path>
+<path d="M340.2,274 h59.3 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-59.3 z" fill="#257de0"><title>load-terminology: wrapper 14 s</title></path>
+<path d="M401.4,274 h5.6 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.6 z" fill="#f47230"><title>load-terminology: Step Functions 2 s</title></path>
+<text x="418" y="286.5" font-size="12.5" fill="#191919">62 s</text>
+<text x="132.7" y="311.5" font-size="12.5" fill="#191919" text-anchor="end">views-check</text>
+<path d="M142.7,299 h190.4 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-190.4 z" fill="#b4b4b4"><title>views-check: container start 44 s</title></path>
+<path d="M335.1,299 h1.5 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-1.5 z" fill="#00b894"><title>views-check: step's own work 0 s</title></path>
+<path d="M336.3,299 h60.4 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-60.4 z" fill="#257de0"><title>views-check: wrapper 14 s</title></path>
+<path d="M398.7,299 h5.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.2 z" fill="#f47230"><title>views-check: Step Functions 2 s</title></path>
+<text x="414.9" y="311.5" font-size="12.5" fill="#191919">61 s</text>
+<text x="132.7" y="336.5" font-size="12.5" fill="#191919" text-anchor="end">dbt-build</text>
+<path d="M142.7,324 h171.3 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-171.3 z" fill="#b4b4b4"><title>dbt-build: container start 40 s</title></path>
+<path d="M316,324 h244.5 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-244.5 z" fill="#00b894"><title>dbt-build: step's own work 57 s</title></path>
+<path d="M562.5,324 h52.5 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-52.5 z" fill="#257de0"><title>dbt-build: wrapper 13 s</title></path>
+<path d="M617,324 h5.4 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.4 z" fill="#f47230"><title>dbt-build: Step Functions 2 s</title></path>
+<text x="633.3" y="336.5" font-size="12.5" fill="#191919">112 s</text>
+<text x="132.7" y="361.5" font-size="12.5" fill="#191919" text-anchor="end">dbt-coverage</text>
+<path d="M142.7,349 h132.5 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-132.5 z" fill="#b4b4b4"><title>dbt-coverage: container start 31 s</title></path>
+<path d="M277.1,349 h59.6 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-59.6 z" fill="#00b894"><title>dbt-coverage: step's own work 14 s</title></path>
+<path d="M338.7,349 h51.2 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-51.2 z" fill="#257de0"><title>dbt-coverage: wrapper 12 s</title></path>
+<path d="M391.9,349 h4.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-4.2 z" fill="#f47230"><title>dbt-coverage: Step Functions 2 s</title></path>
+<text x="407.1" y="361.5" font-size="12.5" fill="#191919">59 s</text>
+<text x="132.7" y="386.5" font-size="12.5" fill="#191919" text-anchor="end">fhir-clients</text>
+<path d="M142.7,374 h164.5 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-164.5 z" fill="#b4b4b4"><title>fhir-clients: container start 38 s</title></path>
+<path d="M309.1,374 h4 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-4 z" fill="#00b894"><title>fhir-clients: step's own work 1 s</title></path>
+<path d="M315.1,374 h66.6 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-66.6 z" fill="#257de0"><title>fhir-clients: wrapper 16 s</title></path>
+<path d="M383.7,374 h5.3 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.3 z" fill="#f47230"><title>fhir-clients: Step Functions 2 s</title></path>
+<text x="399.9" y="386.5" font-size="12.5" fill="#191919">58 s</text>
+<line x1="142.7" y1="120" x2="142.7" y2="394" stroke="#c2c2c2" stroke-width="1"/>
+<text x="142.7" y="409" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="359.3" y="409" font-size="11" fill="#666666" text-anchor="middle">50</text>
+<text x="576" y="409" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<text x="792.6" y="409" font-size="11" fill="#666666" text-anchor="middle">150 s</text>
+<line x1="24" y1="423" x2="936" y2="423" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="444" font-size="11" fill="#666666">Fargate, 4 vCPU and 16 GB per task, one task at a time. One run: no variance is shown.</text>
+<text x="24" y="459" font-size="11" fill="#666666">Source: Step Functions history, ECS task times and pdr-step results, run 51197284240 (v0.8.0-rc.7)</text>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="305" viewBox="0 0 960 305" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Calendar time from one attempt to the next</title>
+<desc>Hours from the end of an attempt to the next dispatch. Evidence class: measured.</desc>
+<rect width="960" height="305" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Calendar time from one attempt to the next</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Hours from the end of an attempt to the next dispatch.</text>
+<text x="255.8" y="92.5" font-size="12.5" fill="#191919" text-anchor="end">rc.1 to rc.2, 9 pull requests merged</text>
+<path d="M265.8,80 h114.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-114.9 z" fill="#257de0"><title>rc.1 to rc.2, 9 pull requests merged: 27.5 h</title></path>
+<text x="391.7" y="92.5" font-size="12.5" fill="#191919">27.5 h</text>
+<text x="255.8" y="117.5" font-size="12.5" fill="#191919" text-anchor="end">rc.2 to rc.3, 5 pull requests merged</text>
+<path d="M265.8,105 h15.4 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-15.4 z" fill="#257de0"><title>rc.2 to rc.3, 5 pull requests merged: 4.5 h</title></path>
+<text x="292.3" y="117.5" font-size="12.5" fill="#191919">4.5 h</text>
+<text x="255.8" y="142.5" font-size="12.5" fill="#191919" text-anchor="end">rc.3 to rc.4, 10 pull requests merged</text>
+<path d="M265.8,130 h188.8 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-188.8 z" fill="#257de0"><title>rc.3 to rc.4, 10 pull requests merged: 44.6 h</title></path>
+<text x="465.6" y="142.5" font-size="12.5" fill="#191919">44.6 h</text>
+<text x="255.8" y="167.5" font-size="12.5" fill="#191919" text-anchor="end">rc.4 to rc.5, 14 pull requests merged</text>
+<path d="M265.8,155 h608.5 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-608.5 z" fill="#257de0"><title>rc.4 to rc.5, 14 pull requests merged: 141.8 h</title></path>
+<text x="885.3" y="167.5" font-size="12.5" fill="#191919">141.8 h</text>
+<text x="255.8" y="192.5" font-size="12.5" fill="#191919" text-anchor="end">rc.5 to rc.6, 6 pull requests merged</text>
+<path d="M265.8,180 h3.5 a3.5,3.5 0 0 1 3.5,3.5 v9 a3.5,3.5 0 0 1 -3.5,3.5 h-3.5 z" fill="#257de0"><title>rc.5 to rc.6, 6 pull requests merged: 1.6 h</title></path>
+<text x="279.9" y="192.5" font-size="12.5" fill="#191919">1.6 h</text>
+<text x="255.8" y="217.5" font-size="12.5" fill="#191919" text-anchor="end">rc.6 to rc.7, 3 pull requests merged</text>
+<path d="M265.8,205 h1.5 a1.5,1.5 0 0 1 1.5,1.5 v13 a1.5,1.5 0 0 1 -1.5,1.5 h-1.5 z" fill="#257de0"><title>rc.6 to rc.7, 3 pull requests merged: 0.7 h</title></path>
+<text x="275.8" y="217.5" font-size="12.5" fill="#191919">0.7 h</text>
+<line x1="265.8" y1="76" x2="265.8" y2="225" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="240" x2="936" y2="240" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="261" font-size="11" fill="#666666">Calendar time, not effort: it includes nights, unrelated work and waiting. Engineering time was not recorded.</text>
+<text x="24" y="276" font-size="11" fill="#666666">The interval before rc.5 includes the CI/CD optimization (0.8-75) and the financial control (0.8-74), not only the correction.</text>
+<text x="24" y="291" font-size="11" fill="#666666">Source: GitHub Actions and pull request times, snapshot of 2026-12-23</text>
+</svg>

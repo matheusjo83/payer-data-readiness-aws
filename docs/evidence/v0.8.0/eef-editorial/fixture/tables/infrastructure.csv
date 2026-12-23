@@ -1,0 +1,6 @@
+terraform type,family,planned,created,removed
+aws_cloudwatch_log_group,CloudWatch log groups,1,not recorded,not recorded
+aws_db_instance,RDS PostgreSQL,1,not recorded,not recorded
+aws_ecs_task_definition,ECS cluster and tasks,1,not recorded,not recorded
+aws_sfn_state_machine,Step Functions,1,not recorded,not recorded
+total,,4,not recorded,not recorded
