@@ -154,7 +154,7 @@ Each result belongs to the commit named. Later commits are listed with what they
 | Images, amd64 and arm64 | `d1363e8` | 51337727993 | built; 27 of 27 smoke checks on each |
 | DuckLake stress | `d1363e8` | 51337733227 | passed |
 | Equivalence | `69320d8` | 51335162343 | **failed**: 4 of 6 cases passed ([record](evidence/v0.8.0/equivalence-51335162343.md)) |
-| Equivalence | `d1363e8` | 51337719009 | running when this was written |
+| Equivalence | `d1363e8` | 51337719009 | **failed**: 1 case, one input file of the generator differs ([record](evidence/v0.8.0/equivalence-51337719009.md)) |
 
 After `d1363e8`: `tools/contract` (the paired C1 run), `tools/equivalence/snapshot.py` (diagnostic logs), their tests, and documents. The matrix is run again on that code.
 
