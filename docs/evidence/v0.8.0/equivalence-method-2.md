@@ -1,5 +1,7 @@
 # Targeted tests: results, and method 2 of the equivalence matrix (D-112)
 
+Every result of both tests, scenario by scenario: [tables](targeted-tests-d111-results.md).
+
 2026-12-23. No AWS call, USD 0.00. No recorded verdict changed; **NOT SHOWN EQUIVALENT** stays.
 
 ## 1. Interrupted FHIR export: run 51371001007, commit `c79b1cd`

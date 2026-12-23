@@ -1683,3 +1683,11 @@ Figures are measured unless marked as estimates.
 
 - One dispatch each, no retry: equivalence with method 2, run 51392927533, 6 of 6 EQUIVALENT; regression, run 51392932321, failed with 0 regressions and 1 pending item.
 - `images` with `c1_contract=true` not dispatched: its condition is not met. No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (regression method 2, D-113)
+
+- Parquet sizes: same content, another order of the rows; rewritten in one order, the same bytes. Limited to the exported gold relations.
+- Five judging controls per side, rule and tests implemented; calibrated on 55 preserved runs. The four preserved reports are computed again without a difference, under method 1.
+- Found: v3.10.0 needs about 20% more memory in `dbt build`, which method 1 had accepted (0.8-101).
+- Complete tables of the D-111 tests added. The workflow change is a patch for the owner. Nothing dispatched. No AWS operation. USD 0.00.
+- Effort: only the times of the assistant's steps are kept; hours worked were not measured.

@@ -42,7 +42,7 @@ The three earlier matrices stay failed. It compares the adapters with upstream *
   effect, and why the size varies is not known.
 - The five control runs of the adapted side are reported only: the same single reference control judges both sides.
 
-**Open, the owner's decision:** more reference controls, all of which judge. The verdict above does not change with it.
+**Later (D-113):** the size difference was investigated, and five judging controls are implemented as [regression method 2](regression-method-2.md). The verdict above does not change.
 
 ## 3. Runner minutes
 

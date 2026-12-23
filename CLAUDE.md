@@ -56,6 +56,8 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
 - `tools/regression/overlay.py --base DIR --harness DIR --out DIR [--patches]`, `lineage.py --check|--write` (identity lineage from `dbt ls`, `lineage.json`), `classify.py --base --head --control
   [--head-other] --side --out` — cross-version regression (workflow `regression`): previous pin's pipeline on the pinned
   harness, classes E/T/Q/R, upstream's published 1x identity figures (`published.json`); explanations only in `explained.json`.
+- `python tools/regression/measurements.py judge|calibrate` — regression method 2 (D-113): times, memory and sizes judged by five controls per side;
+  `classify.py` without `--method 2` stays method 1 (`tools/regression/method.json`).
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.
 - `tools/security/install.sh` — pinned Ruff, ShellCheck, actionlint, zizmor, OSV-Scanner, Grype into `.tools/`
   (job `lint`); `python tools/security/scan.py deps|images --out DIR FILES...` — scan gates, waivers only in
