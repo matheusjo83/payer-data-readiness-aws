@@ -143,6 +143,25 @@ class PackageTest(unittest.TestCase):
         self.assertTrue(comp["complete"], comp)
         self.assertEqual(evidence.verify(pkg), [])
 
+    def test_release_comes_from_the_verified_tag_when_the_stages_do_not_name_it(self):
+        st = {"preflight": {}, "deploy": {}}
+        self.assertEqual(EC.release_of({"identities": {"code": {"tag": "v0.8.0-rc.7"}}}, st), "v0.8.0-rc.7")
+        self.assertEqual(EC.release_of({}, st), "unknown")
+
+    def test_workload_facts_fill_the_dataset_the_dbt_version_and_the_fhir_counts(self):
+        (self.records / "smoke/facts").mkdir(parents=True)
+        (self.records / "smoke/facts/lakehouse.json").write_text(json.dumps(EC.workload_facts.parse([
+            "Population: 500", "Seed: 42", "Running with dbt=1.12.5",
+            "[success] synthea.Patient -> bronze.synthea_patient (556 rows, 0.4s)"])))
+        pkg, _, problems = self.build()
+        self.assertEqual(problems, [])
+        recs = {r["name"]: r for r in json.loads((pkg / "results/summary.json").read_text())["indicators"]}
+        self.assertEqual(recs["toolchain.dbt_version"]["value"], "1.12.5")
+        self.assertEqual(recs["dataset.generator"]["value"], {"population_requested": 500, "seed": 42})
+        self.assertEqual(recs["fhir.resources_by_type"]["value"], {"Patient": 556})
+        doc = json.loads((pkg / "results/eef/cec.json").read_text())
+        self.assertEqual(doc["dataset"]["seed"]["value"], 42)
+
     def test_layout_names_provider_release_campaign_and_deployment(self):
         pkg, _, _ = self.build()
         self.assertEqual(pkg.relative_to(self.tmp / "out").parts, ("aws", "v0.8.0-rc.1", "C1-smoke", "smoke-01011000-fixture"))
@@ -255,7 +274,7 @@ class StageIntegrationTest(unittest.TestCase):
         K.collect_execution(ctx, FakeSfn(HISTORY), "prepare", "arn", "pdr-smoke-x", 0)
         self.assertTrue((ctx.out / "orchestration/prepare.json").is_file())  # history collected
         self.assertFalse((ctx.out / "steps/prepare.json").exists())  # logs failed
-        self.assertEqual(ctx.record["evidence_errors"], ["steps/prepare.json: RuntimeError"])
+        self.assertEqual(ctx.record["evidence_errors"], ["steps/prepare.json: RuntimeError", "facts/prepare.json: RuntimeError"])
 
     def test_the_committed_example_is_a_verified_fixture(self):
         pkg = ROOT / "docs/evidence/v0.8.0/evidence-collector/fixture-aws/v0.8.0-rc.1/C1-smoke/smoke-01011000-fixture"

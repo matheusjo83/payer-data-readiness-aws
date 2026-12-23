@@ -1,0 +1,12 @@
+category,Measured,Estimated,Recovered from the logs,Not available,Not applicable to C1
+Identity and versions,17,0,0,2,0
+Infrastructure,11,0,0,0,0
+Orchestration,0,0,0,11,0
+Execution,1,0,0,0,0
+Data quality,0,0,0,4,0
+FHIR,0,0,0,2,2
+Performance,0,0,0,4,1
+Security,5,0,0,0,0
+Costs,1,2,0,2,0
+Cleanup,2,0,0,1,0
+Audit,4,0,0,0,0

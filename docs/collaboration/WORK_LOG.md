@@ -1633,3 +1633,17 @@ Figures are measured unless marked as estimates.
 
 - D-108: boundary applied (1 changed), every campaign role checked with its boundary by the AWS simulator, rc.7 tagged and published.
 - C1-smoke run once: functional success, teardown and audits clean ([record](../evidence/v0.8.0/c1-rc7-execution-1.md)).
+
+## 2026-12-23 — Claude Code (derived EEF reports, 0.8-57 to 0.8-61 and 0.8-96, offline)
+
+- New generator `tools/eef_report`: seven real attempts and the fixture, SVG, CSV, HTML and derived contract documents. Originals verified
+  against their checksums and not modified; the kit not changed (proposals in 0.8-97).
+- Recovered for rc.7 from the preserved logs: generator settings, dbt version, FHIR resources by type, resources created and removed.
+- Collector: release label from the verified tag; a separate, fail-open read of the workload's facts. Tested offline only.
+- No AWS operation. USD 0.00.
+- Owner's review the same day (direction approved, eight points): dbt tests apart from models and seeds; memory in MiB and as process RSS;
+  elapsed time never as effort; sample sizes in the CI comparison; rc.4 as a workload that started and failed; Terraform resources, AWS
+  objects and exercised components counted apart; API and dashboard shown as not provisioned; `verify` compares every format. Generator 1.1.0.
+- Owner's second review: approved, no further editorial change (94, then 98 of 100; the owner verified the 57 checksums and the 34 manifest files).
+  Decisions: generator 1.1.0 consolidated; served backlog items closed with their gaps explicit; package r2 kept as the editorial reference of rc.7;
+  reference for the future standard of the three clouds, other repositories unchanged; merge by the owner. NOT SHOWN EQUIVALENT unchanged.

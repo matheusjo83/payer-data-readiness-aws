@@ -1,0 +1,12 @@
+step,"peak process RSS, MiB","task memory, MiB",RSS as % of task memory
+seed,73.4,16384,0.4
+pbm,50.8,16384,0.3
+synthea,4381.9,16384,26.7
+cdc-sync,186.7,16384,1.1
+load-fhir,1275.4,16384,7.8
+load-pbm,150.2,16384,0.9
+load-terminology,817.7,16384,5.0
+views-check,29.1,16384,0.2
+dbt-build,2574.5,16384,15.7
+dbt-coverage,287.1,16384,1.8
+fhir-clients,145.4,16384,0.9

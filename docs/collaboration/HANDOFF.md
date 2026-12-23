@@ -1,5 +1,18 @@
 # Development handoff
 
+## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)
+
+**Start here:** this checkpoint, then the [derived reports](../evidence/v0.8.0/eef-editorial/README.md).
+
+- Branch `eef-editorial`, pull request #120: `tools/eef_report`, reports of the seven attempts and the fixture, collector fixes
+  for later runs (0.8-58, 0.8-96), `docs/status.md`. Offline; no AWS call; no IAM, Terraform or workflow change; the kit is unchanged.
+- **Approved by the owner on 2026-12-23**, after eight corrections (review score 94, then 98 of 100). Generator 1.1.0 consolidated; package r2 is the
+  editorial reference of rc.7. It is also the reference for a future editorial standard of the three clouds; the other repositories are not changed now.
+- Backlog 0.8-57 to 0.8-61 and 0.8-96 done; what stays unavailable is in the [gap table](../evidence/v0.8.0/eef-editorial/README.md#gaps).
+- **Next:** the owner's manual merge. Then a consolidated proposal for the C2 prerequisites, with the adoption of upstream v3.10.0 (D-74) and the
+  repeatability strategy of C1. A proposal only. Also open: the articles.
+- **Blocked:** execution 2, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT.
+
 ## Verified checkpoint — 2026-12-22 (Claude Code, C1 rc.7 execution 1)
 
 **Start here:** this checkpoint, then the [rc.7 execution 1 record](../evidence/v0.8.0/c1-rc7-execution-1.md).

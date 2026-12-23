@@ -1,0 +1,26 @@
+component or step,state,evidence
+prepare,not provisioned,not provisioned
+lakehouse-full-refresh,not provisioned,not provisioned
+smart-key-writer,not provisioned,not provisioned
+legacy-cdc-refresh,not provisioned,not provisioned
+scale-benchmark,not provisioned,not provisioned
+seed,step not started,not started
+pbm,step not started,not started
+synthea,step not started,not started
+cdc-sync,step not started,not started
+load-fhir,step not started,not started
+load-pbm,step not started,not started
+load-terminology,step not started,not started
+views-check,step not started,not started
+dbt-build,step not started,not started
+dbt-coverage,step not started,not started
+fhir-clients,step not started,not started
+RDS: legacy source,"provisioned, not exercised",no use recorded
+RDS: DuckLake catalog,"provisioned, not exercised",no use recorded
+S3: inputs,"provisioned, not exercised",no use recorded
+S3: lakehouse,"provisioned, not exercised",no use recorded
+S3: evidence,"provisioned, not exercised",no export
+Secrets: SMART client keys,"provisioned, not exercised",no use recorded
+Task definitions: workload,"provisioned, not exercised",no task started
+Task definitions: SMART flows,"provisioned, not exercised","6 provisioned, none started"
+API and dashboard services,not provisioned,not in the C1 plan

@@ -1,0 +1,26 @@
+resource type,resources
+Observation,244809
+Procedure,63361
+DiagnosticReport,58018
+Claim,53738
+ExplanationOfBenefit,53738
+DocumentReference,31262
+Encounter,31262
+MedicationRequest,22476
+Condition,17694
+Immunization,8559
+Medication,6323
+MedicationAdministration,6323
+SupplyDelivery,4256
+CarePlan,1699
+CareTeam,1699
+AllergyIntolerance,700
+Device,685
+Patient,556
+Provenance,556
+ImagingStudy,455
+Location,228
+Organization,227
+Practitioner,227
+PractitionerRole,227
+total,609078

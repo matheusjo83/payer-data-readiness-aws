@@ -849,6 +849,9 @@ def collect_execution(ctx: Context, sfn, name: str, arn: str, prefix: str, start
     end_ms = int(ctx.clock().timestamp() * 1000) + 60_000
     evidence_write(ctx, f"steps/{name}.json",
                    lambda: collector.parse_step_lines(collector.fetch_step_lines(logs, prefix, started_ms, end_ms)))
+    # apart from the steps' lines, which required indicators need: a refusal here costs only these (0.8-96)
+    evidence_write(ctx, f"facts/{name}.json", lambda: collector.workload_facts.parse(collector.fetch_step_lines(
+        logs, prefix, started_ms, end_ms, collector.workload_facts.FILTER)))
 
 
 def lease_handoff(rec: dict) -> dict:

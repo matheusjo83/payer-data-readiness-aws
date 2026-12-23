@@ -1,0 +1,19 @@
+row,"start, s","end, s","duration, s",outcome
+Preflight,4.0,34.0,30.0,ok
+Approval wait,34.0,105.0,71.0,ok
+Deploy,105.0,616.0,511.0,ok
+seed,632.5,687.8,55.3,ok
+pbm,690.0,743.8,53.8,ok
+synthea,745.9,916.6,170.7,ok
+cdc-sync,922.2,971.7,49.5,ok
+load-fhir,973.9,1043.8,70.0,ok
+load-pbm,1046.0,1128.1,82.2,ok
+load-terminology,1130.3,1190.0,59.7,ok
+views-check,1192.2,1251.3,59.1,ok
+dbt-build,1253.4,1362.8,109.5,ok
+dbt-coverage,1364.8,1422.3,57.5,ok
+fhir-clients,1439.8,1495.4,55.6,ok
+Export,1533.0,1573.0,40.0,ok
+Destroy,1578.0,1804.0,226.0,ok
+Audit,1810.0,1825.0,15.0,ok
+Report,1828.0,1838.0,10.0,ok

@@ -1,0 +1,33 @@
+terraform type,family,planned,created,removed
+aws_cloudwatch_log_group,CloudWatch log groups,12,12,12
+aws_db_instance,RDS PostgreSQL,2,2,2
+aws_db_parameter_group,RDS PostgreSQL,2,2,2
+aws_db_subnet_group,RDS PostgreSQL,1,1,1
+aws_default_security_group,Network,1,1,1
+aws_ecs_cluster,ECS cluster and task definitions,1,1,1
+aws_ecs_cluster_capacity_providers,ECS cluster and task definitions,1,1,1
+aws_ecs_task_definition,ECS cluster and task definitions,8,8,8
+aws_iam_role,IAM roles and policies,22,22,22
+aws_iam_role_policy,IAM roles and policies,22,22,22
+aws_internet_gateway,Network,1,1,1
+aws_route,Network,1,1,1
+aws_route_table,Network,2,2,2
+aws_route_table_association,Network,3,3,3
+aws_s3_bucket,S3 buckets and settings,3,3,3
+aws_s3_bucket_lifecycle_configuration,S3 buckets and settings,3,3,3
+aws_s3_bucket_ownership_controls,S3 buckets and settings,3,3,3
+aws_s3_bucket_policy,S3 buckets and settings,3,3,3
+aws_s3_bucket_public_access_block,S3 buckets and settings,3,3,3
+aws_s3_bucket_server_side_encryption_configuration,S3 buckets and settings,3,3,3
+aws_s3_bucket_versioning,S3 buckets and settings,2,2,2
+aws_secretsmanager_secret,Secrets Manager,8,8,8
+aws_security_group,Network,3,3,3
+aws_sfn_state_machine,Step Functions,5,5,5
+aws_sns_topic,SNS topic,1,1,1
+aws_subnet,Network,3,3,3
+aws_vpc,Network,1,1,1
+aws_vpc_endpoint,Network,1,1,1
+aws_vpc_security_group_egress_rule,Network,4,4,4
+aws_vpc_security_group_ingress_rule,Network,2,2,2
+terraform_data,Terraform guards (no cloud resource),3,3,3
+total,,130,130,130

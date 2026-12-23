@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="288" viewBox="0 0 960 288" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Where each task's time went</title>
+<desc>Seconds per task. Evidence class: measured.</desc>
+<rect width="960" height="288" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Where each task's time went</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Seconds per task.</text>
+<rect x="24" y="70" width="12" height="12" fill="#b4b4b4" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Container start (placement and image pull)</text>
+<rect x="324.6" y="70" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="342.6" y="80" font-size="12" fill="#666666">The step's own work</text>
+<rect x="487.7" y="70" width="12" height="12" fill="#257de0" rx="2"/>
+<text x="505.7" y="80" font-size="12" fill="#666666">Wrapper (working copy, inputs, publishing)</text>
+<rect x="24" y="90" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="42" y="100" font-size="12" fill="#666666">Step Functions hand-over</text>
+<line x1="151.5" y1="122" x2="151.5" y2="199" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="338" y1="122" x2="338" y2="199" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="524.5" y1="122" x2="524.5" y2="199" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="710.9" y1="122" x2="710.9" y2="199" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="897.4" y1="122" x2="897.4" y2="199" stroke="#e7e7e7" stroke-width="1"/>
+<text x="141.5" y="136.5" font-size="12.5" fill="#191919" text-anchor="end">seed (failed)</text>
+<path d="M151.5,124 h515.7 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-515.7 z" fill="#b4b4b4"><title>seed (failed): container start 56 s</title></path>
+<path d="M669.2,124 h226.4 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-226.4 z" fill="#257de0"><title>seed (failed): wrapper 25 s</title></path>
+<text x="906.6" y="136.5" font-size="12.5" fill="#191919">80 s</text>
+<text x="141.5" y="161.5" font-size="12.5" fill="#191919" text-anchor="end">seed, try 2 (failed)</text>
+<path d="M151.5,149 h327.8 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-327.8 z" fill="#b4b4b4"><title>seed, try 2 (failed): container start 35 s</title></path>
+<path d="M481.3,149 h216.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-216.1 z" fill="#257de0"><title>seed, try 2 (failed): wrapper 24 s</title></path>
+<text x="708.4" y="161.5" font-size="12.5" fill="#191919">59 s</text>
+<text x="141.5" y="186.5" font-size="12.5" fill="#191919" text-anchor="end">seed, try 3 (failed)</text>
+<path d="M151.5,174 h374.7 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-374.7 z" fill="#b4b4b4"><title>seed, try 3 (failed): container start 40 s</title></path>
+<path d="M528.2,174 h254.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-254.1 z" fill="#257de0"><title>seed, try 3 (failed): wrapper 28 s</title></path>
+<text x="793.3" y="186.5" font-size="12.5" fill="#191919">68 s</text>
+<line x1="151.5" y1="120" x2="151.5" y2="194" stroke="#c2c2c2" stroke-width="1"/>
+<text x="151.5" y="209" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="338" y="209" font-size="11" fill="#666666" text-anchor="middle">20</text>
+<text x="524.5" y="209" font-size="11" fill="#666666" text-anchor="middle">40</text>
+<text x="710.9" y="209" font-size="11" fill="#666666" text-anchor="middle">60</text>
+<text x="897.4" y="209" font-size="11" fill="#666666" text-anchor="middle">80 s</text>
+<line x1="24" y1="223" x2="936" y2="223" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="244" font-size="11" fill="#666666">Fargate, 4 vCPU and 16 GiB per task, one task at a time. One run: no variance is shown.</text>
+<text x="24" y="259" font-size="11" fill="#666666">Where a step left no result line, its whole run time is shown as wrapper: it cannot be split.</text>
+<text x="24" y="274" font-size="11" fill="#666666">Source: Step Functions history, ECS task times and pdr-step results, run 49917263176 (v0.8.0-rc.4)</text>
+</svg>

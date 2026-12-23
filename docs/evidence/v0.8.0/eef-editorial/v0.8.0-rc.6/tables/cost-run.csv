@@ -1,0 +1,8 @@
+figure,USD,kind
+Measured quantities at list price,0.0438,this run
+Model rate for 0.325 h (30 % contingency),0.1342,this run
+Booked in the ledger,0.14,this run
+Billed,pending,this run
+"Planned execution, 3 h (planning floor)",1.08,planning
+"Preflight estimate, two lifecycles",2.4782,planning
+Campaign ceiling,4.0,planning

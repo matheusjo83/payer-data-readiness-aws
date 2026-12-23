@@ -1,0 +1,104 @@
+{
+ "files": {
+  "cec.json": "4b9ebca00853368c59dbf0b14c7d8fd336dbd0f318818b4f54a10c3003dbd07a",
+  "figures/architecture.svg": "8625bce3ebfe3e2d3abdb89d64f960ea6ec8202750e6c9143767097a525e4b38",
+  "figures/cost-run.svg": "030cf995319922dda4f1fa48be7881f9818413c742a8fb60234f5604b8bd17c6",
+  "figures/cost-service.svg": "526321ef135f16366eaada6f46add0960fcd05dff7b6783da3d4b06e87e4a6e2",
+  "figures/coverage.svg": "884c00ffd1e453b0268b4bc2f0a76d2512fb15c2c9ccec2e6712224de83f84b5",
+  "figures/infrastructure.svg": "8abfc8d5192dbdf47612a2a3f783032108f356310b1d28efb0fd8eb281814b91",
+  "figures/memory.svg": "63b9c4e232f582416727ade3fb60bf31f89c21c9f5272766f2a7ec3ca74a7342",
+  "figures/steps.svg": "f6f47fdd7de545c03141f36d6268e74aaf551ca816a548af438a2796ba74ebbc",
+  "figures/timeline.svg": "636cfd5d7feb212325baf078a38581588f2f98ae6ed0748fd11cec7ed542a336",
+  "report.html": "d1e709506ec32685bfd328af4afc1563cfd46717ee873e2b11468beca69cba52",
+  "tables/architecture.csv": "9602b1781b488374dac1a6394d852b3d80f613585e41c7d9e171a3b3724d0a02",
+  "tables/cost-run.csv": "352294ba57c6cef1dc302e3d0b6ec5dea4d2073382686485e376e242f26b7dfe",
+  "tables/cost-service.csv": "6a90f9e2a07f91d94884476f07d9666241678f2974f34ec647d0d49d955c66ec",
+  "tables/coverage.csv": "e16da459ee3746e8b3897f9ea38ff6540e05431a31bfea645a8aab13b8c2ffe0",
+  "tables/infrastructure.csv": "c220635aa41ffc02bf1cf803c9572fac7a864e5383b6f685f8b164d9e59f3e56",
+  "tables/memory.csv": "cc8056c06696bd24d9bcf082cc41e6b3555133c16e5c1f3404fb520a05461104",
+  "tables/steps.csv": "79544fa6e339e702eef82f47da6a14497d188901eed3c41c5b88e5793b28712c",
+  "tables/timeline.csv": "852747863122f2ffebae90c91afa465cbb7dcdd714cabc1cec7e362cf46e92f3"
+ },
+ "generator": {
+  "name": "pdr-eef-derived-report",
+  "version": "1.1.0"
+ },
+ "kind": "derived",
+ "sources": [
+  {
+   "check": "GitHub API snapshot",
+   "path": "github/jobs/51160080592.json",
+   "sha256": "606b1f1a6676a1120e5c5e09ce546f836117208be03ef260d39d66b63f6fa231"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/results/data-quality/prepare.json",
+   "sha256": "b07e5843809f67b579e5240a4f4971f9d87a4d15c7f6e4ecc1fa54e9fb7552d3"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/results/eef/cec.json",
+   "sha256": "889fe063e08e0a72cf8c3ff93ad4c5de86dbfc344604bc7792f4bdc389fff9c5"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/results/execution/audit.json",
+   "sha256": "b65b4bc3e048d095116b459c81242cc1ea51b33f508f5c5a6961c0700d5f0b3c"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/results/execution/deploy.json",
+   "sha256": "7f4fa958d07fb949a89a7e5f20ac78baa3f4c2fe80dbe74d13984572bb5c8b85"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/results/execution/destroy.json",
+   "sha256": "4e35ac037e85b66e7e7e60b31ca25c31258b009728b07cd904171485182cc761"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/results/execution/export.json",
+   "sha256": "0d6113d22ed2a2a8f6a065cf3d87ae24d0dbd2e59a49c05ae1ce1a9d7bed7f7c"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/results/execution/preflight.json",
+   "sha256": "c2eae7f7992baccdfa7ed1bb2f42639496c35017eb1c1455ae9d21d3d02f3597"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/results/execution/smoke.json",
+   "sha256": "8a0eebdbe728bbbbfcb430bb8bc708fa06098ca22f85f36610ee0063661a004a"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/results/orchestration/prepare.json",
+   "sha256": "06bf92fb0caa1835feda70b1dc0afe15ddb533485464b0d3211f8317d9b895ef"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/evidence/results/summary.json",
+   "sha256": "898b00e2c584727cf59439317b17e25bbc459f19baf4694edbddd58eb386658d"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/SHA256SUMS.all",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-report/report.json",
+   "sha256": "69212ceb2a4a90ad92f25e7d9ba328e1a894eac164db114b42210adba1138f8f"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/SHA256SUMS.all",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-stage-deploy/deploy/apply.log",
+   "sha256": "0ba8836b3144c8c87f6dbb1b613b795322870aafc1a4cf112ba136b203f49776"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/SHA256SUMS.all",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/artifacts/campaign-stage-destroy/destroy/destroy.log",
+   "sha256": "f0808393fd5e7c674952c60fb1c5fa0161eaf3b06227bfb0a8213161f60a3f95"
+  },
+  {
+   "check": "verified against v0.8.0-rc.5/SHA256SUMS.all",
+   "path": "v0.8.0-rc.5/C1-smoke/run-51160080592/logs-pipeline-final.raw.json",
+   "sha256": "2c16b89dba766b3e8140b4e19d3223b6ed3f3a6a253a17d6c4e7a25f84289463"
+  }
+ ]
+}

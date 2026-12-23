@@ -66,5 +66,7 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
   `gh release create` (D-40); the `release` workflow runs it on `v*` tags.
 - `python -m pdr_adapters.smart_keys store|stage|promote|register-key|retire-key` (with `PYTHONPATH=adapters`) — the SMART
   client keys on AWS (A-58): writer post-step and planned rotation; families and secrets in `infra/smart-keys.json`.
+- `python -m tools.eef_report extract|report|fixture|png|package` — derived EEF reports from preserved evidence, offline
+  (`docs/evidence/v0.8.0/eef-editorial/`; originals are only read; a test compares the committed output).
 - `python tools/lifecycle/simulate.py STAGE --dir DIR --scenario success|failure|cancel|timeout|cost-shutdown` —
   lifecycle against the fake cloud only (moto at a loopback `AWS_ENDPOINT_URL`); workflow `lifecycle`.

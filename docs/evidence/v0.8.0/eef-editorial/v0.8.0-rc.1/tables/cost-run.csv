@@ -1,0 +1,7 @@
+figure,USD,kind
+Model rate for 0.021 h (30 % contingency),0.0087,this run
+Booked in the ledger,0.01,this run
+Billed,not itemized,this run
+"Planned execution, 3 h (planning floor)",1.08,planning
+"Preflight estimate, two lifecycles",2.4782,planning
+Campaign ceiling,3.0,planning

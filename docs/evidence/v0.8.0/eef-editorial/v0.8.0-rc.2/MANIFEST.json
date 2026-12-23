@@ -1,0 +1,83 @@
+{
+ "files": {
+  "cec.json": "447752b4beef9f79f2777ba6af2db5d5297fb295efc02d944c679e4ea32ec159",
+  "figures/architecture.svg": "39ed4772fb4f896488972c647acebd1677ac9623065af170fe282802d77ed3c4",
+  "figures/cost-run.svg": "28b3742ace761019e3036fafc2179120d3d8ffce4da8cde10c67521194da5678",
+  "figures/coverage.svg": "55d032d926d739036b3ef1c6fc0d4af8d9e70346322e04a9ebd0b59e0028f85c",
+  "figures/infrastructure.svg": "7ffab889d0763660c4c29b9fbf1278b347006ff38c375fb17cb4334f5c43006e",
+  "figures/timeline.svg": "431295974364c22f0d13c2632792387b0f62e25a5d78f6e797eb479ce39e4d73",
+  "report.html": "45f3f3df228b8a7efa6489af9b7944de4401ea7acb4bead4fd80c6b2bf822c97",
+  "tables/architecture.csv": "ba517a4f063da393a10135c3709ac819998c3f5156a32aef94b9401e8dc0e908",
+  "tables/cost-run.csv": "5eaec5f86602811452c34887de17713bd89e4175502b17f4e02ec0862ff59b2f",
+  "tables/coverage.csv": "43eb19da66eb8315fba2c2f021eff453243add55540b8eaab84f7aa78f628391",
+  "tables/infrastructure.csv": "81249378666e6b0f0990c5ec6b0831f095bca28a787441c320117fd87c4e5222",
+  "tables/timeline.csv": "9f475bbe4fe85dfc77918a3c304c27b706c090e17298c747f0792e8a9bcd7afc"
+ },
+ "generator": {
+  "name": "pdr-eef-derived-report",
+  "version": "1.1.0"
+ },
+ "kind": "derived",
+ "sources": [
+  {
+   "check": "GitHub API snapshot",
+   "path": "github/jobs/49388094230.json",
+   "sha256": "402bb89084a959377bcd210dd3440c10b35c2c7ddb194787aa82db60eb266ac0"
+  },
+  {
+   "check": "hashed now",
+   "path": "v0.8.0-rc.2/C1-smoke/cleanup-execute-49390468831/cleanup-verify-smoke-12142044-8aec-49390468831/verify/verify.json",
+   "sha256": "6e546198d5054a225d5100f27a9d6798a5330bc3b1c1b4782ec1f14eee996d28"
+  },
+  {
+   "check": "verified against v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/results/eef/cec.json",
+   "sha256": "972b9a1509d7006f256fc1ec4db4e3c1c94618c4847112b807e9d3f2a4044245"
+  },
+  {
+   "check": "verified against v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/results/execution/audit.json",
+   "sha256": "95ab7851bb13a669a3220e1f3cc1ded84ad49fb5c8eb36c92661505645510cab"
+  },
+  {
+   "check": "verified against v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/results/execution/deploy.json",
+   "sha256": "11cd776ba9a8bf86d563cb6e095a1144bdaefa9efb42ab3774df03ea9c2c62f0"
+  },
+  {
+   "check": "verified against v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/results/execution/destroy.json",
+   "sha256": "b6734c4fbbebca0102151a05455d03917a4fadd33d63a2e5fd2ca485c2121a9e"
+  },
+  {
+   "check": "verified against v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/results/execution/export.json",
+   "sha256": "d365d93d6743056b6594b9574ab6e8d447dea0c0d40e27e670c3814b50f204d9"
+  },
+  {
+   "check": "verified against v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/results/execution/preflight.json",
+   "sha256": "c7f0f009096c4f01b2e9fa5fd6c7359ef38478abcba6ef0f0fcb2c710dca3787"
+  },
+  {
+   "check": "verified against v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/evidence/results/summary.json",
+   "sha256": "0be29bf05bb30bc10c0dd354b22729dddf60213c67215eb18b85fcbb76a221e0"
+  },
+  {
+   "check": "verified against v0.8.0-rc.2/C1-smoke/run-49388094230/PACKAGE-SHA256SUMS",
+   "path": "v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-report/report.json",
+   "sha256": "e3b5ee4b7ef4c345c58e93b8578265c1688f95fdcb1579f6d160b23826f4f4d4"
+  },
+  {
+   "check": "verified against v0.8.0-rc.2/C1-smoke/run-49388094230/PACKAGE-SHA256SUMS",
+   "path": "v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-stage-deploy/deploy/apply.log",
+   "sha256": "27e821265a73551b6172a494d8a8cf8bf52501df2edfabdd797c72a0d182dd80"
+  },
+  {
+   "check": "verified against v0.8.0-rc.2/C1-smoke/run-49388094230/PACKAGE-SHA256SUMS",
+   "path": "v0.8.0-rc.2/C1-smoke/run-49388094230/artifacts/campaign-stage-destroy/destroy/destroy.log",
+   "sha256": "90eb7fd85c7869d37b0dd7c140eb51e57dcc2c8f13e03444c451613ae8613083"
+  }
+ ]
+}

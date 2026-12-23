@@ -1,0 +1,5 @@
+step,source,rows,"step's own work, s"
+cdc-sync,Legacy payer database (CDC snapshot),101326,5.14
+load-fhir,FHIR clinical data (Synthea),609078,11.21
+load-pbm,Pharmacy benefit feed,11838,1.79
+load-terminology,"Terminology (ICD-10-CM, NDC)",800815,4.81

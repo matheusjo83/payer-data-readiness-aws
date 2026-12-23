@@ -1,0 +1,2628 @@
+{
+ "campaign": "C1-smoke",
+ "clean": true,
+ "completeness": {
+  "complete": true,
+  "gaps": [],
+  "required": 58,
+  "satisfied": 58
+ },
+ "cost_model": {
+  "allocation_usd": 4.0,
+  "estimate_usd": 2.4782,
+  "hourly_usd": 0.41303333333333336
+ },
+ "databases": {
+  "catalog": "16.13",
+  "legacy": "16.13"
+ },
+ "dbt": [
+  {
+   "error": 0,
+   "no_op": 0,
+   "pass": 396,
+   "skip": 0,
+   "total": 402,
+   "warn": 6
+  }
+ ],
+ "deployment_id": "smoke-12222327-ce55",
+ "destroy_journal": 18,
+ "editorial": {
+  "cause": null,
+  "correction": null,
+  "layer": null,
+  "reached": "whole workload",
+  "record": "docs/evidence/v0.8.0/c1-rc7-execution-1.md"
+ },
+ "generator": {
+  "name": "pdr-eef-derived-report",
+  "version": "1.1.0"
+ },
+ "indicators": {
+  "audit.audited_clean": {
+   "category": "audit",
+   "classification": "measured",
+   "limitations": [],
+   "source": "report",
+   "tier": "c1-required",
+   "unit": "boolean",
+   "value": true
+  },
+  "audit.lease_status": {
+   "category": "audit",
+   "classification": "measured",
+   "limitations": [],
+   "source": "audit record",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "released"
+  },
+  "audit.residual_count": {
+   "category": "audit",
+   "classification": "measured",
+   "limitations": [],
+   "source": "audit record",
+   "tier": "c1-required",
+   "unit": "resources",
+   "value": 0
+  },
+  "audit.result": {
+   "category": "audit",
+   "classification": "measured",
+   "limitations": [],
+   "source": "audit record",
+   "tier": "c1-required",
+   "unit": "outcome",
+   "value": {
+    "agreement": "consistent",
+    "outcome": "success"
+   }
+  },
+  "authorization.approval_row": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "preflight identity.json",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "D-108"
+  },
+  "authorization.commit": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "preflight identity.json",
+   "tier": "c1-required",
+   "unit": "git commit",
+   "value": "c4faa256951ad07303bab61f5b6cd04cee7e852d"
+  },
+  "campaign.stage_outcomes": {
+   "category": "execution",
+   "classification": "measured",
+   "limitations": [],
+   "source": "stage records",
+   "tier": "c1-required",
+   "unit": "outcomes",
+   "value": {
+    "audit": "success",
+    "benchmark": "success",
+    "deploy": "success",
+    "destroy": "success",
+    "export": "success",
+    "preflight": "success",
+    "reconcile": "not run",
+    "report": "success",
+    "smoke": "success"
+   }
+  },
+  "campaign.workload_seconds": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "seconds",
+   "value": 846.416
+  },
+  "cleanup.evidence_bucket": {
+   "category": "cleanup",
+   "classification": "measured",
+   "limitations": [],
+   "source": "destroy record",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "verified"
+  },
+  "cleanup.outcome": {
+   "category": "cleanup",
+   "classification": "measured",
+   "limitations": [],
+   "source": "destroy record",
+   "tier": "c1-required",
+   "unit": "outcome",
+   "value": {
+    "outcome": "success",
+    "registry": "audited-clean"
+   }
+  },
+  "cleanup.seconds": {
+   "category": "cleanup",
+   "classification": "measured",
+   "limitations": [],
+   "source": "destroy record",
+   "tier": "c1-required",
+   "unit": "seconds",
+   "value": 190.0
+  },
+  "code.commit": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "preflight identity.json",
+   "tier": "c1-required",
+   "unit": "git commit",
+   "value": "1116f197239e9bc86f337af4dae81483a75d6def"
+  },
+  "code.tag": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "preflight identity.json",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "v0.8.0-rc.7"
+  },
+  "cost.billed_usd": {
+   "category": "costs",
+   "classification": "not_available",
+   "limitations": [
+    "billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05)"
+   ],
+   "source": "not available at the run",
+   "tier": "c1-complementary",
+   "unit": "USD",
+   "value": null
+  },
+  "cost.estimate_usd": {
+   "category": "costs",
+   "classification": "estimated",
+   "limitations": [],
+   "source": "preflight record",
+   "tier": "c1-required",
+   "unit": "USD",
+   "value": 2.4782
+  },
+  "cost.execution_estimate_usd": {
+   "category": "costs",
+   "classification": "estimated",
+   "limitations": [],
+   "source": "report",
+   "tier": "c1-required",
+   "unit": "USD",
+   "value": 1.08
+  },
+  "cost.guard": {
+   "category": "costs",
+   "classification": "estimated",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "USD",
+   "value": [
+    {
+     "allocation_usd": 4.0,
+     "basis": "estimate",
+     "elapsed_hours": 0.134,
+     "limit_usd": 2.88,
+     "projected_usd": 0.0552,
+     "state": "ok"
+    },
+    {
+     "allocation_usd": 4.0,
+     "basis": "estimate",
+     "elapsed_hours": 0.214,
+     "limit_usd": 2.88,
+     "projected_usd": 0.0885,
+     "state": "ok"
+    },
+    {
+     "allocation_usd": 4.0,
+     "basis": "estimate",
+     "elapsed_hours": 0.358,
+     "limit_usd": 2.88,
+     "projected_usd": 0.1478,
+     "state": "ok"
+    }
+   ]
+  },
+  "cost.infrastructure_hours": {
+   "category": "costs",
+   "classification": "measured",
+   "limitations": [],
+   "source": "report",
+   "tier": "c1-required",
+   "unit": "hours",
+   "value": 0.461
+  },
+  "data.artifacts_published": {
+   "category": "data-quality",
+   "classification": "measured",
+   "limitations": [],
+   "source": "task logs",
+   "tier": "c1-required",
+   "unit": "files and bytes per step",
+   "value": {
+    "pbm": {
+     "bytes": 859326,
+     "files": 4
+    },
+    "synthea": {
+     "bytes": 1206495387,
+     "files": 27
+    }
+   }
+  },
+  "dataset.generator": {
+   "category": "identity",
+   "classification": "not_available",
+   "limitations": [
+    "C1 uses upstream's pinned generator defaults; they are not exported separately by the workload (the prepared manifest records files and hashes)"
+   ],
+   "source": "upstream pin",
+   "tier": "c1-complementary",
+   "unit": "parameters",
+   "value": null
+  },
+  "fhir.resources_by_type": {
+   "category": "fhir",
+   "classification": "not_available",
+   "limitations": [
+    "not printed by the C1 workload's steps in a parseable form"
+   ],
+   "source": "task logs",
+   "tier": "c1-complementary",
+   "unit": "resources per type",
+   "value": null
+  },
+  "fhir.validation": {
+   "category": "fhir",
+   "classification": "not_applicable",
+   "limitations": [
+    "reserved for C2"
+   ],
+   "source": "C2",
+   "tier": "c2",
+   "unit": "results",
+   "value": null
+  },
+  "image.pipeline.digest": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "images/digests.json",
+   "tier": "c1-required",
+   "unit": "sha256 digest",
+   "value": "sha256:034a8cc8232d7d273447a1cfa93036e10b1d27ffdd5e2b17f88834d8cb930709"
+  },
+  "infra.observed.by_kind": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "destroy record",
+   "tier": "c1-required",
+   "unit": "resources per kind",
+   "value": {
+    "bucket": 3,
+    "cluster": 1,
+    "db-instance": 2,
+    "db-parameter-group": 2,
+    "db-subnet-group": 1,
+    "internet-gateway": 1,
+    "log-group": 12,
+    "route-table": 2,
+    "secret": 10,
+    "security-group": 3,
+    "state-machine": 5,
+    "subnet": 3,
+    "task": 11,
+    "topic": 1,
+    "vpc": 1,
+    "vpc-endpoint": 1
+   }
+  },
+  "infra.observed.resource_count": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "destroy record",
+   "tier": "c1-required",
+   "unit": "resources",
+   "value": 59
+  },
+  "infra.planned.by_type": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy record",
+   "tier": "c1-required",
+   "unit": "resources per type",
+   "value": {
+    "aws_cloudwatch_log_group": 12,
+    "aws_db_instance": 2,
+    "aws_db_parameter_group": 2,
+    "aws_db_subnet_group": 1,
+    "aws_default_security_group": 1,
+    "aws_ecs_cluster": 1,
+    "aws_ecs_cluster_capacity_providers": 1,
+    "aws_ecs_task_definition": 8,
+    "aws_iam_role": 22,
+    "aws_iam_role_policy": 22,
+    "aws_internet_gateway": 1,
+    "aws_route": 1,
+    "aws_route_table": 2,
+    "aws_route_table_association": 3,
+    "aws_s3_bucket": 3,
+    "aws_s3_bucket_lifecycle_configuration": 3,
+    "aws_s3_bucket_ownership_controls": 3,
+    "aws_s3_bucket_policy": 3,
+    "aws_s3_bucket_public_access_block": 3,
+    "aws_s3_bucket_server_side_encryption_configuration": 3,
+    "aws_s3_bucket_versioning": 2,
+    "aws_secretsmanager_secret": 8,
+    "aws_security_group": 3,
+    "aws_sfn_state_machine": 5,
+    "aws_sns_topic": 1,
+    "aws_subnet": 3,
+    "aws_vpc": 1,
+    "aws_vpc_endpoint": 1,
+    "aws_vpc_security_group_egress_rule": 4,
+    "aws_vpc_security_group_ingress_rule": 2,
+    "terraform_data": 3
+   }
+  },
+  "infra.planned.compute": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy record",
+   "tier": "c1-required",
+   "unit": "vCPU units and MiB per task family",
+   "value": [
+    {
+     "cpu": "4096",
+     "cpu_architecture": "X86_64",
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "memory": "16384",
+     "network_mode": "awsvpc",
+     "requires_compatibilities": [
+      "FARGATE"
+     ]
+    },
+    {
+     "cpu": "4096",
+     "cpu_architecture": "X86_64",
+     "family": "pdr-smoke-12222327-ce55-smart-api-check",
+     "memory": "16384",
+     "network_mode": "awsvpc",
+     "requires_compatibilities": [
+      "FARGATE"
+     ]
+    },
+    {
+     "cpu": "4096",
+     "cpu_architecture": "X86_64",
+     "family": "pdr-smoke-12222327-ce55-smart-clients",
+     "memory": "16384",
+     "network_mode": "awsvpc",
+     "requires_compatibilities": [
+      "FARGATE"
+     ]
+    },
+    {
+     "cpu": "4096",
+     "cpu_architecture": "X86_64",
+     "family": "pdr-smoke-12222327-ce55-smart-failure",
+     "memory": "16384",
+     "network_mode": "awsvpc",
+     "requires_compatibilities": [
+      "FARGATE"
+     ]
+    },
+    {
+     "cpu": "4096",
+     "cpu_architecture": "X86_64",
+     "family": "pdr-smoke-12222327-ce55-smart-prior-auth",
+     "memory": "16384",
+     "network_mode": "awsvpc",
+     "requires_compatibilities": [
+      "FARGATE"
+     ]
+    },
+    {
+     "cpu": "4096",
+     "cpu_architecture": "X86_64",
+     "family": "pdr-smoke-12222327-ce55-smart-provider-api",
+     "memory": "16384",
+     "network_mode": "awsvpc",
+     "requires_compatibilities": [
+      "FARGATE"
+     ]
+    },
+    {
+     "cpu": "4096",
+     "cpu_architecture": "X86_64",
+     "family": "pdr-smoke-12222327-ce55-smart-publish",
+     "memory": "16384",
+     "network_mode": "awsvpc",
+     "requires_compatibilities": [
+      "FARGATE"
+     ]
+    },
+    {
+     "cpu": "4096",
+     "cpu_architecture": "X86_64",
+     "family": "pdr-smoke-12222327-ce55-smart-security",
+     "memory": "16384",
+     "network_mode": "awsvpc",
+     "requires_compatibilities": [
+      "FARGATE"
+     ]
+    }
+   ]
+  },
+  "infra.planned.database": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy record",
+   "tier": "c1-required",
+   "unit": "class, GiB, engine",
+   "value": [
+    {
+     "allocated_storage": 20,
+     "engine": "postgres",
+     "engine_version": "16",
+     "instance_class": "db.t4g.small",
+     "multi_az": false,
+     "storage_type": "gp3"
+    },
+    {
+     "allocated_storage": 20,
+     "engine": "postgres",
+     "engine_version": "16",
+     "instance_class": "db.t4g.small",
+     "multi_az": false,
+     "storage_type": "gp3"
+    }
+   ]
+  },
+  "infra.planned.log_retention_days": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy record",
+   "tier": "c1-complementary",
+   "unit": "days",
+   "value": [
+    1
+   ]
+  },
+  "infra.planned.orchestration": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy record",
+   "tier": "c1-required",
+   "unit": "state machines",
+   "value": [
+    {
+     "name": "pdr-smoke-12222327-ce55-lakehouse-full-refresh",
+     "type": "STANDARD"
+    },
+    {
+     "name": "pdr-smoke-12222327-ce55-legacy-cdc-refresh",
+     "type": "STANDARD"
+    },
+    {
+     "name": "pdr-smoke-12222327-ce55-prepare",
+     "type": "STANDARD"
+    },
+    {
+     "name": "pdr-smoke-12222327-ce55-scale-benchmark",
+     "type": "STANDARD"
+    },
+    {
+     "name": "pdr-smoke-12222327-ce55-smart-key-writer",
+     "type": "STANDARD"
+    }
+   ]
+  },
+  "infra.planned.resource_count": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy record",
+   "tier": "c1-required",
+   "unit": "resources",
+   "value": 130
+  },
+  "interop.crd_dtr_pas": {
+   "category": "fhir",
+   "classification": "not_applicable",
+   "limitations": [
+    "reserved for C3"
+   ],
+   "source": "C3",
+   "tier": "c3",
+   "unit": "results",
+   "value": null
+  },
+  "orchestration.cancellations": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "count",
+   "value": 0
+  },
+  "orchestration.executions": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "list",
+   "value": [
+    {
+     "machine": "lakehouse-full-refresh",
+     "seconds": 502.188,
+     "started_at": "2026-12-22T23:40:45.336000Z",
+     "status": "SUCCEEDED",
+     "stopped_at": "2026-12-22T23:49:07.524000Z"
+    },
+    {
+     "machine": "prepare",
+     "seconds": 286.405,
+     "started_at": "2026-12-22T23:35:55.437000Z",
+     "status": "SUCCEEDED",
+     "stopped_at": "2026-12-22T23:40:41.842000Z"
+    },
+    {
+     "machine": "smart-key-writer",
+     "seconds": 57.823,
+     "started_at": "2026-12-22T23:49:22.804000Z",
+     "status": "SUCCEEDED",
+     "stopped_at": "2026-12-22T23:50:20.627000Z"
+    }
+   ]
+  },
+  "orchestration.failures": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "count",
+   "value": 0
+  },
+  "orchestration.retries": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "count",
+   "value": 0
+  },
+  "orchestration.states": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "list",
+   "value": [
+    {
+     "entered_at": "2026-12-22T23:40:45.356000Z",
+     "exited_at": "2026-12-22T23:40:45.477000Z",
+     "machine": "lakehouse-full-refresh",
+     "name": "OneRunAtATime",
+     "seconds": 0.121
+    },
+    {
+     "entered_at": "2026-12-22T23:40:45.477000Z",
+     "exited_at": "2026-12-22T23:40:45.477000Z",
+     "machine": "lakehouse-full-refresh",
+     "name": "AnotherRunActive",
+     "seconds": 0.0
+    },
+    {
+     "entered_at": "2026-12-22T23:40:45.477000Z",
+     "exited_at": "2026-12-22T23:41:36.864000Z",
+     "machine": "lakehouse-full-refresh",
+     "name": "CdcSync",
+     "seconds": 51.387
+    },
+    {
+     "entered_at": "2026-12-22T23:41:36.864000Z",
+     "exited_at": "2026-12-22T23:42:49.035000Z",
+     "machine": "lakehouse-full-refresh",
+     "name": "LoadFhir",
+     "seconds": 72.171
+    },
+    {
+     "entered_at": "2026-12-22T23:42:49.035000Z",
+     "exited_at": "2026-12-22T23:44:13.316000Z",
+     "machine": "lakehouse-full-refresh",
+     "name": "LoadPbm",
+     "seconds": 84.281
+    },
+    {
+     "entered_at": "2026-12-22T23:44:13.316000Z",
+     "exited_at": "2026-12-22T23:45:15.245000Z",
+     "machine": "lakehouse-full-refresh",
+     "name": "LoadTerminology",
+     "seconds": 61.929
+    },
+    {
+     "entered_at": "2026-12-22T23:45:15.245000Z",
+     "exited_at": "2026-12-22T23:46:16.447000Z",
+     "machine": "lakehouse-full-refresh",
+     "name": "ViewsCheck",
+     "seconds": 61.202
+    },
+    {
+     "entered_at": "2026-12-22T23:46:16.447000Z",
+     "exited_at": "2026-12-22T23:48:08.071000Z",
+     "machine": "lakehouse-full-refresh",
+     "name": "DbtBuild",
+     "seconds": 111.624
+    },
+    {
+     "entered_at": "2026-12-22T23:48:08.071000Z",
+     "exited_at": "2026-12-22T23:49:07.487000Z",
+     "machine": "lakehouse-full-refresh",
+     "name": "DbtCoverage",
+     "seconds": 59.416
+    },
+    {
+     "entered_at": "2026-12-22T23:35:55.458000Z",
+     "exited_at": "2026-12-22T23:36:52.992000Z",
+     "machine": "prepare",
+     "name": "Seed",
+     "seconds": 57.534
+    },
+    {
+     "entered_at": "2026-12-22T23:36:52.992000Z",
+     "exited_at": "2026-12-22T23:37:48.955000Z",
+     "machine": "prepare",
+     "name": "Pbm",
+     "seconds": 55.963
+    },
+    {
+     "entered_at": "2026-12-22T23:37:48.955000Z",
+     "exited_at": "2026-12-22T23:40:41.806000Z",
+     "machine": "prepare",
+     "name": "Synthea",
+     "seconds": 172.851
+    },
+    {
+     "entered_at": "2026-12-22T23:49:22.825000Z",
+     "exited_at": "2026-12-22T23:50:20.587000Z",
+     "machine": "smart-key-writer",
+     "name": "FhirClients",
+     "seconds": 57.762
+    }
+   ]
+  },
+  "orchestration.task_exit_codes": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "exit codes",
+   "value": [
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline"
+    },
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline"
+    },
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline"
+    },
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline"
+    },
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline"
+    },
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline"
+    },
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline"
+    },
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline"
+    },
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline"
+    },
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline"
+    },
+    {
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-smart-clients"
+    }
+   ]
+  },
+  "orchestration.task_run_seconds": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "seconds",
+   "value": [
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "seconds": 17.355
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "seconds": 33.106
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "seconds": 18.107
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "seconds": 18.951
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "seconds": 14.677
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "seconds": 69.461
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "seconds": 26.487
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "seconds": 15.036
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "seconds": 14.179
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "seconds": 136.017
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-smart-clients",
+     "seconds": 17.212
+    }
+   ]
+  },
+  "orchestration.task_startup_seconds": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "seconds",
+   "value": [
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "pull_seconds": 13.972,
+     "seconds": 32.129
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "pull_seconds": 13.62,
+     "seconds": 36.878
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "pull_seconds": 45.943,
+     "seconds": 64.06
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "pull_seconds": 13.217,
+     "seconds": 40.77
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "pull_seconds": 22.741,
+     "seconds": 44.412
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "pull_seconds": 13.349,
+     "seconds": 40.002
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "pull_seconds": 13.613,
+     "seconds": 31.033
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "pull_seconds": 13.339,
+     "seconds": 40.291
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "pull_seconds": 13.81,
+     "seconds": 39.613
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "pull_seconds": 13.889,
+     "seconds": 34.71
+    },
+    {
+     "family": "pdr-smoke-12222327-ce55-smart-clients",
+     "pull_seconds": 13.852,
+     "seconds": 38.415
+    }
+   ]
+  },
+  "orchestration.throttling": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "count",
+   "value": 0
+  },
+  "orchestration.timeouts": {
+   "category": "orchestration",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "count",
+   "value": 0
+  },
+  "performance.cpu_mean_pct": {
+   "category": "performance",
+   "classification": "not_available",
+   "limitations": [
+    "no cgroup CPU sample in the step results"
+   ],
+   "source": "task logs",
+   "tier": "c1-complementary",
+   "unit": "percent",
+   "value": null
+  },
+  "performance.database_metrics": {
+   "category": "performance",
+   "classification": "not_available",
+   "limitations": [
+    "needs cloudwatch:GetMetricData, not granted to any campaign role"
+   ],
+   "source": "not collected",
+   "tier": "future",
+   "unit": "metrics",
+   "value": null
+  },
+  "performance.latency": {
+   "category": "performance",
+   "classification": "not_applicable",
+   "limitations": [
+    "reserved for C3 (k6)"
+   ],
+   "source": "C3",
+   "tier": "c3",
+   "unit": "ms percentiles",
+   "value": null
+  },
+  "performance.memory_peak_mb": {
+   "category": "performance",
+   "classification": "measured",
+   "limitations": [],
+   "source": "task logs",
+   "tier": "c1-required",
+   "unit": "MiB",
+   "value": {
+    "cdc-sync": 186.7,
+    "dbt-build": 2574.5,
+    "dbt-coverage": 287.1,
+    "fhir-clients": 145.4,
+    "load-fhir": 1275.4,
+    "load-pbm": 150.2,
+    "load-terminology": 817.7,
+    "pbm": 50.8,
+    "seed": 73.4,
+    "synthea": 4381.9,
+    "views-check": 29.1
+   }
+  },
+  "performance.throughput_bytes_per_s": {
+   "category": "performance",
+   "classification": "measured",
+   "limitations": [
+    "derived: published bytes over the step's seconds"
+   ],
+   "source": "derived",
+   "tier": "c1-complementary",
+   "unit": "bytes per second",
+   "value": {
+    "pbm": 876863.3,
+    "synthea": 10871286.6
+   }
+  },
+  "provision.apply_seconds": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy record",
+   "tier": "c1-required",
+   "unit": "seconds",
+   "value": 443.62
+  },
+  "provision.plan_seconds": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy record",
+   "tier": "c1-required",
+   "unit": "seconds",
+   "value": 4.95
+  },
+  "provision.total_seconds": {
+   "category": "infrastructure",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy record",
+   "tier": "c1-required",
+   "unit": "seconds",
+   "value": 472.0
+  },
+  "quality.dbt_summary": {
+   "category": "data-quality",
+   "classification": "measured",
+   "limitations": [],
+   "source": "task logs",
+   "tier": "c1-complementary",
+   "unit": "tests",
+   "value": [
+    {
+     "error": 0,
+     "no_op": 0,
+     "pass": 396,
+     "skip": 0,
+     "total": 402,
+     "warn": 6
+    }
+   ]
+  },
+  "quality.functional": {
+   "category": "data-quality",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "boolean",
+   "value": true
+  },
+  "run.campaign": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "campaign records",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "C1-smoke"
+  },
+  "run.cloud_provider": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "collector",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "aws"
+  },
+  "run.deployment_id": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy record",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "smoke-12222327-ce55"
+  },
+  "run.finished_at": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "stage records",
+   "tier": "c1-required",
+   "unit": "UTC timestamp",
+   "value": "2026-12-22T23:55:46Z"
+  },
+  "run.region": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "campaign records",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "us-east-1"
+  },
+  "run.started_at": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "preflight record",
+   "tier": "c1-required",
+   "unit": "UTC timestamp",
+   "value": "2026-12-22T23:25:53Z"
+  },
+  "security.historical_controls": {
+   "category": "security",
+   "classification": "measured",
+   "limitations": [
+    "historical: validated before this run, against the controls at that time; not observed here"
+   ],
+   "source": "repository evidence",
+   "tier": "c1-complementary",
+   "unit": "references",
+   "value": {
+    "A1a": "docs/evidence/v0.8.0/a1a-results.md",
+    "A1b": "29/29 (D-88)",
+    "A2, watchdog, F-12": "docs/evidence/v0.8.0/o1-results.md"
+   }
+  },
+  "security.image_scan": {
+   "category": "security",
+   "classification": "measured",
+   "limitations": [],
+   "source": "images/digests.json",
+   "tier": "c1-required",
+   "unit": "findings",
+   "value": {
+    "critical": 0,
+    "high": 17,
+    "status": "COMPLETE"
+   }
+  },
+  "security.lease": {
+   "category": "security",
+   "classification": "measured",
+   "limitations": [],
+   "source": "deploy, destroy and audit records",
+   "tier": "c1-required",
+   "unit": "generations",
+   "value": {
+    "audit": "released",
+    "deploy": 1,
+    "destroy": 1
+   }
+  },
+  "security.sbom_and_provenance": {
+   "category": "security",
+   "classification": "measured",
+   "limitations": [],
+   "source": "images/digests.json",
+   "tier": "c1-required",
+   "unit": "hashes",
+   "value": {
+    "provenance": "attested",
+    "sbom_sha256": "e1b6f9eecb1b9bedcc2ca01cf66048486312fad9a43b329d4e57e3c0fc8c6aa4"
+   }
+  },
+  "security.stage_identities": {
+   "category": "security",
+   "classification": "measured",
+   "limitations": [],
+   "source": "stage records",
+   "tier": "c1-required",
+   "unit": "roles",
+   "value": {
+    "audit": true,
+    "deploy": true,
+    "destroy": true,
+    "export": true,
+    "preflight": null,
+    "smoke": true
+   }
+  },
+  "smart.key_writer": {
+   "category": "fhir",
+   "classification": "measured",
+   "limitations": [],
+   "source": "smoke records",
+   "tier": "c1-required",
+   "unit": "status",
+   "value": "SUCCEEDED"
+  },
+  "steps.results": {
+   "category": "data-quality",
+   "classification": "measured",
+   "limitations": [],
+   "source": "task logs (run role)",
+   "tier": "c1-required",
+   "unit": "list",
+   "value": [
+    {
+     "architecture": "x86_64",
+     "artifacts_published": null,
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 186.7,
+     "seconds": 5.14,
+     "step": "cdc-sync",
+     "upstream_exit_code": 0
+    },
+    {
+     "architecture": "x86_64",
+     "artifacts_published": null,
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 1275.4,
+     "seconds": 11.21,
+     "step": "load-fhir",
+     "upstream_exit_code": 0
+    },
+    {
+     "architecture": "x86_64",
+     "artifacts_published": null,
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 150.2,
+     "seconds": 1.79,
+     "step": "load-pbm",
+     "upstream_exit_code": 0
+    },
+    {
+     "architecture": "x86_64",
+     "artifacts_published": null,
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 817.7,
+     "seconds": 4.81,
+     "step": "load-terminology",
+     "upstream_exit_code": 0
+    },
+    {
+     "architecture": "x86_64",
+     "artifacts_published": null,
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 29.1,
+     "seconds": 0.27,
+     "step": "views-check",
+     "upstream_exit_code": 0
+    },
+    {
+     "architecture": "x86_64",
+     "artifacts_published": null,
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 2574.5,
+     "seconds": 56.88,
+     "step": "dbt-build",
+     "upstream_exit_code": 0
+    },
+    {
+     "architecture": "x86_64",
+     "artifacts_published": null,
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 287.1,
+     "seconds": 14.22,
+     "step": "dbt-coverage",
+     "upstream_exit_code": 0
+    },
+    {
+     "architecture": "x86_64",
+     "artifacts_published": null,
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 73.4,
+     "seconds": 2.67,
+     "step": "seed",
+     "upstream_exit_code": 0
+    },
+    {
+     "architecture": "x86_64",
+     "artifacts_published": {
+      "bytes": 859326,
+      "files": 4
+     },
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 50.8,
+     "seconds": 0.98,
+     "step": "pbm",
+     "upstream_exit_code": 0
+    },
+    {
+     "architecture": "x86_64",
+     "artifacts_published": {
+      "bytes": 1206495387,
+      "files": 27
+     },
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 4381.9,
+     "seconds": 110.98,
+     "step": "synthea",
+     "upstream_exit_code": 0
+    },
+    {
+     "architecture": "x86_64",
+     "artifacts_published": null,
+     "cgroup_memory_peak_mb": null,
+     "cpu_count": 4,
+     "exit_code": 0,
+     "mean_cpu_pct": null,
+     "peak_rss_mb": 145.4,
+     "seconds": 1.39,
+     "step": "fhir-clients",
+     "upstream_exit_code": 0
+    }
+   ]
+  },
+  "toolchain.dbt_version": {
+   "category": "identity",
+   "classification": "not_available",
+   "limitations": [
+    "upstream requirements not fetched where the package was built"
+   ],
+   "source": "repository (.upstream when fetched)",
+   "tier": "c1-complementary",
+   "unit": "version",
+   "value": null
+  },
+  "toolchain.providers": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "repository",
+   "tier": "c1-required",
+   "unit": "versions",
+   "value": {
+    "hashicorp/aws": "6.75.0"
+   }
+  },
+  "toolchain.python_version": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "images/pipeline/Dockerfile",
+   "tier": "c1-complementary",
+   "unit": "version",
+   "value": "3.12-slim"
+  },
+  "toolchain.terraform_version": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "repository",
+   "tier": "c1-required",
+   "unit": "version",
+   "value": "~> 1.17.0"
+  },
+  "upstream.version": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "repository",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "v3.9.0 (7920c4d)"
+  },
+  "workflow.ref": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "preflight identity.json",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "matheusjo83/payer-data-readiness-aws/.github/workflows/campaign.yml@refs/heads/main"
+  },
+  "workflow.run_id": {
+   "category": "identity",
+   "classification": "measured",
+   "limitations": [],
+   "source": "preflight identity.json",
+   "tier": "c1-required",
+   "unit": "text",
+   "value": "51197284240"
+  }
+ },
+ "infrastructure": {
+  "created": {
+   "aws_cloudwatch_log_group": 12,
+   "aws_db_instance": 2,
+   "aws_db_parameter_group": 2,
+   "aws_db_subnet_group": 1,
+   "aws_default_security_group": 1,
+   "aws_ecs_cluster": 1,
+   "aws_ecs_cluster_capacity_providers": 1,
+   "aws_ecs_task_definition": 8,
+   "aws_iam_role": 22,
+   "aws_iam_role_policy": 22,
+   "aws_internet_gateway": 1,
+   "aws_route": 1,
+   "aws_route_table": 2,
+   "aws_route_table_association": 3,
+   "aws_s3_bucket": 3,
+   "aws_s3_bucket_lifecycle_configuration": 3,
+   "aws_s3_bucket_ownership_controls": 3,
+   "aws_s3_bucket_policy": 3,
+   "aws_s3_bucket_public_access_block": 3,
+   "aws_s3_bucket_server_side_encryption_configuration": 3,
+   "aws_s3_bucket_versioning": 2,
+   "aws_secretsmanager_secret": 8,
+   "aws_security_group": 3,
+   "aws_sfn_state_machine": 5,
+   "aws_sns_topic": 1,
+   "aws_subnet": 3,
+   "aws_vpc": 1,
+   "aws_vpc_endpoint": 1,
+   "aws_vpc_security_group_egress_rule": 4,
+   "aws_vpc_security_group_ingress_rule": 2,
+   "terraform_data": 3
+  },
+  "created_names": {
+   "aws_db_instance": [
+    "catalog",
+    "legacy"
+   ],
+   "aws_ecs_task_definition": [
+    "pipeline",
+    "smart-api-check",
+    "smart-clients",
+    "smart-failure",
+    "smart-prior-auth",
+    "smart-provider-api",
+    "smart-publish",
+    "smart-security"
+   ],
+   "aws_s3_bucket": [
+    "evidence",
+    "input",
+    "lakehouse"
+   ],
+   "aws_secretsmanager_secret": [
+    "admin-patient-access",
+    "admin-provider-access",
+    "failure-check",
+    "gateway-patient-access",
+    "gateway-provider-access",
+    "payer-new-payer",
+    "payer-other-payer",
+    "providers"
+   ],
+   "aws_sfn_state_machine": [
+    "lakehouse-full-refresh",
+    "legacy-cdc-refresh",
+    "prepare",
+    "scale-benchmark",
+    "smart-key-writer"
+   ]
+  },
+  "inventory_before_cleanup": {
+   "bucket": 3,
+   "cluster": 1,
+   "db-instance": 2,
+   "db-parameter-group": 2,
+   "db-subnet-group": 1,
+   "internet-gateway": 1,
+   "log-group": 12,
+   "route-table": 2,
+   "secret": 10,
+   "security-group": 3,
+   "state-machine": 5,
+   "subnet": 3,
+   "task": 11,
+   "topic": 1,
+   "vpc": 1,
+   "vpc-endpoint": 1
+  },
+  "planned": {
+   "aws_cloudwatch_log_group": 12,
+   "aws_db_instance": 2,
+   "aws_db_parameter_group": 2,
+   "aws_db_subnet_group": 1,
+   "aws_default_security_group": 1,
+   "aws_ecs_cluster": 1,
+   "aws_ecs_cluster_capacity_providers": 1,
+   "aws_ecs_task_definition": 8,
+   "aws_iam_role": 22,
+   "aws_iam_role_policy": 22,
+   "aws_internet_gateway": 1,
+   "aws_route": 1,
+   "aws_route_table": 2,
+   "aws_route_table_association": 3,
+   "aws_s3_bucket": 3,
+   "aws_s3_bucket_lifecycle_configuration": 3,
+   "aws_s3_bucket_ownership_controls": 3,
+   "aws_s3_bucket_policy": 3,
+   "aws_s3_bucket_public_access_block": 3,
+   "aws_s3_bucket_server_side_encryption_configuration": 3,
+   "aws_s3_bucket_versioning": 2,
+   "aws_secretsmanager_secret": 8,
+   "aws_security_group": 3,
+   "aws_sfn_state_machine": 5,
+   "aws_sns_topic": 1,
+   "aws_subnet": 3,
+   "aws_vpc": 1,
+   "aws_vpc_endpoint": 1,
+   "aws_vpc_security_group_egress_rule": 4,
+   "aws_vpc_security_group_ingress_rule": 2,
+   "terraform_data": 3
+  },
+  "recovery_verdict": null,
+  "removed": {
+   "aws_cloudwatch_log_group": 12,
+   "aws_db_instance": 2,
+   "aws_db_parameter_group": 2,
+   "aws_db_subnet_group": 1,
+   "aws_default_security_group": 1,
+   "aws_ecs_cluster": 1,
+   "aws_ecs_cluster_capacity_providers": 1,
+   "aws_ecs_task_definition": 8,
+   "aws_iam_role": 22,
+   "aws_iam_role_policy": 22,
+   "aws_internet_gateway": 1,
+   "aws_route": 1,
+   "aws_route_table": 2,
+   "aws_route_table_association": 3,
+   "aws_s3_bucket": 3,
+   "aws_s3_bucket_lifecycle_configuration": 3,
+   "aws_s3_bucket_ownership_controls": 3,
+   "aws_s3_bucket_policy": 3,
+   "aws_s3_bucket_public_access_block": 3,
+   "aws_s3_bucket_server_side_encryption_configuration": 3,
+   "aws_s3_bucket_versioning": 2,
+   "aws_secretsmanager_secret": 8,
+   "aws_security_group": 3,
+   "aws_sfn_state_machine": 5,
+   "aws_sns_topic": 1,
+   "aws_subnet": 3,
+   "aws_vpc": 1,
+   "aws_vpc_endpoint": 1,
+   "aws_vpc_security_group_egress_rule": 4,
+   "aws_vpc_security_group_ingress_rule": 2,
+   "terraform_data": 3
+  },
+  "residual_at_audit": 0
+ },
+ "inputs": {
+  "bytes": 225991907,
+  "files": 8
+ },
+ "jobs": [
+  {
+   "completed_at": "2026-12-22T23:25:58Z",
+   "conclusion": "success",
+   "created_at": "2026-12-22T23:25:24Z",
+   "name": "preflight",
+   "started_at": "2026-12-22T23:25:28Z"
+  },
+  {
+   "completed_at": "2026-12-22T23:35:40Z",
+   "conclusion": "success",
+   "created_at": "2026-12-22T23:25:58Z",
+   "name": "deploy",
+   "started_at": "2026-12-22T23:27:09Z"
+  },
+  {
+   "completed_at": "2026-12-22T23:50:31Z",
+   "conclusion": "success",
+   "created_at": "2026-12-22T23:35:40Z",
+   "name": "smoke",
+   "started_at": "2026-12-22T23:35:45Z"
+  },
+  {
+   "completed_at": "2026-12-22T23:50:53Z",
+   "conclusion": "success",
+   "created_at": "2026-12-22T23:50:31Z",
+   "name": "benchmark",
+   "started_at": "2026-12-22T23:50:35Z"
+  },
+  {
+   "completed_at": "2026-12-22T23:51:37Z",
+   "conclusion": "success",
+   "created_at": "2026-12-22T23:50:53Z",
+   "name": "export",
+   "started_at": "2026-12-22T23:50:57Z"
+  },
+  {
+   "completed_at": "2026-12-22T23:55:28Z",
+   "conclusion": "success",
+   "created_at": "2026-12-22T23:51:38Z",
+   "name": "destroy",
+   "started_at": "2026-12-22T23:51:42Z"
+  },
+  {
+   "completed_at": "2026-12-22T23:55:49Z",
+   "conclusion": "success",
+   "created_at": "2026-12-22T23:55:29Z",
+   "name": "audit",
+   "started_at": "2026-12-22T23:55:34Z"
+  },
+  {
+   "completed_at": "2026-12-22T23:56:02Z",
+   "conclusion": "success",
+   "created_at": "2026-12-22T23:55:50Z",
+   "name": "report",
+   "started_at": "2026-12-22T23:55:52Z"
+  }
+ ],
+ "orchestration": [
+  {
+   "aborted": false,
+   "errors": [],
+   "machine": "prepare",
+   "retries": 0,
+   "seconds": 286.405,
+   "started_at": "2026-12-22T23:35:55.437000Z",
+   "states": [
+    {
+     "entered_at": "2026-12-22T23:35:55.458000Z",
+     "exited_at": "2026-12-22T23:36:52.992000Z",
+     "name": "Seed",
+     "seconds": 57.534
+    },
+    {
+     "entered_at": "2026-12-22T23:36:52.992000Z",
+     "exited_at": "2026-12-22T23:37:48.955000Z",
+     "name": "Pbm",
+     "seconds": 55.963
+    },
+    {
+     "entered_at": "2026-12-22T23:37:48.955000Z",
+     "exited_at": "2026-12-22T23:40:41.806000Z",
+     "name": "Synthea",
+     "seconds": 172.851
+    }
+   ],
+   "status": "SUCCEEDED",
+   "stopped_at": "2026-12-22T23:40:41.842000Z",
+   "tasks": [
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:35:56.455000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 13.339,
+     "result": "TaskSucceeded",
+     "run_seconds": 15.036,
+     "started_at": "2026-12-22T23:36:36.746000Z",
+     "startup_seconds": 40.291,
+     "state": "Seed",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:36:51.782000Z"
+    },
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:36:53.960000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 13.81,
+     "result": "TaskSucceeded",
+     "run_seconds": 14.179,
+     "started_at": "2026-12-22T23:37:33.573000Z",
+     "startup_seconds": 39.613,
+     "state": "Pbm",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:37:47.752000Z"
+    },
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:37:49.917000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 13.889,
+     "result": "TaskSucceeded",
+     "run_seconds": 136.017,
+     "started_at": "2026-12-22T23:38:24.627000Z",
+     "startup_seconds": 34.71,
+     "state": "Synthea",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:40:40.644000Z"
+    }
+   ],
+   "throttling": 0,
+   "timeouts": 0
+  },
+  {
+   "aborted": false,
+   "errors": [],
+   "machine": "lakehouse-full-refresh",
+   "retries": 0,
+   "seconds": 502.188,
+   "started_at": "2026-12-22T23:40:45.336000Z",
+   "states": [
+    {
+     "entered_at": "2026-12-22T23:40:45.356000Z",
+     "exited_at": "2026-12-22T23:40:45.477000Z",
+     "name": "OneRunAtATime",
+     "seconds": 0.121
+    },
+    {
+     "entered_at": "2026-12-22T23:40:45.477000Z",
+     "exited_at": "2026-12-22T23:40:45.477000Z",
+     "name": "AnotherRunActive",
+     "seconds": 0.0
+    },
+    {
+     "entered_at": "2026-12-22T23:40:45.477000Z",
+     "exited_at": "2026-12-22T23:41:36.864000Z",
+     "name": "CdcSync",
+     "seconds": 51.387
+    },
+    {
+     "entered_at": "2026-12-22T23:41:36.864000Z",
+     "exited_at": "2026-12-22T23:42:49.035000Z",
+     "name": "LoadFhir",
+     "seconds": 72.171
+    },
+    {
+     "entered_at": "2026-12-22T23:42:49.035000Z",
+     "exited_at": "2026-12-22T23:44:13.316000Z",
+     "name": "LoadPbm",
+     "seconds": 84.281
+    },
+    {
+     "entered_at": "2026-12-22T23:44:13.316000Z",
+     "exited_at": "2026-12-22T23:45:15.245000Z",
+     "name": "LoadTerminology",
+     "seconds": 61.929
+    },
+    {
+     "entered_at": "2026-12-22T23:45:15.245000Z",
+     "exited_at": "2026-12-22T23:46:16.447000Z",
+     "name": "ViewsCheck",
+     "seconds": 61.202
+    },
+    {
+     "entered_at": "2026-12-22T23:46:16.447000Z",
+     "exited_at": "2026-12-22T23:48:08.071000Z",
+     "name": "DbtBuild",
+     "seconds": 111.624
+    },
+    {
+     "entered_at": "2026-12-22T23:48:08.071000Z",
+     "exited_at": "2026-12-22T23:49:07.487000Z",
+     "name": "DbtCoverage",
+     "seconds": 59.416
+    }
+   ],
+   "status": "SUCCEEDED",
+   "stopped_at": "2026-12-22T23:49:07.524000Z",
+   "tasks": [
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:40:46.205000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 13.972,
+     "result": "TaskSucceeded",
+     "run_seconds": 17.355,
+     "started_at": "2026-12-22T23:41:18.334000Z",
+     "startup_seconds": 32.129,
+     "state": "CdcSync",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:41:35.689000Z"
+    },
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:41:37.860000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 13.62,
+     "result": "TaskSucceeded",
+     "run_seconds": 33.106,
+     "started_at": "2026-12-22T23:42:14.738000Z",
+     "startup_seconds": 36.878,
+     "state": "LoadFhir",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:42:47.844000Z"
+    },
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:42:49.979000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 45.943,
+     "result": "TaskSucceeded",
+     "run_seconds": 18.107,
+     "started_at": "2026-12-22T23:43:54.039000Z",
+     "startup_seconds": 64.06,
+     "state": "LoadPbm",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:44:12.146000Z"
+    },
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:44:14.310000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 13.217,
+     "result": "TaskSucceeded",
+     "run_seconds": 18.951,
+     "started_at": "2026-12-22T23:44:55.080000Z",
+     "startup_seconds": 40.77,
+     "state": "LoadTerminology",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:45:14.031000Z"
+    },
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:45:16.189000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 22.741,
+     "result": "TaskSucceeded",
+     "run_seconds": 14.677,
+     "started_at": "2026-12-22T23:46:00.601000Z",
+     "startup_seconds": 44.412,
+     "state": "ViewsCheck",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:46:15.278000Z"
+    },
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:46:17.380000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 13.349,
+     "result": "TaskSucceeded",
+     "run_seconds": 69.461,
+     "started_at": "2026-12-22T23:46:57.382000Z",
+     "startup_seconds": 40.002,
+     "state": "DbtBuild",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:48:06.843000Z"
+    },
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:48:08.789000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-pipeline",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 13.613,
+     "result": "TaskSucceeded",
+     "run_seconds": 26.487,
+     "started_at": "2026-12-22T23:48:39.822000Z",
+     "startup_seconds": 31.033,
+     "state": "DbtCoverage",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:49:06.309000Z"
+    }
+   ],
+   "throttling": 0,
+   "timeouts": 0
+  },
+  {
+   "aborted": false,
+   "errors": [],
+   "machine": "smart-key-writer",
+   "retries": 0,
+   "seconds": 57.823,
+   "started_at": "2026-12-22T23:49:22.804000Z",
+   "states": [
+    {
+     "entered_at": "2026-12-22T23:49:22.825000Z",
+     "exited_at": "2026-12-22T23:50:20.587000Z",
+     "name": "FhirClients",
+     "seconds": 57.762
+    }
+   ],
+   "status": "SUCCEEDED",
+   "stopped_at": "2026-12-22T23:50:20.627000Z",
+   "tasks": [
+    {
+     "cpu": "4096",
+     "created_at": "2026-12-22T23:49:23.788000Z",
+     "exit_codes": [
+      0
+     ],
+     "family": "pdr-smoke-12222327-ce55-smart-clients",
+     "launch_type": "FARGATE",
+     "memory": "16384",
+     "platform_version": "1.4.0",
+     "pull_seconds": 13.852,
+     "result": "TaskSucceeded",
+     "run_seconds": 17.212,
+     "started_at": "2026-12-22T23:50:02.203000Z",
+     "startup_seconds": 38.415,
+     "state": "FhirClients",
+     "stop_code": "EssentialContainerExited",
+     "stopped_at": "2026-12-22T23:50:19.415000Z"
+    }
+   ],
+   "throttling": 0,
+   "timeouts": 0
+  }
+ ],
+ "original_release_label": "unknown",
+ "outcome": "success",
+ "prices": {
+  "fargate.x86.gb_hour": 0.004445,
+  "fargate.x86.vcpu_hour": 0.04048,
+  "rds.pg.db.t4g.small.single-az.hour": 0.032,
+  "rds.pg.gp3.single_az.gb_month": 0.115,
+  "secretsmanager.secret.month": 0.4,
+  "vpc.public_ipv4.in_use.hour": 0.005
+ },
+ "run_id": "51197284240",
+ "simulated": false,
+ "sources": [
+  {
+   "check": "GitHub API snapshot",
+   "path": "github/jobs/51197284240.json",
+   "sha256": "7b511bc659c345e34f3f427607f2130a0b3fd17f39050038fe25b141a5df74c6"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/data-quality/lakehouse-full-refresh.json",
+   "sha256": "b1d0113754b4748fd41397e0de82e61a02787e5d1bc14db8b2ef9ca6b5dc75c0"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/data-quality/prepare.json",
+   "sha256": "cf67579c176b81e66e0c9432a2b40a845e10003917d86ad39f56c5814317ea11"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/data-quality/smart-key-writer.json",
+   "sha256": "e1b6592bf3ad516a1b82a6245f64881f6e9b9608916290a3b4e0545a2698d05a"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/eef/cec.json",
+   "sha256": "65856954825c0aa293e14f56b401d649ccde5107eed1a97fad44f31b5b89e1b0"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/audit.json",
+   "sha256": "eda7939d3f40c8edcfb885a435da05e0f379cfb39ac77a86312d33d3b205b813"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/deploy.json",
+   "sha256": "72b6dc03f705691cfd734a7c0e198a0d1d7ba80cb2d8d548a8560118cd15f608"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/destroy.json",
+   "sha256": "93b4c0ee85bf463f3a363df0a25daf6bcc29b26040d0500438822fa0776ea95d"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/export.json",
+   "sha256": "07b156edaecfbac4bca936404ef907e1bd7dfef13efa9c8c2a8bafb7c4706281"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/preflight.json",
+   "sha256": "5d76b2ee0a0150545b4ef3e5ffa3b21e95bda05128adc6646c25d090e8159add"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/smoke.json",
+   "sha256": "58cef6c5b271a28a9459d99b46e1212e44fb808b977089d9c5d537cea48bf021"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/orchestration/lakehouse-full-refresh.json",
+   "sha256": "b8aa12bd75a580ab64763c82bae30b16ea551a7955aac4a5a3350423b7775975"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/orchestration/prepare.json",
+   "sha256": "2e73aa6207f84b6b7b0246141c712e0fb681362e807b75f3c870a0c2818e5b79"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/orchestration/smart-key-writer.json",
+   "sha256": "03bec2514d6ef35b1a9002d8ac09645f747df97ed7a4a522cf12221e7f6236cd"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/summary.json",
+   "sha256": "767672482095d7c46c3a9ec605b49e7c2f909b43662eac5ae2885fbb509a4e30"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/SHA256SUMS.all",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/report.json",
+   "sha256": "c347eabf957e0829fcce0ee6047bee85b78c6a5b3a920b58788249f522c24e04"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/SHA256SUMS.all",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-stage-deploy/deploy/apply.log",
+   "sha256": "d5e3938e64c33ce31a8321608c77f1b1d498d25d609937c7a3c9ce4915b42b12"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/SHA256SUMS.all",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-stage-destroy/destroy/destroy.log",
+   "sha256": "e040782c1ddebbbfafb84d6494417a17dd78b4e899760bd8db0662a0eb8efca1"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/SHA256SUMS.all",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/live/log-_pdr_pdr-smoke-12222327-ce55_pipeline.json",
+   "sha256": "424d1398216c9474717762ad3dc70e8987d20d25d5aaa8142491fb8ee468dc0a"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/SHA256SUMS.all",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/live/log-_pdr_pdr-smoke-12222327-ce55_smart-clients.json",
+   "sha256": "7d0f4c42959485599623203e5fe63da2beb42d129128a8092436b81bc0a912f3"
+  }
+ ],
+ "stage_times": {
+  "audit": {
+   "finished_at": "2026-12-22T23:55:46Z",
+   "outcome": "success",
+   "started_at": "2026-12-22T23:55:40Z"
+  },
+  "deploy": {
+   "finished_at": "2026-12-22T23:35:37Z",
+   "outcome": "success",
+   "started_at": "2026-12-22T23:27:45Z"
+  },
+  "destroy": {
+   "finished_at": "2026-12-22T23:55:26Z",
+   "outcome": "success",
+   "started_at": "2026-12-22T23:52:16Z"
+  },
+  "export": {
+   "finished_at": "2026-12-22T23:51:31Z",
+   "outcome": "success",
+   "started_at": "2026-12-22T23:51:16Z"
+  },
+  "preflight": {
+   "finished_at": "2026-12-22T23:25:53Z",
+   "outcome": "success",
+   "started_at": "2026-12-22T23:25:53Z"
+  },
+  "smoke": {
+   "finished_at": "2026-12-22T23:50:26Z",
+   "outcome": "success",
+   "started_at": "2026-12-22T23:35:53Z"
+  }
+ },
+ "stages": {
+  "audit": "success",
+  "benchmark": "success",
+  "deploy": "success",
+  "destroy": "success",
+  "export": "success",
+  "preflight": "success",
+  "reconcile": "not run",
+  "smoke": "success"
+ },
+ "steps": [
+  {
+   "architecture": "x86_64",
+   "artifacts_published": null,
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 186.7,
+   "seconds": 5.14,
+   "step": "cdc-sync",
+   "upstream_exit_code": 0
+  },
+  {
+   "architecture": "x86_64",
+   "artifacts_published": null,
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 1275.4,
+   "seconds": 11.21,
+   "step": "load-fhir",
+   "upstream_exit_code": 0
+  },
+  {
+   "architecture": "x86_64",
+   "artifacts_published": null,
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 150.2,
+   "seconds": 1.79,
+   "step": "load-pbm",
+   "upstream_exit_code": 0
+  },
+  {
+   "architecture": "x86_64",
+   "artifacts_published": null,
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 817.7,
+   "seconds": 4.81,
+   "step": "load-terminology",
+   "upstream_exit_code": 0
+  },
+  {
+   "architecture": "x86_64",
+   "artifacts_published": null,
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 29.1,
+   "seconds": 0.27,
+   "step": "views-check",
+   "upstream_exit_code": 0
+  },
+  {
+   "architecture": "x86_64",
+   "artifacts_published": null,
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 2574.5,
+   "seconds": 56.88,
+   "step": "dbt-build",
+   "upstream_exit_code": 0
+  },
+  {
+   "architecture": "x86_64",
+   "artifacts_published": null,
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 287.1,
+   "seconds": 14.22,
+   "step": "dbt-coverage",
+   "upstream_exit_code": 0
+  },
+  {
+   "architecture": "x86_64",
+   "artifacts_published": null,
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 73.4,
+   "seconds": 2.67,
+   "step": "seed",
+   "upstream_exit_code": 0
+  },
+  {
+   "architecture": "x86_64",
+   "artifacts_published": {
+    "bytes": 859326,
+    "files": 4
+   },
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 50.8,
+   "seconds": 0.98,
+   "step": "pbm",
+   "upstream_exit_code": 0
+  },
+  {
+   "architecture": "x86_64",
+   "artifacts_published": {
+    "bytes": 1206495387,
+    "files": 27
+   },
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 4381.9,
+   "seconds": 110.98,
+   "step": "synthea",
+   "upstream_exit_code": 0
+  },
+  {
+   "architecture": "x86_64",
+   "artifacts_published": null,
+   "cgroup_memory_peak_mb": null,
+   "cpu_count": 4,
+   "exit_code": 0,
+   "mean_cpu_pct": null,
+   "peak_rss_mb": 145.4,
+   "seconds": 1.39,
+   "step": "fhir-clients",
+   "upstream_exit_code": 0
+  }
+ ],
+ "task_logs_kept": true,
+ "version": "v0.8.0-rc.7",
+ "workload": {
+  "dbt_coverage": [
+   {
+    "columns": 396,
+    "columns_documented_pct": 100.0,
+    "columns_tested_pct": 25.5,
+    "layer": "gold",
+    "models": 46,
+    "models_documented_pct": 100.0,
+    "models_tested_pct": 100.0
+   },
+   {
+    "columns": 308,
+    "columns_documented_pct": 100.0,
+    "columns_tested_pct": 31.2,
+    "layer": "silver",
+    "models": 27,
+    "models_documented_pct": 100.0,
+    "models_tested_pct": 100.0
+   }
+  ],
+  "dbt_warnings": [
+   {
+    "rows": 1,
+    "test": "accepted_values_stg_legacy__members_gender__male__female__unknown"
+   },
+   {
+    "rows": 44,
+    "test": "not_null_stg_legacy__members_birth_date"
+   },
+   {
+    "rows": 312,
+    "test": "relationships_stg_legacy__claim_lines_claim_id__claim_id__ref_stg_legacy__claims_"
+   },
+   {
+    "rows": 242,
+    "test": "relationships_stg_legacy__claims_member_id__member_id__ref_stg_legacy__members_"
+   },
+   {
+    "rows": 1,
+    "test": "accepted_values_fct_claims_is_within_eligibility__True"
+   },
+   {
+    "rows": 2,
+    "test": "assert_identity_review_decisions_apply"
+   }
+  ],
+  "facts": {
+   "dbt.adapter": "duckdb",
+   "dbt.adapter_version": "1.11.0",
+   "dbt.data_tests": 319,
+   "dbt.macros": 525,
+   "dbt.models": 73,
+   "dbt.seeds": 4,
+   "dbt.sources": 24,
+   "dbt.unit_tests": 6,
+   "dbt.version": "1.12.5",
+   "legacy.claim_lines": 62795,
+   "legacy.claims": 25000,
+   "legacy.duplicate_members": 94,
+   "legacy.member_rows": 5094,
+   "legacy.orphan_claim_lines": 312,
+   "legacy.prior_auths": 3000,
+   "legacy.providers": 300,
+   "pbm.cardholders": 3269,
+   "pbm.claims": 5275,
+   "pbm.pharmacies": 25,
+   "smart.clients": 308,
+   "smart.provider_clients": 300,
+   "synthea.end_date": "20260928",
+   "synthea.location": "Austin, Texas",
+   "synthea.patients_alive": 500,
+   "synthea.patients_deceased": 56,
+   "synthea.patients_total": 556,
+   "synthea.population_requested": 500,
+   "synthea.reference_date": "20260928",
+   "synthea.seed": 42,
+   "synthea.version": "v4.0.0"
+  },
+  "loaded": [
+   {
+    "object": "snapshot.pln",
+    "rows": 5,
+    "source": "legacy",
+    "step": "cdc-sync",
+    "table": "bronze.legacy_pln_changes"
+   },
+   {
+    "object": "snapshot.mbr_mstr",
+    "rows": 5094,
+    "source": "legacy",
+    "step": "cdc-sync",
+    "table": "bronze.legacy_mbr_mstr_changes"
+   },
+   {
+    "object": "snapshot.elig_span",
+    "rows": 5000,
+    "source": "legacy",
+    "step": "cdc-sync",
+    "table": "bronze.legacy_elig_span_changes"
+   },
+   {
+    "object": "snapshot.prv",
+    "rows": 300,
+    "source": "legacy",
+    "step": "cdc-sync",
+    "table": "bronze.legacy_prv_changes"
+   },
+   {
+    "object": "snapshot.clm_hdr",
+    "rows": 25000,
+    "source": "legacy",
+    "step": "cdc-sync",
+    "table": "bronze.legacy_clm_hdr_changes"
+   },
+   {
+    "object": "snapshot.clm_ln",
+    "rows": 62795,
+    "source": "legacy",
+    "step": "cdc-sync",
+    "table": "bronze.legacy_clm_ln_changes"
+   },
+   {
+    "object": "snapshot.pa_req",
+    "rows": 3000,
+    "source": "legacy",
+    "step": "cdc-sync",
+    "table": "bronze.legacy_pa_req_changes"
+   },
+   {
+    "object": "snapshot.pa_doc",
+    "rows": 0,
+    "source": "legacy",
+    "step": "cdc-sync",
+    "table": "bronze.legacy_pa_doc_changes"
+   },
+   {
+    "object": "snapshot.mbr_cnsnt",
+    "rows": 132,
+    "source": "legacy",
+    "step": "cdc-sync",
+    "table": "bronze.legacy_mbr_cnsnt_changes"
+   },
+   {
+    "object": "snapshot.mbr_p2p_rvk",
+    "rows": 0,
+    "source": "legacy",
+    "step": "cdc-sync",
+    "table": "bronze.legacy_mbr_p2p_rvk_changes"
+   },
+   {
+    "object": "AllergyIntolerance",
+    "rows": 700,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_allergy_intolerance"
+   },
+   {
+    "object": "CarePlan",
+    "rows": 1699,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_care_plan"
+   },
+   {
+    "object": "CareTeam",
+    "rows": 1699,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_care_team"
+   },
+   {
+    "object": "Claim",
+    "rows": 53738,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_claim"
+   },
+   {
+    "object": "Condition",
+    "rows": 17694,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_condition"
+   },
+   {
+    "object": "Device",
+    "rows": 685,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_device"
+   },
+   {
+    "object": "DiagnosticReport",
+    "rows": 58018,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_diagnostic_report"
+   },
+   {
+    "object": "DocumentReference",
+    "rows": 31262,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_document_reference"
+   },
+   {
+    "object": "Encounter",
+    "rows": 31262,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_encounter"
+   },
+   {
+    "object": "ExplanationOfBenefit",
+    "rows": 53738,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_explanation_of_benefit"
+   },
+   {
+    "object": "ImagingStudy",
+    "rows": 455,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_imaging_study"
+   },
+   {
+    "object": "Immunization",
+    "rows": 8559,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_immunization"
+   },
+   {
+    "object": "Location",
+    "rows": 228,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_location"
+   },
+   {
+    "object": "Medication",
+    "rows": 6323,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_medication"
+   },
+   {
+    "object": "MedicationAdministration",
+    "rows": 6323,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_medication_administration"
+   },
+   {
+    "object": "MedicationRequest",
+    "rows": 22476,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_medication_request"
+   },
+   {
+    "object": "Observation",
+    "rows": 244809,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_observation"
+   },
+   {
+    "object": "Organization",
+    "rows": 227,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_organization"
+   },
+   {
+    "object": "Patient",
+    "rows": 556,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_patient"
+   },
+   {
+    "object": "Practitioner",
+    "rows": 227,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_practitioner"
+   },
+   {
+    "object": "PractitionerRole",
+    "rows": 227,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_practitioner_role"
+   },
+   {
+    "object": "Procedure",
+    "rows": 63361,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_procedure"
+   },
+   {
+    "object": "Provenance",
+    "rows": 556,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_provenance"
+   },
+   {
+    "object": "SupplyDelivery",
+    "rows": 4256,
+    "source": "synthea",
+    "step": "load-fhir",
+    "table": "bronze.fhir_supply_delivery"
+   },
+   {
+    "object": "pbm_members",
+    "rows": 3269,
+    "source": "pbm",
+    "step": "load-pbm",
+    "table": "bronze.pbm_members"
+   },
+   {
+    "object": "pbm_pharmacies",
+    "rows": 25,
+    "source": "pbm",
+    "step": "load-pbm",
+    "table": "bronze.pbm_pharmacies"
+   },
+   {
+    "object": "pbm_claims",
+    "rows": 5275,
+    "source": "pbm",
+    "step": "load-pbm",
+    "table": "bronze.pbm_claims"
+   },
+   {
+    "object": "truth",
+    "rows": 3269,
+    "source": "pbm",
+    "step": "load-pbm",
+    "table": "bronze.pbm_truth"
+   },
+   {
+    "object": "releases",
+    "rows": 7,
+    "source": "terminology",
+    "step": "load-terminology",
+    "table": "bronze.terminology_releases"
+   },
+   {
+    "object": "icd10cm",
+    "rows": 580747,
+    "source": "terminology",
+    "step": "load-terminology",
+    "table": "bronze.terminology_icd10cm"
+   },
+   {
+    "object": "ndc",
+    "rows": 220061,
+    "source": "terminology",
+    "step": "load-terminology",
+    "table": "bronze.terminology_ndc_package"
+   }
+  ]
+ }
+}

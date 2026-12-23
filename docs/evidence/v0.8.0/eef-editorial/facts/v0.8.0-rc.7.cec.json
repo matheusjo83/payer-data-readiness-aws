@@ -1,0 +1,4001 @@
+{
+ "application": {
+  "commit": "1116f197239e9bc86f337af4dae81483a75d6def",
+  "repository": "payer-data-readiness-aws",
+  "upstream": {
+   "commit": "7920c4d",
+   "tag": "v3.9.0"
+  },
+  "version": "v0.8.0-rc.7"
+ },
+ "cleanup": {
+  "finished_at": "2026-12-22T23:55:26Z",
+  "residuals": [
+   {
+    "key": "resources",
+    "value": {
+     "source": "audit record",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    }
+   }
+  ],
+  "started_at": "2026-12-22T23:52:16Z",
+  "status": "observed",
+  "verified_by": "independent audit (tag inventory, cleanup role)"
+ },
+ "configuration": [
+  {
+   "key": "run.cloud_provider",
+   "value": {
+    "source": "collector",
+    "status": "observed",
+    "value": "aws"
+   }
+  },
+  {
+   "key": "run.region",
+   "value": {
+    "source": "campaign records",
+    "status": "observed",
+    "value": "us-east-1"
+   }
+  },
+  {
+   "key": "run.campaign",
+   "value": {
+    "source": "campaign records",
+    "status": "observed",
+    "value": "C1-smoke"
+   }
+  },
+  {
+   "key": "run.deployment_id",
+   "value": {
+    "source": "deploy record",
+    "status": "observed",
+    "value": "smoke-12222327-ce55"
+   }
+  },
+  {
+   "key": "run.started_at",
+   "value": {
+    "source": "preflight record",
+    "status": "observed",
+    "value": "2026-12-22T23:25:53Z"
+   }
+  },
+  {
+   "key": "run.finished_at",
+   "value": {
+    "source": "stage records",
+    "status": "observed",
+    "value": "2026-12-22T23:55:46Z"
+   }
+  },
+  {
+   "key": "code.commit",
+   "value": {
+    "source": "preflight identity.json",
+    "status": "observed",
+    "value": "1116f197239e9bc86f337af4dae81483a75d6def"
+   }
+  },
+  {
+   "key": "code.tag",
+   "value": {
+    "source": "preflight identity.json",
+    "status": "observed",
+    "value": "v0.8.0-rc.7"
+   }
+  },
+  {
+   "key": "authorization.commit",
+   "value": {
+    "source": "preflight identity.json",
+    "status": "observed",
+    "value": "c4faa256951ad07303bab61f5b6cd04cee7e852d"
+   }
+  },
+  {
+   "key": "authorization.approval_row",
+   "value": {
+    "source": "preflight identity.json",
+    "status": "observed",
+    "value": "D-108"
+   }
+  },
+  {
+   "key": "workflow.ref",
+   "value": {
+    "source": "preflight identity.json",
+    "status": "observed",
+    "value": "matheusjo83/payer-data-readiness-aws/.github/workflows/campaign.yml@refs/heads/main"
+   }
+  },
+  {
+   "key": "workflow.run_id",
+   "value": {
+    "source": "preflight identity.json",
+    "status": "observed",
+    "value": "51197284240"
+   }
+  },
+  {
+   "key": "image.pipeline.digest",
+   "value": {
+    "source": "images/digests.json",
+    "status": "observed",
+    "value": "sha256:034a8cc8232d7d273447a1cfa93036e10b1d27ffdd5e2b17f88834d8cb930709"
+   }
+  },
+  {
+   "key": "upstream.version",
+   "value": {
+    "source": "repository",
+    "status": "observed",
+    "value": "v3.9.0 (7920c4d)"
+   }
+  },
+  {
+   "key": "toolchain.terraform_version",
+   "value": {
+    "source": "repository",
+    "status": "observed",
+    "value": "~> 1.17.0"
+   }
+  },
+  {
+   "key": "toolchain.python_version",
+   "value": {
+    "source": "images/pipeline/Dockerfile",
+    "status": "observed",
+    "value": "3.12-slim"
+   }
+  },
+  {
+   "key": "toolchain.dbt_version",
+   "value": {
+    "note": "recovered after the run from the preserved task log",
+    "source": "task logs",
+    "status": "observed",
+    "value": "1.12.5"
+   }
+  },
+  {
+   "key": "fhir.resources_by_type",
+   "value": {
+    "note": "not printed by the C1 workload's steps in a parseable form",
+    "source": "task logs",
+    "status": "not_collected",
+    "value": null
+   }
+  },
+  {
+   "key": "fhir.validation",
+   "value": {
+    "note": "reserved for C2",
+    "source": "C2",
+    "status": "not_applicable",
+    "value": null
+   }
+  },
+  {
+   "key": "interop.crd_dtr_pas",
+   "value": {
+    "note": "reserved for C3",
+    "source": "C3",
+    "status": "not_applicable",
+    "value": null
+   }
+  },
+  {
+   "key": "cleanup.evidence_bucket",
+   "value": {
+    "source": "destroy record",
+    "status": "observed",
+    "value": "verified"
+   }
+  },
+  {
+   "key": "audit.lease_status",
+   "value": {
+    "source": "audit record",
+    "status": "observed",
+    "value": "released"
+   }
+  }
+ ],
+ "costs": {
+  "entries": [
+   {
+    "currency": "USD",
+    "kind": "estimate",
+    "service": "campaign",
+    "source": "cost.estimate_usd: list prices, us-east-1",
+    "value": {
+     "source": "preflight record",
+     "status": "estimated",
+     "unit": "USD",
+     "value": 2.4782
+    }
+   },
+   {
+    "currency": "USD",
+    "kind": "estimate",
+    "service": "execution",
+    "source": "cost.execution_estimate_usd: list prices, us-east-1",
+    "value": {
+     "source": "report",
+     "status": "estimated",
+     "unit": "USD",
+     "value": 1.08
+    }
+   },
+   {
+    "currency": "USD",
+    "kind": "provisional_observation",
+    "source": "smoke records",
+    "value": {
+     "source": "cost guard projection",
+     "status": "estimated",
+     "unit": "USD",
+     "value": 0.1478
+    }
+   },
+   {
+    "currency": "USD",
+    "kind": "billed_gross",
+    "value": {
+     "note": "billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05)",
+     "status": "pending",
+     "unit": "USD",
+     "value": null
+    }
+   }
+  ],
+  "original_currency": "USD",
+  "reconciliation": {
+   "next_reading": "after the billing period closes (0.8-05)",
+   "status": "pending"
+  }
+ },
+ "dataset": {
+  "generator": "Synthea v4.0.0",
+  "seed": {
+   "source": "task logs",
+   "status": "observed",
+   "value": 42
+  },
+  "synthetic": true,
+  "volume": [
+   {
+    "key": "generator.end_date",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "value": "20260928"
+    }
+   },
+   {
+    "key": "generator.location",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "value": "Austin, Texas"
+    }
+   },
+   {
+    "key": "generator.population_requested",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "value": 500
+    }
+   },
+   {
+    "key": "generator.reference_date",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "value": "20260928"
+    }
+   },
+   {
+    "key": "fhir.allergyintolerance",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 700
+    }
+   },
+   {
+    "key": "fhir.careplan",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 1699
+    }
+   },
+   {
+    "key": "fhir.careteam",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 1699
+    }
+   },
+   {
+    "key": "fhir.claim",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 53738
+    }
+   },
+   {
+    "key": "fhir.condition",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 17694
+    }
+   },
+   {
+    "key": "fhir.device",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 685
+    }
+   },
+   {
+    "key": "fhir.diagnosticreport",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 58018
+    }
+   },
+   {
+    "key": "fhir.documentreference",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 31262
+    }
+   },
+   {
+    "key": "fhir.encounter",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 31262
+    }
+   },
+   {
+    "key": "fhir.explanationofbenefit",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 53738
+    }
+   },
+   {
+    "key": "fhir.imagingstudy",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 455
+    }
+   },
+   {
+    "key": "fhir.immunization",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 8559
+    }
+   },
+   {
+    "key": "fhir.location",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 228
+    }
+   },
+   {
+    "key": "fhir.medication",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 6323
+    }
+   },
+   {
+    "key": "fhir.medicationadministration",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 6323
+    }
+   },
+   {
+    "key": "fhir.medicationrequest",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 22476
+    }
+   },
+   {
+    "key": "fhir.observation",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 244809
+    }
+   },
+   {
+    "key": "fhir.organization",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 227
+    }
+   },
+   {
+    "key": "fhir.patient",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 556
+    }
+   },
+   {
+    "key": "fhir.practitioner",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 227
+    }
+   },
+   {
+    "key": "fhir.practitionerrole",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 227
+    }
+   },
+   {
+    "key": "fhir.procedure",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 63361
+    }
+   },
+   {
+    "key": "fhir.provenance",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 556
+    }
+   },
+   {
+    "key": "fhir.supplydelivery",
+    "value": {
+     "source": "task logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 4256
+    }
+   }
+  ]
+ },
+ "experiment": {
+  "authorization": "D-108",
+  "classification": {
+   "status": "observed",
+   "summary": "required C1 evidence complete"
+  },
+  "collection_mode": "retrospective",
+  "id": "C1-smoke.smoke-12222327-ce55",
+  "kind": "campaign",
+  "title": "C1-smoke on AWS (v0.8.0-rc.7)",
+  "window": {
+   "end": "2026-12-22T23:55:46Z",
+   "start": "2026-12-22T23:25:53Z"
+  }
+ },
+ "extensions": {},
+ "failures": [],
+ "lifecycle": {
+  "checkpoints": [
+   {
+    "ended_at": "2026-12-22T23:25:53Z",
+    "errors": [],
+    "limitations": [],
+    "name": "preflight",
+    "source": "preflight stage record",
+    "started_at": "2026-12-22T23:25:53Z",
+    "status": "observed"
+   },
+   {
+    "errors": [],
+    "limitations": [],
+    "name": "lease_acquisition",
+    "source": "security.lease (deploy, destroy and audit records)",
+    "status": "observed"
+   },
+   {
+    "ended_at": "2026-12-22T23:35:37Z",
+    "errors": [],
+    "limitations": [],
+    "name": "provisioning",
+    "source": "deploy stage record",
+    "started_at": "2026-12-22T23:27:45Z",
+    "status": "observed"
+   },
+   {
+    "errors": [],
+    "limitations": [],
+    "name": "post_provision_inventory",
+    "source": "infra.observed.resource_count (destroy record)",
+    "status": "observed"
+   },
+   {
+    "errors": [],
+    "limitations": [],
+    "name": "effective_configuration",
+    "source": "infra.planned.compute (deploy record)",
+    "status": "observed"
+   },
+   {
+    "errors": [],
+    "limitations": [],
+    "name": "execution_start",
+    "source": "orchestration.executions (smoke records)",
+    "status": "observed"
+   },
+   {
+    "errors": [],
+    "limitations": [],
+    "name": "execution_sampling",
+    "source": "steps.results (task logs (run role))",
+    "status": "observed"
+   },
+   {
+    "errors": [],
+    "limitations": [],
+    "name": "functional_tests",
+    "source": "quality.functional (smoke records)",
+    "status": "observed"
+   },
+   {
+    "errors": [],
+    "limitations": [
+     "C1 injects no faults; failure and recovery tests belong to C3"
+    ],
+    "name": "failure_recovery_tests",
+    "source": "AWS Evidence Collector",
+    "status": "not_applicable"
+   },
+   {
+    "ended_at": "2026-12-22T23:51:31Z",
+    "errors": [],
+    "limitations": [],
+    "name": "evidence_export_before_cleanup",
+    "source": "export stage record",
+    "started_at": "2026-12-22T23:51:16Z",
+    "status": "observed"
+   },
+   {
+    "ended_at": "2026-12-22T23:55:26Z",
+    "errors": [],
+    "limitations": [],
+    "name": "cleanup",
+    "source": "destroy stage record",
+    "started_at": "2026-12-22T23:52:16Z",
+    "status": "observed"
+   },
+   {
+    "ended_at": "2026-12-22T23:55:46Z",
+    "errors": [],
+    "limitations": [],
+    "name": "post_cleanup_audit",
+    "source": "audit stage record",
+    "started_at": "2026-12-22T23:55:40Z",
+    "status": "observed"
+   },
+   {
+    "errors": [],
+    "limitations": [
+     "billing is reconciled after the billing period closes"
+    ],
+    "name": "financial_reconciliation",
+    "source": "billing (0.8-05)",
+    "status": "pending"
+   }
+  ],
+  "events": [
+   {
+    "at": "2026-12-22T23:25:53Z",
+    "name": "started at",
+    "source": "campaign records",
+    "status": "observed"
+   },
+   {
+    "at": "2026-12-22T23:55:46Z",
+    "name": "finished at",
+    "source": "campaign records",
+    "status": "observed"
+   }
+  ]
+ },
+ "limitations": [
+  "Costs are list-price estimates (us-east-1, USD); the billed figure is pending until reconciled.",
+  "Database and per-task CloudWatch metrics are not collected (no role holds GetMetricData).",
+  "Historical controls are referenced, not observed in this run.",
+  "Offline conformance shows the document follows the contract; it does not show the collectors work in a real run.",
+  "Retrospective document: derived from the original one, which is unchanged. The outcome, the classification and the count of required indicators are the original ones.",
+  "quality.dbt_summary counts dbt results, not only tests: 402 results are 325 tests (319 passed, 6 warned) and 77 models and seeds built.",
+  "performance.memory_peak_mb is the peak RSS, in MiB, of the largest process of each step, not the container's total."
+ ],
+ "metrics": [
+  {
+   "aggregation": "last",
+   "context": "infrastructure",
+   "name": "infra.planned.resource_count",
+   "source": "deploy record",
+   "status": "observed",
+   "summary": {
+    "source": "deploy record",
+    "status": "observed",
+    "unit": "count",
+    "value": 130
+   },
+   "unit": "count"
+  },
+  {
+   "aggregation": "last",
+   "context": "infrastructure",
+   "name": "provision.plan_seconds",
+   "source": "deploy record",
+   "status": "observed",
+   "summary": {
+    "source": "deploy record",
+    "status": "observed",
+    "unit": "s",
+    "value": 4.95
+   },
+   "unit": "s"
+  },
+  {
+   "aggregation": "last",
+   "context": "infrastructure",
+   "name": "provision.apply_seconds",
+   "source": "deploy record",
+   "status": "observed",
+   "summary": {
+    "source": "deploy record",
+    "status": "observed",
+    "unit": "s",
+    "value": 443.62
+   },
+   "unit": "s"
+  },
+  {
+   "aggregation": "last",
+   "context": "infrastructure",
+   "name": "provision.total_seconds",
+   "source": "deploy record",
+   "status": "observed",
+   "summary": {
+    "source": "deploy record",
+    "status": "observed",
+    "unit": "s",
+    "value": 472.0
+   },
+   "unit": "s"
+  },
+  {
+   "aggregation": "last",
+   "context": "orchestration",
+   "name": "orchestration.failures",
+   "source": "smoke records",
+   "status": "observed",
+   "summary": {
+    "source": "smoke records",
+    "status": "observed",
+    "unit": "count",
+    "value": 0
+   },
+   "unit": "count"
+  },
+  {
+   "aggregation": "last",
+   "context": "orchestration",
+   "name": "orchestration.retries",
+   "source": "smoke records",
+   "status": "observed",
+   "summary": {
+    "source": "smoke records",
+    "status": "observed",
+    "unit": "count",
+    "value": 0
+   },
+   "unit": "count"
+  },
+  {
+   "aggregation": "last",
+   "context": "orchestration",
+   "name": "orchestration.throttling",
+   "source": "smoke records",
+   "status": "observed",
+   "summary": {
+    "source": "smoke records",
+    "status": "observed",
+    "unit": "count",
+    "value": 0
+   },
+   "unit": "count"
+  },
+  {
+   "aggregation": "last",
+   "context": "orchestration",
+   "name": "orchestration.timeouts",
+   "source": "smoke records",
+   "status": "observed",
+   "summary": {
+    "source": "smoke records",
+    "status": "observed",
+    "unit": "count",
+    "value": 0
+   },
+   "unit": "count"
+  },
+  {
+   "aggregation": "last",
+   "context": "orchestration",
+   "name": "orchestration.cancellations",
+   "source": "smoke records",
+   "status": "observed",
+   "summary": {
+    "source": "smoke records",
+    "status": "observed",
+    "unit": "count",
+    "value": 0
+   },
+   "unit": "count"
+  },
+  {
+   "aggregation": "last",
+   "context": "orchestration",
+   "name": "campaign.workload_seconds",
+   "source": "smoke records",
+   "status": "observed",
+   "summary": {
+    "source": "smoke records",
+    "status": "observed",
+    "unit": "s",
+    "value": 846.416
+   },
+   "unit": "s"
+  },
+  {
+   "aggregation": "last",
+   "context": "performance",
+   "name": "performance.cpu_mean_pct",
+   "source": "task logs",
+   "status": "not_collected",
+   "unit": "percent"
+  },
+  {
+   "aggregation": "last",
+   "context": "costs",
+   "name": "cost.estimate_usd",
+   "source": "preflight record",
+   "status": "estimated",
+   "summary": {
+    "source": "preflight record",
+    "status": "estimated",
+    "unit": "USD",
+    "value": 2.4782
+   },
+   "unit": "USD"
+  },
+  {
+   "aggregation": "last",
+   "context": "costs",
+   "name": "cost.infrastructure_hours",
+   "source": "report",
+   "status": "observed",
+   "summary": {
+    "source": "report",
+    "status": "observed",
+    "unit": "h",
+    "value": 0.461
+   },
+   "unit": "h"
+  },
+  {
+   "aggregation": "last",
+   "context": "costs",
+   "name": "cost.execution_estimate_usd",
+   "source": "report",
+   "status": "estimated",
+   "summary": {
+    "source": "report",
+    "status": "estimated",
+    "unit": "USD",
+    "value": 1.08
+   },
+   "unit": "USD"
+  },
+  {
+   "aggregation": "last",
+   "context": "costs",
+   "name": "cost.billed_usd",
+   "source": "not available at the run",
+   "status": "not_collected",
+   "unit": "USD"
+  },
+  {
+   "aggregation": "last",
+   "context": "infrastructure",
+   "name": "infra.observed.resource_count",
+   "source": "destroy record",
+   "status": "observed",
+   "summary": {
+    "source": "destroy record",
+    "status": "observed",
+    "unit": "count",
+    "value": 59
+   },
+   "unit": "count"
+  },
+  {
+   "aggregation": "last",
+   "context": "cleanup",
+   "name": "cleanup.seconds",
+   "source": "destroy record",
+   "status": "observed",
+   "summary": {
+    "source": "destroy record",
+    "status": "observed",
+    "unit": "s",
+    "value": 190.0
+   },
+   "unit": "s"
+  },
+  {
+   "aggregation": "last",
+   "context": "audit",
+   "name": "audit.residual_count",
+   "source": "audit record",
+   "status": "observed",
+   "summary": {
+    "source": "audit record",
+    "status": "observed",
+    "unit": "count",
+    "value": 0
+   },
+   "unit": "count"
+  }
+ ],
+ "platform": {
+  "aws": {
+   "gaps": [],
+   "indicators": [
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "constant of the implementation",
+     "name": "run.cloud_provider",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "collector",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "aws",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "campaign controller constant",
+     "name": "run.region",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "campaign records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "us-east-1",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "workflow input",
+     "name": "run.campaign",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "campaign records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "C1-smoke",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "deploy stage",
+     "name": "run.deployment_id",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "deploy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "smoke-12222327-ce55",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "stage record",
+     "name": "run.started_at",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "preflight record",
+     "tier": "c1-required",
+     "timestamp": "2026-12-22T23:25:53Z",
+     "unit": "UTC timestamp",
+     "value": "2026-12-22T23:25:53Z",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "stage records",
+     "name": "run.finished_at",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "stage records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "UTC timestamp",
+     "value": "2026-12-22T23:55:46Z",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "candidate check (ADR 0011)",
+     "name": "code.commit",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "preflight identity.json",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "git commit",
+     "value": "1116f197239e9bc86f337af4dae81483a75d6def",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "candidate check",
+     "name": "code.tag",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "preflight identity.json",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "v0.8.0-rc.7",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "candidate check",
+     "name": "authorization.commit",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "preflight identity.json",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "git commit",
+     "value": "c4faa256951ad07303bab61f5b6cd04cee7e852d",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "candidate check",
+     "name": "authorization.approval_row",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "preflight identity.json",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "D-108",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "GitHub run context",
+     "name": "workflow.ref",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "preflight identity.json",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "matheusjo83/payer-data-readiness-aws/.github/workflows/campaign.yml@refs/heads/main",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "GitHub run context",
+     "name": "workflow.run_id",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "preflight identity.json",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "51197284240",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "digest record checked before deploy",
+     "name": "image.pipeline.digest",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "images/digests.json",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "sha256 digest",
+     "value": "sha256:034a8cc8232d7d273447a1cfa93036e10b1d27ffdd5e2b17f88834d8cb930709",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "upstream.lock at the code commit",
+     "name": "upstream.version",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "repository",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "v3.9.0 (7920c4d)",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "versions.tf",
+     "name": "toolchain.terraform_version",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "repository",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "version",
+     "value": "~> 1.17.0",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": ".terraform.lock.hcl",
+     "name": "toolchain.providers",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "repository",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "versions",
+     "value": {
+      "hashicorp/aws": "6.75.0"
+     },
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "image base pinned by digest",
+     "name": "toolchain.python_version",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "images/pipeline/Dockerfile",
+     "tier": "c1-complementary",
+     "timestamp": null,
+     "unit": "version",
+     "value": "3.12-slim",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "recovered after the run from the preserved task log"
+     ],
+     "method": "upstream requirements at the pin",
+     "name": "toolchain.dbt_version",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "task logs",
+     "tier": "c1-complementary",
+     "timestamp": null,
+     "unit": "version",
+     "value": "1.12.5",
+     "window": null
+    },
+    {
+     "category": "identity",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "recovered after the run from the preserved task log"
+     ],
+     "method": "upstream defaults at the pin; not overridden by the C1 workload",
+     "name": "dataset.generator",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "task logs",
+     "tier": "c1-complementary",
+     "timestamp": null,
+     "unit": "parameters",
+     "value": {
+      "end_date": "20260928",
+      "location": "Austin, Texas",
+      "population_requested": 500,
+      "reference_date": "20260928",
+      "seed": 42,
+      "version": "v4.0.0"
+     },
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "terraform plan JSON, resource_changes with create",
+     "name": "infra.planned.resource_count",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "deploy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "resources",
+     "value": 130,
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "terraform plan JSON",
+     "name": "infra.planned.by_type",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "aws",
+     "source": "deploy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "resources per type",
+     "value": {
+      "aws_cloudwatch_log_group": 12,
+      "aws_db_instance": 2,
+      "aws_db_parameter_group": 2,
+      "aws_db_subnet_group": 1,
+      "aws_default_security_group": 1,
+      "aws_ecs_cluster": 1,
+      "aws_ecs_cluster_capacity_providers": 1,
+      "aws_ecs_task_definition": 8,
+      "aws_iam_role": 22,
+      "aws_iam_role_policy": 22,
+      "aws_internet_gateway": 1,
+      "aws_route": 1,
+      "aws_route_table": 2,
+      "aws_route_table_association": 3,
+      "aws_s3_bucket": 3,
+      "aws_s3_bucket_lifecycle_configuration": 3,
+      "aws_s3_bucket_ownership_controls": 3,
+      "aws_s3_bucket_policy": 3,
+      "aws_s3_bucket_public_access_block": 3,
+      "aws_s3_bucket_server_side_encryption_configuration": 3,
+      "aws_s3_bucket_versioning": 2,
+      "aws_secretsmanager_secret": 8,
+      "aws_security_group": 3,
+      "aws_sfn_state_machine": 5,
+      "aws_sns_topic": 1,
+      "aws_subnet": 3,
+      "aws_vpc": 1,
+      "aws_vpc_endpoint": 1,
+      "aws_vpc_security_group_egress_rule": 4,
+      "aws_vpc_security_group_ingress_rule": 2,
+      "terraform_data": 3
+     },
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "terraform plan JSON",
+     "name": "infra.planned.compute",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "architecture",
+     "source": "deploy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "vCPU units and MiB per task family",
+     "value": [
+      {
+       "cpu": "4096",
+       "cpu_architecture": "X86_64",
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "memory": "16384",
+       "network_mode": "awsvpc",
+       "requires_compatibilities": [
+        "FARGATE"
+       ]
+      },
+      {
+       "cpu": "4096",
+       "cpu_architecture": "X86_64",
+       "family": "pdr-smoke-12222327-ce55-smart-api-check",
+       "memory": "16384",
+       "network_mode": "awsvpc",
+       "requires_compatibilities": [
+        "FARGATE"
+       ]
+      },
+      {
+       "cpu": "4096",
+       "cpu_architecture": "X86_64",
+       "family": "pdr-smoke-12222327-ce55-smart-clients",
+       "memory": "16384",
+       "network_mode": "awsvpc",
+       "requires_compatibilities": [
+        "FARGATE"
+       ]
+      },
+      {
+       "cpu": "4096",
+       "cpu_architecture": "X86_64",
+       "family": "pdr-smoke-12222327-ce55-smart-failure",
+       "memory": "16384",
+       "network_mode": "awsvpc",
+       "requires_compatibilities": [
+        "FARGATE"
+       ]
+      },
+      {
+       "cpu": "4096",
+       "cpu_architecture": "X86_64",
+       "family": "pdr-smoke-12222327-ce55-smart-prior-auth",
+       "memory": "16384",
+       "network_mode": "awsvpc",
+       "requires_compatibilities": [
+        "FARGATE"
+       ]
+      },
+      {
+       "cpu": "4096",
+       "cpu_architecture": "X86_64",
+       "family": "pdr-smoke-12222327-ce55-smart-provider-api",
+       "memory": "16384",
+       "network_mode": "awsvpc",
+       "requires_compatibilities": [
+        "FARGATE"
+       ]
+      },
+      {
+       "cpu": "4096",
+       "cpu_architecture": "X86_64",
+       "family": "pdr-smoke-12222327-ce55-smart-publish",
+       "memory": "16384",
+       "network_mode": "awsvpc",
+       "requires_compatibilities": [
+        "FARGATE"
+       ]
+      },
+      {
+       "cpu": "4096",
+       "cpu_architecture": "X86_64",
+       "family": "pdr-smoke-12222327-ce55-smart-security",
+       "memory": "16384",
+       "network_mode": "awsvpc",
+       "requires_compatibilities": [
+        "FARGATE"
+       ]
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "terraform plan JSON",
+     "name": "infra.planned.database",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "architecture",
+     "source": "deploy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "class, GiB, engine",
+     "value": [
+      {
+       "allocated_storage": 20,
+       "engine": "postgres",
+       "engine_version": "16",
+       "instance_class": "db.t4g.small",
+       "multi_az": false,
+       "storage_type": "gp3"
+      },
+      {
+       "allocated_storage": 20,
+       "engine": "postgres",
+       "engine_version": "16",
+       "instance_class": "db.t4g.small",
+       "multi_az": false,
+       "storage_type": "gp3"
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "terraform plan JSON",
+     "name": "infra.planned.orchestration",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "architecture",
+     "source": "deploy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "state machines",
+     "value": [
+      {
+       "name": "pdr-smoke-12222327-ce55-lakehouse-full-refresh",
+       "type": "STANDARD"
+      },
+      {
+       "name": "pdr-smoke-12222327-ce55-legacy-cdc-refresh",
+       "type": "STANDARD"
+      },
+      {
+       "name": "pdr-smoke-12222327-ce55-prepare",
+       "type": "STANDARD"
+      },
+      {
+       "name": "pdr-smoke-12222327-ce55-scale-benchmark",
+       "type": "STANDARD"
+      },
+      {
+       "name": "pdr-smoke-12222327-ce55-smart-key-writer",
+       "type": "STANDARD"
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "terraform plan JSON",
+     "name": "infra.planned.log_retention_days",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "aws",
+     "source": "deploy record",
+     "tier": "c1-complementary",
+     "timestamp": null,
+     "unit": "days",
+     "value": [
+      1
+     ],
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "monotonic clock around the command",
+     "name": "provision.plan_seconds",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "deploy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "seconds",
+     "value": 4.95,
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "monotonic clock around the command",
+     "name": "provision.apply_seconds",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "deploy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "seconds",
+     "value": 443.62,
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "stage record timestamps",
+     "name": "provision.total_seconds",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "deploy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "seconds",
+     "value": 472.0,
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "Step Functions execution history (run role)",
+     "name": "orchestration.executions",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "list",
+     "value": [
+      {
+       "machine": "lakehouse-full-refresh",
+       "seconds": 502.188,
+       "started_at": "2026-12-22T23:40:45.336000Z",
+       "status": "SUCCEEDED",
+       "stopped_at": "2026-12-22T23:49:07.524000Z"
+      },
+      {
+       "machine": "prepare",
+       "seconds": 286.405,
+       "started_at": "2026-12-22T23:35:55.437000Z",
+       "status": "SUCCEEDED",
+       "stopped_at": "2026-12-22T23:40:41.842000Z"
+      },
+      {
+       "machine": "smart-key-writer",
+       "seconds": 57.823,
+       "started_at": "2026-12-22T23:49:22.804000Z",
+       "status": "SUCCEEDED",
+       "stopped_at": "2026-12-22T23:50:20.627000Z"
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "Step Functions execution history",
+     "name": "orchestration.states",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "list",
+     "value": [
+      {
+       "entered_at": "2026-12-22T23:40:45.356000Z",
+       "exited_at": "2026-12-22T23:40:45.477000Z",
+       "machine": "lakehouse-full-refresh",
+       "name": "OneRunAtATime",
+       "seconds": 0.121
+      },
+      {
+       "entered_at": "2026-12-22T23:40:45.477000Z",
+       "exited_at": "2026-12-22T23:40:45.477000Z",
+       "machine": "lakehouse-full-refresh",
+       "name": "AnotherRunActive",
+       "seconds": 0.0
+      },
+      {
+       "entered_at": "2026-12-22T23:40:45.477000Z",
+       "exited_at": "2026-12-22T23:41:36.864000Z",
+       "machine": "lakehouse-full-refresh",
+       "name": "CdcSync",
+       "seconds": 51.387
+      },
+      {
+       "entered_at": "2026-12-22T23:41:36.864000Z",
+       "exited_at": "2026-12-22T23:42:49.035000Z",
+       "machine": "lakehouse-full-refresh",
+       "name": "LoadFhir",
+       "seconds": 72.171
+      },
+      {
+       "entered_at": "2026-12-22T23:42:49.035000Z",
+       "exited_at": "2026-12-22T23:44:13.316000Z",
+       "machine": "lakehouse-full-refresh",
+       "name": "LoadPbm",
+       "seconds": 84.281
+      },
+      {
+       "entered_at": "2026-12-22T23:44:13.316000Z",
+       "exited_at": "2026-12-22T23:45:15.245000Z",
+       "machine": "lakehouse-full-refresh",
+       "name": "LoadTerminology",
+       "seconds": 61.929
+      },
+      {
+       "entered_at": "2026-12-22T23:45:15.245000Z",
+       "exited_at": "2026-12-22T23:46:16.447000Z",
+       "machine": "lakehouse-full-refresh",
+       "name": "ViewsCheck",
+       "seconds": 61.202
+      },
+      {
+       "entered_at": "2026-12-22T23:46:16.447000Z",
+       "exited_at": "2026-12-22T23:48:08.071000Z",
+       "machine": "lakehouse-full-refresh",
+       "name": "DbtBuild",
+       "seconds": 111.624
+      },
+      {
+       "entered_at": "2026-12-22T23:48:08.071000Z",
+       "exited_at": "2026-12-22T23:49:07.487000Z",
+       "machine": "lakehouse-full-refresh",
+       "name": "DbtCoverage",
+       "seconds": 59.416
+      },
+      {
+       "entered_at": "2026-12-22T23:35:55.458000Z",
+       "exited_at": "2026-12-22T23:36:52.992000Z",
+       "machine": "prepare",
+       "name": "Seed",
+       "seconds": 57.534
+      },
+      {
+       "entered_at": "2026-12-22T23:36:52.992000Z",
+       "exited_at": "2026-12-22T23:37:48.955000Z",
+       "machine": "prepare",
+       "name": "Pbm",
+       "seconds": 55.963
+      },
+      {
+       "entered_at": "2026-12-22T23:37:48.955000Z",
+       "exited_at": "2026-12-22T23:40:41.806000Z",
+       "machine": "prepare",
+       "name": "Synthea",
+       "seconds": 172.851
+      },
+      {
+       "entered_at": "2026-12-22T23:49:22.825000Z",
+       "exited_at": "2026-12-22T23:50:20.587000Z",
+       "machine": "smart-key-writer",
+       "name": "FhirClients",
+       "seconds": 57.762
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "task description in the history (runTask.sync)",
+     "name": "orchestration.task_exit_codes",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "exit codes",
+     "value": [
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-pipeline"
+      },
+      {
+       "exit_codes": [
+        0
+       ],
+       "family": "pdr-smoke-12222327-ce55-smart-clients"
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "task description timestamps",
+     "name": "orchestration.task_startup_seconds",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "seconds",
+     "value": [
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "pull_seconds": 13.972,
+       "seconds": 32.129
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "pull_seconds": 13.62,
+       "seconds": 36.878
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "pull_seconds": 45.943,
+       "seconds": 64.06
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "pull_seconds": 13.217,
+       "seconds": 40.77
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "pull_seconds": 22.741,
+       "seconds": 44.412
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "pull_seconds": 13.349,
+       "seconds": 40.002
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "pull_seconds": 13.613,
+       "seconds": 31.033
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "pull_seconds": 13.339,
+       "seconds": 40.291
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "pull_seconds": 13.81,
+       "seconds": 39.613
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "pull_seconds": 13.889,
+       "seconds": 34.71
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-smart-clients",
+       "pull_seconds": 13.852,
+       "seconds": 38.415
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "task description timestamps",
+     "name": "orchestration.task_run_seconds",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "seconds",
+     "value": [
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "seconds": 17.355
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "seconds": 33.106
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "seconds": 18.107
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "seconds": 18.951
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "seconds": 14.677
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "seconds": 69.461
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "seconds": 26.487
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "seconds": 15.036
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "seconds": 14.179
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-pipeline",
+       "seconds": 136.017
+      },
+      {
+       "family": "pdr-smoke-12222327-ce55-smart-clients",
+       "seconds": 17.212
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "execution history",
+     "name": "orchestration.failures",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "count",
+     "value": 0,
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "execution history (a state scheduled again)",
+     "name": "orchestration.retries",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "count",
+     "value": 0,
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "execution history",
+     "name": "orchestration.throttling",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "count",
+     "value": 0,
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "execution history",
+     "name": "orchestration.timeouts",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "count",
+     "value": 0,
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "execution history and stage records",
+     "name": "orchestration.cancellations",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "count",
+     "value": 0,
+     "window": null
+    },
+    {
+     "category": "orchestration",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "execution history",
+     "name": "campaign.workload_seconds",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "seconds",
+     "value": 846.416,
+     "window": null
+    },
+    {
+     "category": "execution",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "stage records",
+     "name": "campaign.stage_outcomes",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "stage records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "outcomes",
+     "value": {
+      "audit": "success",
+      "benchmark": "success",
+      "deploy": "success",
+      "destroy": "success",
+      "export": "success",
+      "preflight": "success",
+      "reconcile": "not run",
+      "report": "success",
+      "smoke": "success"
+     },
+     "window": null
+    },
+    {
+     "category": "data-quality",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "pdr-step summary line in the task logs",
+     "name": "steps.results",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "task logs (run role)",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "list",
+     "value": [
+      {
+       "architecture": "x86_64",
+       "artifacts_published": null,
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 186.7,
+       "seconds": 5.14,
+       "step": "cdc-sync",
+       "upstream_exit_code": 0
+      },
+      {
+       "architecture": "x86_64",
+       "artifacts_published": null,
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 1275.4,
+       "seconds": 11.21,
+       "step": "load-fhir",
+       "upstream_exit_code": 0
+      },
+      {
+       "architecture": "x86_64",
+       "artifacts_published": null,
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 150.2,
+       "seconds": 1.79,
+       "step": "load-pbm",
+       "upstream_exit_code": 0
+      },
+      {
+       "architecture": "x86_64",
+       "artifacts_published": null,
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 817.7,
+       "seconds": 4.81,
+       "step": "load-terminology",
+       "upstream_exit_code": 0
+      },
+      {
+       "architecture": "x86_64",
+       "artifacts_published": null,
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 29.1,
+       "seconds": 0.27,
+       "step": "views-check",
+       "upstream_exit_code": 0
+      },
+      {
+       "architecture": "x86_64",
+       "artifacts_published": null,
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 2574.5,
+       "seconds": 56.88,
+       "step": "dbt-build",
+       "upstream_exit_code": 0
+      },
+      {
+       "architecture": "x86_64",
+       "artifacts_published": null,
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 287.1,
+       "seconds": 14.22,
+       "step": "dbt-coverage",
+       "upstream_exit_code": 0
+      },
+      {
+       "architecture": "x86_64",
+       "artifacts_published": null,
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 73.4,
+       "seconds": 2.67,
+       "step": "seed",
+       "upstream_exit_code": 0
+      },
+      {
+       "architecture": "x86_64",
+       "artifacts_published": {
+        "bytes": 859326,
+        "files": 4
+       },
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 50.8,
+       "seconds": 0.98,
+       "step": "pbm",
+       "upstream_exit_code": 0
+      },
+      {
+       "architecture": "x86_64",
+       "artifacts_published": {
+        "bytes": 1206495387,
+        "files": 27
+       },
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 4381.9,
+       "seconds": 110.98,
+       "step": "synthea",
+       "upstream_exit_code": 0
+      },
+      {
+       "architecture": "x86_64",
+       "artifacts_published": null,
+       "cgroup_memory_peak_mb": null,
+       "cpu_count": 4,
+       "exit_code": 0,
+       "mean_cpu_pct": null,
+       "peak_rss_mb": 145.4,
+       "seconds": 1.39,
+       "step": "fhir-clients",
+       "upstream_exit_code": 0
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "data-quality",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "executions and steps",
+     "name": "quality.functional",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "boolean",
+     "value": true,
+     "window": null
+    },
+    {
+     "category": "data-quality",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "pdr-step summary (artifacts_published)",
+     "name": "data.artifacts_published",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "task logs",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "files and bytes per step",
+     "value": {
+      "pbm": {
+       "bytes": 859326,
+       "files": 4
+      },
+      "synthea": {
+       "bytes": 1206495387,
+       "files": 27
+      }
+     },
+     "window": null
+    },
+    {
+     "category": "data-quality",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "dbt's final line in the task logs",
+     "name": "quality.dbt_summary",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "task logs",
+     "tier": "c1-complementary",
+     "timestamp": null,
+     "unit": "tests",
+     "value": [
+      {
+       "error": 0,
+       "no_op": 0,
+       "pass": 396,
+       "skip": 0,
+       "total": 402,
+       "warn": 6
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "fhir",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "recovered after the run from the preserved task log"
+     ],
+     "method": "upstream output in the task logs, when printed",
+     "name": "fhir.resources_by_type",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "task logs",
+     "tier": "c1-complementary",
+     "timestamp": null,
+     "unit": "resources per type",
+     "value": {
+      "AllergyIntolerance": 700,
+      "CarePlan": 1699,
+      "CareTeam": 1699,
+      "Claim": 53738,
+      "Condition": 17694,
+      "Device": 685,
+      "DiagnosticReport": 58018,
+      "DocumentReference": 31262,
+      "Encounter": 31262,
+      "ExplanationOfBenefit": 53738,
+      "ImagingStudy": 455,
+      "Immunization": 8559,
+      "Location": 228,
+      "Medication": 6323,
+      "MedicationAdministration": 6323,
+      "MedicationRequest": 22476,
+      "Observation": 244809,
+      "Organization": 227,
+      "Patient": 556,
+      "Practitioner": 227,
+      "PractitionerRole": 227,
+      "Procedure": 63361,
+      "Provenance": 556,
+      "SupplyDelivery": 4256
+     },
+     "window": null
+    },
+    {
+     "category": "fhir",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "smart-key-writer execution and step result",
+     "name": "smart.key_writer",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "status",
+     "value": "SUCCEEDED",
+     "window": null
+    },
+    {
+     "category": "fhir",
+     "classification": "not_applicable",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "reserved for C2"
+     ],
+     "method": "C2",
+     "name": "fhir.validation",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "C2",
+     "tier": "c2",
+     "timestamp": null,
+     "unit": "results",
+     "value": null,
+     "window": null
+    },
+    {
+     "category": "fhir",
+     "classification": "not_applicable",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "reserved for C3"
+     ],
+     "method": "C3",
+     "name": "interop.crd_dtr_pas",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "C3",
+     "tier": "c3",
+     "timestamp": null,
+     "unit": "results",
+     "value": null,
+     "window": null
+    },
+    {
+     "category": "performance",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "cgroup memory.peak read by pdr-step",
+     "name": "performance.memory_peak_mb",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "task logs",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "MiB",
+     "value": {
+      "cdc-sync": 186.7,
+      "dbt-build": 2574.5,
+      "dbt-coverage": 287.1,
+      "fhir-clients": 145.4,
+      "load-fhir": 1275.4,
+      "load-pbm": 150.2,
+      "load-terminology": 817.7,
+      "pbm": 50.8,
+      "seed": 73.4,
+      "synthea": 4381.9,
+      "views-check": 29.1
+     },
+     "window": null
+    },
+    {
+     "category": "performance",
+     "classification": "not_available",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "no cgroup CPU sample in the step results"
+     ],
+     "method": "pdr-step cgroup sampler",
+     "name": "performance.cpu_mean_pct",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "task logs",
+     "tier": "c1-complementary",
+     "timestamp": null,
+     "unit": "percent",
+     "value": null,
+     "window": null
+    },
+    {
+     "category": "performance",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "derived: published bytes over the step's seconds"
+     ],
+     "method": "derived",
+     "name": "performance.throughput_bytes_per_s",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "derived",
+     "tier": "c1-complementary",
+     "timestamp": null,
+     "unit": "bytes per second",
+     "value": {
+      "pbm": 876863.3,
+      "synthea": 10871286.6
+     },
+     "window": null
+    },
+    {
+     "category": "performance",
+     "classification": "not_applicable",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "reserved for C3 (k6)"
+     ],
+     "method": "k6 (C3)",
+     "name": "performance.latency",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "C3",
+     "tier": "c3",
+     "timestamp": null,
+     "unit": "ms percentiles",
+     "value": null,
+     "window": null
+    },
+    {
+     "category": "performance",
+     "classification": "not_available",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "needs cloudwatch:GetMetricData, not granted to any campaign role"
+     ],
+     "method": "needs cloudwatch:GetMetricData (not granted)",
+     "name": "performance.database_metrics",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "aws",
+     "source": "not collected",
+     "tier": "future",
+     "timestamp": null,
+     "unit": "metrics",
+     "value": null,
+     "window": null
+    },
+    {
+     "category": "security",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "stage records",
+     "name": "security.stage_identities",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "stage records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "roles",
+     "value": {
+      "audit": true,
+      "deploy": true,
+      "destroy": true,
+      "export": true,
+      "preflight": null,
+      "smoke": true
+     },
+     "window": null
+    },
+    {
+     "category": "security",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "digest record",
+     "name": "security.image_scan",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "images/digests.json",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "findings",
+     "value": {
+      "critical": 0,
+      "high": 17,
+      "status": "COMPLETE"
+     },
+     "window": null
+    },
+    {
+     "category": "security",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "digest record",
+     "name": "security.sbom_and_provenance",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "images/digests.json",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "hashes",
+     "value": {
+      "provenance": "attested",
+      "sbom_sha256": "e1b6f9eecb1b9bedcc2ca01cf66048486312fad9a43b329d4e57e3c0fc8c6aa4"
+     },
+     "window": null
+    },
+    {
+     "category": "security",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "stage records",
+     "name": "security.lease",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "deploy, destroy and audit records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "generations",
+     "value": {
+      "audit": "released",
+      "deploy": 1,
+      "destroy": 1
+     },
+     "window": null
+    },
+    {
+     "category": "security",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "historical: validated before this run, against the controls at that time; not observed here"
+     ],
+     "method": "historical; not observed in this run",
+     "name": "security.historical_controls",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "repository evidence",
+     "tier": "c1-complementary",
+     "timestamp": null,
+     "unit": "references",
+     "value": {
+      "A1a": "docs/evidence/v0.8.0/a1a-results.md",
+      "A1b": "29/29 (D-88)",
+      "A2, watchdog, F-12": "docs/evidence/v0.8.0/o1-results.md"
+     },
+     "window": null
+    },
+    {
+     "category": "costs",
+     "classification": "estimated",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "cost model",
+     "name": "cost.estimate_usd",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "preflight record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "USD",
+     "value": 2.4782,
+     "window": null
+    },
+    {
+     "category": "costs",
+     "classification": "estimated",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "cost model and elapsed time",
+     "name": "cost.guard",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "smoke records",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "USD",
+     "value": [
+      {
+       "allocation_usd": 4.0,
+       "basis": "estimate",
+       "elapsed_hours": 0.134,
+       "limit_usd": 2.88,
+       "projected_usd": 0.0552,
+       "state": "ok"
+      },
+      {
+       "allocation_usd": 4.0,
+       "basis": "estimate",
+       "elapsed_hours": 0.214,
+       "limit_usd": 2.88,
+       "projected_usd": 0.0885,
+       "state": "ok"
+      },
+      {
+       "allocation_usd": 4.0,
+       "basis": "estimate",
+       "elapsed_hours": 0.358,
+       "limit_usd": 2.88,
+       "projected_usd": 0.1478,
+       "state": "ok"
+      }
+     ],
+     "window": null
+    },
+    {
+     "category": "costs",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "stage records",
+     "name": "cost.infrastructure_hours",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "report",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "hours",
+     "value": 0.461,
+     "window": null
+    },
+    {
+     "category": "costs",
+     "classification": "estimated",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "cost model",
+     "name": "cost.execution_estimate_usd",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "report",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "USD",
+     "value": 1.08,
+     "window": null
+    },
+    {
+     "category": "costs",
+     "classification": "not_available",
+     "contract_version": "2.0.1",
+     "limitations": [
+      "billing data arrives after the campaign (Cost Explorer reconciliation, 0.8-05)"
+     ],
+     "method": "Cost Explorer reconciliation (0.8-05), later",
+     "name": "cost.billed_usd",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "not available at the run",
+     "tier": "c1-complementary",
+     "timestamp": null,
+     "unit": "USD",
+     "value": null,
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "inventory before destroy (cleanup role)",
+     "name": "infra.observed.resource_count",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "destroy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "resources",
+     "value": 59,
+     "window": null
+    },
+    {
+     "category": "infrastructure",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "inventory before destroy",
+     "name": "infra.observed.by_kind",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "aws",
+     "source": "destroy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "resources per kind",
+     "value": {
+      "bucket": 3,
+      "cluster": 1,
+      "db-instance": 2,
+      "db-parameter-group": 2,
+      "db-subnet-group": 1,
+      "internet-gateway": 1,
+      "log-group": 12,
+      "route-table": 2,
+      "secret": 10,
+      "security-group": 3,
+      "state-machine": 5,
+      "subnet": 3,
+      "task": 11,
+      "topic": 1,
+      "vpc": 1,
+      "vpc-endpoint": 1
+     },
+     "window": null
+    },
+    {
+     "category": "cleanup",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "stage record timestamps",
+     "name": "cleanup.seconds",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "destroy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "seconds",
+     "value": 190.0,
+     "window": null
+    },
+    {
+     "category": "cleanup",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "destroy record",
+     "name": "cleanup.outcome",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "destroy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "outcome",
+     "value": {
+      "outcome": "success",
+      "registry": "audited-clean"
+     },
+     "window": null
+    },
+    {
+     "category": "cleanup",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "destroy record",
+     "name": "cleanup.evidence_bucket",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "aws",
+     "source": "destroy record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "verified",
+     "window": null
+    },
+    {
+     "category": "audit",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "audit role inventory",
+     "name": "audit.residual_count",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "audit record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "resources",
+     "value": 0,
+     "window": null
+    },
+    {
+     "category": "audit",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "audit record",
+     "name": "audit.result",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "audit record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "outcome",
+     "value": {
+      "agreement": "consistent",
+      "outcome": "success"
+     },
+     "window": null
+    },
+    {
+     "category": "audit",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "audit record",
+     "name": "audit.lease_status",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "audit record",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "text",
+     "value": "released",
+     "window": null
+    },
+    {
+     "category": "audit",
+     "classification": "measured",
+     "contract_version": "2.0.1",
+     "limitations": [],
+     "method": "report",
+     "name": "audit.audited_clean",
+     "run": "aws/unknown/C1-smoke/smoke-12222327-ce55",
+     "scope": "common",
+     "source": "report",
+     "tier": "c1-required",
+     "timestamp": null,
+     "unit": "boolean",
+     "value": true,
+     "window": null
+    }
+   ],
+   "observed_kinds": {
+    "bucket": 3,
+    "cluster": 1,
+    "db-instance": 2,
+    "db-parameter-group": 2,
+    "db-subnet-group": 1,
+    "internet-gateway": 1,
+    "log-group": 12,
+    "route-table": 2,
+    "secret": 10,
+    "security-group": 3,
+    "state-machine": 5,
+    "subnet": 3,
+    "task": 11,
+    "topic": 1,
+    "vpc": 1,
+    "vpc-endpoint": 1
+   },
+   "pending_after_cleanup": [],
+   "phase": "final",
+   "profile": "pdr-aws-evidence-profile 2.0.1",
+   "required_complete": true,
+   "schema": "pdr.cec.platform.aws/1.0"
+  }
+ },
+ "provenance": {
+  "generator": {
+   "name": "pdr-eef-derived-report",
+   "version": "1.1.0"
+  },
+  "sources": [
+   {
+    "path": "results/execution/audit.json",
+    "role": "original",
+    "sha256": "eda7939d3f40c8edcfb885a435da05e0f379cfb39ac77a86312d33d3b205b813"
+   },
+   {
+    "path": "results/execution/benchmark.json",
+    "role": "original",
+    "sha256": "add30344757e72d9dc0527a962e3f51bec7e968b2f52c23e9c4732dcfefe4cf1"
+   },
+   {
+    "path": "results/execution/deploy.json",
+    "role": "original",
+    "sha256": "72b6dc03f705691cfd734a7c0e198a0d1d7ba80cb2d8d548a8560118cd15f608"
+   },
+   {
+    "path": "results/execution/destroy.json",
+    "role": "original",
+    "sha256": "199416eeeef986c4822373b8fbb3dd19cf24acb3016ff310e219583c1f9f14d4"
+   },
+   {
+    "path": "results/execution/export.json",
+    "role": "original",
+    "sha256": "07b156edaecfbac4bca936404ef907e1bd7dfef13efa9c8c2a8bafb7c4706281"
+   },
+   {
+    "path": "results/execution/indicators.json",
+    "role": "original",
+    "sha256": "9d4939a138e181907e94a090fd00d63e28f2263baf6bd641ff9b5ba984b1a7c7"
+   },
+   {
+    "path": "results/execution/preflight.json",
+    "role": "original",
+    "sha256": "5d76b2ee0a0150545b4ef3e5ffa3b21e95bda05128adc6646c25d090e8159add"
+   },
+   {
+    "path": "results/execution/report.json",
+    "role": "original",
+    "sha256": "fee173d004e3f5ef1666b8e6e793b1ca5a4ce14922e2ae153beaba491b0f08f2"
+   },
+   {
+    "path": "results/execution/smoke.json",
+    "role": "original",
+    "sha256": "58cef6c5b271a28a9459d99b46e1212e44fb808b977089d9c5d537cea48bf021"
+   },
+   {
+    "path": "results/summary.json",
+    "role": "original",
+    "sha256": "767672482095d7c46c3a9ec605b49e7c2f909b43662eac5ae2885fbb509a4e30"
+   },
+   {
+    "path": "github/jobs/51197284240.json",
+    "role": "original",
+    "sha256": "7b511bc659c345e34f3f427607f2130a0b3fd17f39050038fe25b141a5df74c6"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/data-quality/lakehouse-full-refresh.json",
+    "role": "original",
+    "sha256": "b1d0113754b4748fd41397e0de82e61a02787e5d1bc14db8b2ef9ca6b5dc75c0"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/data-quality/prepare.json",
+    "role": "original",
+    "sha256": "cf67579c176b81e66e0c9432a2b40a845e10003917d86ad39f56c5814317ea11"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/data-quality/smart-key-writer.json",
+    "role": "original",
+    "sha256": "e1b6592bf3ad516a1b82a6245f64881f6e9b9608916290a3b4e0545a2698d05a"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/eef/cec.json",
+    "role": "original",
+    "sha256": "65856954825c0aa293e14f56b401d649ccde5107eed1a97fad44f31b5b89e1b0"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/audit.json",
+    "role": "original",
+    "sha256": "eda7939d3f40c8edcfb885a435da05e0f379cfb39ac77a86312d33d3b205b813"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/deploy.json",
+    "role": "original",
+    "sha256": "72b6dc03f705691cfd734a7c0e198a0d1d7ba80cb2d8d548a8560118cd15f608"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/destroy.json",
+    "role": "original",
+    "sha256": "93b4c0ee85bf463f3a363df0a25daf6bcc29b26040d0500438822fa0776ea95d"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/export.json",
+    "role": "original",
+    "sha256": "07b156edaecfbac4bca936404ef907e1bd7dfef13efa9c8c2a8bafb7c4706281"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/preflight.json",
+    "role": "original",
+    "sha256": "5d76b2ee0a0150545b4ef3e5ffa3b21e95bda05128adc6646c25d090e8159add"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/smoke.json",
+    "role": "original",
+    "sha256": "58cef6c5b271a28a9459d99b46e1212e44fb808b977089d9c5d537cea48bf021"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/orchestration/lakehouse-full-refresh.json",
+    "role": "original",
+    "sha256": "b8aa12bd75a580ab64763c82bae30b16ea551a7955aac4a5a3350423b7775975"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/orchestration/prepare.json",
+    "role": "original",
+    "sha256": "2e73aa6207f84b6b7b0246141c712e0fb681362e807b75f3c870a0c2818e5b79"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/orchestration/smart-key-writer.json",
+    "role": "original",
+    "sha256": "03bec2514d6ef35b1a9002d8ac09645f747df97ed7a4a522cf12221e7f6236cd"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/summary.json",
+    "role": "original",
+    "sha256": "767672482095d7c46c3a9ec605b49e7c2f909b43662eac5ae2885fbb509a4e30"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/report.json",
+    "role": "original",
+    "sha256": "c347eabf957e0829fcce0ee6047bee85b78c6a5b3a920b58788249f522c24e04"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-stage-deploy/deploy/apply.log",
+    "role": "original",
+    "sha256": "d5e3938e64c33ce31a8321608c77f1b1d498d25d609937c7a3c9ce4915b42b12"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-stage-destroy/destroy/destroy.log",
+    "role": "original",
+    "sha256": "e040782c1ddebbbfafb84d6494417a17dd78b4e899760bd8db0662a0eb8efca1"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/live/log-_pdr_pdr-smoke-12222327-ce55_pipeline.json",
+    "role": "original",
+    "sha256": "424d1398216c9474717762ad3dc70e8987d20d25d5aaa8142491fb8ee468dc0a"
+   },
+   {
+    "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/live/log-_pdr_pdr-smoke-12222327-ce55_smart-clients.json",
+    "role": "original",
+    "sha256": "7d0f4c42959485599623203e5fe63da2beb42d129128a8092436b81bc0a912f3"
+   }
+  ],
+  "transformations": [
+   "tools/evidence/collector.py records -> eef/providers/aws/collectors.py to_cec",
+   "experiment.title and application.version: 'unknown' replaced by the run's tag v0.8.0-rc.7",
+   "dataset.generator, fhir.resources_by_type, toolchain.dbt_version: recovered after the run from the preserved task log, with the allowlist of tools/evidence/workload_facts.py",
+   "resources: provisioned and after_cleanup counted per type from Terraform's logs"
+  ]
+ },
+ "provider": {
+  "name": "aws",
+  "region": {
+   "source": "campaign records",
+   "status": "observed",
+   "value": "us-east-1"
+  }
+ },
+ "relations": [],
+ "resources": [
+  {
+   "category": "logging",
+   "id": "aws_cloudwatch_log_group",
+   "layer": "observability",
+   "native_type": "aws_cloudwatch_log_group",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 12
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 12
+    }
+   }
+  },
+  {
+   "category": "database",
+   "id": "aws_db_instance",
+   "layer": "persistence",
+   "native_type": "aws_db_instance",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 2
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 2
+    }
+   }
+  },
+  {
+   "category": "database",
+   "id": "aws_db_parameter_group",
+   "layer": "persistence",
+   "native_type": "aws_db_parameter_group",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 2
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 2
+    }
+   }
+  },
+  {
+   "category": "database",
+   "id": "aws_db_subnet_group",
+   "layer": "persistence",
+   "native_type": "aws_db_subnet_group",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    }
+   }
+  },
+  {
+   "category": "other",
+   "id": "aws_default_security_group",
+   "layer": "campaign",
+   "native_type": "aws_default_security_group",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    }
+   }
+  },
+  {
+   "category": "container_service",
+   "id": "aws_ecs_cluster",
+   "layer": "processing",
+   "native_type": "aws_ecs_cluster",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    }
+   }
+  },
+  {
+   "category": "container_service",
+   "id": "aws_ecs_cluster_capacity_providers",
+   "layer": "processing",
+   "native_type": "aws_ecs_cluster_capacity_providers",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    }
+   }
+  },
+  {
+   "category": "container_service",
+   "id": "aws_ecs_task_definition",
+   "layer": "processing",
+   "native_type": "aws_ecs_task_definition",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 8
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 8
+    }
+   }
+  },
+  {
+   "category": "identity",
+   "id": "aws_iam_role",
+   "layer": "identity_security",
+   "native_type": "aws_iam_role",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 22
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 22
+    }
+   }
+  },
+  {
+   "category": "identity",
+   "id": "aws_iam_role_policy",
+   "layer": "identity_security",
+   "native_type": "aws_iam_role_policy",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 22
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 22
+    }
+   }
+  },
+  {
+   "category": "network",
+   "id": "aws_internet_gateway",
+   "layer": "campaign",
+   "native_type": "aws_internet_gateway",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    }
+   }
+  },
+  {
+   "category": "network",
+   "id": "aws_route",
+   "layer": "campaign",
+   "native_type": "aws_route",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    }
+   }
+  },
+  {
+   "category": "network",
+   "id": "aws_route_table",
+   "layer": "campaign",
+   "native_type": "aws_route_table",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 2
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 2
+    }
+   }
+  },
+  {
+   "category": "network",
+   "id": "aws_route_table_association",
+   "layer": "campaign",
+   "native_type": "aws_route_table_association",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    }
+   }
+  },
+  {
+   "category": "object_store",
+   "id": "aws_s3_bucket",
+   "layer": "persistence",
+   "native_type": "aws_s3_bucket",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    }
+   }
+  },
+  {
+   "category": "object_store",
+   "id": "aws_s3_bucket_lifecycle_configuration",
+   "layer": "persistence",
+   "native_type": "aws_s3_bucket_lifecycle_configuration",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    }
+   }
+  },
+  {
+   "category": "object_store",
+   "id": "aws_s3_bucket_ownership_controls",
+   "layer": "persistence",
+   "native_type": "aws_s3_bucket_ownership_controls",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    }
+   }
+  },
+  {
+   "category": "object_store",
+   "id": "aws_s3_bucket_policy",
+   "layer": "persistence",
+   "native_type": "aws_s3_bucket_policy",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    }
+   }
+  },
+  {
+   "category": "object_store",
+   "id": "aws_s3_bucket_public_access_block",
+   "layer": "persistence",
+   "native_type": "aws_s3_bucket_public_access_block",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    }
+   }
+  },
+  {
+   "category": "object_store",
+   "id": "aws_s3_bucket_server_side_encryption_configuration",
+   "layer": "persistence",
+   "native_type": "aws_s3_bucket_server_side_encryption_configuration",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    }
+   }
+  },
+  {
+   "category": "object_store",
+   "id": "aws_s3_bucket_versioning",
+   "layer": "persistence",
+   "native_type": "aws_s3_bucket_versioning",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 2
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 2
+    }
+   }
+  },
+  {
+   "category": "secret",
+   "id": "aws_secretsmanager_secret",
+   "layer": "identity_security",
+   "native_type": "aws_secretsmanager_secret",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 8
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 8
+    }
+   }
+  },
+  {
+   "category": "network",
+   "id": "aws_security_group",
+   "layer": "campaign",
+   "native_type": "aws_security_group",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    }
+   }
+  },
+  {
+   "category": "workflow",
+   "id": "aws_sfn_state_machine",
+   "layer": "orchestration",
+   "native_type": "aws_sfn_state_machine",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 5
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 5
+    }
+   }
+  },
+  {
+   "category": "other",
+   "id": "aws_sns_topic",
+   "layer": "campaign",
+   "native_type": "aws_sns_topic",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    }
+   }
+  },
+  {
+   "category": "network",
+   "id": "aws_subnet",
+   "layer": "campaign",
+   "native_type": "aws_subnet",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    }
+   }
+  },
+  {
+   "category": "network",
+   "id": "aws_vpc",
+   "layer": "campaign",
+   "native_type": "aws_vpc",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    }
+   }
+  },
+  {
+   "category": "network",
+   "id": "aws_vpc_endpoint",
+   "layer": "campaign",
+   "native_type": "aws_vpc_endpoint",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 1
+    }
+   }
+  },
+  {
+   "category": "network",
+   "id": "aws_vpc_security_group_egress_rule",
+   "layer": "campaign",
+   "native_type": "aws_vpc_security_group_egress_rule",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 4
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 4
+    }
+   }
+  },
+  {
+   "category": "network",
+   "id": "aws_vpc_security_group_ingress_rule",
+   "layer": "campaign",
+   "native_type": "aws_vpc_security_group_ingress_rule",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 2
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 2
+    }
+   }
+  },
+  {
+   "category": "other",
+   "id": "terraform_data",
+   "layer": "campaign",
+   "native_type": "terraform_data",
+   "phases": {
+    "after_cleanup": {
+     "source": "Terraform apply and destroy logs",
+     "status": "observed",
+     "unit": "count",
+     "value": 0
+    },
+    "planned": {
+     "source": "deploy record",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    },
+    "provisioned": {
+     "source": "Terraform apply log",
+     "status": "observed",
+     "unit": "count",
+     "value": 3
+    }
+   }
+  }
+ ],
+ "schema": "pdr.cec/1.0",
+ "security": {
+  "controls": [
+   {
+    "key": "security.sbom_and_provenance",
+    "value": {
+     "source": "images/digests.json",
+     "status": "observed",
+     "unit": "text",
+     "value": "recorded"
+    }
+   },
+   {
+    "key": "security.lease",
+    "value": {
+     "source": "deploy, destroy and audit records",
+     "status": "observed",
+     "unit": "text",
+     "value": "recorded"
+    }
+   },
+   {
+    "key": "security.historical_controls",
+    "value": {
+     "source": "repository evidence",
+     "status": "observed",
+     "unit": "text",
+     "value": "recorded"
+    }
+   }
+  ],
+  "findings": [
+   {
+    "component": "pipeline image (registry scan)",
+    "id": "image.pipeline.critical",
+    "note": "0 finding(s) of this severity",
+    "severity": "critical",
+    "status": "observed"
+   },
+   {
+    "component": "pipeline image (registry scan)",
+    "id": "image.pipeline.high",
+    "note": "17 finding(s) of this severity",
+    "severity": "high",
+    "status": "observed"
+   }
+  ],
+  "identities": [
+   {
+    "key": "stage.audit",
+    "value": {
+     "source": "stage records",
+     "status": "observed",
+     "unit": "boolean",
+     "value": true
+    }
+   },
+   {
+    "key": "stage.deploy",
+    "value": {
+     "source": "stage records",
+     "status": "observed",
+     "unit": "boolean",
+     "value": true
+    }
+   },
+   {
+    "key": "stage.destroy",
+    "value": {
+     "source": "stage records",
+     "status": "observed",
+     "unit": "boolean",
+     "value": true
+    }
+   },
+   {
+    "key": "stage.export",
+    "value": {
+     "source": "stage records",
+     "status": "observed",
+     "unit": "boolean",
+     "value": true
+    }
+   },
+   {
+    "key": "stage.preflight",
+    "value": {
+     "source": "stage records",
+     "status": "observed",
+     "unit": "boolean",
+     "value": false
+    }
+   },
+   {
+    "key": "stage.smoke",
+    "value": {
+     "source": "stage records",
+     "status": "observed",
+     "unit": "boolean",
+     "value": true
+    }
+   }
+  ]
+ },
+ "tests": [
+  {
+   "evidence": "smoke records",
+   "id": "quality.functional",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "C1 functional validations"
+  },
+  {
+   "evidence": "smoke records",
+   "id": "smart.key_writer",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "SMART key writer execution"
+  },
+  {
+   "evidence": "report",
+   "id": "audit.audited_clean",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "independent audit: nothing left"
+  },
+  {
+   "id": "stage.audit",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "stage audit"
+  },
+  {
+   "id": "stage.benchmark",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "stage benchmark"
+  },
+  {
+   "id": "stage.deploy",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "stage deploy"
+  },
+  {
+   "id": "stage.destroy",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "stage destroy"
+  },
+  {
+   "id": "stage.export",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "stage export"
+  },
+  {
+   "id": "stage.preflight",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "stage preflight"
+  },
+  {
+   "id": "stage.reconcile",
+   "outcome": "not_run",
+   "status": "not_applicable",
+   "title": "stage reconcile"
+  },
+  {
+   "id": "stage.report",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "stage report"
+  },
+  {
+   "id": "stage.smoke",
+   "outcome": "passed",
+   "status": "observed",
+   "title": "stage smoke"
+  }
+ ]
+}

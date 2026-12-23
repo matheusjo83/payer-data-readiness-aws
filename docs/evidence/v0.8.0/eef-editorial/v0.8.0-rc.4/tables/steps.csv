@@ -1,0 +1,4 @@
+task,outcome,"container start, s","of which image pull, s","step's own work, s","wrapper, s","Step Functions, s","total, s"
+seed,failed,55.529,36.458,not recorded,not separable,not recorded,80.24
+"seed, try 2",failed,35.375,10.563,not recorded,not separable,not recorded,58.98
+"seed, try 3",failed,40.406,10.472,not recorded,not separable,not recorded,68.08

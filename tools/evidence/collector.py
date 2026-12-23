@@ -48,6 +48,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from tools.evidence import workload_facts
 from tools.lifecycle import evidence
 
 CONTRACT_PATH = ROOT / "tools/evidence/aws-profile.json"
@@ -217,15 +218,16 @@ def summarize_history(events: list[dict], machine: str) -> dict:
     return out
 
 
-def fetch_step_lines(logs, name_prefix: str, start_ms: int, end_ms: int) -> list[str]:
-    """The deployment's task log lines that carry a step's final line or dbt's summary."""
+def fetch_step_lines(logs, name_prefix: str, start_ms: int, end_ms: int, pattern: str = "?pdr_step ?PASS") -> list[str]:
+    """The deployment's task log lines that match the pattern: by default, those that carry a step's
+    final line or dbt's summary."""
     groups = []
     for page in logs.get_paginator("describe_log_groups").paginate(logGroupNamePrefix=f"/pdr/{name_prefix}/"):
         groups += [g["logGroupName"] for g in page.get("logGroups", [])]
     lines = []
     for g in groups:
         for page in logs.get_paginator("filter_log_events").paginate(
-                logGroupName=g, startTime=start_ms, endTime=end_ms, filterPattern="?pdr_step ?PASS"):
+                logGroupName=g, startTime=start_ms, endTime=end_ms, filterPattern=pattern):
             lines += [e.get("message", "") for e in page.get("events", [])]
     return lines
 
@@ -336,6 +338,23 @@ def repository_facts(root: Path = ROOT) -> dict:
             "python": py.group(1) if py else None, "dbt": dbt.group(1) if dbt else None}
 
 
+def workload_facts_of(d: Path) -> dict:
+    """The facts files of the run's executions, merged (0.8-96)."""
+    out: dict = {"facts": {}, "loaded": []}
+    for p in sorted((d / "smoke/facts").glob("*.json")) if (d / "smoke/facts").is_dir() else []:
+        doc = _load(d, f"smoke/facts/{p.name}") or {}
+        out["facts"].update(doc.get("facts", {}))
+        out["loaded"] += doc.get("loaded", [])
+    return out
+
+
+def release_of(ident: dict, stages: dict) -> str:
+    """The release the run executed: the stage records' own field, else the tag the candidate check
+    verified (0.8-58: the live records name it only there)."""
+    tag = ((ident.get("identities") or {}).get("code") or {}).get("tag")
+    return stages["preflight"].get("release") or stages["deploy"].get("release") or tag or "unknown"
+
+
 def indicators(d: Path, phase: str, repo: dict, digests: dict | None) -> list[dict]:
     """Every indicator of the contract that applies to C1, from the stage records in d."""
     st = {s: (_load(d, f"{s}/{s}.json") or {}) for s in STAGES}
@@ -349,6 +368,7 @@ def indicators(d: Path, phase: str, repo: dict, digests: dict | None) -> list[di
                               if (d / "smoke/steps").is_dir()) if x]
     steps = [s for doc in steps_docs for s in doc.get("steps", [])]
     dbt = [x for doc in steps_docs for x in doc.get("dbt", [])]
+    facts = workload_facts_of(d)
     out = []
     M, E = "measured", "estimated"
 
@@ -380,9 +400,11 @@ def indicators(d: Path, phase: str, repo: dict, digests: dict | None) -> list[di
     need("toolchain.terraform_version", repo.get("terraform"), "versions.tf unreadable")
     need("toolchain.providers", repo.get("providers"), "no provider lock file")
     need("toolchain.python_version", repo.get("python"), "Dockerfile unreadable")
-    need("toolchain.dbt_version", repo.get("dbt"), "upstream requirements not fetched where the package was built")
-    out.append(missing("dataset.generator", "C1 uses upstream's pinned generator defaults; they are not exported "
-                       "separately by the workload (the prepared manifest records files and hashes)"))
+    ran = facts["facts"].get("dbt.version")  # what ran, before what was pinned
+    need("toolchain.dbt_version", ran or repo.get("dbt"), "not printed in the task logs collected, and upstream's "
+         "requirements were not fetched where the package was built", **({"source": "task logs"} if ran else {}))
+    need("dataset.generator", workload_facts.generator(facts), "the generator's settings were not found in the task logs",
+         source="task logs")
     # infrastructure
     why = "no planned infrastructure record (deploy did not reach the plan)"
     p = planned or {}
@@ -431,7 +453,7 @@ def indicators(d: Path, phase: str, repo: dict, digests: dict | None) -> list[di
     pub = {s["step"]: s["artifacts_published"] for s in steps if s.get("artifacts_published")}
     need("data.artifacts_published", pub, "no producing step reported published artifacts")
     need("quality.dbt_summary", dbt, "dbt's summary line was not found in the task logs")
-    out.append(missing("fhir.resources_by_type", "not printed by the C1 workload's steps in a parseable form"))
+    need("fhir.resources_by_type", workload_facts.fhir_by_type(facts), "the raw load's lines were not found in the task logs")
     kw = [o for o in orch if o.get("machine") == "smart-key-writer"]
     need("smart.key_writer", kw[0].get("status") if kw else None, "the SMART key writer did not run")
     out.append(record("fhir.validation", None, "not_applicable", limitations=["reserved for C2"]))
@@ -556,7 +578,7 @@ def build(d: Path, out_root: Path, phase: str = "final", repo: dict | None = Non
     comp = completeness(recs, phase)
     st = {s: (_load(d, f"{s}/{s}.json") or {}) for s in STAGES}
     ident = {"provider": PROVIDER, "campaign": st["preflight"].get("campaign") or st["deploy"].get("campaign") or "unknown",
-             "release": st["preflight"].get("release") or st["deploy"].get("release") or "unknown",
+             "release": release_of(_load(d, "preflight/identity.json") or {}, st),
              "deployment_id": st["deploy"].get("deployment_id") or "unknown"}
     run = f"{PROVIDER}/{ident['release']}/{ident['campaign']}/{ident['deployment_id']}"
     recs = [{**r, "run": run} for r in recs]  # every record names its run
@@ -579,7 +601,7 @@ def build(d: Path, out_root: Path, phase: str = "final", repo: dict | None = Non
     for rel in ("deploy/infrastructure-planned.json", "destroy/infrastructure-observed.json"):
         if (d / rel).exists():
             files[f"infrastructure/{Path(rel).name}"] = (d / rel).read_text()
-    for sub, cat in (("smoke/orchestration", "orchestration"), ("smoke/steps", "data-quality")):
+    for sub, cat in (("smoke/orchestration", "orchestration"), ("smoke/steps", "data-quality"), ("smoke/facts", "workload")):
         for p in sorted((d / sub).glob("*.json")) if (d / sub).is_dir() else []:
             files[f"{cat}/{p.name}"] = p.read_text()
     for s in STAGES:

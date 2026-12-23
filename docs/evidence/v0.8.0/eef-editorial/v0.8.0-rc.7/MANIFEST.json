@@ -1,0 +1,145 @@
+{
+ "files": {
+  "cec.json": "d97cc0c90bd44a2743bc8231de2b9fe42a89f1b7026848b2ec11dae8685e2cec",
+  "figures/architecture.svg": "03a136497ec48a193938c60b29405cc4e1e6a79c0247675b1043ae1ecc23d5b9",
+  "figures/attempts.svg": "1c9d1c1e6b66f4eaf9809f6fb19f2a89428040fa184606f88e4659090057a42e",
+  "figures/campaign-time.svg": "7ece06ffb80cf18b6fe979f06f09558990148dd9312e1018294362467242fb5c",
+  "figures/ci-evolution.svg": "6d4f70d95a48c95cdca4ff0e4fd3750b5c0d81ba7d89f8ca83e18b29a2d307df",
+  "figures/cost-history.svg": "b5a7652dc62f3ed69c2283a6c54742c5c9838ad41fb4e188abe2f83ef271a1a7",
+  "figures/cost-run.svg": "658fbf2ec2d52e43418dd829579d5d1c6cca2153296caee3e992a6d69d7917b4",
+  "figures/cost-service.svg": "16572f1970125afd3785e34113e243f12275ab43e0e7d29df0e3a761fb55b0fd",
+  "figures/coverage.svg": "a9ea6df355e8c6978dae54278d7c57ccb9c021f9e1ed82a932203eb2d7a9676b",
+  "figures/dbt-warnings.svg": "72b4efe6c7add93e6a7fa607d4017ee47e69f00b4755011673c7c445faef980c",
+  "figures/fhir.svg": "a19dd15153776a6c0fc1e0a0ae86b38e2b27809b22f13e570293370eef9358fe",
+  "figures/infrastructure.svg": "255b6e07f4d0227e1d5bcf53f636ee1af2cfc1aff958f223677591e67b517a5b",
+  "figures/loads.svg": "ab8e5987e78ee7ba21f3647f536400d956e5ca22df6e4959d0b1a37343358fb0",
+  "figures/memory.svg": "fdcae8a1af86ecc8aa3531a53a08f1830d9ab33945165f6b163f56f849ce1e14",
+  "figures/rework.svg": "8fe76910ee8aabd030517acb3cea87183bb94f5edfaa428af20bc3fbc50c546d",
+  "figures/steps.svg": "cb50af6dbf5d8ddd17fd806559886c577502bfa992ad547e045d436e5e7784b2",
+  "figures/timeline.svg": "6ac8434244632d226c7828d8fa58b52facee3af7a242803b883fc2efcffa4a0f",
+  "report.html": "1d5e53e68b7901baa45ed37a5db4eeda087e65f62e966b8b39bb41e4aea4d9e6",
+  "tables/architecture.csv": "fc4ec3ea0e213ea4d4324433f389a4caf2e56f22cb6e99041e04d37649e09a8b",
+  "tables/attempts.csv": "652051c199a4755344e10e2e7b81bfd08b2d250e63195e05cb11493daba39d12",
+  "tables/campaign-time.csv": "a4fdc044b378b160ccadec032c50b8247c538f8c3b77f51dd3be1e4d1d290c1b",
+  "tables/ci-evolution.csv": "097b075053ed16d9ba037f24a7745068f49ad2d86d71d6fb9c4dedee13070d88",
+  "tables/cost-history.csv": "0a6c9c97b2bd23d49e0e9480fe8496bc28c5dcd4dfe915f882f3d3ba02256939",
+  "tables/cost-run.csv": "a67f6cd1876a5539dbf3c08c401792134e1133296fb400a0ee3d17cf7004a124",
+  "tables/cost-service.csv": "79f6a2a4237e94d6fd18df8af18db6ceb2b37870b5b8271f6c1b363f020f524c",
+  "tables/coverage.csv": "2324e3ffe81fe097b15f9e60610e30e542071bcdf03fb29ae8bd64ae037a1750",
+  "tables/dbt-warnings.csv": "a128ae9102b87f95f5f6bed4184d2e1704a9b2e759f7f68511f38c7d2c55abff",
+  "tables/fhir.csv": "a2b71f61c938d63b19c4eeda6e8abd0fab5b7e04592f26aac0cd4b65f2a0e740",
+  "tables/infrastructure.csv": "c220635aa41ffc02bf1cf803c9572fac7a864e5383b6f685f8b164d9e59f3e56",
+  "tables/loads.csv": "5b916d43c403872cc81be1487f25bbc899551ae42b4eb71bc0bf5e5c31b7fe43",
+  "tables/memory.csv": "1a8aa534452fd9a2af43e1b1850c5b3ef6acee63ce6cfd2d7ca2f5fb48f463f0",
+  "tables/rework.csv": "847e42a92532037717ec781b7b3f234595bc29121ca52d3cf68087dbdfd47878",
+  "tables/steps.csv": "d95f7b73540e456a7f585f72bfe3252f96d54c32080fc7e52a3e910223806b4e",
+  "tables/timeline.csv": "475a0d091177f7e32b0714dcfe45e527aa11a54a665d407243b4a366be52bb6b"
+ },
+ "generator": {
+  "name": "pdr-eef-derived-report",
+  "version": "1.1.0"
+ },
+ "kind": "derived",
+ "sources": [
+  {
+   "check": "GitHub API snapshot",
+   "path": "github/jobs/51197284240.json",
+   "sha256": "7b511bc659c345e34f3f427607f2130a0b3fd17f39050038fe25b141a5df74c6"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/data-quality/lakehouse-full-refresh.json",
+   "sha256": "b1d0113754b4748fd41397e0de82e61a02787e5d1bc14db8b2ef9ca6b5dc75c0"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/data-quality/prepare.json",
+   "sha256": "cf67579c176b81e66e0c9432a2b40a845e10003917d86ad39f56c5814317ea11"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/data-quality/smart-key-writer.json",
+   "sha256": "e1b6592bf3ad516a1b82a6245f64881f6e9b9608916290a3b4e0545a2698d05a"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/eef/cec.json",
+   "sha256": "65856954825c0aa293e14f56b401d649ccde5107eed1a97fad44f31b5b89e1b0"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/audit.json",
+   "sha256": "eda7939d3f40c8edcfb885a435da05e0f379cfb39ac77a86312d33d3b205b813"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/deploy.json",
+   "sha256": "72b6dc03f705691cfd734a7c0e198a0d1d7ba80cb2d8d548a8560118cd15f608"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/destroy.json",
+   "sha256": "93b4c0ee85bf463f3a363df0a25daf6bcc29b26040d0500438822fa0776ea95d"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/export.json",
+   "sha256": "07b156edaecfbac4bca936404ef907e1bd7dfef13efa9c8c2a8bafb7c4706281"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/preflight.json",
+   "sha256": "5d76b2ee0a0150545b4ef3e5ffa3b21e95bda05128adc6646c25d090e8159add"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/execution/smoke.json",
+   "sha256": "58cef6c5b271a28a9459d99b46e1212e44fb808b977089d9c5d537cea48bf021"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/orchestration/lakehouse-full-refresh.json",
+   "sha256": "b8aa12bd75a580ab64763c82bae30b16ea551a7955aac4a5a3350423b7775975"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/orchestration/prepare.json",
+   "sha256": "2e73aa6207f84b6b7b0246141c712e0fb681362e807b75f3c870a0c2818e5b79"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/orchestration/smart-key-writer.json",
+   "sha256": "03bec2514d6ef35b1a9002d8ac09645f747df97ed7a4a522cf12221e7f6236cd"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/SHA256SUMS",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/evidence/results/summary.json",
+   "sha256": "767672482095d7c46c3a9ec605b49e7c2f909b43662eac5ae2885fbb509a4e30"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/SHA256SUMS.all",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-report/report.json",
+   "sha256": "c347eabf957e0829fcce0ee6047bee85b78c6a5b3a920b58788249f522c24e04"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/SHA256SUMS.all",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-stage-deploy/deploy/apply.log",
+   "sha256": "d5e3938e64c33ce31a8321608c77f1b1d498d25d609937c7a3c9ce4915b42b12"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/SHA256SUMS.all",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/artifacts/campaign-stage-destroy/destroy/destroy.log",
+   "sha256": "e040782c1ddebbbfafb84d6494417a17dd78b4e899760bd8db0662a0eb8efca1"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/SHA256SUMS.all",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/live/log-_pdr_pdr-smoke-12222327-ce55_pipeline.json",
+   "sha256": "424d1398216c9474717762ad3dc70e8987d20d25d5aaa8142491fb8ee468dc0a"
+  },
+  {
+   "check": "verified against v0.8.0-rc.7/SHA256SUMS.all",
+   "path": "v0.8.0-rc.7/C1-smoke/run-51197284240/live/log-_pdr_pdr-smoke-12222327-ce55_smart-clients.json",
+   "sha256": "7d0f4c42959485599623203e5fe63da2beb42d129128a8092436b81bc0a912f3"
+  }
+ ]
+}

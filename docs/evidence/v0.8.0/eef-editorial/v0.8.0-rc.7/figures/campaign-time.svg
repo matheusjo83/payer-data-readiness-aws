@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="353" viewBox="0 0 960 353" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Campaign runs: execution, queue and approval wait</title>
+<desc>Minutes from the first job's creation to the last job's end. Evidence class: measured.</desc>
+<rect width="960" height="353" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Campaign runs: execution, queue and approval wait</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Minutes from the first job's creation to the last job's end.</text>
+<rect x="24" y="70" width="12" height="12" fill="#257de0" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Jobs running</text>
+<rect x="138.9" y="70" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="156.9" y="80" font-size="12" fill="#666666">Runner queue between jobs</text>
+<rect x="347.9" y="70" width="12" height="12" fill="#b4b4b4" rx="2"/>
+<text x="365.9" y="80" font-size="12" fill="#666666">Waiting for the approval</text>
+<line x1="103.7" y1="102" x2="103.7" y2="279" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="363.4" y1="102" x2="363.4" y2="279" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="623.2" y1="102" x2="623.2" y2="279" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="883" y1="102" x2="883" y2="279" stroke="#e7e7e7" stroke-width="1"/>
+<text x="93.7" y="116.5" font-size="12.5" fill="#191919" text-anchor="end">v0.8.0-rc.1</text>
+<path d="M103.7,104 h70.3 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-70.3 z" fill="#257de0"><title>v0.8.0-rc.1: running 2.8 min</title></path>
+<path d="M176,104 h8 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-8 z" fill="#00b894"><title>v0.8.0-rc.1: queue 0.4 min</title></path>
+<path d="M185.9,104 h3.7 a3.7,3.7 0 0 1 3.7,3.7 v8.6 a3.7,3.7 0 0 1 -3.7,3.7 h-3.7 z" fill="#b4b4b4"><title>v0.8.0-rc.1: approval 0.3 min</title></path>
+<text x="200.3" y="116.5" font-size="12.5" fill="#191919">3.5</text>
+<text x="93.7" y="141.5" font-size="12.5" fill="#191919" text-anchor="end">v0.8.0-rc.2</text>
+<path d="M103.7,129 h124.4 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-124.4 z" fill="#257de0"><title>v0.8.0-rc.2: running 4.9 min</title></path>
+<path d="M230.1,129 h8.4 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-8.4 z" fill="#00b894"><title>v0.8.0-rc.2: queue 0.4 min</title></path>
+<path d="M240.5,129 h5.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.1 z" fill="#b4b4b4"><title>v0.8.0-rc.2: approval 0.3 min</title></path>
+<text x="256.6" y="141.5" font-size="12.5" fill="#191919">5.6</text>
+<text x="93.7" y="166.5" font-size="12.5" fill="#191919" text-anchor="end">v0.8.0-rc.3</text>
+<path d="M103.7,154 h283.3 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-283.3 z" fill="#257de0"><title>v0.8.0-rc.3: running 11.0 min</title></path>
+<path d="M389,154 h8.8 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-8.8 z" fill="#00b894"><title>v0.8.0-rc.3: queue 0.4 min</title></path>
+<path d="M399.8,154 h5.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-5.1 z" fill="#b4b4b4"><title>v0.8.0-rc.3: approval 0.3 min</title></path>
+<text x="415.9" y="166.5" font-size="12.5" fill="#191919">11.8</text>
+<text x="93.7" y="191.5" font-size="12.5" fill="#191919" text-anchor="end">v0.8.0-rc.4</text>
+<path d="M103.7,179 h440.5 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-440.5 z" fill="#257de0"><title>v0.8.0-rc.4: running 17.0 min</title></path>
+<path d="M546.2,179 h10.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-10.1 z" fill="#00b894"><title>v0.8.0-rc.4: queue 0.5 min</title></path>
+<path d="M558.3,179 h113.8 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-113.8 z" fill="#b4b4b4"><title>v0.8.0-rc.4: approval 4.5 min</title></path>
+<text x="683.1" y="191.5" font-size="12.5" fill="#191919">22.0</text>
+<text x="93.7" y="216.5" font-size="12.5" fill="#191919" text-anchor="end">v0.8.0-rc.5</text>
+<path d="M103.7,204 h621.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-621.1 z" fill="#257de0"><title>v0.8.0-rc.5: running 24.0 min</title></path>
+<path d="M726.7,204 h9.3 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-9.3 z" fill="#00b894"><title>v0.8.0-rc.5: queue 0.4 min</title></path>
+<path d="M738,204 h15.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-15.9 z" fill="#b4b4b4"><title>v0.8.0-rc.5: approval 0.8 min</title></path>
+<text x="764.9" y="216.5" font-size="12.5" fill="#191919">25.2</text>
+<text x="93.7" y="241.5" font-size="12.5" fill="#191919" text-anchor="end">v0.8.0-rc.6</text>
+<path d="M103.7,229 h532.3 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-532.3 z" fill="#257de0"><title>v0.8.0-rc.6: running 20.6 min</title></path>
+<path d="M638,229 h8.8 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-8.8 z" fill="#00b894"><title>v0.8.0-rc.6: queue 0.4 min</title></path>
+<path d="M648.8,229 h2.6 a2.6,2.6 0 0 1 2.6,2.6 v10.8 a2.6,2.6 0 0 1 -2.6,2.6 h-2.6 z" fill="#b4b4b4"><title>v0.8.0-rc.6: approval 0.2 min</title></path>
+<text x="661" y="241.5" font-size="12.5" fill="#191919">21.2</text>
+<text x="93.7" y="266.5" font-size="12.5" fill="#191919" text-anchor="end">v0.8.0-rc.7</text>
+<path d="M103.7,254 h749.7 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-749.7 z" fill="#257de0"><title>v0.8.0-rc.7: running 28.9 min</title></path>
+<path d="M855.3,254 h10.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-10.1 z" fill="#00b894"><title>v0.8.0-rc.7: queue 0.5 min</title></path>
+<path d="M867.4,254 h26.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-26.7 z" fill="#b4b4b4"><title>v0.8.0-rc.7: approval 1.2 min</title></path>
+<text x="905.2" y="266.5" font-size="12.5" fill="#191919">30.6</text>
+<line x1="103.7" y1="100" x2="103.7" y2="274" stroke="#c2c2c2" stroke-width="1"/>
+<text x="103.7" y="289" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="363.4" y="289" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<text x="623.2" y="289" font-size="11" fill="#666666" text-anchor="middle">20</text>
+<text x="883" y="289" font-size="11" fill="#666666" text-anchor="middle">30 min</text>
+<line x1="24" y1="303" x2="936" y2="303" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="324" font-size="11" fill="#666666">The bars add up job times, so they differ from the run's wall time by the seconds between jobs or by jobs that overlap.</text>
+<text x="24" y="339" font-size="11" fill="#666666">Source: GitHub Actions job times, snapshot of 2026-12-23</text>
+</svg>

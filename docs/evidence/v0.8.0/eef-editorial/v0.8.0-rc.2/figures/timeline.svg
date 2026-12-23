@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="378" viewBox="0 0 960 378" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Campaign timeline, v0.8.0-rc.2</title>
+<desc>Minutes since the dispatch, 2026-12-14 20:42 UTC. Each task bar runs from the task's creation to its stop, so it includes the container's start. Evidence class: measured.</desc>
+<rect width="960" height="378" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Campaign timeline, v0.8.0-rc.2</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Minutes since the dispatch, 2026-12-14 20:42 UTC. Each task bar runs from the task's creation to its stop, so it includes the container's</text>
+<text x="24" y="74" font-size="13" fill="#666666">start.</text>
+<rect x="24" y="90" width="12" height="12" fill="#257de0" rx="2"/>
+<text x="42" y="100" font-size="12" fill="#666666">Infrastructure</text>
+<rect x="146.4" y="90" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="164.4" y="100" font-size="12" fill="#666666">Data workload (one ECS task each)</text>
+<rect x="398.3" y="90" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="416.3" y="100" font-size="12" fill="#666666">Checks, evidence and audit</text>
+<rect x="604.3" y="90" width="12" height="12" fill="#b4b4b4" rx="2"/>
+<text x="622.3" y="100" font-size="12" fill="#666666">Waiting for the approval</text>
+<line x1="210" y1="122" x2="210" y2="300" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="315.8" y1="122" x2="315.8" y2="300" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="421.6" y1="122" x2="421.6" y2="300" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="527.4" y1="122" x2="527.4" y2="300" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="633.2" y1="122" x2="633.2" y2="300" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="739" y1="122" x2="739" y2="300" stroke="#e7e7e7" stroke-width="1"/>
+<text x="198" y="136" font-size="12.5" fill="#191919" text-anchor="end">Preflight</text>
+<path d="M217.1,124 h45.8 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-45.8 z" fill="#f47230"><title>Preflight: 26 s, from minute 0.1</title></path>
+<text x="269.9" y="136" font-size="11" fill="#666666">26 s</text>
+<text x="198" y="158" font-size="12.5" fill="#191919" text-anchor="end">Approval wait</text>
+<path d="M262.9,146 h37 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-37 z" fill="#b4b4b4"><title>Approval wait: 21 s, from minute 0.5</title></path>
+<text x="306.9" y="158" font-size="11" fill="#666666">21 s</text>
+<text x="198" y="180" font-size="12.5" fill="#191919" text-anchor="end">Deploy</text>
+<path d="M299.9,168 h209.8 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-209.8 z" fill="#257de0"><title>Deploy: 1 min 59 s, from minute 0.8</title></path>
+<text x="516.8" y="180" font-size="11" fill="#191919" font-weight="bold">1 min 59 s, failed</text>
+<text x="198" y="202" font-size="12.5" fill="#191919" text-anchor="end">Export</text>
+<path d="M518.6,190 h33.5 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-33.5 z" fill="#f47230"><title>Export: 19 s, from minute 2.9</title></path>
+<text x="559.1" y="202" font-size="11" fill="#191919" font-weight="bold">19 s, failed</text>
+<text x="198" y="224" font-size="12.5" fill="#191919" text-anchor="end">Destroy</text>
+<path d="M560.9,212 h134 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-134 z" fill="#257de0"><title>Destroy: 76 s, from minute 3.3</title></path>
+<text x="701.9" y="224" font-size="11" fill="#191919" font-weight="bold">76 s, failed</text>
+<text x="198" y="246" font-size="12.5" fill="#191919" text-anchor="end">Audit</text>
+<path d="M702,234 h35.3 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-35.3 z" fill="#f47230"><title>Audit: 20 s, from minute 4.7</title></path>
+<text x="744.2" y="246" font-size="11" fill="#191919" font-weight="bold">20 s, failed</text>
+<text x="198" y="268" font-size="12.5" fill="#191919" text-anchor="end">Reconcile</text>
+<path d="M744.3,256 h30 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-30 z" fill="#f47230"><title>Reconcile: 17 s, from minute 5.0</title></path>
+<text x="781.3" y="268" font-size="11" fill="#191919" font-weight="bold">17 s, failed</text>
+<text x="198" y="290" font-size="12.5" fill="#191919" text-anchor="end">Report</text>
+<path d="M779.6,278 h26.4 a0,0 0 0 1 0,0 v15 a0,0 0 0 1 -0,0 h-26.4 z" fill="#f47230"><title>Report: 15 s, from minute 5.4</title></path>
+<text x="813" y="290" font-size="11" fill="#191919" font-weight="bold">15 s, failed</text>
+<line x1="210" y1="300" x2="806" y2="300" stroke="#c2c2c2" stroke-width="1"/>
+<text x="210" y="315" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="315.8" y="315" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<text x="421.6" y="315" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<text x="527.4" y="315" font-size="11" fill="#666666" text-anchor="middle">3</text>
+<text x="633.2" y="315" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<text x="739" y="315" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<text x="816" y="315" font-size="11" fill="#666666">min</text>
+<line x1="24" y1="328" x2="936" y2="328" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="349" font-size="11" fill="#666666">The approval wait runs from the deploy job's creation to its start: the owner's approval plus a few seconds of queue.</text>
+<text x="24" y="364" font-size="11" fill="#666666">Source: GitHub Actions job times and Step Functions task records, run 49388094230 (v0.8.0-rc.2)</text>
+</svg>

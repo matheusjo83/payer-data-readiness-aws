@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="596" viewBox="0 0 960 596" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>609,078 FHIR resources loaded, 24 types</title>
+<desc>Resources per type. Observation is 40% of the volume. Synthetic data. Evidence class: measured.</desc>
+<rect width="960" height="596" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">609,078 FHIR resources loaded, 24 types</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">Resources per type. Observation is 40% of the volume. Synthetic data.</text>
+<text x="186.1" y="91" font-size="12.5" fill="#191919" text-anchor="end">Observation</text>
+<path d="M196.1,80 h674.2 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-674.2 z" fill="#257de0"><title>Observation: 244,809</title></path>
+<text x="881.3" y="91" font-size="12.5" fill="#191919">244,809</text>
+<text x="186.1" y="110" font-size="12.5" fill="#191919" text-anchor="end">Procedure</text>
+<path d="M196.1,99 h171.5 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-171.5 z" fill="#257de0"><title>Procedure: 63,361</title></path>
+<text x="378.6" y="110" font-size="12.5" fill="#191919">63,361</text>
+<text x="186.1" y="129" font-size="12.5" fill="#191919" text-anchor="end">DiagnosticReport</text>
+<path d="M196.1,118 h156.7 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-156.7 z" fill="#257de0"><title>DiagnosticReport: 58,018</title></path>
+<text x="363.8" y="129" font-size="12.5" fill="#191919">58,018</text>
+<text x="186.1" y="148" font-size="12.5" fill="#191919" text-anchor="end">Claim</text>
+<path d="M196.1,137 h144.9 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-144.9 z" fill="#257de0"><title>Claim: 53,738</title></path>
+<text x="352" y="148" font-size="12.5" fill="#191919">53,738</text>
+<text x="186.1" y="167" font-size="12.5" fill="#191919" text-anchor="end">ExplanationOfBenefit</text>
+<path d="M196.1,156 h144.9 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-144.9 z" fill="#257de0"><title>ExplanationOfBenefit: 53,738</title></path>
+<text x="352" y="167" font-size="12.5" fill="#191919">53,738</text>
+<text x="186.1" y="186" font-size="12.5" fill="#191919" text-anchor="end">DocumentReference</text>
+<path d="M196.1,175 h82.6 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-82.6 z" fill="#257de0"><title>DocumentReference: 31,262</title></path>
+<text x="289.7" y="186" font-size="12.5" fill="#191919">31,262</text>
+<text x="186.1" y="205" font-size="12.5" fill="#191919" text-anchor="end">Encounter</text>
+<path d="M196.1,194 h82.6 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-82.6 z" fill="#257de0"><title>Encounter: 31,262</title></path>
+<text x="289.7" y="205" font-size="12.5" fill="#191919">31,262</text>
+<text x="186.1" y="224" font-size="12.5" fill="#191919" text-anchor="end">MedicationRequest</text>
+<path d="M196.1,213 h58.3 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-58.3 z" fill="#257de0"><title>MedicationRequest: 22,476</title></path>
+<text x="265.3" y="224" font-size="12.5" fill="#191919">22,476</text>
+<text x="186.1" y="243" font-size="12.5" fill="#191919" text-anchor="end">Condition</text>
+<path d="M196.1,232 h45 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-45 z" fill="#257de0"><title>Condition: 17,694</title></path>
+<text x="252.1" y="243" font-size="12.5" fill="#191919">17,694</text>
+<text x="186.1" y="262" font-size="12.5" fill="#191919" text-anchor="end">Immunization</text>
+<path d="M196.1,251 h19.7 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-19.7 z" fill="#257de0"><title>Immunization: 8,559</title></path>
+<text x="226.8" y="262" font-size="12.5" fill="#191919">8,559</text>
+<text x="186.1" y="281" font-size="12.5" fill="#191919" text-anchor="end">Medication</text>
+<path d="M196.1,270 h13.5 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-13.5 z" fill="#257de0"><title>Medication: 6,323</title></path>
+<text x="220.6" y="281" font-size="12.5" fill="#191919">6,323</text>
+<text x="186.1" y="300" font-size="12.5" fill="#191919" text-anchor="end">MedicationAdministration</text>
+<path d="M196.1,289 h13.5 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-13.5 z" fill="#257de0"><title>MedicationAdministration: 6,323</title></path>
+<text x="220.6" y="300" font-size="12.5" fill="#191919">6,323</text>
+<text x="186.1" y="319" font-size="12.5" fill="#191919" text-anchor="end">SupplyDelivery</text>
+<path d="M196.1,308 h7.8 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-7.8 z" fill="#257de0"><title>SupplyDelivery: 4,256</title></path>
+<text x="214.9" y="319" font-size="12.5" fill="#191919">4,256</text>
+<text x="186.1" y="338" font-size="12.5" fill="#191919" text-anchor="end">CarePlan</text>
+<path d="M196.1,327 h2.4 a2.4,2.4 0 0 1 2.4,2.4 v8.3 a2.4,2.4 0 0 1 -2.4,2.4 h-2.4 z" fill="#257de0"><title>CarePlan: 1,699</title></path>
+<text x="207.8" y="338" font-size="12.5" fill="#191919">1,699</text>
+<text x="186.1" y="357" font-size="12.5" fill="#191919" text-anchor="end">CareTeam</text>
+<path d="M196.1,346 h2.4 a2.4,2.4 0 0 1 2.4,2.4 v8.3 a2.4,2.4 0 0 1 -2.4,2.4 h-2.4 z" fill="#257de0"><title>CareTeam: 1,699</title></path>
+<text x="207.8" y="357" font-size="12.5" fill="#191919">1,699</text>
+<text x="186.1" y="376" font-size="12.5" fill="#191919" text-anchor="end">AllergyIntolerance</text>
+<path d="M196.1,365 h1 a1,1 0 0 1 1,1 v11.1 a1,1 0 0 1 -1,1 h-1 z" fill="#257de0"><title>AllergyIntolerance: 700</title></path>
+<text x="205" y="376" font-size="12.5" fill="#191919">700</text>
+<text x="186.1" y="395" font-size="12.5" fill="#191919" text-anchor="end">Device</text>
+<path d="M196.1,384 h0.9 a0.9,0.9 0 0 1 0.9,0.9 v11.1 a0.9,0.9 0 0 1 -0.9,0.9 h-0.9 z" fill="#257de0"><title>Device: 685</title></path>
+<text x="205" y="395" font-size="12.5" fill="#191919">685</text>
+<text x="186.1" y="414" font-size="12.5" fill="#191919" text-anchor="end">Patient</text>
+<path d="M196.1,403 h0.8 a0.8,0.8 0 0 1 0.8,0.8 v11.5 a0.8,0.8 0 0 1 -0.8,0.8 h-0.8 z" fill="#257de0"><title>Patient: 556</title></path>
+<text x="204.6" y="414" font-size="12.5" fill="#191919">556</text>
+<text x="186.1" y="433" font-size="12.5" fill="#191919" text-anchor="end">Provenance</text>
+<path d="M196.1,422 h0.8 a0.8,0.8 0 0 1 0.8,0.8 v11.5 a0.8,0.8 0 0 1 -0.8,0.8 h-0.8 z" fill="#257de0"><title>Provenance: 556</title></path>
+<text x="204.6" y="433" font-size="12.5" fill="#191919">556</text>
+<text x="186.1" y="452" font-size="12.5" fill="#191919" text-anchor="end">ImagingStudy</text>
+<path d="M196.1,441 h0.8 a0.8,0.8 0 0 1 0.8,0.8 v11.5 a0.8,0.8 0 0 1 -0.8,0.8 h-0.8 z" fill="#257de0"><title>ImagingStudy: 455</title></path>
+<text x="204.3" y="452" font-size="12.5" fill="#191919">455</text>
+<text x="186.1" y="471" font-size="12.5" fill="#191919" text-anchor="end">Location</text>
+<path d="M196.1,460 h0.8 a0.8,0.8 0 0 1 0.8,0.8 v11.5 a0.8,0.8 0 0 1 -0.8,0.8 h-0.8 z" fill="#257de0"><title>Location: 228</title></path>
+<text x="203.7" y="471" font-size="12.5" fill="#191919">228</text>
+<text x="186.1" y="490" font-size="12.5" fill="#191919" text-anchor="end">Organization</text>
+<path d="M196.1,479 h0.8 a0.8,0.8 0 0 1 0.8,0.8 v11.5 a0.8,0.8 0 0 1 -0.8,0.8 h-0.8 z" fill="#257de0"><title>Organization: 227</title></path>
+<text x="203.7" y="490" font-size="12.5" fill="#191919">227</text>
+<text x="186.1" y="509" font-size="12.5" fill="#191919" text-anchor="end">Practitioner</text>
+<path d="M196.1,498 h0.8 a0.8,0.8 0 0 1 0.8,0.8 v11.5 a0.8,0.8 0 0 1 -0.8,0.8 h-0.8 z" fill="#257de0"><title>Practitioner: 227</title></path>
+<text x="203.7" y="509" font-size="12.5" fill="#191919">227</text>
+<text x="186.1" y="528" font-size="12.5" fill="#191919" text-anchor="end">PractitionerRole</text>
+<path d="M196.1,517 h0.8 a0.8,0.8 0 0 1 0.8,0.8 v11.5 a0.8,0.8 0 0 1 -0.8,0.8 h-0.8 z" fill="#257de0"><title>PractitionerRole: 227</title></path>
+<text x="203.7" y="528" font-size="12.5" fill="#191919">227</text>
+<line x1="196.1" y1="76" x2="196.1" y2="534" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="546" x2="936" y2="546" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="567" font-size="11" fill="#666666">Rows of the raw load; one NDJSON line is one resource. Recovered after the run: the original report shows this as unavailable.</text>
+<text x="24" y="582" font-size="11" fill="#666666">Source: load-fhir lines in the preserved task log, run 51197284240 (v0.8.0-rc.7)</text>
+</svg>

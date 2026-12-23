@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="294" viewBox="0 0 960 294" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>Peak process memory per step</title>
+<desc>MiB, peak RSS of the largest process of each step. The highest, 74 MiB, is 0.5% of the task's 16,384 MiB. Evidence class: measured.</desc>
+<rect width="960" height="294" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">Peak process memory per step</text>
+<rect x="848.5" y="19" width="87.5" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="859.5" cy="29" r="4" fill="#257de0"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured</text>
+<text x="24" y="54" font-size="13" fill="#666666">MiB, peak RSS of the largest process of each step. The highest, 74 MiB, is 0.5% of the task's 16,384 MiB.</text>
+<line x1="86" y1="78" x2="86" y2="205" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="308.1" y1="78" x2="308.1" y2="205" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="530.3" y1="78" x2="530.3" y2="205" stroke="#e7e7e7" stroke-width="1"/>
+<line x1="752.4" y1="78" x2="752.4" y2="205" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="92.5" font-size="12.5" fill="#191919" text-anchor="end">seed</text>
+<path d="M86,80 h820.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-820.1 z" fill="#00b894"><title>seed: 74</title></path>
+<text x="917.1" y="92.5" font-size="12.5" fill="#191919">74</text>
+<text x="76" y="117.5" font-size="12.5" fill="#191919" text-anchor="end">pbm</text>
+<path d="M86,105 h560.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-560.2 z" fill="#00b894"><title>pbm: 51</title></path>
+<text x="657.2" y="117.5" font-size="12.5" fill="#191919">51</text>
+<text x="76" y="142.5" font-size="12.5" fill="#191919" text-anchor="end">synthea</text>
+<path d="M86,130 h318.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-318.1 z" fill="#00b894"><title>synthea: 29</title></path>
+<text x="415.1" y="142.5" font-size="12.5" fill="#191919">29</text>
+<text x="76" y="167.5" font-size="12.5" fill="#191919" text-anchor="end">synthea</text>
+<path d="M86,155 h320.3 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-320.3 z" fill="#00b894"><title>synthea: 29</title></path>
+<text x="417.3" y="167.5" font-size="12.5" fill="#191919">29</text>
+<text x="76" y="192.5" font-size="12.5" fill="#191919" text-anchor="end">synthea</text>
+<path d="M86,180 h319.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-319.2 z" fill="#00b894"><title>synthea: 29</title></path>
+<text x="416.2" y="192.5" font-size="12.5" fill="#191919">29</text>
+<line x1="86" y1="76" x2="86" y2="200" stroke="#c2c2c2" stroke-width="1"/>
+<text x="86" y="215" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<text x="308.1" y="215" font-size="11" fill="#666666" text-anchor="middle">20</text>
+<text x="530.3" y="215" font-size="11" fill="#666666" text-anchor="middle">40</text>
+<text x="752.4" y="215" font-size="11" fill="#666666" text-anchor="middle">60 MiB</text>
+<line x1="24" y1="229" x2="936" y2="229" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="250" font-size="11" fill="#666666">RSS of one process, not the container's total: other processes and the page cache are not in it, so the container used at least this much. The container's own figure</text>
+<text x="24" y="265" font-size="11" fill="#666666">(cgroup) was not available. CPU use was not collected.</text>
+<text x="24" y="280" font-size="11" fill="#666666">Source: pdr-step results, run 51160080592 (v0.8.0-rc.5)</text>
+</svg>

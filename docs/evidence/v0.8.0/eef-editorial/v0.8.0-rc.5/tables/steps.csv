@@ -1,0 +1,6 @@
+task,outcome,"container start, s","of which image pull, s","step's own work, s","wrapper, s","Step Functions, s","total, s"
+seed,ok,31.901,14.562,2.73,12.25,2.05,48.93
+pbm,ok,47.682,29.428,1.01,13.25,2.43,64.37
+synthea,failed,36.428,13.651,0.01,12.05,not recorded,48.49
+"synthea, try 2",failed,38.815,21.217,0.01,12.18,not recorded,51.0
+"synthea, try 3",failed,36.738,14.387,0.01,12.49,not recorded,49.24

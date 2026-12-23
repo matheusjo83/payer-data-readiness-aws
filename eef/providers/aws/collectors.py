@@ -118,6 +118,21 @@ def _checkpoint(name: str, recs: dict, stages: dict, phase: str, fixture: bool) 
             "limitations": list(r["limitations"]) if status in ("not_collected", "partial", "not_applicable") else []}
 
 
+def _dataset(by: dict) -> dict:
+    """The contract's dataset section: the generator's settings and the FHIR resources by type (0.8-96)."""
+    gen, fhir, out = by.get("dataset.generator"), by.get("fhir.resources_by_type"), {}
+    if gen and isinstance(gen["value"], dict):
+        g = gen["value"]
+        out = {"generator": f"Synthea {g.get('version', '(version not recorded)')}", "synthetic": True, "volume": [
+            {"key": _key(f"generator.{k}"), "value": _val(gen, value=v)} for k, v in sorted(g.items()) if k not in ("seed", "version")]}
+        if g.get("seed") is not None:
+            out["seed"] = _val(gen, value=g["seed"])
+    if fhir and isinstance(fhir["value"], dict):
+        out.setdefault("volume", []).extend(
+            {"key": _key(f"fhir.{k}"), "value": _val(fhir, value=v, unit="count")} for k, v in sorted(fhir["value"].items()))
+    return out
+
+
 def to_cec(recs: list[dict], ident: dict, comp: dict, stages: dict, phase: str, fixture: bool,
            sources: list[dict], generator_version: str) -> dict:
     """The pdr.cec/1.0 document for one campaign run. `recs` are the collector's records,
@@ -169,6 +184,9 @@ def to_cec(recs: list[dict], ident: dict, comp: dict, stages: dict, phase: str, 
     }
     if start and end:
         doc["experiment"]["window"] = {"start": start, "end": end}
+    dataset = _dataset(by)
+    if dataset:
+        doc["dataset"] = dataset
     for r in recs:
         unit = UNITS.get(r["unit"])
         scalar = r["value"] is None or isinstance(r["value"], (int, float, str, bool))

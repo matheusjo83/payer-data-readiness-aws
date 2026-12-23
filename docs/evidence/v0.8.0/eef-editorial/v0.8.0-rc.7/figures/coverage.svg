@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="439" viewBox="0 0 960 439" font-family="'DejaVu Sans', Verdana, sans-serif" role="img">
+<title>EEF indicators: 58 of 58 required recorded</title>
+<desc>All 72 indicators by category and class. Coverage says what was recorded, not that the run succeeded. Evidence class: mixed.</desc>
+<rect width="960" height="439" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" fill="#191919" font-weight="bold">EEF indicators: 58 of 58 required recorded</text>
+<rect x="755.2" y="19" width="180.8" height="20" rx="10" fill="none" stroke="#c2c2c2"/>
+<circle cx="766.2" cy="29" r="4" fill="#666666"/>
+<text x="927" y="33" font-size="11" fill="#666666" text-anchor="end" font-weight="bold">measured and estimated</text>
+<text x="24" y="54" font-size="13" fill="#666666">All 72 indicators by category and class. Coverage says what was recorded, not that the run succeeded.</text>
+<rect x="24" y="70" width="12" height="12" fill="#257de0" rx="2"/>
+<text x="42" y="80" font-size="12" fill="#666666">Measured</text>
+<rect x="122.9" y="70" width="12" height="12" fill="#f47230" rx="2"/>
+<text x="140.9" y="80" font-size="12" fill="#666666">Estimated</text>
+<rect x="223.5" y="70" width="12" height="12" fill="#00b894" rx="2"/>
+<text x="241.5" y="80" font-size="12" fill="#666666">Recovered from the logs</text>
+<rect x="411.5" y="70" width="12" height="12" fill="#b4b4b4" rx="2"/>
+<text x="429.5" y="80" font-size="12" fill="#666666">Not available</text>
+<rect x="530.5" y="70" width="12" height="12" fill="#dedede" rx="2"/>
+<text x="548.5" y="80" font-size="12" fill="#666666">Not applicable to C1</text>
+<text x="157.7" y="116.5" font-size="12.5" fill="#191919" text-anchor="end">Identity and versions</text>
+<path d="M167.7,104 h662.3 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-662.3 z" fill="#257de0"><title>Identity and versions: Measured 17</title></path>
+<path d="M832,104 h74.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-74.1 z" fill="#00b894"><title>Identity and versions: Recovered from the logs 2</title></path>
+<text x="917.1" y="116.5" font-size="12.5" fill="#191919">19</text>
+<text x="157.7" y="141.5" font-size="12.5" fill="#191919" text-anchor="end">Infrastructure</text>
+<path d="M167.7,129 h425.8 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-425.8 z" fill="#257de0"><title>Infrastructure: Measured 11</title></path>
+<text x="604.5" y="141.5" font-size="12.5" fill="#191919">11</text>
+<text x="157.7" y="166.5" font-size="12.5" fill="#191919" text-anchor="end">Orchestration</text>
+<path d="M167.7,154 h425.8 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-425.8 z" fill="#257de0"><title>Orchestration: Measured 11</title></path>
+<text x="604.5" y="166.5" font-size="12.5" fill="#191919">11</text>
+<text x="157.7" y="191.5" font-size="12.5" fill="#191919" text-anchor="end">Execution</text>
+<path d="M167.7,179 h35.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-35.1 z" fill="#257de0"><title>Execution: Measured 1</title></path>
+<text x="213.8" y="191.5" font-size="12.5" fill="#191919">1</text>
+<text x="157.7" y="216.5" font-size="12.5" fill="#191919" text-anchor="end">Data quality</text>
+<path d="M167.7,204 h152.3 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-152.3 z" fill="#257de0"><title>Data quality: Measured 4</title></path>
+<text x="331" y="216.5" font-size="12.5" fill="#191919">4</text>
+<text x="157.7" y="241.5" font-size="12.5" fill="#191919" text-anchor="end">FHIR</text>
+<path d="M167.7,229 h37.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-37.1 z" fill="#257de0"><title>FHIR: Measured 1</title></path>
+<path d="M206.8,229 h37.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-37.1 z" fill="#00b894"><title>FHIR: Recovered from the logs 1</title></path>
+<path d="M245.8,229 h74.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-74.1 z" fill="#dedede"><title>FHIR: Not applicable to C1 2</title></path>
+<text x="331" y="241.5" font-size="12.5" fill="#191919">4</text>
+<text x="157.7" y="266.5" font-size="12.5" fill="#191919" text-anchor="end">Performance</text>
+<path d="M167.7,254 h76.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-76.1 z" fill="#257de0"><title>Performance: Measured 2</title></path>
+<path d="M245.8,254 h76.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-76.1 z" fill="#b4b4b4"><title>Performance: Not available 2</title></path>
+<path d="M324,254 h35.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-35.1 z" fill="#dedede"><title>Performance: Not applicable to C1 1</title></path>
+<text x="370.1" y="266.5" font-size="12.5" fill="#191919">5</text>
+<text x="157.7" y="291.5" font-size="12.5" fill="#191919" text-anchor="end">Security</text>
+<path d="M167.7,279 h191.4 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-191.4 z" fill="#257de0"><title>Security: Measured 5</title></path>
+<text x="370.1" y="291.5" font-size="12.5" fill="#191919">5</text>
+<text x="157.7" y="316.5" font-size="12.5" fill="#191919" text-anchor="end">Costs</text>
+<path d="M167.7,304 h37.1 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-37.1 z" fill="#257de0"><title>Costs: Measured 1</title></path>
+<path d="M206.8,304 h115.2 a0,0 0 0 1 0,0 v16 a0,0 0 0 1 -0,0 h-115.2 z" fill="#f47230"><title>Costs: Estimated 3</title></path>
+<path d="M324,304 h35.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-35.1 z" fill="#b4b4b4"><title>Costs: Not available 1</title></path>
+<text x="370.1" y="316.5" font-size="12.5" fill="#191919">5</text>
+<text x="157.7" y="341.5" font-size="12.5" fill="#191919" text-anchor="end">Cleanup</text>
+<path d="M167.7,329 h113.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-113.2 z" fill="#257de0"><title>Cleanup: Measured 3</title></path>
+<text x="291.9" y="341.5" font-size="12.5" fill="#191919">3</text>
+<text x="157.7" y="366.5" font-size="12.5" fill="#191919" text-anchor="end">Audit</text>
+<path d="M167.7,354 h152.3 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-152.3 z" fill="#257de0"><title>Audit: Measured 4</title></path>
+<text x="331" y="366.5" font-size="12.5" fill="#191919">4</text>
+<line x1="167.7" y1="100" x2="167.7" y2="374" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="24" y1="389" x2="936" y2="389" stroke="#e7e7e7" stroke-width="1"/>
+<text x="24" y="410" font-size="11" fill="#666666">Recovered indicators are complementary, not required: the count of required indicators is the original one.</text>
+<text x="24" y="425" font-size="11" fill="#666666">Source: indicator records of the original package, run 51197284240 (v0.8.0-rc.7)</text>
+</svg>
