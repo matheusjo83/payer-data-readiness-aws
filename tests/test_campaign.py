@@ -815,7 +815,9 @@ class StageTest(unittest.TestCase):
         self.assertEqual(set(files), {"deploy/deployment.json", "deploy/WITHHELD.json"})
         dep = json.loads(files["deploy/deployment.json"])["deployment_id"]
         from pdr_lifecycle import fake
-        fake.deploy(boto3.Session(region_name=REGION), REGION, dep, f"pdr-{dep}", self.start + dt.timedelta(hours=6), tasks=1)
+        listed = next(d for d in self.registry()["deployments"] if d["deployment_id"] == dep)
+        fake.deploy(boto3.Session(region_name=REGION), REGION, dep, f"pdr-{dep}",
+                    dt.datetime.fromisoformat(listed["expires_at"]), tasks=1)
         with broken:
             code = self.coded(lambda: self.stage("destroy", "--deployment-id", dep, "--export-result", "failure"))
             self.assertEqual(code, 0)

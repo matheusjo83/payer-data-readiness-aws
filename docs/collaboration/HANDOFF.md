@@ -19,7 +19,8 @@
 - **Done (D-116):** that baseline is approved, `tools/contract/c1-expected.json`, bound to v3.10.0 and the inputs; the sanitizer is corrected (0.8-103) and proved on the existing artifacts.
 - **Done:** #121 merged on 2026-12-23.
 - **Done offline (D-117):** AWS identifiers in published records contained; no credential found; publication barrier, fail closed, in its own pull request ([ADR 0016](../adr/0016-publication-barrier.md)).
-- **Next:** the owner reviews the barrier. #122 is updated on the new `main`, checked to be planning only, and presented. Before rc.8: 0.8-104 and 0.8-105.
+- **Done:** #122 merged on 2026-12-23: the C1 repeatability plan and the C2 design, planning only. C2 is not started.
+- **Next:** the owner reviews the barrier (#123). Then 0.8-104, offline. Both block rc.8.
 - **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
 
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)
