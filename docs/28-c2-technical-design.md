@@ -1,6 +1,6 @@
 # C2: technical design
 
-Status: **proposed, 2026-12-23. Nothing here is implemented or approved.** Authorized scope: offline design (D-110). No AWS call, IAM change, cap change or
+Status: **proposed, 2026-12-23, revision 2. Nothing here is implemented.** The owner keeps three independent deployments; the rest awaits decisions. Authorized scope: offline design (D-110). No AWS call, IAM change, cap change or
 campaign follows from this document. Estimates are gross list prices from [the cost model](../cost/cost-model.json). AWS cost: USD 0.00.
 
 ## 1. Recommendation in short
@@ -9,7 +9,7 @@ campaign follows from this document. Estimates are gross list prices from [the c
 2. Split the benchmark job into short **observer** jobs. Each gets a fresh one-hour session. No longer session, no trust change.
 3. Size the **lease per phase** instead of granting the run role access to leases. No IAM change.
 4. Use a free, account-level **external-access analyzer**, as a permanent resource with its own approval.
-5. Estimated cost: **USD 7.45**, against USD 9.83 for one 11-hour deployment. The cap stays at USD 11.
+5. Estimated cost: **USD 9.06**, inside the unchanged cap of USD 11, with **USD 1.00 held back** for stopping and cleanup.
 
 ## 2. Three different experiments
 
@@ -31,12 +31,12 @@ machine (initial publication 6,696 s, final audit 2,624 s). Those are not AWS re
 | | Phase 1× | Phase 10× | Phase 30× |
 |---|---|---|---|
 | Runs | 3 on RDS, 3 with the database in the task | 3 on RDS | 3 on RDS |
-| Planned window (estimate) | 1.4 h | 1.7 h | 2.8 h |
-| Estimate, with 30 % contingency | USD 1.26 | USD 2.17 | USD 4.02 |
-| Cumulative | USD 1.26 | USD 3.43 | USD 7.45 |
+| Planned window (estimate) | 1.80 h | 2.00 h | 3.02 h |
+| Estimate, with 30 % contingency | USD 1.96 | USD 2.69 | USD 4.41 |
+| Cumulative | USD 1.96 | USD 4.65 | USD 9.06 |
 
-The windows allow five times upstream's v3.6.0 benchmark medians (84, 239 and 483 s), plus deployment and data preparation. If **every run takes twice the planned
-time**, the total is USD 11.00: exactly the cap, with no room left. The cost gate below stops the campaign before that point.
+Run times allow five times upstream's v3.6.0 benchmark medians (84, 239 and 483 s). Section 12 gives the rest of each window. If every run takes **twice** the
+planned time, the three phases would cost USD 12.04, over the cap. The cost gate then stops the campaign **before** phase 30×.
 
 **Each gate is checked twice:** between runs (stop the phase) and between phases (do not start the next). A failed gate is a result. It is recorded and not retried.
 
@@ -45,21 +45,24 @@ time**, the total is USD 11.00: exactly the cap, with no room left. The cost gat
 | **Quality** | every mandatory dbt test passes; CDC reconciliation shows no difference; row counts and dataset fingerprint equal in the 3 runs. The identity gates are compared with upstream's published figures: they fail there at 10× and 30×, so a failure is expected and reported, never hidden or relaxed |
 | **Performance** | the run ended inside its limit; no out-of-memory; the slowest run is under 2 times the fastest, or the cause is examined first |
 | **Security** | no access from outside the account, no secret in logs, only expected network paths, no denied call left unexplained |
-| **Cost** | spent so far + estimate of the next phase, scaled by the measured ratio, + USD 0.50 held for cleanup, is at most USD 11.00 |
+| **Cost** | spent so far + estimate of the next phase, scaled by the measured ratio, + USD 1.00 held back, is at most USD 11.00 |
 | **Cleanup** | destroy and independent audit agree: nothing left; evidence package sealed and verified outside AWS |
 
 The scaled ratio matters: if phase 1× takes twice its plan, phases 10× and 30× are priced at twice theirs before they are allowed.
 
-**Should the infrastructure be removed between phases?** Yes.
+**The infrastructure is removed between phases** (owner's decision).
 
-| | Remove between phases | Keep one deployment |
+| | Three deployments | One deployment |
 |---|---|---|
-| Cost (estimate) | USD 7.45 | USD 9.83 for 11 h |
-| Overhead | about 14 min each time (measured on rc.7, smaller databases) | none |
+| Cost on the same basis (estimate) | USD 9.06 | USD 7.47 |
 | Waiting for review between phases | free | about USD 0.47 per hour |
 | Failure | contained in one phase | can lose all phases |
 | Evidence | complete and sealed per phase | one package at the end |
 | Weakness | another host or zone may serve each phase: recorded, and a confounder of E2 | state may carry over between runs |
+
+**Correction of revision 1.** It said that three deployments were cheaper (USD 7.45 against 9.83). That compared tight windows with an 11-hour window that has
+hours of slack, and left out part of the costs that every deployment repeats. On the same basis three deployments cost **more**. The reasons to choose them are
+isolation, sealed evidence, and time to review a gate without paying for idle databases.
 
 ## 4. Controller
 
@@ -150,15 +153,16 @@ because PostgreSQL 16.15 and later refuse `wal2json` by default (0.8-93).
 
 ## 10. Control with PostgreSQL in the task
 
-- Two extra containers in the pipeline task: the legacy source and the catalog, from the existing `legacy-db` image (PostgreSQL 16 with `wal2json`).
+- Two extra containers in the pipeline task: the legacy source and the catalog, PostgreSQL 16 with `wal2json`.
+- **Not the current `legacy-db` image.** Its 4 Critical findings are accepted only because it is never deployed (`tools/security/waivers.json`). The control needs
+  an image of its own on a current base, scanned on its own. If a Critical finding without a fix remains, the owner decides: a new, dated waiver, or no control.
 - They listen on loopback only, have their own temporary volume, and must be healthy before the pipeline starts. Passwords come from the same secret mechanism.
 - Same image digest, inputs, task size and region as the RDS runs. The RDS databases stay idle meanwhile, so the control's cost is reported without them.
 
 **Confounder, stated with every result:** in the control, the databases share 4 vCPU and 16 GiB with the pipeline. The comparison measures *managed and separate*
 against *local and shared*. It does not isolate the network or RDS itself.
 
-The task-storage control (Parquet on the task disk, 3 runs at 1×) is in the methodology but was never priced. It adds about USD 0.30: total USD 7.75. It is **not**
-included in the recommendation.
+The task-storage control (Parquet on the task disk, 3 runs at 1×) is in the methodology but was never priced. It would add about USD 0.35. It is **not** included.
 
 ## 11. Evidence and cleanup, per phase
 
@@ -168,25 +172,47 @@ included in the recommendation.
 4. Each run keeps upstream's own evidence package, the step times, memory facts and its estimated cost.
 
 **Preconditions for phase 1×:** C1 repeated on v3.10.0 (or the owner's waiver); adoption merged; sections 4 to 10 implemented and simulated against the fake cloud; the
-candidate, pipeline and legacy-db images published; the analyzer active; 0.8-05 and 0.8-93 checked. The watchdog and schedules stay off.
+candidate, pipeline and control images published; the analyzer active; 0.8-05 and 0.8-93 checked. The watchdog and schedules stay off.
 
 ## 12. Cost
 
-`python cost/estimate.py --set C2-benchmark.PARAM=…`, committed prices, 30 % contingency included:
+Committed prices and quantities of `cost/cost-model.json`, computed with `cost/estimate.py`. Gross list prices.
 
-| Plan | 1× | 10× | 30× | Total | Against USD 11 |
+**What every deployment repeats** (53 min and about USD 0.85 each, USD 2.57 for the three):
+
+| Part | Minutes | Basis |
+|---|---:|---|
+| Provisioning | 15 | rc.7 measured 7.9 with smaller databases |
+| Job starts and handover | 8 | rc.7 measured about 2; more jobs here |
+| Evidence export | 10 | rc.7 measured 0.3; larger packages here |
+| Cleanup | 10 | rc.7 measured 3.2; more data here |
+| Margin | 10 | assumption |
+
+Also repeated: secrets and their requests, a utility task, state transitions, download of the evidence. The final audit runs after the databases are gone and adds
+almost nothing. Task start and data generation are inside the run times. Each run adds 2 min of gate checks.
+
+| Phase | Window | Before contingency | Contingency 30 % | Total | Cumulative |
+|---|---:|---:|---:|---:|---:|
+| 1× (6 runs) | 1.80 h | 1.51 | 0.45 | 1.96 | 1.96 |
+| 10× (3 runs) | 2.00 h | 2.07 | 0.62 | 2.69 | 4.65 |
+| 30× (3 runs) | 3.02 h | 3.39 | 1.02 | 4.41 | **9.06** |
+
+| Use of the cap | USD |
+|---|---:|
+| Three phases, contingency included | 9.06 |
+| **Reserve, never used to start work:** about two hours of the whole infrastructure (0.47 per hour) to stop, clean up and audit | 1.00 |
+| Unassigned | 0.94 |
+| **Cap** | **11.00** |
+
+| If every run is slower than planned | 1× | 10× | 30× | Total | Effect of the gate |
 |---|---:|---:|---:|---:|---|
-| **Three deployments (recommended)** | 1.26 | 2.17 | 4.02 | **7.45** | 3.55 free |
-| The same, with the task-storage control | 1.56 | 2.17 | 4.02 | 7.75 | 3.25 free |
-| Three deployments, every run twice as long | 2.28 | 3.01 | 5.71 | 11.00 | none free |
-| One deployment, 11 h (the committed model) | | | | 9.83 | 1.17 free |
-| One deployment, 16 h | | | | 12.17 | **over** |
+| as planned | 1.96 | 2.69 | 4.41 | 9.06 | all phases may run |
+| 1.5 times | 2.24 | 3.09 | 5.22 | 10.55 | 30× refused: 0.45 left, below the reserve |
+| 2 times | 2.52 | 3.50 | 6.02 | 12.04 | 30× refused |
 
-- An extra idle hour costs USD 0.47, mostly the two databases. This is the strongest reason to remove them between phases.
-- Requests, logs and other small items are shared between phases by size (10, 30 and 60 %). That split is an assumption.
-- The window per phase is an estimate, not a measurement. Phase 1× gives the first measured value, and the other phases are priced again with it.
-- `docs/16-execution-plan.md` listed USD 12 for C2. The allocation has been USD 11 since D-102.
-- Nothing here asks for a higher cap.
+- A refused phase is reported as **not run for cost**. Running it with fewer repetitions, or with a higher cap, is the owner's decision at that point.
+- The time per run is the main uncertainty. Phase 1× gives the first measurement on AWS.
+- A failed phase is not repeated inside this budget. A repetition needs its own authorization.
 
 ## 13. Work to do, offline
 
@@ -206,12 +232,14 @@ candidate, pipeline and legacy-db images published; the analyzer active; 0.8-05 
 
 | | Decision | Recommendation |
 |---|---|---|
-| Q1 | Three deployments, or one | three |
+| Q1 | Three deployments, or one | three (**decided**, 2026-12-23) |
 | Q2 | Lease: lifetime per phase, or A-80 | lifetime per phase |
 | Q3 | Observer jobs for the sessions | yes |
 | Q4 | Permanent external-access analyzer | yes; apply authorized separately |
 | Q5 | 30× out of memory: one extra run in another configuration | yes, reported apart |
 | Q6 | Task-storage control in C2 | no: leave it for a later, separate experiment |
 | Q7 | C1 repetition required before C2 | yes |
+| Q8 | Control image: a Critical finding without a fix | decide on the scan result, before publication |
+| Q9 | Reserve inside the cap | USD 1.00 |
 
 Implementation, publication, each deployment and each phase remain separate authorizations.

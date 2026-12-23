@@ -31,13 +31,16 @@ minor version differs between the executions, the comparison says so and the res
 
 The expected values come from offline validation of v3.10.0, not from rc.7:
 
-1. The C1 workload runs twice in containers built from the rendered task definitions (`tools/contract/run.py`).
-2. `tools/contract/compare_runs.py` extracts every exact value and fails if the two runs differ.
-3. The resulting file is reviewed and pinned with the candidate, **before** the first execution. It is never adjusted after a result is seen.
+1. `tools/contract/pair.py` runs the C1 workload twice in containers built from the rendered task definitions, on the ID of the image just built. Each run has
+   its own network, databases and credentials; their identifiers are recorded and must differ.
+2. `tools/contract/compare_runs.py` compares conditions, tasks, rows by table, FHIR resources by type, dbt totals, every dbt node, warnings and coverage. It fails on
+   any difference.
+3. The result is a **proposal**. The owner approves it in a reviewed commit (`tools/contract/c1-expected.json`), **before** the first execution. No program writes that
+   file, and it is never adjusted after a result is seen.
 
 rc.7's 609,078 FHIR resources in 24 types are listed next to the expected value, as a reference only.
 
-Step 1 needs Docker. It runs in the `images` workflow once the prepared workflow change is pushed (section 9), or on a machine with Docker.
+Step 1 needs Docker. It runs in the `images` workflow, only when someone asks for it, once the owner pushes the prepared workflow change (section 9).
 
 ## 4. Functional equality
 
