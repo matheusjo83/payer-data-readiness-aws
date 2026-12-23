@@ -163,7 +163,7 @@ Each result belongs to the commit named. Later commits are listed with what they
 | CI, seven required checks | `947f6bf` | 51409619751 | passed |
 | Regression, v3.9.0 to v3.10.0, method 2 | `947f6bf` | 51410989139 | **passed**: no regression of data, counts, quality or behaviour; higher memory of dbt accepted for C1 (D-114); 79 measurements inconclusive ([record](evidence/v0.8.0/regression-51410989139.md)) |
 | CI, seven required checks | `af30e64` | 51413002183 | passed |
-| Images, amd64 and arm64; C1 workload twice on amd64 (simulated) | `af30e64` | 51414317898 | **passed**: both runs complete, exact values equal; one difference from rc.7, explained ([record](evidence/v0.8.0/c1-local-51414317898.md)) |
+| Images, amd64 and arm64; C1 workload twice on amd64 (simulated) | `af30e64` | 51414317898 | **passed**: both runs complete, exact values equal; one difference from rc.7, explained; baseline approved, D-116 ([record](evidence/v0.8.0/c1-local-51414317898.md)) |
 
 After `d1363e8`: `tools/contract` (the paired C1 run), `tools/equivalence/snapshot.py` (diagnostic logs), their tests, and documents. The matrix is run again on that code.
 

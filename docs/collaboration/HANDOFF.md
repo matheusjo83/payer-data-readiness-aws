@@ -16,7 +16,8 @@
 - **D-114:** that memory increase is accepted for C1 only, up to 1.5 times v3.9.0 per operation and side. Before C2: 0.8-101 (memory at 1x, 10x, 30x) and 0.8-102 (performance gates).
 - **Done:** the regression with method 2 passed at `947f6bf`, one run ([record](../evidence/v0.8.0/regression-51410989139.md)). 79 measurements are inconclusive: no evidence of equal performance.
 - **Done (D-115):** C1 twice in local containers at `af30e64`, one dispatch: passed, exact values equal ([record](../evidence/v0.8.0/c1-local-51414317898.md)). Simulated, not AWS evidence.
-- **Next:** the owner decides on the proposed baseline (then, and only then, a reviewed commit adds `tools/contract/c1-expected.json`) and on the merge of #121. After it, #122 is rebased. 0.8-103 before rc.8.
+- **Done (D-116):** that baseline is approved, `tools/contract/c1-expected.json`, bound to v3.10.0 and the inputs; the sanitizer is corrected (0.8-103) and proved on the existing artifacts.
+- **Next:** the owner merges #121. Then #122 is updated on the new `main`, checked to be planning only, and presented. Before rc.8: 0.8-104.
 - **Blocked:** the C1 repetition, C2, C3, v0.8.0. NOT SHOWN EQUIVALENT on AWS.
 
 ## Verified checkpoint — 2026-12-23 (Claude Code, derived EEF reports)

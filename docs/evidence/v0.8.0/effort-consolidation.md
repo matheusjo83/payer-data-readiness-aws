@@ -48,6 +48,17 @@ tests is not used as a measure of complexity, nor to compare clouds.
 The governance choice of one attempt per call made throttling visible as stops. That cost is
 attributed to the governance, not to the provider.
 
+### Adoption of upstream v3.10.0, final validation (2026-12-23, measured)
+
+| Item | Runner minutes | Result |
+|---|---:|---|
+| Equivalence matrix, method 2 (51392927533) | 397 | passed, 6 of 6 |
+| Regression, method 1 (51392932321) | 57 | failed: one pending measurement |
+| Regression, method 2 (51410989139) | 81 | passed; memory of dbt accepted for C1 (D-114) |
+| Images and C1 twice, local (51414317898) | 19 | passed; baseline approved (D-116) |
+
+Decisions: D-110 to D-116. Rework: a method judged by one control (D-113); a sanitizer that broke nested JSON (0.8-103). AWS cost: USD 0.00.
+
 ## 4. Incidents and corrections (measured, from the records)
 
 | Incident | Record |

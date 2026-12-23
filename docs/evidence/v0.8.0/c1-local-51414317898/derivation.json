@@ -1,0 +1,192 @@
+{
+ "schema": "pdr-c1-derived/1",
+ "class": "derived",
+ "of": "edef70b5cb4a808585d4c589994687b52bf7bf309082e3a01377d65800597d75",
+ "commit": "af30e6416a591ed4f65b3fa837951d00370b1163",
+ "rule": "one backslash after an ARN placeholder that an escaped quote opens and a bare one closes",
+ "changed": [
+  "run-1/contract.json",
+  "run-2/contract.json"
+ ],
+ "results_equal": [
+  "dbt coverage",
+  "dbt nodes",
+  "dbt totals",
+  "dbt warnings",
+  "fhir types",
+  "generators",
+  "tables",
+  "tasks"
+ ],
+ "contract_sha256": {
+  "published": "bf65466d928ee2edd505aa1d69e2679b1c88d2f8b71eaaf07a0f52c4cc0bd39d",
+  "of the masked text": "b11c4ce88d5acf14c7009f1bd26865a3eae63d48d8d599454168a7456b78e24a"
+ },
+ "files": {
+  "comparison.json": {
+   "kept_sha256": "4654d76b9eb0c04e2802c190b09c144ab453915ea1933cd14dcb0d8c65536818",
+   "derived_sha256": "4654d76b9eb0c04e2802c190b09c144ab453915ea1933cd14dcb0d8c65536818",
+   "backslashes_added": 0
+  },
+  "pair.json": {
+   "kept_sha256": "92f52facc1651bf334ea77229855abdbc3a7dcfb74e76dd3020ed42f9df8753e",
+   "derived_sha256": "92f52facc1651bf334ea77229855abdbc3a7dcfb74e76dd3020ed42f9df8753e",
+   "backslashes_added": 0
+  },
+  "run-1/contract.json": {
+   "kept_sha256": "545dd58dadd7e1ded2c7e9e3dbbab76fa83ac4680ae58cd9eeebdb8cb0a1a843",
+   "derived_sha256": "0c139d7b202dc8f4b19189c03b66b69eba8bc1be5a010fff102b380c5b638e39",
+   "backslashes_added": 8
+  },
+  "run-1/edge.log": {
+   "kept_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "derived_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "backslashes_added": 0
+  },
+  "run-1/requests.jsonl": {
+   "kept_sha256": "c4be3769c5b458377626e4b68ae404ff067b4af0ef4ca4239f385e1da2c55495",
+   "derived_sha256": "c4be3769c5b458377626e4b68ae404ff067b4af0ef4ca4239f385e1da2c55495",
+   "backslashes_added": 0
+  },
+  "run-1/result.json": {
+   "kept_sha256": "ed52f93ccbf0319f2a345ddf0919ef4648a7426e40856c67b19b80b95249e89f",
+   "derived_sha256": "ed52f93ccbf0319f2a345ddf0919ef4648a7426e40856c67b19b80b95249e89f",
+   "backslashes_added": 0
+  },
+  "run-1/task-01-seed.log": {
+   "kept_sha256": "11780794ae72df69183d0d1e3d8836b187db5b07118c59cee52b6f15553b9e8f",
+   "derived_sha256": "11780794ae72df69183d0d1e3d8836b187db5b07118c59cee52b6f15553b9e8f",
+   "backslashes_added": 0
+  },
+  "run-1/task-02-pbm.log": {
+   "kept_sha256": "221a415272c0c8d38d36ed7bd3f4bef3e450c7fae58ae273f8c3ca9d5a0f0510",
+   "derived_sha256": "221a415272c0c8d38d36ed7bd3f4bef3e450c7fae58ae273f8c3ca9d5a0f0510",
+   "backslashes_added": 0
+  },
+  "run-1/task-03-synthea.log": {
+   "kept_sha256": "ef016677b8bbbf67d9eb4bfe89be545e719827513cf90b8c2d790413ab3db47e",
+   "derived_sha256": "ef016677b8bbbf67d9eb4bfe89be545e719827513cf90b8c2d790413ab3db47e",
+   "backslashes_added": 0
+  },
+  "run-1/task-04-cdc-sync.log": {
+   "kept_sha256": "0722200f4db0eb1e21942547f17e672a15e67e37848623822e7df15042fb0309",
+   "derived_sha256": "0722200f4db0eb1e21942547f17e672a15e67e37848623822e7df15042fb0309",
+   "backslashes_added": 0
+  },
+  "run-1/task-05-load-fhir.log": {
+   "kept_sha256": "fc8699963fc0790089635f5f3b9b41728da8971e02508f642121f64a6cdbad45",
+   "derived_sha256": "fc8699963fc0790089635f5f3b9b41728da8971e02508f642121f64a6cdbad45",
+   "backslashes_added": 0
+  },
+  "run-1/task-06-load-pbm.log": {
+   "kept_sha256": "c1f684ea31557bd88a98436db5b2a85850d283e9e947ec0256677676c599943b",
+   "derived_sha256": "c1f684ea31557bd88a98436db5b2a85850d283e9e947ec0256677676c599943b",
+   "backslashes_added": 0
+  },
+  "run-1/task-07-load-terminology.log": {
+   "kept_sha256": "82776e4183fc001d6b895b0460201ce832b7395c5482602b978099305707bb2f",
+   "derived_sha256": "82776e4183fc001d6b895b0460201ce832b7395c5482602b978099305707bb2f",
+   "backslashes_added": 0
+  },
+  "run-1/task-08-views-check.log": {
+   "kept_sha256": "5fabd55e33639c4f76183a898abbcaa79a292a739fbbb67a68014801c167f868",
+   "derived_sha256": "5fabd55e33639c4f76183a898abbcaa79a292a739fbbb67a68014801c167f868",
+   "backslashes_added": 0
+  },
+  "run-1/task-09-dbt-build.log": {
+   "kept_sha256": "dd0a4cd4d96889d4f690e901c4e0c01a8b27d32dc5984c6aa6cd68c46b78c891",
+   "derived_sha256": "dd0a4cd4d96889d4f690e901c4e0c01a8b27d32dc5984c6aa6cd68c46b78c891",
+   "backslashes_added": 0
+  },
+  "run-1/task-10-dbt-coverage.log": {
+   "kept_sha256": "eb01f9b27d1acd3e3bffa88129f119e21826be0874ca09b878891a0093db2dd8",
+   "derived_sha256": "eb01f9b27d1acd3e3bffa88129f119e21826be0874ca09b878891a0093db2dd8",
+   "backslashes_added": 0
+  },
+  "run-1/task-11-fhir-clients.log": {
+   "kept_sha256": "916a547e0d0f29d544b1d3c0a734775b96eff93fa3c370d7de40bb5acbf604b8",
+   "derived_sha256": "916a547e0d0f29d544b1d3c0a734775b96eff93fa3c370d7de40bb5acbf604b8",
+   "backslashes_added": 0
+  },
+  "run-2/contract.json": {
+   "kept_sha256": "0d364ce9f3b733ccd2fc17c93194b0880517b92bbc9a7ef3702f732f9569c5e8",
+   "derived_sha256": "547dc71b9edcf5807562a6f5519e88fbd3ba58cdc87de19afa582efdecfcb2d0",
+   "backslashes_added": 8
+  },
+  "run-2/edge.log": {
+   "kept_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "derived_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "backslashes_added": 0
+  },
+  "run-2/requests.jsonl": {
+   "kept_sha256": "536c469fe3762f47d4ef3ced6703dc0bc342f53ff8df6087719c9b91868d601b",
+   "derived_sha256": "536c469fe3762f47d4ef3ced6703dc0bc342f53ff8df6087719c9b91868d601b",
+   "backslashes_added": 0
+  },
+  "run-2/result.json": {
+   "kept_sha256": "69b953f0f13d18b78a40a527802f185d8ff31990f837094ccdbad6b6aef67f53",
+   "derived_sha256": "69b953f0f13d18b78a40a527802f185d8ff31990f837094ccdbad6b6aef67f53",
+   "backslashes_added": 0
+  },
+  "run-2/task-01-seed.log": {
+   "kept_sha256": "dfc9d8611f955684adead2aab6ae02364d98feedbb4a4d6cad82cb6fc3f1456d",
+   "derived_sha256": "dfc9d8611f955684adead2aab6ae02364d98feedbb4a4d6cad82cb6fc3f1456d",
+   "backslashes_added": 0
+  },
+  "run-2/task-02-pbm.log": {
+   "kept_sha256": "2f6f908fb8e2e81c98ba4438363c7684d2c6d0c59f7d72d6f161b2dc082804cb",
+   "derived_sha256": "2f6f908fb8e2e81c98ba4438363c7684d2c6d0c59f7d72d6f161b2dc082804cb",
+   "backslashes_added": 0
+  },
+  "run-2/task-03-synthea.log": {
+   "kept_sha256": "74d51d540c4e461c50fda46fb9cd492427a0cd46223671e97477af12bfea4a77",
+   "derived_sha256": "74d51d540c4e461c50fda46fb9cd492427a0cd46223671e97477af12bfea4a77",
+   "backslashes_added": 0
+  },
+  "run-2/task-04-cdc-sync.log": {
+   "kept_sha256": "ba7ddf409aa1f839557eae210119fa399f67b5fe2e17dc5b93937993875595f5",
+   "derived_sha256": "ba7ddf409aa1f839557eae210119fa399f67b5fe2e17dc5b93937993875595f5",
+   "backslashes_added": 0
+  },
+  "run-2/task-05-load-fhir.log": {
+   "kept_sha256": "ec908e12198816347e6b7f650ccb2e7ed6ac5a1d5897edc719b6180ccc54ed4e",
+   "derived_sha256": "ec908e12198816347e6b7f650ccb2e7ed6ac5a1d5897edc719b6180ccc54ed4e",
+   "backslashes_added": 0
+  },
+  "run-2/task-06-load-pbm.log": {
+   "kept_sha256": "44c5380e6e490df302067ee52ac0ff4cb2ac3a5dd4fbd8b079ea02fefb532075",
+   "derived_sha256": "44c5380e6e490df302067ee52ac0ff4cb2ac3a5dd4fbd8b079ea02fefb532075",
+   "backslashes_added": 0
+  },
+  "run-2/task-07-load-terminology.log": {
+   "kept_sha256": "0fb702ae014417ba54a859899ac340fc9d6c2f381e7c3c462b62ec670738bef9",
+   "derived_sha256": "0fb702ae014417ba54a859899ac340fc9d6c2f381e7c3c462b62ec670738bef9",
+   "backslashes_added": 0
+  },
+  "run-2/task-08-views-check.log": {
+   "kept_sha256": "6685467e702e886dbbd4817638ba5b2e2a6a67df3145ab19985faad3623a43df",
+   "derived_sha256": "6685467e702e886dbbd4817638ba5b2e2a6a67df3145ab19985faad3623a43df",
+   "backslashes_added": 0
+  },
+  "run-2/task-09-dbt-build.log": {
+   "kept_sha256": "b461e358d612f272f6b9ab2440dd18a62218eaaedf36b6cd315d825789eeacc8",
+   "derived_sha256": "b461e358d612f272f6b9ab2440dd18a62218eaaedf36b6cd315d825789eeacc8",
+   "backslashes_added": 0
+  },
+  "run-2/task-10-dbt-coverage.log": {
+   "kept_sha256": "5451ab610254e3b2d13ceccaf807b2c768c2599450f37455bd8ac7b2a0619ac4",
+   "derived_sha256": "5451ab610254e3b2d13ceccaf807b2c768c2599450f37455bd8ac7b2a0619ac4",
+   "backslashes_added": 0
+  },
+  "run-2/task-11-fhir-clients.log": {
+   "kept_sha256": "1a5eae90b00134305ee10a65ac41c51626889ba5707fef62f7e999f412e434d6",
+   "derived_sha256": "1a5eae90b00134305ee10a65ac41c51626889ba5707fef62f7e999f412e434d6",
+   "backslashes_added": 0
+  },
+  "sanitize.json": {
+   "kept_sha256": "26149b6bd5ad736dbef925430580986d31f617de488283899519c358952721f5",
+   "derived_sha256": "26149b6bd5ad736dbef925430580986d31f617de488283899519c358952721f5",
+   "backslashes_added": 0
+  }
+ }
+}

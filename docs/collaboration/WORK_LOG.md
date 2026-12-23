@@ -1708,3 +1708,9 @@ Figures are measured unless marked as estimates.
 - Run 51414317898 at `af30e64`, one dispatch: passed; 402 dbt nodes and 609,078 FHIR resources equal in both runs and to rc.7; 525 to 528 macros explained. 19 job minutes.
 - Baseline proposed, not approved. Three tests that assumed no approved baseline fixed. Backlog 0.8-103 (sanitizer and escaped JSON).
 - No AWS operation. USD 0.00.
+
+## 2026-12-23 — Claude Code (C1 baseline approved, sanitizer corrected, D-116)
+
+- `tools/contract/c1-expected.json`: 534 exact values, bound to upstream and inputs; negative tests for each value.
+- 0.8-103 corrected: invalid JSON, and values that could stay unmasked after an escape. Derived evidence with `tools/contract/derive_evidence.py`; originals unchanged. Backlog 0.8-104.
+- No matrix, regression or C1 run repeated. No AWS operation. USD 0.00.
