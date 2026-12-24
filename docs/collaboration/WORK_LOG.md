@@ -1766,3 +1766,11 @@ Figures are measured unless marked as estimates.
 - 0.8-101: upstream's public scale runs show that the 20 % memory increase does not carry over to 30x (10.2 to 10.5 GB), and that v3.10.0 is about 22 % slower there. The C2 budget is tighter than designed.
 - 0.8-09: recording and replaying the terminology answers works on one synthetic resource; the validator's own cache and a local server do not.
 - Only documents changed. No AWS operation, tag, publication, code, IAM, Terraform or workflow change. USD 0.00.
+
+## 2026-12-24 — Claude Code (D-121: C2 planning and FHIR study, offline)
+
+- 24 public upstream runs per factor read, none started. Memory at 10x and 30x unchanged by v3.10.0; 4 of 22 earlier runs already passed 10.5 GB, which corrects this morning's reading. Processor model explains most of the time variation (18 % against 2 %).
+- The FHIR reference test (18 to 112 s at 30x): mostly more coverage, possibly less efficient, not a functional regression.
+- C2 budget with two and three repetitions at 30x, 1x control in both; savings and three free measurements proposed.
+- 0.8-09: study of record and replay; licences are the main open question.
+- Only documents changed. No AWS operation, tag, publication, workload, code, IAM, Terraform or workflow change. USD 0.00.

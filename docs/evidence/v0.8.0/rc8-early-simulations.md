@@ -16,7 +16,7 @@ All four ran at `d4efbfed37ab443639313e5402805e25d7c2a6e1`, once each, about 4 m
 
 ## Can they be reused?
 
-**Yes. They do not need to be repeated in the next session**, while these conditions hold:
+**Yes, approved by the owner (D-121). They do not need to be repeated in the next session**, while these conditions hold:
 
 | Condition | Why |
 |---|---|

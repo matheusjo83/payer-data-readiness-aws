@@ -300,7 +300,7 @@ Estimates. Bases: rc.7's publication (13 min) and campaign (31 min), CI (8 min) 
 
 ### 6.4 Text of the authorization (draft, not in force)
 
-Revised on 2026-12-24. **Nothing here is authorized until the owner sends it.**
+Revised on 2026-12-24. **Nothing here is authorized until the owner sends it.** The contingency cleanup was approved as part of this proposal (D-121), and so was the reuse of the four simulations. The operational authorization will be D-122.
 
 > I authorize candidate v0.8.0-rc.8 for C1-smoke at commit `d4efbfed37ab443639313e5402805e25d7c2a6e1`, with a cap of USD 2.98, valid until [DATE]:
 >
@@ -309,7 +309,8 @@ Revised on 2026-12-24. **Nothing here is authorized until the owner sends it.**
 > 3. **one** publication of the pipeline image, with the security revalidation before it and the comparison of the packages after it;
 > 4. the read-only AWS checks of the go/no-go, in the session I open;
 > 5. **execution 1, once**, with me available until its audit ends; then its evidence, comparison and independent read-only audit;
-> 6. only if the audit is not clean: `cleanup.yml` for this deployment alone, plan and then execute, under the conditions of D-104.
+> 6. only if the audit is not clean: `cleanup.yml` for this deployment alone, plan and then execute, under the conditions of D-104: a valid plan, only the deployment's own resources, a free or expired lease (never taken by force), no other
+>    cleanup or campaign running, and the independent audit afterwards. Otherwise Claude tells me at once and waits.
 >
 > Claude stops at the first condition that fails, including an RDS default of 16.15 or later. Execution 2 needs my specific authorization after the gate of section 5.1. No other attempt, no IAM or infrastructure
 > change, no Cost Explorer query, no watchdog or schedule, no C2 or C3. NOT SHOWN EQUIVALENT stays.

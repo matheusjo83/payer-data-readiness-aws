@@ -12,6 +12,8 @@ Last updated: 2026-12-24.
   USD 0.15, [preliminary](evidence/v0.8.0/billing-2026-12-24.md). The booked figure and the USD 2.98 balance stay.
 - **AWS:** nothing deployed by a campaign, no work in progress. rc.7 is consumed: another run needs a new candidate.
 - **Reports:** the [derived EEF reports](evidence/v0.8.0/eef-editorial/README.md) of the seven attempts, approved by the owner on 2026-12-23.
+- **Limitation (0.8-09, D-121):** the FHIR validation depends on a public terminology server. When it is unavailable the result is inconclusive, never an approval; no claim of equivalence that
+  depends on it can be made. C2 does not run it.
 - **Not shown:** equivalence on AWS (NOT SHOWN EQUIVALENT), repetition, scale, incremental CDC, the API, the dashboard, the SMART flows.
 - **Upstream v3.10.0** adopted offline, merged in #121: matrix 6 of 6, regression passed with one accepted change, C1 twice in local containers, C1 baseline approved (D-116) ([results](18-upstream-v3.10.0-impact.md#7-implementation-log-and-differences-d-110), D-110). v3.9.0 and
   rc.7 stay as the historical baseline.

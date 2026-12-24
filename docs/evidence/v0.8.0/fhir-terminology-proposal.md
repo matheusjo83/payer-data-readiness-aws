@@ -1,6 +1,15 @@
-# 0.8-09: FHIR validation and the public terminology server, proposal
+# 0.8-09: FHIR validation and the public terminology server
 
-2026-12-24, **for the owner's decision; nothing is implemented.** No AWS call, USD 0.00. It extends the [triage of 2026-12-23](fhir-validation-triage-0.8-09.md), whose cause and rules stay.
+2026-12-24. **Decided by the owner (D-121); nothing is implemented.** No AWS call, USD 0.00.
+
+| Decision (D-121) | |
+|---|---|
+| The public server is unavailable | the case is **inconclusive**, never an approval |
+| Recording and replaying the answers | offline study approved (section 6) |
+| C2 | **not blocked** by 0.8-09: the validation is not part of that experiment |
+| **Limitation, to state in every report** | 0.8-09 **still blocks any claim of equivalence that depends on this validation** |
+
+ It extends the [triage of 2026-12-23](fhir-validation-triage-0.8-09.md), whose cause and rules stay.
 
 ## 1. The problem
 
@@ -44,10 +53,55 @@ This proves the mechanism on one resource, not on the five validations of the pi
 | Licences: answers can contain text of LOINC, SNOMED CT and others | not checked yet. Until then the recordings stay out of the public repository |
 | The proxy certificate | created for each run, trusted only by the validator's process, one host allowed; never in a deployed image |
 
-## 5. Recommendation
+## 5. Next steps
 
-1. **Approve B now.** Implement it after rc.8 is closed, with the rules of the triage: every error of the step must be a failed connection or its consequence; inconclusive is never an approval; every attempt is kept.
-2. **Approve C as a study**, after B: the five validations, both architectures, one recording and one replay each. Adopt it only if all messages are equal to the live ones.
-3. Reject A, E and F. Keep D as a fallback if C fails.
+1. **After rc.8 is closed**, and with its own authorization: implement the label "inconclusive: external service" with the rules of the triage. Every error of the step must be a failed connection or its consequence; every attempt is kept;
+   the exit code stays a failure. `docs/28-c2-technical-design.md` and the risk register are also corrected then.
+2. Finish the study of section 6. Adoption is a separate decision.
+3. Alternatives A, E and F are rejected. D stays as a fallback.
 
-**Decisions asked:** (1) B, yes or no; (2) the study of C, yes or no; (3) confirm that 0.8-09 blocks the claim of equivalence and not the C2 workload.
+## 6. Study of record and replay
+
+Based on the prototype's six answers, the validator's logs and options, and preserved reports. What was not tested is marked.
+
+| Topic | What was found | Consequence for the design |
+|---|---|---|
+| **Semantic fidelity** | On one resource, live, recorded and replayed runs gave the same messages, the error included. The validator opens a session on the server (`cache-id`), so an answer can depend on earlier requests | keep the raw status, headers and body. The key is the **whole request**; only the session number and the random number of the expansion profile are ignored, each by an explicit rule. Sessions with content were **not tested** |
+| **Operations covered** | seen: capabilities, terminology capabilities, opening the session, validation of a code in a code system and in a value set. Expansions, batches and lookups did not occur in the sample | the list of operations is recorded and compared; a new one stops the run. Coverage of the five real validations: **not tested** |
+| **Dependence on the data** | the request contains the code, so other data means other requests | the recording belongs to one dataset. It fits method 2 of the matrix, which fixes the inputs; every other dataset needs its own |
+| **Versions of the terminologies** | the validator asks for the **latest** version. The answers name theirs: LOINC 2.83, the international SNOMED CT edition of 2026-07-01, CPT 2027-1 as a partial copy. The server's software had been released the day before the test (FHIRsmith 1.2.2) | the versions and the server's software go into the manifest. "The same result next month" cannot be assumed from the live server |
+| **Provenance and integrity** | HTTPS identifies the server; the answers are not signed | manifest with date, server, versions, validator, dataset and commit; SHA-256 of each answer and of the whole; the replay refuses a set that does not match. It proves that nothing changed since the recording, not that the server was right |
+| **Missing answer** | the replay returned an error, and the validator reported it as an error | never a pass: the case is **inconclusive: answer not recorded** |
+| **Outdated answer** | the replay alone cannot see it | a limit of age, proposed: 30 days and one upstream release. Beyond it, **inconclusive**. A live run compares every message before any claim |
+| **Mechanism** | a local proxy and a certificate trusted only by the validator's process; upstream's command does not change | test environments only |
+
+### Licences
+
+| Content | Found | Status |
+|---|---|---|
+| SNOMED CT | the US National Library of Medicine asks users to [read the licence before redistributing any content](https://www.nlm.nih.gov/healthit/snomedct/snomed_licensing.html); other countries have their own rules | **not cleared** |
+| LOINC | its licence page could not be read from here | **not cleared** |
+| CPT (American Medical Association) | its licence page could not be read from here | **not cleared** |
+| The server software | [FHIRsmith's guide](https://github.com/HealthIntersections/FHIRsmith/blob/main/AIRGAPPED.md): the terminologies "come with their own terms, wherever you run them" | applies to alternative D too |
+
+The answers contain names of codes. **Rule until someone qualified clears it: recordings are never committed, published as artifacts of this public repository or put in an image.** Only the manifest and the checksums may be public.
+This may make the solution impractical in public CI, because the jobs would need a private place for the recordings. **It is the main open question of the study.** This is not legal advice.
+
+### No false approval
+
+Tests required before adoption. The first two passed in the prototype, on one resource.
+
+| Test | Expected |
+|---|---|
+| A code that does not exist, recorded and replayed | the same error |
+| A code that was not recorded | not a pass |
+| A recorded answer changed by hand | the set is refused |
+| An answer recorded while the server was failing (status 5xx, connection lost) | the recording is refused, never stored as an answer |
+| An outdated set; another validator; another dataset | inconclusive |
+| A valid resource made invalid after the recording | fails, or inconclusive; never a pass |
+| The five validations, both architectures, live against replayed | every message equal |
+
+### Assessment
+
+The mechanism is sound and strict. It makes a **comparison between two sides** repeatable. It does not prove conformance today, because its answers belong to the past, so it can support a claim of equivalence only together with a recent live run.
+**Recommendation:** first the label, which solves the wrong verdict. Then clear the licences, **before** building anything: without a permitted place for the recordings the rest has no use. Then the test on the five validations.
