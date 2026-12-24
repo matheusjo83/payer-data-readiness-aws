@@ -1774,3 +1774,4 @@ Figures are measured unless marked as estimates.
 - C2 budget with two and three repetitions at 30x, 1x control in both; savings and three free measurements proposed.
 - 0.8-09: study of record and replay; licences are the main open question.
 - Only documents changed. No AWS operation, tag, publication, workload, code, IAM, Terraform or workflow change. USD 0.00.
+- Owner's closing decisions recorded in section 6 of the C2 plan, as a complement to D-121; D-122 stays reserved for the operational authorization of rc.8. Day closed.

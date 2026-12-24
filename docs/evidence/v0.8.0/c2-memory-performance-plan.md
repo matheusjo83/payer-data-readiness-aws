@@ -102,7 +102,7 @@ took 35 and 48 s for the first dbt build on v3.10.0: **about 1.4 to 2.0 times**.
 
 The smaller catalog alone brings three repetitions at 30x to about USD 9.00 with the allowance of 5 (mean of the two runs); on the slowest processor, to 9.85.
 
-**Fallback to declare before C2 starts, for the owner to decide:** run 30x three times; if the gate refuses three but accepts two, run two and report the range without a median. Declared in advance, it is not a choice made after seeing results.
+**Fallback, declared in advance and approved (section 6):** three repetitions at 30x; two if the gate refuses three but accepts two; none if it refuses two.
 
 ## 3. Plan for 0.8-101, memory
 
@@ -165,3 +165,15 @@ Order: A, then B, then C. If A shows less than 10 % at 30x, B is not needed. Pai
 Starting upstream's own workflow would need less code, but it writes runs in the upstream repository. It is not proposed.
 
 The raw data and the scripts are kept, with checksums, outside the repository.
+
+## 6. Owner's decisions, complement to D-121 (2026-12-24)
+
+To be carried out **only after rc.8 is closed**. None of them authorizes an execution, or a change of code or infrastructure.
+
+1. **Measurement A approved:** v3.9.0 against v3.10.0 on the same machine, under controlled conditions, at no additional cost. B and C remain proposals.
+2. **Study of a smaller catalog database approved.** It must show that coverage, isolation, capacity and experimental validity are not compromised before any implementation is proposed.
+3. **30x:** three repetitions are the preferred scenario. If the cost gate refuses three but allows two, run two, under the operational authorization of C2, and report the individual values and the observed range, without undue statistical inference. If two also exceed the budget, phase 30x does not run.
+4. **Allowance of 5 times:** not reduced to 3 on the 1x measurements alone. It is calibrated per scale, considering the behaviour observed on AWS.
+5. The 1x control, the C2 cap of USD 11.00 and the operational reserve of USD 1.00 are kept.
+6. The efficiency of the FHIR reference check stays in the backlog (with 0.8-102), separating wider functional coverage from a possible loss of computational efficiency.
+7. Recordings of answers from terminology servers are not published while the licence conditions are not clear (0.8-09).
