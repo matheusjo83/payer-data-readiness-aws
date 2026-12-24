@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-24.
 
 ## Now
 
@@ -8,7 +8,8 @@ Last updated: 2026-12-23.
 - **C1-smoke passed in AWS on 2026-12-22**, on the seventh candidate, v0.8.0-rc.7: 11 tasks, dbt 319 of 325 tests passed, 6 warned, 0 failed, 58 of
   58 required indicators, everything removed ([record](evidence/v0.8.0/c1-rc7-execution-1.md), D-109). The first six stopped, each with a
   recorded cause ([seven attempts](evidence/v0.8.0/c1-seven-attempts.md)).
-- **Cost:** C1 booked USD 1.02 of USD 4.00 (estimates). Billed so far: USD 0.41 for rc.3 and rc.4, provisional; rc.5 to rc.7 pending.
+- **Cost:** C1 booked USD 1.02 of USD 4.00 (estimates). Billed so far: USD 0.41 for rc.3 and rc.4, provisional; rc.5 to rc.7 together
+  USD 0.15, [preliminary](evidence/v0.8.0/billing-2026-12-24.md). The booked figure and the USD 2.98 balance stay.
 - **AWS:** nothing deployed by a campaign, no work in progress. rc.7 is consumed: another run needs a new candidate.
 - **Reports:** the [derived EEF reports](evidence/v0.8.0/eef-editorial/README.md) of the seven attempts, approved by the owner on 2026-12-23.
 - **Not shown:** equivalence on AWS (NOT SHOWN EQUIVALENT), repetition, scale, incremental CDC, the API, the dashboard, the SMART flows.

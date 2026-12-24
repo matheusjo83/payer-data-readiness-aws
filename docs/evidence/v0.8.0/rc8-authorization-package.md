@@ -191,6 +191,7 @@ the next execution and the USD 0.30 reserve must fit the balance. For that sum, 
 3. **Calculation:** subtract the [reading of 2026-12-21](billing-2026-12-21.md) (RDS USD 0.37 for 10.478 instance-hours, Secrets Manager 0.03, Fargate 0.01, S3 0.01). About 2.3 new instance-hours are expected (estimate).
    The Identity Center key is outside the project (D-100).
 4. **Record:** one group, rc.5 to rc.7, in `cost/campaign-ledger.json`, provisional until the month closes. The bill cannot separate the three.
+   **Corrected on 2026-12-24:** the entry waits until rc.8 is closed, because a ledger change after X8 refuses the candidate. The [preliminary reading](billing-2026-12-24.md) is recorded there: USD 0.15 billed against 0.50 booked; cap unchanged.
 5. **Effect:** they are booked at USD 0.50. A lower bill changes nothing: the booked figure stays. A higher one reduces the balance and the cap of rc.8 before step 2.
 
 ## 5. The experiment
