@@ -300,9 +300,30 @@ Estimates. Bases: rc.7's publication (13 min) and campaign (31 min), CI (8 min) 
 
 ### 6.4 Text of the authorization (draft, not in force)
 
-> I authorize candidate v0.8.0-rc.8 for C1-smoke at commit X8, with a cap of USD 2.98 or the lower balance after reconciliation: the records, the tag on X8, one publication of the pipeline image, the read-only
-> checks of the go/no-go and **execution 1, once**. Claude stops at the first condition that fails. Execution 2 needs my specific authorization after the gate of section 5.1. No other attempt, no
-> IAM or infrastructure change, no Cost Explorer query, no C2 or C3.
+Revised on 2026-12-24. **Nothing here is authorized until the owner sends it.**
+
+> I authorize candidate v0.8.0-rc.8 for C1-smoke at commit `d4efbfed37ab443639313e5402805e25d7c2a6e1`, with a cap of USD 2.98, valid until [DATE]:
+>
+> 1. the records pull request, which I merge;
+> 2. the tag v0.8.0-rc.8 on that commit, created by Claude after the merge;
+> 3. **one** publication of the pipeline image, with the security revalidation before it and the comparison of the packages after it;
+> 4. the read-only AWS checks of the go/no-go, in the session I open;
+> 5. **execution 1, once**, with me available until its audit ends; then its evidence, comparison and independent read-only audit;
+> 6. only if the audit is not clean: `cleanup.yml` for this deployment alone, plan and then execute, under the conditions of D-104.
+>
+> Claude stops at the first condition that fails, including an RDS default of 16.15 or later. Execution 2 needs my specific authorization after the gate of section 5.1. No other attempt, no IAM or infrastructure
+> change, no Cost Explorer query, no watchdog or schedule, no C2 or C3. NOT SHOWN EQUIVALENT stays.
+
+| Changed in the review | Why |
+|---|---|
+| The full commit instead of "X8", and an end date | no ambiguity; an old authorization does not stay open |
+| Who creates the tag | the earlier text did not say, and step 4 left two options |
+| **The contingency cleanup** | it was in the stop rules (5.3) but not in the text. After a failed audit, Claude would have had to wait for a new authorization while resources cost money |
+| The evidence and the independent audit after execution 1 | they are AWS reads too, and were only implied |
+| A fixed cap instead of "or the lower balance" | the cap is part of the commit and cannot be lowered without a new one. The [preliminary bill](billing-2026-12-24.md) does not require it |
+
+**Already done** ([record](rc8-early-simulations.md)): the four simulations on this commit, the pre-pin check and a rehearsal of the records. Steps 1 and 2 of section 5.2 are reduced to the second reading of the bill and one
+repetition of `prepin.py`. In section 6.2 this saves about 10 minutes (estimate).
 
 ## 7. Decisions
 

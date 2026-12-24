@@ -1758,3 +1758,11 @@ Figures are measured unless marked as estimates.
 - Fargate (−3 %) and Step Functions (36 transitions) agree with the evidence. RDS hours, 1.552 against about 2.3 expected, stay an open divergence. S3 requests cannot be checked.
 - Found: `cost/campaign-ledger.json` cannot change between X8 and the end of rc.8 (`tools/release/candidate.py`). The entry is prepared in the [record](../evidence/v0.8.0/billing-2026-12-24.md).
 - Branch `rc8-close-2026-12-23`, for the authorization records pull request; none opened. No AWS operation, tag, publication or campaign. USD 0.00.
+
+## 2026-12-24 — Claude Code (work brought forward for rc.8 and C2, offline)
+
+- Lifecycle runs 51561641544, 51561646042, 51561650409 and 51561655263 on X8, once each: `verify` passed in all. `prepin.py`: may be pinned. Copies with checksums kept outside the repository.
+- Authorization records rehearsed in a throwaway clone; refused only for the missing approval. Draft kept outside the repository.
+- 0.8-101: upstream's public scale runs show that the 20 % memory increase does not carry over to 30x (10.2 to 10.5 GB), and that v3.10.0 is about 22 % slower there. The C2 budget is tighter than designed.
+- 0.8-09: recording and replaying the terminology answers works on one synthetic resource; the validator's own cache and a local server do not.
+- Only documents changed. No AWS operation, tag, publication, code, IAM, Terraform or workflow change. USD 0.00.
