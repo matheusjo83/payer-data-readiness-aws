@@ -68,6 +68,13 @@ class ValidateTest(unittest.TestCase):
                 self.assertRefused(mutate)
         self.assertTrue(D.validate([]))
 
+    def test_the_form_of_the_digest_is_refused_by_its_own_rule(self):
+        """The manifest's comparison refuses these too: each of the two rules has to stand alone."""
+        for digest in ("latest", "sha256:abc"):
+            doc = copy.deepcopy(record())
+            doc["images"]["pipeline"]["digest"] = digest
+            self.assertIn("image pipeline: not a sha256 digest", D.validate(doc))
+
     def test_missing_needed_image(self):
         self.assertTrue(D.validate(record(), ("pipeline", "api")))
 
