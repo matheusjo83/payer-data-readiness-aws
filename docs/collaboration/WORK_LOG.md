@@ -1809,3 +1809,4 @@ Figures are measured unless marked as estimates.
 - Two ways around the gate, found by trying them, and closed: a scanner configuration brought by the change hid every finding (with the real scanners: 1 to 0 and 28 to 0), and a script of the change ran before the judge. No rule was relaxed.
 - Consolidated baseline for the review, with the comparison of the branch's images and `main`'s.
 - No AWS, GCP or Azure operation, tag, publication or ruleset change. USD 0.00.
+- A third way around, found while checking the origin of the judge's tools for the owner: `python3 -m venv` in the trusted `install.sh` imports from the current folder, the pull request's checkout. Reproduced (the planted code ran), corrected with `-I` and by leaving that folder.

@@ -21,6 +21,7 @@ GRYPE_VERSION=0.122.1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TOOLS="$ROOT/.tools"
 BIN="$TOOLS/bin"
+cd "$ROOT"  # the caller may stand in the checkout of a pull request, and `python3 -m` imports from the current folder
 
 case "$(uname -s)_$(uname -m)" in
   Linux_x86_64) GOARCH=amd64 ARCH=x86_64 ;;
@@ -85,7 +86,7 @@ if ! "$BIN/grype" version 2>/dev/null | grep -qE "^Version: +$GRYPE_VERSION$"; t
 fi
 
 if ! cmp -s "$ROOT/tools/security/requirements-lint.txt" "$TOOLS/venv-lint/.installed" 2>/dev/null; then
-  python3 -m venv "$TOOLS/venv-lint"
+  python3 -I -m venv "$TOOLS/venv-lint"
   "$TOOLS/venv-lint/bin/pip" install --quiet --disable-pip-version-check --require-hashes --only-binary=:all: \
     -r "$ROOT/tools/security/requirements-lint.txt"
   ln -sf "$TOOLS/venv-lint/bin/ruff" "$TOOLS/venv-lint/bin/zizmor" "$BIN/"

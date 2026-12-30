@@ -447,6 +447,19 @@ class WorkflowTest(unittest.TestCase):
         self.assertNotIn("secrets.", j)
         self.assertEqual(re.findall(r"^      ([a-z-]+: \w+)", j[j.index("permissions:"):j.index("steps:")], re.MULTILINE), ["contents: read", "pull-requests: read"])
 
+    def test_no_trusted_script_imports_from_the_pull_request(self):
+        """`python3 -m` and `-c` import from the current folder, here the pull request: a planted venv/__main__.py ran
+        inside main's own install.sh, before the comparison (reproduced on 2026-12-30)."""
+        found = 0
+        for name in ("tools/security/install.sh", "tools/upstream/fetch.sh"):
+            text = (ROOT / name).read_text()
+            for call in re.findall(r"^[^#\n]*?\bpython3? +(-.*)$", text, re.MULTILINE):
+                found += 1
+                self.assertRegex(call, r"^-I ", name)
+        self.assertEqual(found, 2)
+        self.assertIn('\ncd "$ROOT"', (ROOT / "tools/security/install.sh").read_text())
+        self.assertNotRegex(self.job("security"), r"python3? +-")
+
     def test_no_way_around_a_failure(self):
         for name in ("ci", "images", "k6", "release", "campaign"):
             self.assertNotIn("continue-on-error", (ROOT / f".github/workflows/{name}.yml").read_text(), name)
