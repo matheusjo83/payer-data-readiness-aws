@@ -10,6 +10,7 @@
       "d126-controls-changed-quietly",
       "d126-databases-not-compared",
       "d126-evidence-not-hashed",
+      "d126-grype-refuses-the-configuration",
       "d126-grype-runs-in-the-repository",
       "d126-incomplete-inventory-merged",
       "d126-installer-imports-from-the-change",
@@ -20,6 +21,7 @@
       "d126-operation-called-clear",
       "d126-operation-on-another-commit",
       "d126-osv-canary-ignored",
+      "d126-paths-after-the-options",
       "d126-pull-request-run-counts",
       "d126-release-signature-not-asked",
       "d126-release-with-other-images",
@@ -73,7 +75,8 @@
       "tests.test_security_integration.WorkflowTest.test_nothing_of_the_pull_request_runs",
       "tests.test_security_integration.WorkflowTest.test_the_full_gate_is_not_the_differential_one",
       "tests.test_security_integration.WorkflowTest.test_the_judge_is_mains",
-      "tests.test_security_scan.SourcesTest.test_a_configuration_in_the_folder_is_not_read"
+      "tests.test_security_scan.SourcesTest.test_a_configuration_in_the_folder_is_not_read",
+      "tests.test_security_scan.SourcesTest.test_the_paths_come_after_the_options"
     ]
   },
   "retired": []

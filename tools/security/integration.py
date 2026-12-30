@@ -372,7 +372,7 @@ def main(argv=None) -> int:
     ap.add_argument("--number", type=int)
     ap.add_argument("--head-sha", default="")
     ap.add_argument("--decision", default="")
-    a = ap.parse_args(argv)
+    a = ap.parse_intermixed_args(argv)  # as in scan.py
     a.out.mkdir(parents=True, exist_ok=True)
     now, head = dt.datetime.now(dt.UTC), a.head.resolve()
     try:

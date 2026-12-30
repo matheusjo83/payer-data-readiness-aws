@@ -1810,3 +1810,4 @@ Figures are measured unless marked as estimates.
 - Consolidated baseline for the review, with the comparison of the branch's images and `main`'s.
 - No AWS, GCP or Azure operation, tag, publication or ruleset change. USD 0.00.
 - A third way around, found while checking the origin of the judge's tools for the owner: `python3 -m venv` in the trusted `install.sh` imports from the current folder, the pull request's checkout. Reproduced (the planted code ran), corrected with `-I` and by leaving that folder.
+- Two regressions of this same change, hidden behind the red of `k6` that was already known: Grype refused the empty configuration (its name had no extension), and Python 3.12 refused the paths after the options. Both failed closed. Corrected and run with the real scanners.

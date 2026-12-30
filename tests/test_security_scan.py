@@ -193,7 +193,7 @@ class SourcesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             top = Path(tmp)
             (top / ".grype.yaml").write_text("ignore: []\n")
-            (top / "grype").write_text('#!/bin/sh\n[ -z "$(ls -A . | grep -v none)" ] && [ "$1" = -c ] && [ ! -s "$2" ] && echo "{\\"ok\\": 1}" || echo "{}"\n')
+            (top / "grype").write_text('#!/bin/sh\n[ -z "$(ls -A . | grep -v none)" ] && [ "$1" = -c ] && [ ! -s "$2" ] && [ "${2%.yaml}" != "$2" ] && echo "{\\"ok\\": 1}" || echo "{}"\n')
             (top / "grype").chmod(0o755)
             before = os.getcwd()
             self.addCleanup(os.chdir, before)
@@ -201,6 +201,13 @@ class SourcesTest(unittest.TestCase):
             with mock.patch.dict(os.environ, {"PATH": f"{top}:{os.environ['PATH']}"}):
                 self.assertEqual(scan.grype(Path("x.json")), {"ok": 1})
             os.chdir(before)
+
+    def test_the_paths_come_after_the_options(self):
+        """As the workflows write them. Python 3.12, the version of the runners, refused it with parse_args."""
+        for tool in ("scan", "integration"):
+            text = (Path(scan.__file__).parent / f"{tool}.py").read_text()
+            self.assertIn("ap.parse_intermixed_args(argv)", text)
+            self.assertNotIn("ap.parse_args(", text)
 
     def test_a_missed_canary_fails(self):
         names = [c["name"] for c in json.loads(S.CANARIES.read_text())["components"]]

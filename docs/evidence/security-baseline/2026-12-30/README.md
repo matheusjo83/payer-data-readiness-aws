@@ -89,7 +89,17 @@ The images were scanned on the branch, so this had to be shown. The packages of 
 
 `dashboard` takes the newest indirect dependencies at each build, and has no occurrence in the baseline. The Synthea JAR is the same file, by SHA-256, and the slot check package has the same two pins. The vulnerable requirements were read from `main` itself.
 
-**Limit:** files inside packages were compared by package and version, not byte by byte, because `main`'s run kept no hash of each file. `main`'s images were not scanned with this gate; they also hold the parser that the change removes.
+Relation of the commits: `cd82476` descends from `d4efbfe` (`main`) and belongs to the change. Where each group of occurrences comes from:
+
+| Occurrences | Where | Why it is in `main` too |
+|---|---|---|
+| 2 | requirements | read from `main` itself; the same two pins in the change |
+| 2 | pipeline packages | `main`'s own SBOMs, scanned again with the same scanner and database: the same blocking findings on both architectures |
+| 49 | inside `pyarrow` 25.0.1, `duckdb` 1.5.6, `cryptography` 50.0.2 and `psycopg-binary` 3.3.6 (images and slot check) | the same versions in `main`; PyPI does not let a published file be replaced |
+| 56 | DuckDB extensions `aws`, `httpfs`, `postgres_scanner` | compared by SHA-256: the branch's files are the ones that DuckDB's server has published since 2026-09-27, before `main`'s build of 2026-12-23 |
+| 17 | Synthea JAR | the same file, by SHA-256 |
+
+**Limits:** for the packages, "the same version" stands for "the same file": `main`'s run kept no hash of each file, so the 49 rest on the package index and not on a comparison of bytes. The build downloads the DuckDB extensions without a fixed hash, in `main` as in the change: a later build could get other files, and only the `images` workflow would show it. `main`'s images were not scanned inside their files with this gate; they also hold the parser that the change removes.
 
 ## No operational exception
 

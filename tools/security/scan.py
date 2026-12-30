@@ -301,7 +301,7 @@ def run(cmd: list[str], env: dict | None = None) -> dict:
     """Run a scanner in an empty folder. Both read a configuration, which can ignore findings, from the folder they run in
     or from the one of the scanned file: a change could bring one. Their caller names an empty configuration instead."""
     with tempfile.TemporaryDirectory() as empty:
-        config = Path(empty) / "none"
+        config = Path(empty) / "none.yaml"  # Grype refuses a name without a known extension
         config.touch()
         r = subprocess.run([str(config) if c is NO_CONFIG else c for c in cmd], capture_output=True, text=True, env=env, cwd=empty)
     if r.returncode not in (0, 1):  # both scanners exit 1 when they find something
@@ -395,7 +395,7 @@ def main(argv=None) -> int:
     ap.add_argument("--kev", type=Path, required=True, help="the snapshot fetched by sources.py kev")
     ap.add_argument("--arch", choices=["amd64", "arm64", "any"], default="any")
     ap.add_argument("--name", help="artifact: its name in the report and in the exceptions")
-    args = ap.parse_args(argv)
+    args = ap.parse_intermixed_args(argv)  # the paths come after the options: refused by parse_args before Python 3.13
     args.out.mkdir(parents=True, exist_ok=True)
     label = args.kind if args.kind != "artifact" else f"artifact-{args.name}"
     try:
