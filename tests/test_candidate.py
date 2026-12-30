@@ -13,8 +13,10 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
 
-from tools.lifecycle import image_digests as D
+import digest_records
+
 from tools.lifecycle import preflight
 from tools.release import candidate as C
 from tools.release import gate
@@ -22,6 +24,7 @@ from tools.release import gate
 UP = {"version": "v3.9.0", "commit": "7" * 40}
 LOCK = json.dumps({"pinned": {"tag": "v3.9.0", "commit": "7" * 40}})
 PIN = "c" * 40
+INPUTS = json.dumps({"files": {"terminology/x.zip": {"sha256": "1" * 64}}})  # nothing disabled
 CAND = {"version": "v0.8.0-rc.1", "release": "v0.8.0", "kind": "experimental", "status": "authorized",
         "campaigns": ["C1-smoke"], "commit": PIN, "required_tests": ["ci-green", "security-scans"],
         "max_authorized_aws_spend_usd": 3, "recorded_aws_spend_usd": 0,
@@ -49,16 +52,20 @@ class FakeGitHub:
         return [{"name": n, "conclusion": self.conclusion} for n in ("checks", "security")]
 
 
+def committed(_commit, path):
+    return {"upstream.lock": LOCK, C.CAMPAIGN_INPUTS: INPUTS}.get(path)
+
+
 def gates_with(**change) -> dict:
     g = copy.deepcopy(GATES)
     g["candidates"][0].update(change)
     return g
 
 
-def run(gates=None, commit=PIN, campaign="C1-smoke", approvals=APPROVED, gh=None, images=None, tag=None):
-    with mock.patch.object(gate, "file_at", lambda c, p: LOCK if p == "upstream.lock" else None):
+def run(gates=None, commit=PIN, campaign="C1-smoke", approvals=APPROVED, gh=None, images=None, tag=None, verify=lambda doc: []):
+    with mock.patch.object(gate, "file_at", committed):
         return C.check("v0.8.0-rc.1", commit, campaign, gh or FakeGitHub(), gates or GATES, REQ, approvals,
-                       {"v0.7.0"}, images=images, model=MODEL, tag_of=lambda t: tag)
+                       {"v0.7.0"}, images=images, model=MODEL, tag_of=lambda t: tag, verify_images=verify)
 
 
 def failed(out) -> dict:
@@ -74,7 +81,7 @@ class NeverAReleaseTest(unittest.TestCase):
 
     def test_the_final_release_still_needs_its_evidence(self):
         # an authorized candidate changes nothing for v0.8.0 itself
-        with mock.patch.object(gate, "file_at", lambda c, p: LOCK if p == "upstream.lock" else None):
+        with mock.patch.object(gate, "file_at", committed):
             out = gate.check("v0.8.0", PIN, None, GATES, {}, APPROVED, {"v0.7.0"})
         self.assertFalse(out["ok"])
         self.assertIn("release not blocked", failed(out))
@@ -308,13 +315,28 @@ class FullCheckTest(unittest.TestCase):
         self.assertIn("release not yet released", failed(run(gates=g)))
 
     def test_images_are_tied_to_the_candidate_and_its_commit(self):
-        rec = {"schema": D.SCHEMA, "release": "v0.8.0-rc.1", "commit": PIN, "images": {"pipeline": {
-            "repository": "pdr-images/pipeline", "digest": "sha256:" + "a" * 64, "tag": "v0.8.0-rc.1",
-            "scan": {"status": "COMPLETE", "critical": 0}, "sbom_sha256": "b" * 64, "provenance": "attested"}}}
+        rec = digest_records.record("v0.8.0-rc.1", PIN)
         self.assertTrue(run(images=rec)["ok"])
         for change in ({"commit": "d" * 40}, {"release": "v0.8.0-rc.2"}, {"release": "v0.8.0"}):
             bad = dict(copy.deepcopy(rec), **change)
             self.assertIn("image digests", failed(run(images=bad)), change)
+
+    def test_the_provenance_is_asked_again_of_the_verifier(self):
+        """0.8-110: a consistent record that the verifier refuses is refused, and a refused record is not asked about."""
+        rec, asked = digest_records.record("v0.8.0-rc.1", PIN), []
+        self.assertIn("image provenance", failed(run(images=rec, verify=lambda doc: ["provenance: no attestation"])))
+        rec["images"]["pipeline"]["architecture"] = "arm64"
+        out = failed(run(images=rec, verify=lambda doc: asked.append(doc) or []))
+        self.assertEqual((set(out), asked), ({"image digests", "image provenance"}, []))
+
+    def test_a_disabled_input_refuses_the_campaign_not_the_publication(self):
+        """D-125: the Synthea JAR may not run in operation while it is not approved in security."""
+        real = (ROOT / C.CAMPAIGN_INPUTS).read_text()
+        for name, lock in {"the repository's inputs": real, "unreadable": "{", "missing": None}.items():
+            with self.subTest(name), mock.patch(f"{__name__}.INPUTS", lock):
+                self.assertIn("operational artifacts", failed(run()))
+                self.assertTrue(run(campaign=None)["ok"])
+        self.assertIn("synthea", C.disabled_inputs(real)[0])
 
 
 class WorkflowTest(unittest.TestCase):

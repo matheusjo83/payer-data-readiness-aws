@@ -134,5 +134,17 @@ class TreeTest(unittest.TestCase):
                          + check_repo.check_sensitive(files) + check_repo.check_guards(files), [])
 
 
+
+class DeadTestsTest(unittest.TestCase):
+    def test_no_test_is_written_inside_the_main_block(self):
+        """Two suites had tests indented under `if __name__ == "__main__"`: they never ran (found in D-125)."""
+        import ast
+        for path in sorted((ROOT / "tests").rglob("test_*.py")):
+            for node in ast.parse(path.read_text()).body:
+                if isinstance(node, ast.If) and "__main__" in ast.dump(node.test):
+                    inside = [n.name for n in ast.walk(node) if isinstance(n, ast.FunctionDef)]
+                    self.assertEqual(inside, [], path.name)
+
+
 if __name__ == "__main__":
     unittest.main()

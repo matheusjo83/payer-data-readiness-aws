@@ -58,9 +58,6 @@ class ImagesTest(unittest.TestCase):
             self.assertTrue(users and users[-1].split()[1] not in ("0", "root"), dockerfile)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_pipeline_python_packages_are_all_fixed(self):
         """0.8-106 (D-120): exact versions only, the adapters' own pins repeated, and a build that refuses
         any package that is missing, extra or at another version."""
@@ -76,6 +73,24 @@ if __name__ == "__main__":
             if line and not line.startswith("#"):
                 self.assertIn(line, lines)
         install = next(l for l in (folder / "Dockerfile").read_text().replace("\\\n", " ").splitlines() if "pip install" in l)
-        self.assertIn("-c /tmp/constraints.txt", install)
-        self.assertIn("pip check", install)
+        self.assertIn("--no-deps", install)
+        self.assertIn("-r /tmp/constraints.txt", install)
+        self.assertIn("pip check > /tmp/check.txt", install)
+        self.assertIn("which is not installed.\" | diff - /tmp/check.txt", install)
         self.assertIn("grep -v '^#' /tmp/constraints.txt | diff - /tmp/installed.txt", install)
+
+    def test_dbt_experimental_parser_is_left_out(self):
+        """D-125: the native program is not listed, the build accepts only its absence, and the smoke test looks for it."""
+        folder = ROOT / "images" / "pipeline"
+        self.assertNotIn("experimental-parser", (folder / "constraints.txt").read_text())
+        dbt = next(l for l in (folder / "constraints.txt").read_text().splitlines() if l.startswith("dbt-core=="))
+        self.assertIn(f"dbt-core {dbt.split('==')[1]} requires dbt-core-experimental-parser, which is not installed.",
+                      (folder / "Dockerfile").read_text())
+        self.assertIn("! command -v dbt-core-experimental-parser", (ROOT / "images" / "smoke.sh").read_text())
+        for path in [*(ROOT / "adapters").rglob("*"), *(ROOT / "patches").rglob("*"), *(ROOT / "infra").rglob("*.tf")]:
+            if path.is_file() and "__pycache__" not in path.parts:
+                self.assertNotRegex(path.read_text(errors="replace"), r"(?i)use[-_]v2[-_]parser", path)
+
+
+if __name__ == "__main__":
+    unittest.main()

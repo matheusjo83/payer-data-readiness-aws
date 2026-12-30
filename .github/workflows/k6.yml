@@ -85,10 +85,14 @@ jobs:
           mkdir -p out
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$SYFT" "docker:$K6_IMAGE" -o spdx-json > "out/k6-$IMAGE.spdx.json"
           docker image inspect "$K6_IMAGE" --format '{{.Id}}' | tee out/image-id.txt
-      - name: Grype (no unwaived Critical, no expired waiver; D-37)
+      - name: Security gate on the SBOM (document 29)
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
           tools/security/install.sh
-          PATH="$PWD/.tools/bin:$PATH" python3 tools/security/scan.py images --out out/scan out/k6-*.spdx.json
+          export PATH="$PWD/.tools/bin:$PATH"
+          python3 tools/security/sources.py kev --out out/kev.json
+          python3 tools/security/scan.py images --kev out/kev.json --arch "$ARCH" --out out/scan out/k6-*.spdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:

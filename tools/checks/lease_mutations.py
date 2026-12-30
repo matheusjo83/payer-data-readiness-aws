@@ -259,7 +259,7 @@ MUTATIONS += [
     Mutation("digests-tag-accepted", IMAGE_DIGESTS, 'DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")',
              'DIGEST = re.compile(r"^.+$")', DIGEST_TESTS),
     Mutation("digests-critical-accepted", IMAGE_DIGESTS, 'or scan.get("critical") != 0:', ":", DIGEST_TESTS),
-    Mutation("digests-provenance-optional", IMAGE_DIGESTS, 'if img.get("provenance") != "attested":', "if False:",
+    Mutation("digests-provenance-optional", IMAGE_DIGESTS, "attestation.differences(said if isinstance(said, dict) else {}, want)", "()",
              DIGEST_TESTS),
     Mutation("digests-campaign-repository-accepted", IMAGE_DIGESTS,
              'if img.get("repository") != f"pdr-images/{name}":', "if False:", DIGEST_TESTS),
@@ -581,6 +581,35 @@ MUTATIONS += [
     Mutation("roles-left-ignored-by-campaign-destroy", CAMPAIGN,
              '    audit = {**audit, "residual": audit["residual"] + roles, "roles_left": roles}\n',
              '    audit = {**audit, "roles_left": roles}\n', ROLES_LEFT_CAMPAIGN, moto=True),
+]
+
+# D-125 (0.8-109, 0.8-110): what the security gate refuses, and who signed what is deployed.
+EXCEPTIONS, SCAN, SOURCES = "tools/security/exceptions.py", "tools/security/scan.py", "tools/security/sources.py"
+OBSERVE, ATTESTATION, CANDIDATE = "tools/security/observe.py", "tools/release/attestation.py", "tools/release/candidate.py"
+GATE_TESTS = ("tests.test_security_scan",)
+MUTATIONS += [
+    Mutation("d125-kev-ignored", SCAN, 'if not (f["exploited"] or blocking(f)):', "if not blocking(f):", GATE_TESTS),
+    Mutation("d125-unknown-severity-passes", SCAN, '("Negligible", "Low", "Medium", "High")', '("Negligible", "Low", "Medium", "High", "Unknown")', GATE_TESTS),
+    Mutation("d125-failed-scan-passes", SCAN, "not (blocked or bad or failures)", "not (blocked or bad)", GATE_TESTS),
+    Mutation("d125-library-without-version-passes", SCAN, "    return [{**c, \"files\": sorted(c[\"files\"])", "    gaps = []\n    return [{**c, \"files\": sorted(c[\"files\"])", GATE_TESTS),
+    Mutation("d125-unexplained-code-passes", SCAN, "    if silent:\n", "    if False:\n", GATE_TESTS),
+    Mutation("d125-silent-database-passes", SCAN, "gaps += without_data(", "_ = without_data(", GATE_TESTS),
+    Mutation("d125-database-swapped", SCAN, 'if S.database(raw, now) != asked["scanner"]:', "if False:", GATE_TESTS),
+    Mutation("d125-canary-ignored", SOURCES, "if not expected or missing:", "if not expected:", GATE_TESTS),
+    Mutation("d125-old-sources-accepted", SOURCES, "if age > MAX_AGE:", "if False:", GATE_TESTS),
+    Mutation("d125-kev-file-changed", SOURCES, 'if hashlib.sha256(data).hexdigest() != said["sha256"]:', "if False:", GATE_TESTS),
+    Mutation("d125-risk-accepted-in-operation", EXCEPTIONS, "if context == OPERATION and", "if False and", GATE_TESTS),
+    Mutation("d125-exception-without-limit", EXCEPTIONS, "if expires - approved > VALIDITY:", "if False:", GATE_TESTS),
+    Mutation("d125-exception-survives-kev", EXCEPTIONS, 'if finding.get("exploited") and', "if False and", GATE_TESTS),
+    Mutation("d125-replaced-file-hidden", OBSERVE, 'if debian.get(_bare(p)) == md5.get(p, "")', "if _bare(p) in debian", GATE_TESTS),
+    Mutation("d125-certificate-not-compared", ATTESTATION, "return best, differences(best, want)", "return best, []", ("tests.test_attestation",)),
+    Mutation("d125-verifier-refusal-ignored", ATTESTATION, "if r.returncode:", "if False:", ("tests.test_attestation",)),
+    Mutation("d125-manifest-not-the-digest", IMAGE_DIGESTS, 'if not isinstance(manifest, str) or f"sha256:', 'if False and f"sha256:', DIGEST_TESTS),
+    Mutation("d125-architecture-not-checked", IMAGE_DIGESTS, 'if img.get("architecture") not in architectures:', "if False:", DIGEST_TESTS),
+    Mutation("d125-provenance-not-asked-again", CANDIDATE, '(verify_images or attestation.check_record)(images)', "[]", ("tests.test_candidate.FullCheckTest",)),
+    Mutation("d125-disabled-input-admitted", CANDIDATE, 'add("operational artifacts", not bad,', 'add("operational artifacts", True,', ("tests.test_candidate.FullCheckTest",)),
+    Mutation("d125-log-cut-before-sanitizing", CAMPAIGN, "    text = Sanitizer(publication.live_values()).text(text)\n    if len(text) <= limit:\n        return text\n",
+             "    text = Sanitizer(publication.live_values()).text(text[-limit:])\n    if len(text) <= limit:\n        return text\n", ("tests.test_campaign.PureTest",)),
 ]
 
 

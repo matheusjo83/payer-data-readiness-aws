@@ -1788,3 +1788,10 @@ Figures are measured unless marked as estimates.
   that were already on GitHub in `rc8-close-2026-12-23`, brought as files.
 - New test: rc.8 is refused for a campaign and for publication, also with a forged approval row, tag and commit.
 - No AWS, GCP or Azure operation, tag, publication or candidate. USD 0.00.
+
+## 2026-12-30 — Claude Code (D-125, pull request 2: security gate, offline)
+
+- Branch `security-gate-d125`, on top of pull request 1. [Document 29](../29-security-gate.md): inventory of what is inside the files, KEV over all of it, fail closed on Unknown and on empty answers, exceptions checked by a program, provenance verified before the release tag and before a campaign, x86-64 only in operation, the Synthea JAR disabled in campaigns.
+- Planted defects: 33 tests of the gate, 5 of the provenance, 21 new mutations, all detected. Two suites had tests that never ran; corrected.
+- The gate refuses the current baseline (PyArrow and DuckDB, CVE-2026-111497, in KEV). The active `publish.yml` was removed: its template changed.
+- Not run here: the image build (no `buildx` on this machine) and a real attestation. No AWS, GCP or Azure operation, tag or publication. USD 0.00.

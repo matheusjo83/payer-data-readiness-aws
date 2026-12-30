@@ -33,12 +33,17 @@ ENV JAVA_HOME=/opt/java/openjdk \
 
 # Upstream's pinned requirements, then the adapters' only addition (boto3, pinned). Their indirect
 # dependencies come from constraints.txt (0.8-106): without it pip takes the newest ones allowed. A
-# package that is missing, extra or at another version fails the build.
+# package that is missing, extra or at another version fails the build. --no-deps: nothing outside that
+# list is even downloaded. One dependency that dbt-core declares is left out on purpose (D-125):
+# dbt-core-experimental-parser, a native program of 174 MB with its own Rust libraries, used only with
+# --use-v2-parser. `pip check` must report exactly that and nothing else.
 COPY --from=upstream requirements.txt /tmp/upstream-requirements.txt
 COPY images/pipeline/requirements.txt /tmp/adapter-requirements.txt
 COPY images/pipeline/constraints.txt /tmp/constraints.txt
-RUN pip install --no-cache-dir -r /tmp/upstream-requirements.txt -r /tmp/adapter-requirements.txt -c /tmp/constraints.txt \
-    && pip check \
+RUN pip install --no-cache-dir --no-deps -r /tmp/upstream-requirements.txt -r /tmp/adapter-requirements.txt -r /tmp/constraints.txt \
+    && { pip check > /tmp/check.txt || true; } \
+    && echo "dbt-core 1.12.5 requires dbt-core-experimental-parser, which is not installed." | diff - /tmp/check.txt \
+    && rm /tmp/check.txt \
     && pip list --format=freeze --exclude pip > /tmp/installed.txt \
     && grep -v '^#' /tmp/constraints.txt | diff - /tmp/installed.txt \
     && rm /tmp/installed.txt

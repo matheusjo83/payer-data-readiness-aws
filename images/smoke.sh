@@ -19,6 +19,8 @@ check "pipeline: upstream at the pinned commit with 2 listed patches" 0 $P sh -c
   "grep -q ' $COMMIT\$' /opt/upstream/UPSTREAM && test \$(wc -l < /opt/upstream/PATCHES) = 2 && test -f /opt/upstream/Makefile && test -f /opt/upstream/scripts/scale_benchmark.py"
 check "pipeline: Python packages import" 0 $P python -c \
   "import duckdb, dbt.version, splink, psycopg, pyarrow, jwt, cryptography, boto3, yaml, jinja2; assert duckdb.__version__ == '1.5.6'"
+check "pipeline: dbt's experimental parser is not in the image (D-125)" 0 $P sh -c \
+  '! command -v dbt-core-experimental-parser && ! python -c "import importlib.metadata as m; m.version(\"dbt-core-experimental-parser\")" 2> /dev/null && dbt --version > /dev/null'
 check "pipeline: DuckDB extensions load offline" 0 $P python -c \
   "import duckdb; c = duckdb.connect(); c.execute('SET autoinstall_known_extensions = false'); [c.execute(f'LOAD {e}') for e in ('ducklake', 'postgres', 'httpfs', 'aws')]"
 # Upstream v3.10.0 (Phase 12): its own offline fixtures of the FHIR reference contract, audit and history.

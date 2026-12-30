@@ -12,21 +12,23 @@
 # candidate's code. The digest record names the code's commit and, apart, the executing run. Two jobs:
 #   build    no cloud credentials, no OIDC token: build at the release commit (bases pinned by
 #            digest in upstream.lock), rebuild without cache and require the same image ID
-#            (reproducibility), smoke test offline, SBOM (syft pinned by digest), Grype gate, and
-#            an archive whose SHA-256 the next job verifies.
+#            (reproducibility), smoke test offline, SBOM (syft pinned by digest), the security gate
+#            on the SBOM and on the files themselves (document 29), and an archive whose SHA-256 the
+#            next job verifies. Only an architecture enabled for operation (D-125).
 #   publish  environment aws-publish (required reviewer: the owner; manual approval), role
 #            pdr-github-publish, the only role allowed to push (shared deny
 #            DenyImagePushExceptPublish). It verifies the archive and the image ID, then:
 #              - idempotent: if the release tag already exists, nothing is pushed; the existing
 #                image must be the one built here, or the run fails;
 #              - immutable: the push uses a candidate tag (c-<commit>-<run>; it expires after 14
-#                days), the registry's scan on push must complete without Critical findings, and
-#                only then is the release tag added to the same digest;
+#                days) and the registry's scan on push must complete without Critical findings;
 #              - the registry's configuration digest must equal the verified image ID;
 #              - provenance: a GitHub build provenance attestation of the digest (subject named
-#                pdr-images/<image>, without the registry host, so no account appears in it).
-#            Evidence: digests.json (schema pdr-image-digests/1; repository and digest only, no
-#            account or host), SBOM, scans, archive hash. Everything passes
+#                pdr-images/<image>, without the registry host, so no account appears in it), whose
+#                signature and certificate are then verified (tools/release/attestation.py, 0.8-110);
+#              - only after all of that is the release tag added to the same digest.
+#            Evidence: digests.json (schema pdr-image-digests/2; repository, digest, manifest and what
+#            the certificate says; no account or host), SBOM, scans, archive hash. Everything passes
 #            tools/security/sanitize.py before upload.
 # Digests reach a campaign only through a reviewed pull request that copies the evidence's
 # digests.json to images/digests.json; tools/lifecycle/campaign.py validates it before any deploy
@@ -112,6 +114,11 @@ jobs:
           images/build.sh "$IMAGE"
           second="$(docker image inspect --format '{{.Id}}' "pdr-$IMAGE:local")"
           [[ "$first" == "$second" ]] || { echo "not reproducible: $first then $second"; exit 1; }
+      - name: Architecture (only what is enabled for operation; D-125)
+        run: |
+          set -euo pipefail
+          docker image inspect --format '{{.Architecture}}' "pdr-$IMAGE:local" > out/architecture
+          python3 -c 'import json,sys; a=open("out/architecture").read().strip(); sys.exit(0 if a in json.load(open("tools/security/operational.json"))["architectures"] else f"{a}: not enabled for operation")'
       - name: SBOM (syft pinned by digest)
         env:
           SYFT: anchore/syft:v1.33.0@sha256:f94e5d9fce1f2278491a8e3a63bd5f6ddb81fdfdbb8bf7a1637565c1d5344357
@@ -119,10 +126,20 @@ jobs:
           mkdir -p out
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$SYFT" \
             "docker:pdr-$IMAGE:local" -o spdx-json > "out/pdr-$IMAGE.spdx.json"
-      - name: Grype on the SBOM (no unwaived Critical, no expired waiver; D-37)
+      - name: Security gate on the SBOM and on the files (document 29)
         run: |
+          set -euo pipefail
           tools/security/install.sh
-          PATH="$PWD/.tools/bin:$PATH" python3 tools/security/scan.py images --out out/scan "out/pdr-$IMAGE.spdx.json"
+          export PATH="$PWD/.tools/bin:$PATH"
+          python3 tools/security/sources.py kev --out out/kev.json
+          failed=0
+          python3 tools/security/scan.py images --kev out/kev.json --arch amd64 --out out/scan "out/pdr-$IMAGE.spdx.json" || failed=1
+          container="$(docker create "pdr-$IMAGE:local")"
+          docker export "$container" -o "$RUNNER_TEMP/files.tar"
+          docker rm "$container" > /dev/null
+          python3 tools/security/scan.py artifact --name "$IMAGE-files" --kev out/kev.json --arch amd64 --out out/scan "$RUNNER_TEMP/files.tar" || failed=1
+          rm "$RUNNER_TEMP/files.tar"
+          exit "$failed"
       - name: Archive and its hash
         id: archive
         run: |
@@ -174,7 +191,7 @@ jobs:
           mask-aws-account-id: true
           role-duration-seconds: 1800
           role-session-name: pdr-publish-${{ github.run_id }}
-      - name: Push (idempotent, immutable), scan gate, release tag
+      - name: Push (idempotent, immutable) and scan gate, without the release tag
         id: push
         env:
           WANT_ID: ${{ needs.build.outputs.image_id }}
@@ -204,7 +221,10 @@ jobs:
           fi
           # The registry's image must be the verified build: its configuration digest (Docker's
           # image ID with the classic store) or, with the containerd store, its manifest digest.
-          config="$(manifest_of "$digest" | python3 -c 'import json,sys; print(json.load(sys.stdin)["config"]["digest"])')"
+          # The digest is the SHA-256 of the manifest's bytes: they are what the attestation is verified on.
+          printf '%s' "$(manifest_of "$digest")" > out/manifest.json
+          echo "${digest#sha256:}  out/manifest.json" | sha256sum --check --strict
+          config="$(python3 -c 'import json; print(json.load(open("out/manifest.json"))["config"]["digest"])')"
           [[ "$config" == "$WANT_ID" || "$digest" == "$WANT_ID" ]] || { echo "registry image differs from the build"; exit 1; }
           # ADR 0014 D3 (0.8-45): a bounded wait (300 s, backoff 5/10/20/30 s) for the expected
           # transient states only; any other answer fails here. Critical findings are checked below.
@@ -214,11 +234,6 @@ jobs:
             --query '{status: imageScanStatus.status, counts: imageScanFindings.findingSeverityCounts}' > out/ecr-scan.json
           critical="$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1]))["counts"] or {}).get("CRITICAL", 0))' out/ecr-scan.json)"
           [[ "$critical" == 0 ]] || { echo "registry scan: $critical Critical finding(s); the release tag is not added"; exit 1; }
-          if [[ "$state" == pushed ]]; then
-            aws ecr put-image --repository-name "$repo" --image-tag "$RELEASE" --image-digest "$digest" \
-              --image-manifest "$(manifest_of "$digest")" > /dev/null
-            [[ "$(digest_of "$RELEASE")" == "$digest" ]] || { echo "release tag not on the digest"; exit 1; }
-          fi
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "state=$state" >> "$GITHUB_OUTPUT"
       - name: Provenance (subject without the registry host)
@@ -229,16 +244,35 @@ jobs:
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: false
           create-storage-record: false
+      - name: Verify the provenance (signature, certificate, workflow, commit, run, digest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/release/attestation.py --manifest out/manifest.json --revision "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --out out/provenance.json
+      - name: Release tag (only on a scanned digest with a verified provenance)
+        if: steps.push.outputs.state == 'pushed'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          repo="pdr-images/$IMAGE"
+          aws ecr put-image --repository-name "$repo" --image-tag "$RELEASE" --image-digest "$DIGEST" \
+            --image-manifest "$(cat out/manifest.json)" > /dev/null
+          tagged="$(aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=$RELEASE" \
+                      --query 'imageDetails[0].imageDigest' --output text)"
+          [[ "$tagged" == "$DIGEST" ]] || { echo "release tag not on the digest"; exit 1; }
       - name: Evidence (digest record without account or host)
         if: always()
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
           STATE: ${{ steps.push.outputs.state }}
-          ATTESTED: ${{ steps.attest.outcome }}
           CODE_COMMIT: ${{ needs.build.outputs.code_commit }}
         run: |
           set -euo pipefail
           mkdir -p publish
+          ARCHITECTURE="$(docker image inspect --format '{{.Architecture}}' "pdr-$IMAGE:local")"
+          export ARCHITECTURE
           python3 - <<'PY'
           import json, os, pathlib
           out = pathlib.Path("out")
@@ -246,7 +280,7 @@ jobs:
           counts = scan.get("counts") or {}
           image = os.environ["IMAGE"]
           # ADR 0011: the code's commit (the candidate's tag), and the executing run apart
-          record = {"schema": "pdr-image-digests/1", "release": os.environ["RELEASE"], "commit": os.environ["CODE_COMMIT"],
+          record = {"schema": "pdr-image-digests/2", "release": os.environ["RELEASE"], "commit": os.environ["CODE_COMMIT"],
                     "run_id": os.environ["GITHUB_RUN_ID"], "state": os.environ.get("STATE", ""),
                     "executor": {"commit": os.environ["GITHUB_SHA"], "workflow_ref": os.environ.get("GITHUB_WORKFLOW_REF", ""),
                                  "workflow_sha": os.environ.get("GITHUB_WORKFLOW_SHA", "")}, "images": {image: {
@@ -255,7 +289,10 @@ jobs:
                                  "high": counts.get("HIGH", 0)},
                         "sbom_sha256": (out / "sbom.sha256").read_text().strip(),
                         "archive_sha256": (out / "image.tar.sha256").read_text().strip(),
-                        "provenance": "attested" if os.environ.get("ATTESTED") == "success" else "missing"}}}
+                        "architecture": os.environ["ARCHITECTURE"],
+                        "manifest": (out / "manifest.json").read_text() if (out / "manifest.json").exists() else None,
+                        # what the verified certificate says, never that a step succeeded
+                        "provenance": json.loads((out / "provenance.json").read_text()) if (out / "provenance.json").exists() else None}}}
           pathlib.Path("publish/digests.json").write_text(json.dumps(record, indent=2) + "\n")
           PY
           cp out/pdr-*.spdx.json publish/ && cp -r out/scan publish/ 2>/dev/null || true

@@ -1,7 +1,11 @@
 # Images (AWS v0.3.0, 0.3-01, 0.3-11): build, smoke-test and describe the four images on amd64
 # and arm64, natively on GitHub-hosted runners. No registry push, no cloud credentials, no AWS
 # calls. Artifacts per architecture: image IDs, SBOMs (SPDX JSON, syft pinned by digest), and
-# the Grype scan of each SBOM (v0.4.0, D-37).
+# the security gate of document 29: the Grype scan of each SBOM (D-37), and the inventory of what is
+# inside the files themselves (images used in operation, the Synthea JAR, the slot check package).
+#
+# Known state (D-123, D-125): this gate refuses the current baseline, for real findings. It stays red until the
+# original project's corrected baseline is adopted; nothing here is relaxed to make it pass.
 name: images
 
 on:
@@ -27,7 +31,7 @@ permissions:
 
 concurrency:
   group: images-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}  # a commit of main keeps its own result
 
 jobs:
   build:
@@ -76,10 +80,39 @@ jobs:
           json.dump(out, open("out/images.json", "w"), indent=2)
           print(json.dumps(out, indent=2))
           PY
-      - name: Grype on each SBOM (no unwaived Critical, no expired waiver; D-37)
+      - name: Security gate on each SBOM
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
           tools/security/install.sh
-          PATH="$PWD/.tools/bin:$PATH" python3 tools/security/scan.py images --out out/scan out/pdr-*.spdx.json
+          export PATH="$PWD/.tools/bin:$PATH"
+          python3 tools/security/sources.py kev --out out/kev.json
+          python3 tools/security/scan.py images --kev out/kev.json --arch "$ARCH" --out out/scan out/pdr-*.spdx.json
+      # Every subject is scanned, and any refusal fails the step: one finding does not hide the others.
+      - name: Security gate on the files themselves
+        if: always()
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/.tools/bin:$PATH"
+          failed=()
+          gate() { python3 tools/security/scan.py artifact --name "$1" --kev out/kev.json --arch "$ARCH" --out out/scan "$2" || failed+=("$1"); }
+          for n in pipeline api; do
+            container="$(docker create "pdr-$n:local")"
+            docker export "$container" -o "$RUNNER_TEMP/$n.tar"
+            docker rm "$container" > /dev/null
+            gate "$n-files" "$RUNNER_TEMP/$n.tar"
+            rm "$RUNNER_TEMP/$n.tar"
+          done
+          if [[ "$ARCH" == amd64 ]]; then
+            python3 tools/inputs/campaign.py --dir "$RUNNER_TEMP/inputs"
+            gate synthea "$RUNNER_TEMP"/inputs/synthea/*.jar
+          else
+            tools/lambda/build_slot_check.sh
+            gate slot-check .build/lambda/slot_check.zip
+          fi
+          (( ${#failed[@]} == 0 )) || { echo "refused: ${failed[*]}"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:

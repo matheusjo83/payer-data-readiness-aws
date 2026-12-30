@@ -61,7 +61,8 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
   `classify.py` without `--method 2` stays method 1 (`tools/regression/method.json`).
 - `python tools/pricing/extract_prices.py download|extract --dir .cache/pricing` — price snapshot.
 - `tools/security/install.sh` — pinned Ruff, ShellCheck, actionlint, zizmor, OSV-Scanner, Grype into `.tools/`
-  (job `lint`); `python tools/security/scan.py deps|images --out DIR FILES...` — scan gates, waivers only in
+  (job `lint`); `python tools/security/sources.py kev --out FILE`, then
+  `python tools/security/scan.py deps|images|artifact --kev FILE --out DIR FILES...` — the security gate (`docs/29-security-gate.md`; red on the current baseline, never relaxed), exceptions only in
   `tools/security/waivers.json` (by vulnerability ID, reason, owner, expiry).
 - `python tools/security/sanitize.py PATHS --report FILE` — remove account IDs, ARNs, endpoints, keys, tokens
   (patterns shared with `check_repo.py`) before any log or evidence leaves a run. Fail closed (ADR 0016, `publication.py`): what cannot be
