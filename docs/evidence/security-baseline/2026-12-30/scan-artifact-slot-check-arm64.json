@@ -1,0 +1,2147 @@
+{
+ "kind": "artifact",
+ "architecture": "arm64",
+ "asked_with": {
+  "kev": {
+   "source": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
+   "retrieved_at": "2026-12-30T23:06:30Z",
+   "sha256": "5366a7d791b71dcb12d9b89432ff4c618ac70158e6c0521bcdf8cdcc527aa6fe",
+   "catalog_version": "2026.12.30",
+   "vulnerabilities": 1882
+  },
+  "scanned_at": "2026-12-30T23:09:28Z",
+  "canaries_found": 4,
+  "scanner": {
+   "scanner": "grype",
+   "scanner_version": "0.122.1",
+   "schema": "v6.1.11",
+   "built": "2026-12-30T06:20:26Z",
+   "source": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.11_2026-12-30T00:19:51Z_1798611626.tar.zst",
+   "checksum": "sha256:6e65f39f5f7d065759e0740004276fe2db30208feae749baeb7a422c10e191df"
+  }
+ },
+ "error": null,
+ "ok": false,
+ "parts": {
+  "slot-check": {
+   "blocking": [
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2021-3711"
+     ],
+     "severity": "Critical",
+     "fix": [
+      "1.1.1l"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ],
+     "exploited": [],
+     "scope": "artifact:slot-check",
+     "why": "no exception"
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2024-5535"
+     ],
+     "severity": "Critical",
+     "fix": [
+      "1.0.2zk",
+      "1.1.1za",
+      "3.0.15",
+      "3.1.7",
+      "3.2.3",
+      "3.3.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ],
+     "exploited": [],
+     "scope": "artifact:slot-check",
+     "why": "no exception"
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2024-4741"
+     ],
+     "severity": "Critical",
+     "fix": [
+      "1.1.1y",
+      "3.0.14",
+      "3.1.6",
+      "3.2.2",
+      "3.3.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ],
+     "exploited": [],
+     "scope": "artifact:slot-check",
+     "why": "no exception"
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2025-9230"
+     ],
+     "severity": "Critical",
+     "fix": [
+      "1.0.2zm",
+      "1.1.1zd",
+      "3.0.18",
+      "3.2.6",
+      "3.3.5",
+      "3.4.3",
+      "3.5.4"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ],
+     "exploited": [],
+     "scope": "artifact:slot-check",
+     "why": "no exception"
+    }
+   ],
+   "waived": [],
+   "invalid_exceptions": [],
+   "unused_waivers_in_scope": [],
+   "failures": [
+    "brotli: compiled in, version not known (duckdb==1.5.6)",
+    "cpp-httplib: compiled in, version not known (duckdb==1.5.6)",
+    "jemalloc: compiled in, version not known (duckdb==1.5.6)",
+    "krb5: compiled in, version not known (psycopg-binary==3.3.6)",
+    "lz4: compiled in, version not known (duckdb==1.5.6)",
+    "mbedtls: compiled in, version not known (duckdb==1.5.6)",
+    "miniz: compiled in, version not known (duckdb==1.5.6)",
+    "openldap: compiled in, version not known (psycopg-binary==3.3.6)",
+    "sqlite3: compiled in, version not known (duckdb==1.5.6)",
+    "utf8proc: compiled in, version not known (duckdb==1.5.6)",
+    "yyjson: compiled in, version not known (duckdb==1.5.6)",
+    "zstd: compiled in, version not known (duckdb==1.5.6)",
+    "13 files in which nothing was recognized, not explained: native in psycopg-binary==3.3.6 (13)"
+   ],
+   "ok": false,
+   "subject_sha256": "a7a75666204e6ef68270ed7d6fb420f00e1711365498b6e6224a18851339a26e",
+   "components": 11,
+   "coverage": {
+    "files_read": 197,
+    "files_to_explain": 19,
+    "files_unexplained": 13,
+    "java_classes": 0,
+    "gaps": [
+     "brotli: compiled in, version not known (duckdb==1.5.6)",
+     "cpp-httplib: compiled in, version not known (duckdb==1.5.6)",
+     "jemalloc: compiled in, version not known (duckdb==1.5.6)",
+     "krb5: compiled in, version not known (psycopg-binary==3.3.6)",
+     "lz4: compiled in, version not known (duckdb==1.5.6)",
+     "mbedtls: compiled in, version not known (duckdb==1.5.6)",
+     "miniz: compiled in, version not known (duckdb==1.5.6)",
+     "openldap: compiled in, version not known (psycopg-binary==3.3.6)",
+     "sqlite3: compiled in, version not known (duckdb==1.5.6)",
+     "utf8proc: compiled in, version not known (duckdb==1.5.6)",
+     "yyjson: compiled in, version not known (duckdb==1.5.6)",
+     "zstd: compiled in, version not known (duckdb==1.5.6)",
+     "13 files in which nothing was recognized, not explained: native in psycopg-binary==3.3.6 (13)"
+    ]
+   },
+   "counts": {
+    "Critical": 4,
+    "High": 42,
+    "Low": 6,
+    "Medium": 30
+   },
+   "findings": [
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2022-2068"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zf",
+      "1.1.1p",
+      "3.0.4"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2021-3711"
+     ],
+     "severity": "Critical",
+     "fix": [
+      "1.1.1l"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2022-1292"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2ze",
+      "1.1.1o",
+      "3.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2022-0778"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zd",
+      "1.1.1n",
+      "3.0.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2023-0286"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zg",
+      "1.1.1t",
+      "3.0.8"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2023-2650"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zh",
+      "1.1.1u",
+      "3.0.9",
+      "3.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2021-3712"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2za",
+      "1.1.1l"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2024-2511"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.1.1y",
+      "3.0.14",
+      "3.1.6",
+      "3.2.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2022-4450"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.1.1t",
+      "3.0.8"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2022-4304"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zg",
+      "1.1.1t",
+      "3.0.8"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2024-9143"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zl",
+      "1.1.1zb",
+      "3.0.16",
+      "3.1.8",
+      "3.2.4",
+      "3.3.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2024-5535"
+     ],
+     "severity": "Critical",
+     "fix": [
+      "1.0.2zk",
+      "1.1.1za",
+      "3.0.15",
+      "3.1.7",
+      "3.2.3",
+      "3.3.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2023-0215"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zg",
+      "1.1.1t",
+      "3.0.8"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2023-3446"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zi",
+      "1.1.1v",
+      "3.0.10",
+      "3.1.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-45447"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zq",
+      "1.1.1zh",
+      "3.0.21",
+      "3.4.6",
+      "3.5.7",
+      "3.6.3",
+      "4.0.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2024-4741"
+     ],
+     "severity": "Critical",
+     "fix": [
+      "1.1.1y",
+      "3.0.14",
+      "3.1.6",
+      "3.2.2",
+      "3.3.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2023-0464"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zh",
+      "1.1.1u",
+      "3.0.9",
+      "3.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2023-5678"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zj",
+      "1.1.1x",
+      "3.0.13",
+      "3.1.5"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2022-2097"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.1.1q",
+      "3.0.5"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2021-4160"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.1.1m"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2025-9230"
+     ],
+     "severity": "Critical",
+     "fix": [
+      "1.0.2zm",
+      "1.1.1zd",
+      "3.0.18",
+      "3.2.6",
+      "3.3.5",
+      "3.4.3",
+      "3.5.4"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2024-0727"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zj",
+      "1.1.1x",
+      "3.0.13",
+      "3.1.5"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2023-3817"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.0.10",
+      "3.1.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2023-4807"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.1.1w",
+      "3.0.11",
+      "3.1.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2023-0465"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zh",
+      "1.1.1u",
+      "3.0.9",
+      "3.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2023-0466"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zh",
+      "1.1.1u",
+      "3.0.9",
+      "3.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2025-69420"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.1.1ze",
+      "3.0.19",
+      "3.3.6",
+      "3.4.4",
+      "3.5.5",
+      "3.6.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2025-69421"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zn",
+      "1.1.1ze",
+      "3.0.19",
+      "3.3.6",
+      "3.4.4",
+      "3.5.5",
+      "3.6.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-7383"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zq",
+      "1.1.1zh",
+      "3.0.21",
+      "3.4.6",
+      "3.5.7",
+      "3.6.3",
+      "4.0.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-34180"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zq",
+      "1.1.1zh",
+      "3.0.21",
+      "3.4.6",
+      "3.5.7",
+      "3.6.3",
+      "4.0.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-28388"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zp",
+      "1.1.1zg",
+      "3.0.20",
+      "3.3.7",
+      "3.4.5",
+      "3.5.6",
+      "3.6.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84782"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zs",
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84782"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zs",
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-63072"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.1.1zi",
+      "3.0.22",
+      "3.4.7",
+      "3.5.8",
+      "3.6.4",
+      "4.0.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-28389"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zp",
+      "1.1.1zg",
+      "3.0.20",
+      "3.3.7",
+      "3.4.5",
+      "3.5.6",
+      "3.6.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-28390"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zp",
+      "1.1.1zg",
+      "3.0.20",
+      "3.3.7",
+      "3.4.5",
+      "3.5.6",
+      "3.6.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-75806"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-75806"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-28387"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.1.1zg",
+      "3.0.20",
+      "3.3.7",
+      "3.4.5",
+      "3.5.6",
+      "3.6.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-42766"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zq",
+      "1.1.1zh",
+      "3.0.21",
+      "3.4.6",
+      "3.5.7",
+      "3.6.3",
+      "4.0.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-54873"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-9076"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zq",
+      "1.1.1zh",
+      "3.0.21",
+      "3.4.6",
+      "3.5.7",
+      "3.6.3",
+      "4.0.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2025-69419"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.1.1ze",
+      "3.0.19",
+      "3.3.6",
+      "3.4.4",
+      "3.5.5",
+      "3.6.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-120664"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zu",
+      "1.1.1zl",
+      "3.0.25",
+      "3.5.11",
+      "4.0.5",
+      "4.1.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-120664"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zu",
+      "1.1.1zl",
+      "3.0.25",
+      "3.5.11",
+      "4.0.5",
+      "4.1.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84784"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-54874"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zr",
+      "1.1.1zi",
+      "3.0.22",
+      "3.4.7",
+      "3.5.8",
+      "3.6.4",
+      "4.0.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84785"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-124709"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107494"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2024-13176"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zl",
+      "1.1.1zb",
+      "3.0.16",
+      "3.1.8",
+      "3.2.4",
+      "3.3.3",
+      "3.4.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-95692"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-22796"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zn",
+      "1.1.1ze",
+      "3.0.19",
+      "3.3.6",
+      "3.4.4",
+      "3.5.5",
+      "3.6.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107496"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107496"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-72897"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-75804"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-88823"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-42772"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-35191"
+     ],
+     "severity": "Low",
+     "fix": [
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84786"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-121482"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84786"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-120666"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-95691"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-35189"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zs",
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-35189"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zs",
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-75805"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-95690"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-95690"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-88822"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-54875"
+     ],
+     "severity": "Low",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-54872"
+     ],
+     "severity": "Low",
+     "fix": [
+      "1.0.2zs",
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-54872"
+     ],
+     "severity": "Low",
+     "fix": [
+      "1.0.2zs",
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-77696"
+     ],
+     "severity": "Low",
+     "fix": [
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-77696"
+     ],
+     "severity": "Low",
+     "fix": [
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-35190"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107493"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107493"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "39e63cfee43792d18220e0a09209fbf4f9dde73ad5276ff8e1120f412b209aed"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-22795"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.1.1ze",
+      "3.0.19",
+      "3.3.6",
+      "3.4.4",
+      "3.5.5",
+      "3.6.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2025-68160"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zn",
+      "1.1.1ze",
+      "3.0.19",
+      "3.3.6",
+      "3.4.4",
+      "3.5.5",
+      "3.6.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "1.1.1k",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2025-69418"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.1.1ze",
+      "3.0.19",
+      "3.3.6",
+      "3.4.4",
+      "3.5.5",
+      "3.6.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "a3c1fd9181587f115867a67be80fbb2bcd9f2f26d0a65c044389cb8b15bb145a"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    }
+   ]
+  }
+ }
+}

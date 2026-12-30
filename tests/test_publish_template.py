@@ -94,6 +94,14 @@ class TemplateStructureTest(unittest.TestCase):
         self.assertEqual(self.wf["permissions"], {"contents": "read"})
         self.assertEqual(self.wf["concurrency"], {"group": "publish", "cancel-in-progress": False})
 
+    def test_both_kinds_of_version_pass_a_gate_before_the_build(self):
+        """D-126: a final version used to need only its tag."""
+        text = TEMPLATE.read_text()
+        guard = text[text.index("- name: Input guard"):text.index("- name: Fetch pinned upstream")]
+        self.assertIn('candidate.py "$RELEASE" --publish --from-tag', guard)
+        self.assertIn('gate.py "$RELEASE" --commit "$GITHUB_SHA" --publish', guard)
+        self.assertIn("set -euo pipefail", guard)
+
     def test_build_has_no_credentials(self):
         build = self.jobs["build"]
         # ADR 0011: actions: read only, for the candidate check's CI results; no token for the cloud

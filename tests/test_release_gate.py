@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from tools.release import gate
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
+import digest_records
+
+from tools.release import attestation, gate
 
 UP = {"version": "v3.5.0", "commit": "f" * 40}
 LOCK = json.dumps({"pinned": {"tag": "v3.5.0", "commit": "f" * 40}})
@@ -132,6 +136,85 @@ class ReleaseGateTest(unittest.TestCase):
             if r["status"] == "released":
                 self.assertIn(r["version"], req)
                 self.assertEqual(r.get("recorded_aws_spend_usd"), 0, r["version"])
+
+CLOUD_GATES = {"releases": [{"version": "v0.7.0", "status": "released"},
+                      {"version": "v0.8.0", "status": "in_progress", "required_upstream": UP, "required_previous_release": "v0.7.0",
+                       "required_tests": [], "required_evidence": [], "max_authorized_aws_spend_usd": 1, "recorded_aws_spend_usd": 1,
+                       "cloud_deployment_permitted": True, "human_approval_required": True}],
+         "candidates": [{"version": "v0.8.0-rc.9", "release": "v0.8.0", "status": "consumed", "commit": "a" * 40}]}
+
+
+class CloudReleaseTest(unittest.TestCase):
+    """From v0.8.0 (D-126): the full security gate, the images of a candidate that ran, and their provenance."""
+    CODE, RAN, TAG = "a" * 40, "e" * 40, "c" * 40
+
+    def gate(self, record=None, publish=False, pending="", verify=lambda doc: [], ancestor=lambda a, b: True, gates=None, gh="green", conclusion="success"):
+        record = digest_records.record("v0.8.0-rc.9", self.CODE, self.RAN) if record is None else record
+        files = {"upstream.lock": LOCK, gate.DIGESTS: json.dumps(record)}
+
+        class Green(FakeGitHub):
+            def run_at(self, workflow, commit):
+                return self.latest_run(workflow)
+        gh = Green(jobs={"ci": [{"name": "operational-security", "conclusion": conclusion}], "images": [{"name": "build (amd64)", "conclusion": "success"}]}) \
+            if gh else None
+        with mock.patch.object(gate, "file_at", lambda c, p: files.get(p)), mock.patch.object(attestation, "not_validated", lambda: pending):
+            return gate.check("v0.8.0", self.TAG, gh, gates or CLOUD_GATES, {"v0.8.0": {"tests": {}, "evidence": {}}},
+                              "| D-99 | Release v0.8.0 | Approved by the owner, 2026-12-09 |\n", {"v0.7.0"}, publish, verify, ancestor)
+
+    def test_all_conditions_met(self):
+        for publish in (False, True):
+            out = self.gate(publish=publish)
+            self.assertTrue(out["ok"], failed(out))
+
+    def test_each_condition_refuses_on_its_own(self):
+        self.assertEqual(list(failed(self.gate(conclusion="failure"))), ["operational security"])
+        self.assertEqual(list(failed(self.gate(conclusion="skipped", publish=True))), ["operational security"])
+        self.assertEqual(list(failed(self.gate(pending="x", publish=True))), ["provenance verifier validated on a real publication"])
+        self.assertEqual(list(failed(self.gate(verify=lambda doc: ["no attestation"]))), ["image provenance"])
+        self.assertEqual(set(failed(self.gate(gh=None))), {"operational security", "image provenance"})  # offline approves nothing
+
+    def test_the_images_of_something_else(self):
+        def candidate(**change):
+            g = copy.deepcopy(CLOUD_GATES)
+            g["candidates"][0].update(change)
+            return g
+        unsigned = digest_records.record("v0.8.0-rc.9", self.CODE, self.RAN)
+        unsigned["images"]["pipeline"]["provenance"] = "attested"
+        cases = {"no record": {"record": {}}, "only a word": {"record": unsigned},
+                 "another candidate": {"record": digest_records.record("v0.8.0-rc.8", self.CODE, self.RAN)},
+                 "another commit": {"record": digest_records.record("v0.8.0-rc.9", "b" * 40, self.RAN)},
+                 "it never ran": {"gates": candidate(status="authorized")}, "another release's": {"gates": candidate(release="v0.9.0")},
+                 "outside the history": {"ancestor": lambda a, b: False}}
+        for name, change in cases.items():
+            with self.subTest(name):
+                self.assertEqual(set(failed(self.gate(**change))), {"image digests", "image provenance"})
+
+    def test_an_earlier_release_is_judged_as_before(self):
+        self.assertNotIn("operational security", [r["condition"] for r in run()["results"]])
+
+
+class RealValidationTest(unittest.TestCase):
+    """tools/security/operational.json: tests with invented answers are not a validation (D-126)."""
+
+    def check(self, report: dict, **change) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools/security").mkdir(parents=True)
+            data = json.dumps(report).encode()
+            (root / "r.json").write_bytes(data)
+            v = {"status": "done", "needed": "n", "evidence": {"file": "r.json", "sha256": hashlib.sha256(data).hexdigest()}} | change
+            (root / "tools/security/operational.json").write_text(json.dumps({"provenance_validation": v}))
+            return attestation.not_validated(root)
+
+    def test_only_a_real_accepted_verification_counts(self):
+        good = {"verifier": "gh attestation verify", "accepted": True, "simulated": False}
+        self.assertEqual(self.check(good), "")
+        for bad in (good | {"simulated": True}, good | {"accepted": False}, good | {"verifier": "sigstore"}, {}):
+            self.assertTrue(self.check(bad), bad)
+        self.assertTrue(self.check(good, status="pending"))
+        self.assertTrue(self.check(good, evidence={"file": "r.json", "sha256": "0" * 64}))
+        self.assertTrue(self.check(good, evidence={"file": "absent", "sha256": "0" * 64}))
+        self.assertTrue(attestation.not_validated(Path("/nonexistent")))
 
 
 if __name__ == "__main__":

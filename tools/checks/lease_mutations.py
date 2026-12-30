@@ -612,6 +612,40 @@ MUTATIONS += [
              "    text = Sanitizer(publication.live_values()).text(text[-limit:])\n    if len(text) <= limit:\n        return text\n", ("tests.test_campaign.PureTest",)),
 ]
 
+# D-126 (0.8-115): merging and operating are two decisions, and the first never stands for the second.
+INTEGRATION, GATE = "tools/security/integration.py", "tools/release/gate.py"
+MERGE, RELEASE = ("tests.test_security_integration",), ("tests.test_release_gate",)
+MUTATIONS += [
+    Mutation("d126-new-finding-merged", INTEGRATION, "        if k not in before:\n", "        if False:\n", MERGE),
+    Mutation("d126-unreviewed-finding-merged", INTEGRATION, "        elif k not in baseline:\n            out.append(f\"NOT REVIEWED",
+             "        elif k not in baseline:\n            continue\n            out.append(f\"NOT REVIEWED", MERGE),
+    Mutation("d126-worse-finding-merged", INTEGRATION, "elif why := worse(o, baseline[k]) or worse(o, before[k]):\n            out.append(f\"WORSE {what}",
+             "elif why := \"\":\n            out.append(f\"WORSE {what}", MERGE),
+    Mutation("d126-location-ignored", INTEGRATION, '"artifact", "architecture", "location")', '"artifact", "architecture")', MERGE),
+    Mutation("d126-wider-use-merged", INTEGRATION, "    reasons += expanded(uses(base, components), uses(head, components))\n", "", MERGE),
+    Mutation("d126-databases-not-compared", INTEGRATION, "or asked[0] != asked[1]:", "or False:", MERGE),
+    Mutation("d126-incomplete-inventory-merged", INTEGRATION, 'out += [f"{name}: incomplete inventory: {x}" for x in p["failures"]]', "pass", MERGE),
+    Mutation("d126-baseline-grows-alone", INTEGRATION, "    more = added(had, known)\n", "    more = []\n", MERGE),
+    Mutation("d126-evidence-not-hashed", INTEGRATION, 'if hashlib.sha256(data).hexdigest() != e["sha256"]:', "if False:", MERGE),
+    Mutation("d126-occurrence-without-evidence", INTEGRATION, "or k not in proven:\n", "or False:\n", MERGE),
+    Mutation("d126-anyones-review", INTEGRATION, 'r.get("login") == owner', "True", MERGE),
+    Mutation("d126-review-of-another-commit", INTEGRATION, 'if mine[-1].get("commit_id") != sha:', "if False:", MERGE),
+    Mutation("d126-controls-changed-quietly", INTEGRATION, "    if controls:\n", "    if False:\n", MERGE),
+    Mutation("d126-security-tests-removed-quietly", INTEGRATION, "    if gone:\n", "    if False:\n", MERGE),
+    Mutation("d126-review-beats-a-rejection", INTEGRATION, '"REJECTED" if reasons else "REVIEW REQUIRED" if missing', '"REVIEW REQUIRED" if missing', MERGE),
+    Mutation("d126-operation-called-clear", INTEGRATION, '"BLOCKED" if found or baseline or reasons', '"BLOCKED" if reasons', MERGE),
+    Mutation("d126-osv-canary-ignored", SCAN, "    if not any(OSV_CANARY[1] in f[\"ids\"]", "    if False and not any(OSV_CANARY[1] in f[\"ids\"]", MERGE),
+    Mutation("d126-unknown-manifest-ignored", SCAN, "if OTHER_MANIFEST.search(p)]:", "if False]:", MERGE),
+    Mutation("d126-merge-check-stands-for-operation", GATE, '("ci", "operational-security")', '("ci", "security")', MERGE),
+    Mutation("d126-operation-on-another-commit", GATE, "                and r[\"head_sha\"] == commit and", "                and", MERGE),
+    Mutation("d126-pull-request-run-counts", GATE, 'r["event"] in ("push", "workflow_dispatch")]', "True]", MERGE),
+    Mutation("d126-release-without-the-full-gate", GATE, 'add("operational security", *operational(gh, commit))', 'add("operational security", True, "")', RELEASE),
+    Mutation("d126-candidate-without-the-full-gate", CANDIDATE, 'add("operational security", *gate.operational(gh, commit))', 'add("operational security", True, "")', MERGE),
+    Mutation("d126-release-signature-not-asked", GATE, "(verify_images or attestation.check_record)(doc)", "[]", RELEASE),
+    Mutation("d126-release-with-other-images", GATE, 'mine[0].get("release") != version or mine[0].get("status") != "consumed"', "False", RELEASE),
+    Mutation("d126-simulated-validation-counts", ATTESTATION, 'said["accepted"] is True and said["simulated"] is False', 'said["accepted"] is True', RELEASE),
+]
+
 
 # Backlog 0.8-75: the StageTest tests that fail with each mutation, measured on 2026-12-16 (each mutation
 # applied in a private copy, the whole StageTest run, every failing test kept). A mutation keeps every

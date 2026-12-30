@@ -113,6 +113,13 @@ jobs:
             gate slot-check .build/lambda/slot_check.zip
           fi
           (( ${#failed[@]} == 0 )) || { echo "refused: ${failed[*]}"; exit 1; }
+      # For the owner's review of a change to the images (D-126): what this commit's artifacts have that the reviewed
+      # baseline does not. It fails on its own, and never makes the gates above pass.
+      - name: Findings against the reviewed baseline
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 tools/security/integration.py known --head "$PWD" --out out/scan out/scan/scan-*.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:

@@ -1795,3 +1795,10 @@ Figures are measured unless marked as estimates.
 - Planted defects: 33 tests of the gate, 5 of the provenance, 21 new mutations, all detected. Two suites had tests that never ran; corrected.
 - The gate refuses the current baseline (PyArrow and DuckDB, CVE-2026-111497, in KEV). The active `publish.yml` was removed: its template changed.
 - Not run here: the image build (no `buildx` on this machine) and a real attestation. No AWS, GCP or Azure operation, tag or publication. USD 0.00.
+
+## 2026-12-30 — Claude Code (D-126, in pull request 2: merging and operating are two decisions)
+
+- [ADR 0017](../adr/0017-integration-and-operation-gates.md), document 29 sections 9 and 10. `security` compares a pull request with `main`, by occurrence; `operational-security` is the full gate, required by `gate.py` and `candidate.py` on the exact commit, whatever they list.
+- Gaps found and closed: a green `security` would have counted for candidates and releases; `publish.yml` asked a final version only for its tag; `images/pipeline/constraints.txt` and one other file were never scanned; the list of scanned files was chosen by the pull request.
+- Run for real: `images` on the branch (both architectures build and pass the smoke test; the gate refuses them, as expected); the attestation of rc.7, verified with another program. Our own verifier on a real image: **still pending, and required before the next publication**.
+- 28 tests of the comparison, 5 of the release gate, 26 mutations. No AWS, GCP or Azure operation, tag, publication, ruleset change or administrative merge. USD 0.00.

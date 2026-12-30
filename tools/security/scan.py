@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Security scan gates (0.4-03, 0.4-04, D-37; 0.8-109, D-124, D-125).
 
-    scan.py deps     --kev FILE --out DIR REQUIREMENTS...        OSV-Scanner on the pinned versions (--no-resolve)
+    scan.py deps     --kev FILE --out DIR [REQUIREMENTS...]      OSV-Scanner on the pinned versions (--no-resolve); without
+                     names, every dependency file of the repository and of the pinned upstream
     scan.py images   --kev FILE --out DIR --arch ARCH SBOM...    Grype on each image SBOM (pdr-NAME.spdx.json)
     scan.py artifact --kev FILE --out DIR --arch ARCH --name NAME PATH
                      what is inside the files themselves (observe.py): libraries compiled into packages, JARs,
@@ -29,12 +30,15 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,11 +53,80 @@ EMBEDDED = ROOT / "tools/security/embedded.json"
 DEPS_BLOCKING_CVSS = 7.0
 
 
-def osv_findings(report: dict) -> list[dict]:
+DEPENDENCY_FILE = re.compile(r"(^|/)[^/]*(requirements|constraints)[^/]*\.txt$")
+OTHER_MANIFEST = re.compile(r"(^|/)(package(-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|go\.(mod|sum)|Cargo\.(toml|lock)|pom\.xml|[^/]+\.gradle(\.kts)?|"
+                            r"Pipfile(\.lock)?|poetry\.lock|uv\.lock|pyproject\.toml|setup\.(py|cfg)|Gemfile(\.lock)?|environment\.ya?ml)$")
+UPSTREAM_FILES = (".upstream/requirements.txt", ".upstream/dashboard/requirements.txt")
+OSV_DATABASE = "https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip"
+OSV_CANARY = ("pyyaml==5.3\n", "CVE-2020-1747")
+
+
+def dependency_files(root: Path) -> list[Path]:
+    """Every file with pinned Python packages, found here and not listed by the workflow: a list could leave one out."""
+    r = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, text=True)
+    tracked = [p for p in r.stdout.split("\0") if p]
+    if r.returncode or not tracked:
+        raise S.Untrusted("the repository's files could not be listed")
+    if other := [p for p in tracked if OTHER_MANIFEST.search(p)]:
+        raise S.Untrusted(f"dependencies in a form this gate does not read: {', '.join(other[:5])}")
+    files = [root / p for p in (*sorted(p for p in tracked if DEPENDENCY_FILE.search(p)), *UPSTREAM_FILES)]
+    if missing := [f.name for f in files if f.is_symlink() or not f.is_file()]:
+        raise S.Untrusted(f"dependency files missing: {', '.join(missing)}")
+    return files
+
+
+def osv_scan(files: list[Path], work: Path, now: dt.datetime) -> tuple[dict, dict]:
+    """One run over all the files, with one downloaded database that is identified by its bytes, and a canary."""
+    database = work / "db"
+    if database.exists():
+        raise S.Untrusted("the scanner's database is not a fresh download")
+    canary = work / "canary/requirements.txt"
+    canary.parent.mkdir(parents=True)
+    canary.write_text(OSV_CANARY[0])
+    cmd = ["osv-scanner", "scan", "source", "--no-resolve", "--all-packages", "--offline-vulnerabilities", "--download-offline-databases",
+           "--format", "json"]
+    for f in (canary, *files):
+        cmd += ["-L", f"requirements.txt:{f}"]
+    raw = run(cmd, {**os.environ, "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY": str(database)})
+    if not any(OSV_CANARY[1] in f["ids"] for f in osv_findings(raw) if f["package"] == "pyyaml" and f["version"] == "5.3"):
+        raise S.Untrusted("nothing found in the canary: the scanner or its database does not work")
+    raw["results"] = [r for r in raw["results"] if Path(r["source"]["path"]).resolve() != canary.resolve()]
+    identity = osv_database(database, now)
+    shutil.rmtree(work)  # identified by its hash; 40 MB of it are not evidence
+    return raw, identity
+
+
+def osv_database(folder: Path, now: dt.datetime) -> dict:
+    found = sorted(folder.rglob("all.zip"))
+    if [f.parent.name for f in found] != ["PyPI"]:
+        raise S.Untrusted("the scanner's database was not found, or is not the one of PyPI alone")
+    try:
+        with zipfile.ZipFile(found[0]) as z:
+            newest, n = max(json.loads(z.read(i))["modified"] for i in z.infolist()), len(z.infolist())
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
+        raise S.Untrusted(f"the scanner's database was not read ({type(exc).__name__})") from exc
+    S.fresh("the newest entry of the scanner's database", newest, now)
+    version = subprocess.run(["osv-scanner", "--version"], capture_output=True, text=True).stdout.splitlines()
+    with found[0].open("rb") as f:
+        checksum = f"sha256:{hashlib.file_digest(f, 'sha256').hexdigest()}"
+    return {"scanner": "osv-scanner", "scanner_version": version[0].split()[-1] if version else "", "source": OSV_DATABASE,
+            "entries": n, "newest_entry": newest, "checksum": checksum}
+
+
+def deps_parts(raw: dict, files: list[Path], root: Path, kev: S.Kev, now: dt.datetime, waivers: list[dict]) -> dict:
+    mine = {f.resolve() for f in files}
+    raw = {"results": [r for r in raw["results"] if Path(r["source"]["path"]).resolve() in mine]}
+    findings = osv_findings(raw, root)
+    res = judge(findings, "deps", deps_blocking, waivers, now, kev, failures=osv_unread(raw, files))
+    return {"pinned requirements": {**res, "files": [f.relative_to(root).as_posix() if f.is_relative_to(root) else f.name for f in files],
+                                    "counts": severity_counts(findings), "findings": findings}}
+
+
+def osv_findings(report: dict, root: Path = ROOT) -> list[dict]:
     out = []
     for result in report.get("results", []):
         source = Path(result["source"]["path"])
-        source = source.relative_to(ROOT).as_posix() if source.is_relative_to(ROOT) else source.name
+        source = source.relative_to(root).as_posix() if source.is_relative_to(root) else source.name
         for p in result.get("packages", []):
             for g in p.get("groups", []):
                 score = g.get("max_severity") or ""
@@ -87,7 +160,8 @@ def grype_findings(report: dict) -> list[dict]:
     for m in report.get("matches", []):
         v, a = m["vulnerability"], m["artifact"]
         ids = {v["id"], *(r["id"] for r in m.get("relatedVulnerabilities") or [])}
-        out.append({"package": a["name"], "version": a["version"], "type": a.get("type"), "ids": sorted(ids),
+        out.append({"package": a["name"], "version": a["version"], "type": a.get("type"),
+                    "locations": sorted({x["path"] for x in a.get("locations") or [] if x.get("path")}), "ids": sorted(ids),
                     "severity": v.get("severity") or "Unknown", "fix": v.get("fix", {}).get("versions") or [],
                     "fix_state": v.get("fix", {}).get("state"),
                     "scanner_kev": sorted(k["cve"] for k in v.get("knownExploited") or [] if k.get("cve"))})
@@ -262,14 +336,9 @@ def scan(args, now: dt.datetime) -> tuple[dict, dict]:
     asked: dict = {"kev": kev.record, "scanned_at": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
     parts = {}
     if args.kind == "deps":
-        cmd = ["osv-scanner", "scan", "source", "--no-resolve", "--all-packages", "--format", "json"]
-        for p in args.paths:
-            cmd += ["-L", str(p)]
-        raw = run(cmd)
-        asked["scanner"] = {"scanner": "osv-scanner", "source": "https://api.osv.dev, asked at the time of the scan; it publishes no version"}
-        findings = osv_findings(raw)
-        res = judge(findings, "deps", deps_blocking, waivers, now, kev, op=op, failures=osv_unread(raw, args.paths))
-        parts["pinned requirements"] = {**res, "counts": severity_counts(findings), "findings": findings}
+        files = [p.resolve() for p in args.paths] or dependency_files(ROOT)
+        raw, asked["scanner"] = osv_scan(files, args.out / "osv", now)
+        parts = deps_parts(raw, files, ROOT, kev, now, waivers)
         (args.out / "osv-raw.json").write_text(json.dumps(raw, indent=1))
         return asked, parts
     first = grype(S.CANARIES)
@@ -313,7 +382,7 @@ def scan(args, now: dt.datetime) -> tuple[dict, dict]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("kind", choices=["deps", "images", "artifact"])
-    ap.add_argument("paths", nargs="+", type=Path)
+    ap.add_argument("paths", nargs="*", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--kev", type=Path, required=True, help="the snapshot fetched by sources.py kev")
     ap.add_argument("--arch", choices=["amd64", "arm64", "any"], default="any")

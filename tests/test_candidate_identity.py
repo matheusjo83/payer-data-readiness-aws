@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 import digest_records
 
-from tests.test_candidate import APPROVED, GATES, MODEL, REQ, FakeGitHub, committed
+from tests.test_candidate import APPROVED, GATES, MODEL, REQ, FakeGitHub, committed, verifier
 from tools.release import candidate as C
 from tools.release import gate
 
@@ -85,7 +85,7 @@ class Sequence(unittest.TestCase):
         return head
 
     def check(self, head: str, campaign="C1-smoke", images=None, commit=None):
-        with mock.patch.object(gate, "file_at", committed):
+        with mock.patch.object(gate, "file_at", committed), verifier():
             return C.check(V, commit or self.repo.tag(V) or self.pinned, campaign, FakeGitHub(), None, REQ, None,
                            {"v0.7.0"}, images=images, model=MODEL, head=head, repo=self.repo, verify_images=lambda doc: [])
 
@@ -121,7 +121,7 @@ class Sequence(unittest.TestCase):
 
     def test_without_head_the_old_rule_still_refuses_self_reference(self):
         head = self.authorize()
-        with mock.patch.object(gate, "file_at", committed):
+        with mock.patch.object(gate, "file_at", committed), verifier():
             out = C.check(V, head, "C1-smoke", FakeGitHub(), json.loads((self.root / "release-gates.json").read_text()),
                           REQ, APPROVED, {"v0.7.0"}, model=MODEL, tag_of=lambda t: self.pinned)
         self.assertFalse(out["ok"])  # HEAD is not the pinned commit: no commit can pin itself

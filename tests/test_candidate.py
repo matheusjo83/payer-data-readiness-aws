@@ -18,8 +18,8 @@ sys.path.insert(0, str(ROOT / "tests"))
 import digest_records
 
 from tools.lifecycle import preflight
+from tools.release import attestation, gate
 from tools.release import candidate as C
-from tools.release import gate
 
 UP = {"version": "v3.9.0", "commit": "7" * 40}
 LOCK = json.dumps({"pinned": {"tag": "v3.9.0", "commit": "7" * 40}})
@@ -48,8 +48,12 @@ class FakeGitHub:
     def latest_run(self, workflow):
         return {"id": 1, "head_sha": PIN, "workflow": workflow}
 
+    def run_at(self, workflow, commit):
+        return self.latest_run(workflow)
+
     def jobs(self, run):
-        return [{"name": n, "conclusion": self.conclusion} for n in ("checks", "security")]
+        names = {"ci": ("checks", "security", "operational-security"), "images": ("build (amd64)", "build (arm64)")}
+        return [{"name": n, "conclusion": self.conclusion} for n in names.get(run["workflow"], ())]
 
 
 def committed(_commit, path):
@@ -62,8 +66,13 @@ def gates_with(**change) -> dict:
     return g
 
 
-def run(gates=None, commit=PIN, campaign="C1-smoke", approvals=APPROVED, gh=None, images=None, tag=None, verify=lambda doc: []):
-    with mock.patch.object(gate, "file_at", committed):
+def verifier(pending=""):
+    """The record that the verifier has accepted a real publication (D-126); "" when it has."""
+    return mock.patch.object(attestation, "not_validated", lambda: pending)
+
+
+def run(gates=None, commit=PIN, campaign="C1-smoke", approvals=APPROVED, gh=None, images=None, tag=None, verify=lambda doc: [], pending=""):
+    with mock.patch.object(gate, "file_at", committed), verifier(pending):
         return C.check("v0.8.0-rc.1", commit, campaign, gh or FakeGitHub(), gates or GATES, REQ, approvals,
                        {"v0.7.0"}, images=images, model=MODEL, tag_of=lambda t: tag, verify_images=verify)
 
@@ -328,6 +337,12 @@ class FullCheckTest(unittest.TestCase):
         rec["images"]["pipeline"]["architecture"] = "arm64"
         out = failed(run(images=rec, verify=lambda doc: asked.append(doc) or []))
         self.assertEqual((set(out), asked), ({"image digests", "image provenance"}, []))
+
+    def test_a_verifier_never_run_on_a_real_publication_admits_nothing(self):
+        """D-126: neither a campaign nor the next publication."""
+        for campaign in ("C1-smoke", None):
+            self.assertEqual(list(failed(run(campaign=campaign, pending="pending"))), ["provenance verifier validated on a real publication"])
+        self.assertTrue(attestation.not_validated())  # the repository's record, today
 
     def test_a_disabled_input_refuses_the_campaign_not_the_publication(self):
         """D-125: the Synthea JAR may not run in operation while it is not approved in security."""

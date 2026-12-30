@@ -29,6 +29,7 @@ import tempfile
 import time
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY = "matheusjo83/payer-data-readiness-aws"
 URL = f"https://github.com/{REPOSITORY}"
 ISSUER = "https://token.actions.githubusercontent.com"
@@ -88,6 +89,21 @@ def check_record(doc: dict, tool: str = "gh") -> list[str]:
         _, problems = verify(img["manifest"].encode(), doc["executor"]["commit"], doc["run_id"], tool)
         out += [f"image {name}: {p}" for p in problems]
     return out
+
+
+def not_validated(root: Path = ROOT) -> str:
+    """"" once this verifier has accepted a real publication, on record (D-126). Tests with invented answers are not that."""
+    try:
+        v = json.loads((root / "tools/security/operational.json").read_text())["provenance_validation"]
+        if v["status"] != "done":
+            return "the verifier has not yet been run on a real publication: " + v["needed"]
+        report = (root / v["evidence"]["file"]).read_bytes()
+        said = json.loads(report)
+        ok = hashlib.sha256(report).hexdigest() == v["evidence"]["sha256"] and said["verifier"] == "gh attestation verify" \
+            and said["accepted"] is True and said["simulated"] is False
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return f"the record of the real validation was not understood ({type(exc).__name__})"
+    return "" if ok else "the record of the real validation does not show one"
 
 
 def main(argv=None) -> int:

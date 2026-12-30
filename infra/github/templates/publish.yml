@@ -96,6 +96,7 @@ jobs:
             git checkout --quiet --detach "$code"  # build the candidate's code, not HEAD's
           else
             git tag --points-at HEAD | grep -qx -- "$RELEASE" || { echo "the release tag must point at this commit"; exit 2; }
+            python3 tools/release/gate.py "$RELEASE" --commit "$GITHUB_SHA" --publish --json out/identity.json  # D-126
             code="$GITHUB_SHA"
           fi
           echo "code_commit=$code" >> "$GITHUB_OUTPUT"

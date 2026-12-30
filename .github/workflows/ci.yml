@@ -66,8 +66,58 @@ jobs:
 
   security:
     name: security
-    # Dependency scan of the pinned requirements, this repository's and upstream's (D-37).
-    # Image scans run in the images workflow, on the SBOMs of what was built.
+    # May this be merged into main? (D-126, tools/security/integration.py). A pull request is compared with main: same
+    # scanner, same database, same KEV snapshot, judged by main's copy of the tools (its own only when main has none, and
+    # then the baseline it brings needs the owner's review). Green never means free of vulnerabilities, and nothing
+    # operational reads it: see operational-security.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read  # the owner's review of a changed baseline or control
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: The judge, its scanners and the pinned upstream of both sides
+        run: |
+          set -euo pipefail
+          judge="$PWD"
+          tools/upstream/fetch.sh
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git worktree add --quiet --detach "$RUNNER_TEMP/main" 'HEAD^1'
+            "$RUNNER_TEMP/main/tools/upstream/fetch.sh"
+            if [[ -f "$RUNNER_TEMP/main/tools/security/integration.py" ]]; then judge="$RUNNER_TEMP/main"; fi
+          fi
+          "$judge/tools/security/install.sh" && echo "$judge/.tools/bin" >> "$GITHUB_PATH"
+          echo "JUDGE=$judge" >> "$GITHUB_ENV"
+      - name: Compare with main (a change), or with the reviewed baseline (main itself)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python "$JUDGE/tools/security/sources.py" kev --out scan/kev.json
+          args=(state)
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then args=(merge --base "$RUNNER_TEMP/main" --number "$NUMBER" --head-sha "$HEAD_SHA"); fi
+          python "$JUDGE/tools/security/integration.py" "${args[@]}" --head "$PWD" --kev scan/kev.json --out scan | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: scan-deps
+          path: scan/
+          retention-days: 90
+
+  operational-security:
+    name: operational-security
+    # The full gate of D-124 on the pinned requirements: what gate.py and candidate.py ask for, on the exact commit, with
+    # images/build. It stays red on main while the baseline has a blocking finding; that is its true state.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -81,15 +131,14 @@ jobs:
         run: |
           tools/security/install.sh && echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
           tools/upstream/fetch.sh
-      - name: OSV-Scanner on pinned requirements (nothing exploited, no CVSS >= 7 without an exception that counts)
+      - name: Every pinned requirement (nothing exploited, no CVSS >= 7 without an exception that counts)
         run: |
           python tools/security/sources.py kev --out scan/kev.json
-          python tools/security/scan.py deps --kev scan/kev.json --out scan tools/requirements-dev.txt tools/security/requirements-lint.txt tools/requirements-aws.txt \
-            images/pipeline/requirements.txt .upstream/requirements.txt .upstream/dashboard/requirements.txt
+          python tools/security/scan.py deps --kev scan/kev.json --out scan
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: scan-deps
+          name: scan-operational
           path: scan/
           retention-days: 90
 

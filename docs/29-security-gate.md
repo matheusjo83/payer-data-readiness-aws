@@ -10,7 +10,7 @@ A package scanner lists packages. It does not see a library compiled into anothe
 
 | Subject | Read by | Asked of |
 |---|---|---|
-| Pinned requirements (`ci`, job `security`) | OSV-Scanner; every pin must appear in its answer | OSV, KEV |
+| Pinned requirements (`ci`, jobs `security` and `operational-security`) | OSV-Scanner; every dependency file, found by the gate itself; every pin must appear in its answer | OSV, KEV |
 | Packages of an image (`images`, `k6`, `publish`) | Syft's SBOM | Grype, KEV |
 | The files themselves: images used in operation, the Synthea JAR, the slot check package (`images`, `publish`) | `tools/security/observe.py`: Java's own names, embedded SBOMs, Rust paths, JavaScript banners, and in machine code the texts of `marks.json` | Grype by package name and by CPE, KEV |
 
@@ -20,10 +20,10 @@ A package scanner lists packages. It does not see a library compiled into anothe
 - **Unknown severity**, or a severity word that is not known here.
 - **Critical** (images, files), or CVSS 7.0 and over (requirements).
 - **An exception that does not count** (section 3).
-- **No answer:** a scan that identified nothing; a requirement the scanner did not list; one of four canaries not found; a database or KEV copy without identity, not valid, changed during the scan, or older than 24 hours.
+- **No answer:** a scan that identified nothing; a requirement the scanner did not list; one of the canaries not found; a database or KEV copy without identity, not valid, changed during the scan, or older than 24 hours.
 - **Not known, in files only:** a library whose version nobody established, machine code nobody explained, and a library about which the scanner's database has no data.
 
-High findings of an image do not block: they are counted in the report and reviewed before a candidate, as before (D-37, D-120). Each report says the scanner, database (version, build time, source, SHA-256) and KEV copy (version, time, SHA-256) it used. OSV publishes no version of its data: source and time are recorded.
+High findings of an image do not block: they are counted in the report and reviewed before a candidate, as before (D-37, D-120). Each report says the scanner, database (version, build time, source, SHA-256) and KEV copy (version, time, SHA-256) it used. OSV publishes no version of its data: the file is downloaded once per run and identified by its SHA-256 and newest entry.
 
 `tools/security/embedded.json` holds what somebody established about a file: the version of a compiled-in library, or what an unnamed file is. Each entry is bound to the file's SHA-256 and names its evidence.
 
@@ -60,16 +60,18 @@ Records of schema 1 deploy nothing. The one of rc.7 stays as evidence of its smo
 
 The template changed, so the active copy `.github/workflows/publish.yml` and its approval manifest were removed, as in #62. **Publication is disabled** until a reviewed authorization names a candidate.
 
-## 6. Result on the current baseline (2026-12-30, local)
+## 6. Result on the current baseline (2026-12-30)
 
 | Subject | Result |
 |---|---|
 | Requirements | refused: PyArrow 25.0.1 is affected by CVE-2026-111497 (Brotli), which is in KEV |
-| Image packages | `pipeline` refused for the same reason; `api`, `dashboard`, `legacy-db` pass |
-| Files of the pipeline installation | refused: Brotli 1.1.0 inside DuckDB, same CVE; 17 other Critical findings in the copies of OpenSSL and curl inside packages; 27 libraries without an established version; 150 files not explained |
+| Image packages, both architectures | `pipeline` refused for the same reason; `api`, `dashboard`, `legacy-db` pass (the last two with exceptions for CI only) |
+| Files of `pipeline` | refused: 36 Critical findings on x86-64 and 39 on ARM64, among them Brotli 1.1.0 inside DuckDB, same CVE; 27 libraries without an established version; about 190 files not explained |
+| Files of `api` | refused: 1 Critical on x86-64, 5 on ARM64; 4 libraries without an established version; 98 files not explained |
+| Slot check package, ARM64 | refused: 4 Critical; 12 libraries without an established version |
 | Synthea JAR | refused: 17 Critical findings in 10 libraries; 10 files not explained |
 
-The files were read from the pinned Python base with the pinned packages installed, on x86-64. The complete images are built and read by the `images` workflow, after the merge.
+Source: the `images` workflow on the branch of this change, commit `cd82476` (run 52858236734), and the requirements of `main`. Reports: `docs/evidence/security-baseline/2026-12-30/`. They give 126 occurrences of 29 vulnerabilities in the baseline of section 9; two components are known to be exploited, PyArrow and the Brotli inside DuckDB. Not measured: the files of the images of `main` before this change, which also hold dbt's experimental parser.
 
 A finding in a library's version does not show that the vulnerable code is reached. That is a question for an exception with evidence, never for the gate.
 
@@ -77,15 +79,55 @@ A finding in a library's version does not show that the vulnerable code is reach
 
 - The reader finds what it has a mark for. Machine code without a recognized name is reported as not explained, never as clean.
 - Seven libraries have no data in Grype's database under any product name (for example `re2` and `jemalloc`). They block until another source is asked.
-- The `security` job of `ci` reads the requirements of the pinned upstream. While that pin has a finding in KEV, the job fails in every pull request.
-- The verifier needs a GitHub CLI with `gh attestation`; the hosted runners have it. The verification was tested here with a synthetic verifier. Its first real run is the next authorized publication.
-- `gate.py`, for a final release, does not ask the verifier. To close before v0.8.0 can be deployed.
+- The verifier needs a GitHub CLI with `gh attestation`; the hosted runners have it. The tests of the verification use invented answers: see section 10.
 
 ## 8. The original project's contract
 
 The original is writing the common contract (3.4.0, provisional). Shared now: the classes of exceptions, the limits (24 hours, 90 days), the canaries, the names of an observation (`subject_sha256`, `names`, `files`) and of a provenance (`issuer`, `repository`, `revision`, `build`). Not copied: its documents, levels and schemas. When its final version is released, its reader and policy replace `observe.py`, `exceptions.py` and `marks.json`, and the planted defects of `tests/test_security_scan.py` are run against them.
 
-## 9. Also changed
+## 9. Integration and operation (D-126)
+
+Two questions, two jobs, two answers ([ADR 0017](adr/0017-integration-and-operation-gates.md)). **No finding is excepted.**
+
+| | `security` (required) | `operational-security`, with `images/build` |
+|---|---|---|
+| Question | Does this pull request make the known situation worse? | Is this commit free of blocking findings? |
+| Runs | pull requests; on `main`, against the baseline | `main` and on request |
+| Known finding of the baseline | tolerated for the merge | **blocks** |
+| Read by | the ruleset | `gate.py`, `candidate.py`: tag check, publication, release, campaign |
+
+`security` prints three lines in every outcome, for example:
+
+    DEVELOPMENT MERGE: ACCEPTED
+    OPERATIONAL SECURITY: BLOCKED
+    KNOWN BASELINE FINDINGS: PRESENT
+
+**A blocking finding is tolerated for a merge only if all of this holds:**
+
+1. It is in `tools/security/baseline.json`, and in a preserved scan report whose SHA-256 the baseline names.
+2. `main` has the same occurrence today, found in the same run of the scanner, with the same database and KEV copy.
+3. It is not worse than when it was reviewed, nor than in `main`: score, severity, known exploitation.
+4. The component is not used in more places. Imports and names in code are counted file by file, for components of the requirements and for every component in KEV.
+
+**The owner must review the exact commit** when a pull request adds to the baseline (the review says "security baseline reviewed"), changes a security control, removes a registered security test, or changes the third-party content of an artifact. A review never replaces the four conditions. For a change to an image, run the `images` workflow on the branch first: it lists what the artifacts have that the baseline does not.
+
+**Updating the baseline:** keep the new scan report in `docs/evidence/security-baseline/`, run `python tools/security/integration.py propose`, and open a pull request for the owner's review. Taking out a finding that is gone needs no review.
+
+**Limits of the comparison:**
+
+- A pull request can change `ci.yml` itself. The ruleset asks for a job by its name, not for its content. The automation account cannot push workflow changes, and the judge reports them for review.
+- The content of images is compared by the `images` workflow and the owner's review, not by the required check.
+- "Used in more places" is read from the code. It does not measure network exposure or data flow.
+
+## 10. Final releases and the real provenance (D-126)
+
+From v0.8.0, `gate.py` also requires the full security gate on the exact commit, the digest record of a candidate of that release that ran, with its code and publication in the release's history, and the provenance verified again. `publish.yml` used to ask a final version only for its tag; it now runs `gate.py --publish` before the build. Without GitHub (`--offline`) these conditions fail.
+
+**A real verification is required before the next publication.** `operational.json` records it as pending, and `gate.py` and `candidate.py` refuse until a reviewed commit records the report of `gh attestation verify` on a published image.
+
+Done on 2026-12-30, without any AWS operation: the public attestation of the rc.7 pipeline image was verified with another program ([record](evidence/v0.8.0/provenance-real-rc7.md)). It shows that the attestation is real and has the identity our verifier expects. It does **not** exercise our verifier, which needs the manifest's bytes, and those are only in the registry.
+
+## 11. Also changed
 
 - **dbt's experimental parser** is not installed in the pipeline image. dbt uses it only with an option that no flow sets. With and without it, `dbt parse` gave the same 396 nodes.
 - **Terraform logs** are sanitized before they are cut: half a value has no form that the sanitizer knows.

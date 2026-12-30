@@ -379,6 +379,13 @@ def check(version: str, commit: str, campaign: str | None, gh=None, gates=None, 
                 add(f"test {t}", all(o for o, _ in outs), "; ".join(d for _, d in outs))
         if not cand.get("required_tests"):
             add("required tests", False, "a candidate keeps the security and operational gates: none listed")
+    # D-126: whatever the candidate lists, and never the result of a pull request's comparison with main.
+    if gh is None:
+        add("operational security", False, "not asked (offline): nothing is admitted without it")
+    else:
+        add("operational security", *gate.operational(gh, commit))
+    pending = attestation.not_validated()
+    add("provenance verifier validated on a real publication", not pending, pending or "on record")
     if images is not None:
         from tools.lifecycle import image_digests as D
         bad = D.validate(images, ("pipeline",))
@@ -391,7 +398,7 @@ def check(version: str, commit: str, campaign: str | None, gh=None, gates=None, 
             bad.append("the publication's commit is not between the candidate's and the executing one")
         add("image digests", not bad, "; ".join(bad) or "pipeline digest recorded for this candidate and commit")
         if gh is None:
-            add("image provenance", True, "signature not checked (offline)")
+            add("image provenance", False, "signature not checked (offline)")
         else:  # asked again of the verifier: a record is only a record (0.8-110)
             wrong = ["not asked: the record is refused"] if bad else (verify_images or attestation.check_record)(images)
             add("image provenance", not wrong, "; ".join(wrong) or "attestation verified: issuer, workflow, commit, run and digest")
