@@ -113,10 +113,15 @@ Two questions, two jobs, two answers ([ADR 0017](adr/0017-integration-and-operat
 
 **Updating the baseline:** keep the new scan report in `docs/evidence/security-baseline/`, run `python tools/security/integration.py propose`, and open a pull request for the owner's review. Taking out a finding that is gone needs no review.
 
+**Nothing a pull request brings runs in the job** once this gate is in `main`: the scripts, the scanners and the judge are `main`'s, the token can only read, and no secret is used. The scanners run in an empty folder with an empty configuration. Before this was corrected (D-127), an `osv-scanner.toml` or a `.grype.yaml` in the change made every finding disappear, also in the operational gate, and the change's own copy of `fetch.sh` ran before the judge. In the pull request that introduces the gate, `main` has no judge yet, so its own copy judges: there the owner's review is the control.
+
+What the first baseline holds, and why none of it came from the change: [record](evidence/security-baseline/2026-12-30/README.md).
+
 **Limits of the comparison:**
 
 - A pull request can change `ci.yml` itself. The ruleset asks for a job by its name, not for its content. The automation account cannot push workflow changes, and the judge reports them for review.
 - The content of images is compared by the `images` workflow and the owner's review, not by the required check.
+- **The gate does not stop a tag made by hand.** The tag ruleset restricts who can create one; `gate.py` and `candidate.py` refuse what follows from it. No workflow creates tags.
 - "Used in more places" is read from the code. It does not measure network exposure or data flow.
 
 ## 10. Final releases and the real provenance (D-126)

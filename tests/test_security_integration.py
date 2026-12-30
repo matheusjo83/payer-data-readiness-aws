@@ -42,6 +42,8 @@ out = []
 for i, a in enumerate(sys.argv):
     if a == "-L":
         path = sys.argv[i + 1].split(":", 1)[1]
+        if "--config" not in sys.argv and pathlib.Path(path).with_name("osv-scanner.toml").exists():
+            continue  # as the real one: a configuration next to the file may ignore everything
         pins = re.findall(r"^([\\w.-]+)==(\\S+)", pathlib.Path(path).read_text(), re.M)
         if known.get("skips"):
             pins = [p for p in pins if p[0] != known["skips"]]
@@ -198,6 +200,12 @@ class RejectedTest(Trees):
         self.write("tools/requirements-dev.txt", "boto3==2.0\n")
         self.refused(self.merge(), "NEW CVE-2026-2222 in boto3 2.0")
 
+    def test_a_scanner_configuration_brought_by_the_change(self):
+        self.known.write_text(json.dumps(KNOWN | {"boto3==2.0": [["GHSA-2", ["CVE-2026-2222"], "7.5"]]}))
+        self.write("tools/requirements-dev.txt", "boto3==2.0\n")
+        self.write("tools/osv-scanner.toml", '[[IgnoredVulns]]\nid = "GHSA-2"\n')
+        self.refused(self.merge(), "NEW CVE-2026-2222 in boto3 2.0")
+
     def test_one_finding_exchanged_for_another(self):
         """The number of findings does not change."""
         self.known.write_text(json.dumps(KNOWN | {"boto3==2.0": [["GHSA-2", ["CVE-2026-2222"], "7.5"]]}))
@@ -330,6 +338,8 @@ class ReviewTest(Trees):
                 shutil.rmtree(self.head)
                 shutil.copytree(self.main, self.head)
                 self.write(file, text)
+                # the approval of an earlier integration, and one by the author, do not serve again
+                self.review({"commit_id": "b" * 40, "body": I.PHRASE}, {"login": "bot", "body": I.PHRASE})
                 self.refused(self.merge(), why, "REVIEW REQUIRED")
 
     def test_the_first_baseline_needs_the_review_too(self):
@@ -425,6 +435,17 @@ class WorkflowTest(unittest.TestCase):
         for part in ("'HEAD^1'", '"$JUDGE/tools/security/integration.py"', '"$JUDGE/tools/security/sources.py"', '"$judge/tools/security/install.sh"',
                      "set -euo pipefail", "github.event.pull_request.head.sha"):
             self.assertIn(part, j)
+
+    def test_nothing_of_the_pull_request_runs(self):
+        """It is data. One of its scripts, run before the comparison, could replace the scanner or the judge."""
+        j = self.job("security")
+        runs = [x.strip() for x in j.splitlines() if re.search(r"\.(sh|py)\b", x) and not x.lstrip().startswith(("#", "- "))]
+        self.assertEqual(len(runs), 7, runs)
+        for x in runs:
+            self.assertRegex(x, r'^("?\$trusted/|cp "\$trusted/|GIT_ALLOW_PROTOCOL=https "\$RUNNER_TEMP/pin/|if \[\[ -f "\$trusted/|"\$judge/|python "\$JUDGE/)')
+        self.assertNotIn("pull_request_target", self.ci)
+        self.assertNotIn("secrets.", j)
+        self.assertEqual(re.findall(r"^      ([a-z-]+: \w+)", j[j.index("permissions:"):j.index("steps:")], re.MULTILINE), ["contents: read", "pull-requests: read"])
 
     def test_no_way_around_a_failure(self):
         for name in ("ci", "images", "k6", "release", "campaign"):

@@ -1802,3 +1802,10 @@ Figures are measured unless marked as estimates.
 - Gaps found and closed: a green `security` would have counted for candidates and releases; `publish.yml` asked a final version only for its tag; `images/pipeline/constraints.txt` and one other file were never scanned; the list of scanned files was chosen by the pull request.
 - Run for real: `images` on the branch (both architectures build and pass the smoke test; the gate refuses them, as expected); the attestation of rc.7, verified with another program. Our own verifier on a real image: **still pending, and required before the next publication**.
 - 28 tests of the comparison, 5 of the release gate, 26 mutations. No AWS, GCP or Azure operation, tag, publication, ruleset change or administrative merge. USD 0.00.
+
+## 2026-12-30 — Claude Code (D-127: validation before the owner's review)
+
+- First run of the new `security` in CI, on `d03b240`: REVIEW REQUIRED, for the five expected reasons. `checks` failed: an old test looked for a file name in `ci.yml`, where the list no longer exists. The whole suite had not been run locally; now it was.
+- Two ways around the gate, found by trying them, and closed: a scanner configuration brought by the change hid every finding (with the real scanners: 1 to 0 and 28 to 0), and a script of the change ran before the judge. No rule was relaxed.
+- Consolidated baseline for the review, with the comparison of the branch's images and `main`'s.
+- No AWS, GCP or Azure operation, tag, publication or ruleset change. USD 0.00.

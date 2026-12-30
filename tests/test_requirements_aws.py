@@ -6,10 +6,14 @@ one the controllers and their tests run with. Standard library only."""
 from __future__ import annotations
 
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.security import scan
+
 REQ = ROOT / "tools/requirements-aws.txt"
 # boto3's dependency closure: with --no-deps, a missing package fails at import, not at install.
 CLOSURE = {"boto3", "botocore", "jmespath", "python-dateutil", "s3transfer", "six", "urllib3"}
@@ -47,7 +51,9 @@ class RequirementsAwsTest(unittest.TestCase):
             entries(REQ.read_text() + "\nrequests==2.32.0\n")
 
     def test_the_dependency_scan_covers_it(self):
-        self.assertIn("tools/requirements-aws.txt", (ROOT / ".github/workflows/ci.yml").read_text())
+        """The gate finds the files by itself (D-126), and both jobs of the CI run it without a list."""
+        self.assertTrue(scan.DEPENDENCY_FILE.search(REQ.relative_to(ROOT).as_posix()))
+        self.assertRegex((ROOT / ".github/workflows/ci.yml").read_text(), r"scan\.py deps --kev \S+ --out scan\n")
 
 
 if __name__ == "__main__":

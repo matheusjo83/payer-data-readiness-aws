@@ -634,6 +634,8 @@ MUTATIONS += [
     Mutation("d126-security-tests-removed-quietly", INTEGRATION, "    if gone:\n", "    if False:\n", MERGE),
     Mutation("d126-review-beats-a-rejection", INTEGRATION, '"REJECTED" if reasons else "REVIEW REQUIRED" if missing', '"REVIEW REQUIRED" if missing', MERGE),
     Mutation("d126-operation-called-clear", INTEGRATION, '"BLOCKED" if found or baseline or reasons', '"BLOCKED" if reasons', MERGE),
+    Mutation("d126-scanner-reads-a-configuration", SCAN, '"scan", "source", "--config", NO_CONFIG,', '"scan", "source",', MERGE),
+    Mutation("d126-grype-runs-in-the-repository", SCAN, "env=env, cwd=empty)", "env=env)", GATE_TESTS),
     Mutation("d126-osv-canary-ignored", SCAN, "    if not any(OSV_CANARY[1] in f[\"ids\"]", "    if False and not any(OSV_CANARY[1] in f[\"ids\"]", MERGE),
     Mutation("d126-unknown-manifest-ignored", SCAN, "if OTHER_MANIFEST.search(p)]:", "if False]:", MERGE),
     Mutation("d126-merge-check-stands-for-operation", GATE, '("ci", "operational-security")', '("ci", "security")', MERGE),

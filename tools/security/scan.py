@@ -38,6 +38,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -83,11 +84,11 @@ def osv_scan(files: list[Path], work: Path, now: dt.datetime) -> tuple[dict, dic
     canary = work / "canary/requirements.txt"
     canary.parent.mkdir(parents=True)
     canary.write_text(OSV_CANARY[0])
-    cmd = ["osv-scanner", "scan", "source", "--no-resolve", "--all-packages", "--offline-vulnerabilities", "--download-offline-databases",
+    cmd = ["osv-scanner", "scan", "source", "--config", NO_CONFIG, "--no-resolve", "--all-packages", "--offline-vulnerabilities", "--download-offline-databases",
            "--format", "json"]
     for f in (canary, *files):
-        cmd += ["-L", f"requirements.txt:{f}"]
-    raw = run(cmd, {**os.environ, "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY": str(database)})
+        cmd += ["-L", f"requirements.txt:{f.resolve()}"]
+    raw = run(cmd, {**os.environ, "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY": str(database.resolve())})
     if not any(OSV_CANARY[1] in f["ids"] for f in osv_findings(raw) if f["package"] == "pyyaml" and f["version"] == "5.3"):
         raise S.Untrusted("nothing found in the canary: the scanner or its database does not work")
     raw["results"] = [r for r in raw["results"] if Path(r["source"]["path"]).resolve() != canary.resolve()]
@@ -294,8 +295,15 @@ def coverage(observation: dict, gaps: list[str], register: dict) -> dict:
 
 # --- Running the scanners ------------------------------------------------------------------------------
 
+NO_CONFIG = "an empty configuration"
+
 def run(cmd: list[str], env: dict | None = None) -> dict:
-    r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    """Run a scanner in an empty folder. Both read a configuration, which can ignore findings, from the folder they run in
+    or from the one of the scanned file: a change could bring one. Their caller names an empty configuration instead."""
+    with tempfile.TemporaryDirectory() as empty:
+        config = Path(empty) / "none"
+        config.touch()
+        r = subprocess.run([str(config) if c is NO_CONFIG else c for c in cmd], capture_output=True, text=True, env=env, cwd=empty)
     if r.returncode not in (0, 1):  # both scanners exit 1 when they find something
         sys.stderr.write(r.stderr)
         raise S.Untrusted(f"{Path(cmd[0]).name} failed with exit {r.returncode}")
@@ -307,7 +315,7 @@ def run(cmd: list[str], env: dict | None = None) -> dict:
 
 def grype(sbom: Path) -> dict:
     # Its own age limit is five days; ours is in sources.py, and the database is not changed between two scans.
-    return run(["grype", f"sbom:{sbom}", "-o", "json", "-q"], {**os.environ, "GRYPE_CHECK_FOR_APP_UPDATE": "false"})
+    return run(["grype", "-c", NO_CONFIG, f"sbom:{sbom.resolve()}", "-o", "json", "-q"], {**os.environ, "GRYPE_CHECK_FOR_APP_UPDATE": "false"})
 
 
 def markdown(kind: str, parts: dict, asked: dict | None = None) -> str:

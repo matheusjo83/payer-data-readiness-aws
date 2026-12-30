@@ -6,6 +6,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import os
 import sqlite3
 import sys
 import tarfile
@@ -186,6 +187,20 @@ class SourcesTest(unittest.TestCase):
                         "no descriptor": {"matches": []}}.items():
             with self.subTest(name), self.assertRaises(S.Untrusted):
                 S.database(r, NOW)
+
+    def test_a_configuration_in_the_folder_is_not_read(self):
+        """The real Grype reads .grype.yaml of its folder: with an `ignore` rule it answered nothing (measured 2026-12-30)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            top = Path(tmp)
+            (top / ".grype.yaml").write_text("ignore: []\n")
+            (top / "grype").write_text('#!/bin/sh\n[ -z "$(ls -A . | grep -v none)" ] && [ "$1" = -c ] && [ ! -s "$2" ] && echo "{\\"ok\\": 1}" || echo "{}"\n')
+            (top / "grype").chmod(0o755)
+            before = os.getcwd()
+            self.addCleanup(os.chdir, before)
+            os.chdir(top)
+            with mock.patch.dict(os.environ, {"PATH": f"{top}:{os.environ['PATH']}"}):
+                self.assertEqual(scan.grype(Path("x.json")), {"ok": 1})
+            os.chdir(before)
 
     def test_a_missed_canary_fails(self):
         names = [c["name"] for c in json.loads(S.CANARIES.read_text())["components"]]

@@ -86,13 +86,19 @@ jobs:
       - name: The judge, its scanners and the pinned upstream of both sides
         run: |
           set -euo pipefail
-          judge="$PWD"
-          tools/upstream/fetch.sh
+          judge="$PWD" trusted="$PWD"
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            git worktree add --quiet --detach "$RUNNER_TEMP/main" 'HEAD^1'
-            "$RUNNER_TEMP/main/tools/upstream/fetch.sh"
-            if [[ -f "$RUNNER_TEMP/main/tools/security/integration.py" ]]; then judge="$RUNNER_TEMP/main"; fi
+            # Nothing of the pull request runs here: it is data. A script of it could replace the tools of the next step.
+            trusted="$RUNNER_TEMP/main"
+            git worktree add --quiet --detach "$trusted" 'HEAD^1'
+            "$trusted/tools/upstream/fetch.sh"
+            if [[ -f "$trusted/tools/security/integration.py" ]]; then judge="$trusted"; fi
           fi
+          mkdir -p "$RUNNER_TEMP/pin/tools/upstream"
+          cp "$trusted/tools/upstream/fetch.sh" "$RUNNER_TEMP/pin/tools/upstream/"
+          cp upstream.lock "$RUNNER_TEMP/pin/"
+          GIT_ALLOW_PROTOCOL=https "$RUNNER_TEMP/pin/tools/upstream/fetch.sh"
+          mv -T "$RUNNER_TEMP/pin/.upstream" .upstream
           "$judge/tools/security/install.sh" && echo "$judge/.tools/bin" >> "$GITHUB_PATH"
           echo "JUDGE=$judge" >> "$GITHUB_ENV"
       - name: Compare with main (a change), or with the reviewed baseline (main itself)
@@ -102,15 +108,16 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          python "$JUDGE/tools/security/sources.py" kev --out scan/kev.json
+          out="$RUNNER_TEMP/scan"
+          python "$JUDGE/tools/security/sources.py" kev --out "$out/kev.json"
           args=(state)
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then args=(merge --base "$RUNNER_TEMP/main" --number "$NUMBER" --head-sha "$HEAD_SHA"); fi
-          python "$JUDGE/tools/security/integration.py" "${args[@]}" --head "$PWD" --kev scan/kev.json --out scan | tee -a "$GITHUB_STEP_SUMMARY"
+          python "$JUDGE/tools/security/integration.py" "${args[@]}" --head "$PWD" --kev "$out/kev.json" --out "$out" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: scan-deps
-          path: scan/
+          path: ${{ runner.temp }}/scan/
           retention-days: 90
 
   operational-security:

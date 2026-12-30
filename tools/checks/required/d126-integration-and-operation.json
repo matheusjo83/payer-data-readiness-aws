@@ -10,6 +10,7 @@
       "d126-controls-changed-quietly",
       "d126-databases-not-compared",
       "d126-evidence-not-hashed",
+      "d126-grype-runs-in-the-repository",
       "d126-incomplete-inventory-merged",
       "d126-location-ignored",
       "d126-merge-check-stands-for-operation",
@@ -24,6 +25,7 @@
       "d126-release-without-the-full-gate",
       "d126-review-beats-a-rejection",
       "d126-review-of-another-commit",
+      "d126-scanner-reads-a-configuration",
       "d126-security-tests-removed-quietly",
       "d126-simulated-validation-counts",
       "d126-unknown-manifest-ignored",
@@ -48,6 +50,7 @@
       "tests.test_security_integration.OperationTest.test_only_the_full_gate_on_the_exact_commit_counts",
       "tests.test_security_integration.RejectedTest.test_a_known_finding_that_got_worse",
       "tests.test_security_integration.RejectedTest.test_a_new_blocking_cve",
+      "tests.test_security_integration.RejectedTest.test_a_scanner_configuration_brought_by_the_change",
       "tests.test_security_integration.RejectedTest.test_a_vulnerability_disclosed_later_is_not_tolerated_by_itself",
       "tests.test_security_integration.RejectedTest.test_an_inventory_that_is_not_complete",
       "tests.test_security_integration.RejectedTest.test_an_occurrence_taken_out_while_it_is_still_there",
@@ -65,8 +68,10 @@
       "tests.test_security_integration.WorkflowTest.test_every_dependency_file_is_found",
       "tests.test_security_integration.WorkflowTest.test_no_active_workflow_can_publish",
       "tests.test_security_integration.WorkflowTest.test_no_way_around_a_failure",
+      "tests.test_security_integration.WorkflowTest.test_nothing_of_the_pull_request_runs",
       "tests.test_security_integration.WorkflowTest.test_the_full_gate_is_not_the_differential_one",
-      "tests.test_security_integration.WorkflowTest.test_the_judge_is_mains"
+      "tests.test_security_integration.WorkflowTest.test_the_judge_is_mains",
+      "tests.test_security_scan.SourcesTest.test_a_configuration_in_the_folder_is_not_read"
     ]
   },
   "retired": []
