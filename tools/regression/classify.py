@@ -96,9 +96,10 @@ def identity_figures(run: Path) -> dict | None:
     if not (m.is_file() and d.is_file()):
         return None
     con = duckdb.connect()
-    lk = con.execute(f"select recall, linked_wrong, in_review from read_parquet('{m}') "
-                     "where method = 'splink' and scope = 'all'").fetchone()
-    dd = con.execute(f"select recall, precision from read_parquet('{d}') where method = 'splink'").fetchone()
+    first = lambda sql: (con.execute(sql).fetchall() or [None])[0]
+    lk = first(f"select recall, linked_wrong, in_review from read_parquet('{m}') "
+                     "where method = 'splink' and scope = 'all'")
+    dd = first(f"select recall, precision from read_parquet('{d}') where method = 'splink'")
     if lk is None or dd is None:
         return None
     return {"linkage_recall": float(lk[0]), "linkage_wrong_links": int(lk[1]), "linkage_review_queue": int(lk[2]),

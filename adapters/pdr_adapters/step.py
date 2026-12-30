@@ -21,6 +21,10 @@ PATH. Writes results/<step>.json and returns the contract's exit codes: 0 succes
                      then does not remake fhir-clients, whose keys live in Secrets Manager)
   PDR_SMART_SECRETS  JSON secret name -> ARN (the writer family): after fhir-clients, its keys are
                      stored in their secrets (smart_keys.py)
+  PDR_LOCK_CHECK_SECONDS  how often the dbt lock's connection is checked while the step runs (default 5)
+
+A step that writes a lakehouse on object storage is checked against the catalog before and after
+(lakehouse_check.py): it fails if the catalog points at files that are not there.
   <PREFIX>HOST ...   DSN parts when LEGACY_PG_DSN / LAKEHOUSE_CATALOG are not given (environment.py)
 """
 
@@ -39,7 +43,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import artifacts, environment, inputs, memory, reset, sampling, smart_keys
+from . import artifacts, environment, inputs, lakehouse_check, memory, reset, sampling, smart_keys
 from .common import CONFIG_ERROR, FAILURE, OK, PRECONDITION, TIMEOUT, ConfigError
 from .lock import DbtBuildLock, LockBusy
 
@@ -85,6 +89,8 @@ SMART_PREREQUISITES = {"fhir-publish": ["fhir-clients"]}
 # targets, with the DAG's own commands; run by the Step Functions definitions (ADR 0003).
 TASKS = {
     "cdc-sync": '"$PDR_PY" ingestion/cdc_legacy.py sync',
+    # Not in a DAG: upstream's own command for a new initial load, the recovery when change tables lost files (0.8-111).
+    "cdc-snapshot": '"$PDR_PY" ingestion/cdc_legacy.py snapshot',
     "load-fhir": '"$PDR_PY" ingestion/load_fhir.py',
     "load-pbm": '"$PDR_PY" ingestion/load_pbm.py',
     "load-terminology": '"$PDR_PY" ingestion/load_terminology.py',
@@ -421,10 +427,26 @@ def run(step: str, args: list[str]) -> int:
             return finish(CONFIG_ERROR, error=str(exc))
         record["dbt_lock_waited_seconds"] = lock.waited
     try:
-        return execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, finish)
+        if lakehouse_check.applies(step, env):
+            before = lakehouse_check.checked(env)
+            refused = lakehouse_check.refusal(step, before)
+            if refused:
+                return finish(FAILURE, error=refused, lakehouse={"before": before})
+            finish = check_lakehouse_after(finish, before, env)
+        return execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, finish, lock)
     finally:
         if lock:
             lock.__exit__(None, None, None)
+
+
+def check_lakehouse_after(finish, before: dict, env):
+    """0.8-111: whatever the step's own exit code, its record says what the catalog and the bucket agree on."""
+    def wrapped(code: int, **extra) -> int:
+        extra["lakehouse"], why = lakehouse_check.verdict(before, lakehouse_check.checked(env))
+        if why:
+            extra["error"] = f"{extra['error']}; {why}" if "error" in extra else why
+        return finish(FAILURE if why and code == OK else code, **extra)
+    return wrapped
 
 
 def publish_after(finish, step: str, upstream: Path, location: str, commit: str):
@@ -458,7 +480,7 @@ def store_keys_after(finish, root: Path):
     return wrapped
 
 
-def execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, finish) -> int:
+def execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, finish, lock=None) -> int:
     json_logs = os.environ.get("PDR_LOG_FORMAT", "plain") == "json"
     sampler = sampling.CgroupSampler().start() if sampling.available() else None
     start = time.monotonic()
@@ -468,10 +490,10 @@ def execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, fi
                for n in ("stdout", "stderr")] if json_logs else []
     for r in readers:
         r.start()
-    timed_out = threading.Event()
+    timed_out, unlocked, ended = threading.Event(), threading.Event(), threading.Event()
 
-    def stop():
-        timed_out.set()
+    def stop(why=timed_out):
+        why.set()
         try:
             os.killpg(proc.pid, signal.SIGTERM)
             time.sleep(10)
@@ -483,7 +505,23 @@ def execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, fi
     if timer:
         timer.daemon = True
         timer.start()
+
+    def watch():
+        """Another build may start the moment the lock is gone: this one stops (0.8-111)."""
+        while not ended.wait(float(os.environ.get("PDR_LOCK_CHECK_SECONDS", "5"))):
+            if lock.lost():
+                stop(unlocked)
+                return
+
+    watcher = threading.Thread(target=watch, daemon=True) if lock else None
+    if watcher:
+        watcher.start()
     _, status, usage = os.wait4(proc.pid, 0)
+    ended.set()
+    if watcher:
+        watcher.join(timeout=30)
+        if lock.lost():  # also in the last seconds, between two checks
+            unlocked.set()
     if timer:
         timer.cancel()
     for r in readers:
@@ -500,6 +538,8 @@ def execute(step, cmd, env, upstream, timeout_s, make_vars, facts_file, plat, fi
     measured["platform_facts"] = {plat: facts}
     if step == "scale" and upstream_code == 0:
         measured["memory"] = scale_memory(upstream, make_vars)
+    if unlocked.is_set():
+        return finish(FAILURE, error="stopped: the connection that holds the dbt build lock was lost", **measured)
     if timed_out.is_set():
         return finish(TIMEOUT, error=f"stopped after {timeout_s:g} s", **measured)
     return finish(OK if upstream_code == 0 else FAILURE, **measured)

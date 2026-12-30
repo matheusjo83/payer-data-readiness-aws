@@ -67,6 +67,15 @@ def docker(*args: str, check: bool = True, **kw) -> subprocess.CompletedProcess:
     return r
 
 
+def isolation(cd: dict) -> list[str]:
+    """What the container definition takes away: the root filesystem's writes and the Linux capabilities."""
+    out = ["--read-only"] if cd["readonlyRootFilesystem"] else []
+    dropped = cd["linuxParameters"]["capabilities"]
+    if dropped.get("add"):
+        raise SystemExit("a container definition adds Linux capabilities: not expected")
+    return out + [x for c in dropped["drop"] for x in ("--cap-drop", c)]
+
+
 def cleanup() -> None:
     """Only what this program created: its label and its network's name."""
     ids = docker("ps", "-aq", "--filter", f"label={LABEL}").stdout.split()
@@ -270,8 +279,7 @@ class Run:
         args += [x for k in sorted(env) for x in ("-e", k)]
         args += [x for p in ("/etc/ssl/certs/ca-certificates.crt",
                              "/usr/local/lib/python3.12/site-packages/certifi/cacert.pem") for x in ("-v", f"{ca}:{p}:ro")]
-        if cd["readonlyRootFilesystem"]:
-            args.append("--read-only")
+        args += isolation(cd)
         declared = [m["containerPath"] for m in cd["mountPoints"]]
         args += [x for p in declared for x in ("-v", p)]
         if self.key_volumes == "root":  # the image's VOLUMEs the task does not declare, as an empty root-owned volume

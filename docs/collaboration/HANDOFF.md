@@ -5,6 +5,7 @@
 **Start here.** rc.8 is retired without a tag ([record](../evidence/v0.8.0/rc8-retirement.md)). `main` was `d4efbfe`, equal to GitHub, with no run in progress; five Dependabot pull requests (#126 to #130) are open and are not part of this work.
 
 - **D-125:** three pull requests, merged by the owner in this order: records (this one); security gate and CI (0.8-109, 0.8-110, 0.8-113); recovery on object storage and isolation (0.8-111).
+- **Pull request 3, `s3-recovery-d125`:** [document 30](../30-object-storage-recovery.md). Offline and simulated; nothing applied. Independent of pull request 2.
 - **Waits for the original project's final release:** the pin, both patches, images, equivalence, a new C1 baseline, the next candidate. Its shared recipes (0.8-114) are authorized in that project's session.
 - **Waits for the owner:** the second reading of the bill of rc.5 to rc.7; the design of the next campaign, with the frozen Synthea dataset (0.8-112).
 - Never push the local branch `security-alignment-d123`. No AWS operation, tag, publication, candidate or campaign; watchdog and schedules disabled; NOT SHOWN EQUIVALENT; USD 0.00.

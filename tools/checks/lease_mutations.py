@@ -250,6 +250,22 @@ MUTATIONS += [
     Mutation("watchdog-acts-without-a-store", WATCHDOG, "    if store is None:", "    if False:", WD_TESTS),
 ]
 
+# D-125 (0.8-111): the lakehouse against its catalog, the lock's connection, the isolation, the frozen dataset (0.8-112).
+CHECK, STEP, FROZEN = "adapters/pdr_adapters/lakehouse_check.py", "adapters/pdr_adapters/step.py", "tools/inputs/frozen_dataset.py"
+CHECK_TESTS, FROZEN_TESTS = ("tests.test_lakehouse_check",), ("tests.test_frozen_dataset",)
+MUTATIONS += [
+    Mutation("d125-missing-files-pass", CHECK, 'if not after["ok"]:', "if False:", CHECK_TESTS),
+    Mutation("d125-other-size-passes", CHECK, 'elif r["current"] and size != r["size"]:', 'elif r["current"] and size is None:', CHECK_TESTS),
+    Mutation("d125-changes-appended-after-a-loss", CHECK, "    if lost:\n", "    if False:\n", CHECK_TESTS),
+    Mutation("d125-unchecked-change-tables", CHECK, 'if before.get("error"):', "if False:", CHECK_TESTS),
+    Mutation("d125-check-result-ignored", STEP, "finish(FAILURE if why and code == OK else code, **extra)", "finish(code, **extra)", CHECK_TESTS),
+    Mutation("d125-lost-lock-ignored", STEP, "            if lock.lost():\n                stop(unlocked)", "            if False:\n                stop(unlocked)", CHECK_TESTS),
+    Mutation("d125-lost-lock-at-the-end-ignored", STEP, "        if lock.lost():  # also", "        if False:  # also", CHECK_TESTS),
+    Mutation("d125-frozen-manifest-not-reviewed", FROZEN, "if digest != reviewed_sha256:", "if False:", FROZEN_TESTS),
+    Mutation("d125-frozen-content-not-read", FROZEN, "n, bad = content(path, str(f.get(\"resource_type\")))", "n, bad = f.get(\"resources\"), []", FROZEN_TESTS),
+    Mutation("d125-frozen-extra-file", FROZEN, "sorted(present - set(files))", "()", FROZEN_TESTS),
+]
+
 # A-81: the persistent image registry is protected by name (as well as by its permanent tag and IAM),
 # and deploy accepts only a valid digest record of it.
 IMAGE_DIGESTS = "tools/lifecycle/image_digests.py"

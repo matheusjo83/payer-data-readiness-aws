@@ -1788,3 +1788,10 @@ Figures are measured unless marked as estimates.
   that were already on GitHub in `rc8-close-2026-12-23`, brought as files.
 - New test: rc.8 is refused for a campaign and for publication, also with a forged approval row, tag and commit.
 - No AWS, GCP or Azure operation, tag, publication or candidate. USD 0.00.
+
+## 2026-12-30 — Claude Code (D-125, pull request 3: recovery and isolation, offline)
+
+- Branch `s3-recovery-d125`, on top of pull request 1. [Document 30](../30-object-storage-recovery.md). A COMMIT whose answer is lost was reproduced on the object-storage path: `count(*)` still answers, and upstream's change capture goes on without the lost changes.
+- Every writing step is checked against the catalog before and after; the change capture stops and asks for a new initial load; the dbt lock's connection is watched; no container keeps a Linux capability.
+- Validator of the frozen Synthea dataset; two modes kept apart; not adopted. Comparison tools read whole results (DuckDB 2).
+- All simulated: moto, local PostgreSQL and Docker. Not run: S3, Fargate, the image build, the C1 workload with the new isolation. No AWS, GCP or Azure operation. USD 0.00.
