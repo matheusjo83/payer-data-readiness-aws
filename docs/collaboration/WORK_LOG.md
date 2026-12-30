@@ -1746,3 +1746,45 @@ Figures are measured unless marked as estimates.
 - `images/pipeline/constraints.txt`: 72 validated versions; the build refuses a missing, extra or different package (three failing builds as proof). New test in `tests/test_images.py`.
 - `images` run 51446123978, dispatched once at 7f13745, both architectures: 191 packages equal to the validated ones, 54 checks, no Critical, no new High. amd64 image reproducible, also between GitHub and a local clean checkout.
 - Formal, temporary acceptance of the 12 CVEs. Equivalence, regression and the double local run not repeated. No AWS query or operation, tag, publication, IAM, Terraform or workflow change. USD 0.00.
+
+## 2026-12-23 — Claude Code (day closed)
+
+- #125 merged by the owner. `main` d4efbfe: `ci` run 51450388076 and `images` run 51450388256 green; same content as the approved head. No open pull request, no run in progress.
+- C1 booked USD 1.02 of 4.00, balance 2.98; rc.5 to rc.7 not reconciled. AWS cost of the day: USD 0.00.
+
+## 2026-12-24 — Claude Code (preliminary bill of rc.5 to rc.7, offline)
+
+- The owner's reading at 06:46 Brasília time, before the planned 48 hours: USD 0.15 more than on 21 December for the four services, against 0.50 booked. Not split between the candidates. C1 booked 1.02 and the rc.8 cap of 2.98 unchanged.
+- Fargate (−3 %) and Step Functions (36 transitions) agree with the evidence. RDS hours, 1.552 against about 2.3 expected, stay an open divergence. S3 requests cannot be checked.
+- Found: `cost/campaign-ledger.json` cannot change between X8 and the end of rc.8 (`tools/release/candidate.py`). The entry is prepared in the [record](../evidence/v0.8.0/billing-2026-12-24.md).
+- Branch `rc8-close-2026-12-23`, for the authorization records pull request; none opened. No AWS operation, tag, publication or campaign. USD 0.00.
+
+## 2026-12-24 — Claude Code (work brought forward for rc.8 and C2, offline)
+
+- Lifecycle runs 51561641544, 51561646042, 51561650409 and 51561655263 on X8, once each: `verify` passed in all. `prepin.py`: may be pinned. Copies with checksums kept outside the repository.
+- Authorization records rehearsed in a throwaway clone; refused only for the missing approval. Draft kept outside the repository.
+- 0.8-101: upstream's public scale runs show that the 20 % memory increase does not carry over to 30x (10.2 to 10.5 GB), and that v3.10.0 is about 22 % slower there. The C2 budget is tighter than designed.
+- 0.8-09: recording and replaying the terminology answers works on one synthetic resource; the validator's own cache and a local server do not.
+- Only documents changed. No AWS operation, tag, publication, code, IAM, Terraform or workflow change. USD 0.00.
+
+## 2026-12-24 — Claude Code (D-121: C2 planning and FHIR study, offline)
+
+- 24 public upstream runs per factor read, none started. Memory at 10x and 30x unchanged by v3.10.0; 4 of 22 earlier runs already passed 10.5 GB, which corrects this morning's reading. Processor model explains most of the time variation (18 % against 2 %).
+- The FHIR reference test (18 to 112 s at 30x): mostly more coverage, possibly less efficient, not a functional regression.
+- C2 budget with two and three repetitions at 30x, 1x control in both; savings and three free measurements proposed.
+- 0.8-09: study of record and replay; licences are the main open question.
+- Only documents changed. No AWS operation, tag, publication, workload, code, IAM, Terraform or workflow change. USD 0.00.
+- Owner's closing decisions recorded in section 6 of the C2 plan, as a complement to D-121; D-122 stays reserved for the operational authorization of rc.8. Day closed.
+
+## 2026-12-24 — Claude Code (D-122 to D-124, offline; recorded in main on 2026-12-30)
+
+- A preventive review compared the security findings of the other cloud's project with this one. Two gaps in what the checks cover were confirmed; the preparation of rc.8 was suspended and rc.8 retired without a tag.
+- D-122 not granted. Policy approved (D-124). The correction moved to the original project. Only documents changed; no AWS or GCP operation, CI, tag or publication. USD 0.00.
+
+## 2026-12-30 — Claude Code (analysis of the resumption, then D-125, pull request 1)
+
+- Morning: read-only analysis of gaps, compatibility and recovery, kept outside the repository (11.2 minutes of assisted work, by the clock).
+- Pull request 1, branch `rc8-retirement-records` from `d4efbfe`: `release-gates.json` (rc.8 `retired`), ledger (rc.8 at 0; rc.5 to rc.7 billed USD 0.15, provisional), D-121 to D-125, backlog 0.8-109 to 0.8-114, the records of 2026-12-24
+  that were already on GitHub in `rc8-close-2026-12-23`, brought as files.
+- New test: rc.8 is refused for a campaign and for publication, also with a forged approval row, tag and commit.
+- No AWS, GCP or Azure operation, tag, publication or candidate. USD 0.00.

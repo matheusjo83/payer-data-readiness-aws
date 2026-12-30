@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-30.
 
 ## Now
 
@@ -8,13 +8,21 @@ Last updated: 2026-12-23.
 - **C1-smoke passed in AWS on 2026-12-22**, on the seventh candidate, v0.8.0-rc.7: 11 tasks, dbt 319 of 325 tests passed, 6 warned, 0 failed, 58 of
   58 required indicators, everything removed ([record](evidence/v0.8.0/c1-rc7-execution-1.md), D-109). The first six stopped, each with a
   recorded cause ([seven attempts](evidence/v0.8.0/c1-seven-attempts.md)).
-- **Cost:** C1 booked USD 1.02 of USD 4.00 (estimates). Billed so far: USD 0.41 for rc.3 and rc.4, provisional; rc.5 to rc.7 pending.
+- **Cost:** C1 booked USD 1.02 of USD 4.00 (estimates). Billed so far: USD 0.41 for rc.3 and rc.4, provisional; rc.5 to rc.7 together
+  USD 0.15, [preliminary](evidence/v0.8.0/billing-2026-12-24.md). The booked figure and the USD 2.98 balance stay.
 - **AWS:** nothing deployed by a campaign, no work in progress. rc.7 is consumed: another run needs a new candidate.
 - **Reports:** the [derived EEF reports](evidence/v0.8.0/eef-editorial/README.md) of the seven attempts, approved by the owner on 2026-12-23.
+- **Limitation (0.8-09, D-121):** the FHIR validation depends on a public terminology server. When it is unavailable the result is inconclusive, never an approval; no claim of equivalence that
+  depends on it can be made. C2 does not run it.
 - **Not shown:** equivalence on AWS (NOT SHOWN EQUIVALENT), repetition, scale, incremental CDC, the API, the dashboard, the SMART flows.
 - **Upstream v3.10.0** adopted offline, merged in #121: matrix 6 of 6, regression passed with one accepted change, C1 twice in local containers, C1 baseline approved (D-116) ([results](18-upstream-v3.10.0-impact.md#7-implementation-log-and-differences-d-110), D-110). v3.9.0 and
   rc.7 stay as the historical baseline.
-- **Prepared:** the [authorization package of rc.8](evidence/v0.8.0/rc8-authorization-package.md) (D-118 to D-120), two C1 executions on v3.10.0; `proposed`, not authorized.
+- **rc.8 retired without a tag** (D-124, [record](evidence/v0.8.0/rc8-retirement.md)): a later review of what the security checks cover, not a functional failure. Never authorized, published or executed.
+  Its functional validation of v3.10.0 stays valid.
+- **Security limitation:** up to rc.8, "no Critical finding" meant only what the package scanner sees. Libraries compiled into other packages and programs used as inputs were not examined. This applies to rc.7 too;
+  its functional evidence is not affected.
+- **Next (D-125):** three pull requests that do not depend on the original project's next release: these records; the security gate and CI; recovery on object storage and isolation. No new candidate before that
+  release is final. No AWS operation; watchdog and schedules disabled.
 - **Needs a separate approval:** the C1 repetition, C2, C3, C4, release v0.8.0.
 
 The history below is kept as written at each date.

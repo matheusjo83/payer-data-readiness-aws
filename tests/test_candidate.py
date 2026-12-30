@@ -209,7 +209,34 @@ class NeverAReleaseTest(unittest.TestCase):
         booked = {c["version"]: c["recorded_aws_spend_usd"] for c in g["candidates"] if c["status"] in ("retired", "consumed")}
         self.assertEqual({e["candidate"]: e["estimated_usd"] for e in ledger["estimated"]}, booked)
         self.assertTrue(all("billed_gross_usd" not in e for e in ledger["estimated"]))
-        self.assertNotIn("v0.8.0-rc.5", [v for b in ledger["billed"] for v in b["covers"]], "no bill yet")
+        covered = [v for b in ledger["billed"] for v in b["covers"]]
+        self.assertEqual(len(covered), len(set(covered)), "a candidate is billed in one group only")
+        for b in ledger["billed"]:  # a bill below the booked figure releases nothing: the booked one stays
+            self.assertLessEqual(b["billed_gross_usd"], round(sum(booked[v] for v in b["covers"]), 2), b["id"])
+
+    def test_repository_rc8_retired_without_a_tag_and_refused_everywhere(self):
+        """D-124, D-125: rc.8 was retired before any tag, publication or execution. Every way in refuses
+        it, also with the records an attacker or a mistake could add: an approval row, a tag, a commit."""
+        g = json.loads((ROOT / "release-gates.json").read_text())
+        rc8 = next(c for c in g["candidates"] if c["version"] == "v0.8.0-rc.8")
+        self.assertEqual((rc8["status"], rc8["commit"], rc8["recorded_aws_spend_usd"]), ("retired", None, 0))
+        self.assertFalse(C.approval_row((ROOT / "docs/05-approvals.md").read_text(), "v0.8.0-rc.8"))
+        for target in ("C1-smoke", "C2-benchmark"):
+            ok, msg = preflight.gate_condition(g, "v0.8.0-rc.8", "aws", target)
+            self.assertFalse(ok)
+            self.assertIn("retired", msg)
+        self.assertFalse(C.admission(g, "v0.8.0-rc.8", "C1-smoke")[0])
+        self.assertEqual(C.FORWARD["retired"], {"retired"})
+        x8 = "d4efbfed37ab443639313e5402805e25d7c2a6e1"
+        forged = copy.deepcopy(g)
+        next(c for c in forged["candidates"] if c["version"] == "v0.8.0-rc.8")["commit"] = x8
+        row = "| D-999 | Candidate v0.8.0-rc.8 for C1-smoke | Approved by the owner, 2026-12-30 |\n"
+        for campaign in ("C1-smoke", None):  # a campaign and the publication
+            with mock.patch.object(gate, "file_at", return_value="{}"):
+                r = C.check("v0.8.0-rc.8", x8, campaign, gates=forged, approvals=row, tags={"v0.7.0", "v0.8.0-rc.8"},
+                            tag_of=lambda _t: x8)
+            self.assertFalse(r["ok"])
+            self.assertIn("authorized", [x["condition"] for x in r["results"] if not x["ok"]])
 
 
 class CumulativeCapTest(unittest.TestCase):
