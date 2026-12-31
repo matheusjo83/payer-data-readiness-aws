@@ -1,7 +1,7 @@
 # Every Python package of the pipeline image, at the version validated on both architectures (images
 # run 51414317898, commit af30e64; D-120, backlog 0.8-106). pip uses it as constraints, and the build
 # then requires the installed list to be exactly this one. Changed only with a new validation.
-agate==1.9.1
+agate==1.14.2
 annotated-types==0.8.0
 attrs==26.1.0
 babel==2.19.0
