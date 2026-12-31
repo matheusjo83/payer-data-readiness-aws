@@ -62,11 +62,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tools.release import gate, versions
+from tools.release import attestation, gate, versions
+from tools.security import exceptions
 
 # ADR 0014 D1: the form comes from the one contract; the groups (base, N) only split it.
 CANDIDATE = re.compile(r"^(v[0-9]+\.[0-9]+\.[0-9]+)-rc\.([1-9][0-9]*)$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
+CAMPAIGN_INPUTS = "tools/inputs/campaign-inputs.lock.json"
 ADMISSIBLE = "authorized"
 STATUSES = ("proposed", "authorized", "consumed", "retired")
 
@@ -229,6 +231,17 @@ def tag_commit(tag: str) -> str | None:
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+def disabled_inputs(lock: str | None) -> list[str]:
+    """Campaign inputs that may not be used in operation (D-125). An input list that cannot be read is refused."""
+    try:
+        files = json.loads(lock or "")["files"]
+        used = {f["sha256"]: path for path, f in files.items()}
+    except (ValueError, KeyError, TypeError):
+        return [f"{CAMPAIGN_INPUTS} was not read at the candidate's commit"]
+    return [f"{used[d['sha256']]} is disabled ({d['decision']})" for d in exceptions.operational().get("disabled", [])
+            if d.get("sha256") in used]
+
+
 def structure(gates: dict, version: str) -> tuple[dict | None, list[str]]:
     """The candidate entry and the problems of its definition alone (no commit, no CI)."""
     m = CANDIDATE.match(version) if versions.is_candidate(version) else None
@@ -297,7 +310,7 @@ def spend_problems(cand: dict, model: dict | None = None, gates: dict | None = N
 
 def check(version: str, commit: str, campaign: str | None, gh=None, gates=None, requirements=None, approvals=None,
           tags=None, images: dict | None = None, model=None, tag_of=tag_commit, head: str | None = None,
-          repo: Repo | None = None) -> dict:
+          repo: Repo | None = None, verify_images=None) -> dict:
     """campaign None: the publication's view (no campaign listing condition). head: the executing
     commit, whose records hold the authorization (ADR 0011); the code is `commit`."""
     if head is not None:
@@ -341,6 +354,9 @@ def check(version: str, commit: str, campaign: str | None, gh=None, gates=None, 
         add("ancestor of the executing commit", ok, f"{commit[:7]} {'is' if ok else 'is not'} an ancestor of {head[:7]}")
         delta = delta_problems(repo, version, commit, head) if ok else ["not checked: not an ancestor"]
         add("record-only delta", not delta, "; ".join(delta) or f"only records changed since {commit[:7]}")
+    if campaign is not None:
+        bad = disabled_inputs(gate.file_at(commit, CAMPAIGN_INPUTS))
+        add("operational artifacts", not bad, "; ".join(bad) or "no input disabled by tools/security/operational.json")
     lock = json.loads(gate.file_at(commit, "upstream.lock") or "{}").get("pinned", {})
     need = rel.get("required_upstream", {})
     add("upstream pin", lock.get("tag") == need.get("version") and lock.get("commit") == need.get("commit"),
@@ -363,6 +379,13 @@ def check(version: str, commit: str, campaign: str | None, gh=None, gates=None, 
                 add(f"test {t}", all(o for o, _ in outs), "; ".join(d for _, d in outs))
         if not cand.get("required_tests"):
             add("required tests", False, "a candidate keeps the security and operational gates: none listed")
+    # D-126: whatever the candidate lists, and never the result of a pull request's comparison with main.
+    if gh is None:
+        add("operational security", False, "not asked (offline): nothing is admitted without it")
+    else:
+        add("operational security", *gate.operational(gh, commit))
+    pending = attestation.not_validated()
+    add("provenance verifier validated on a real publication", not pending, pending or "on record")
     if images is not None:
         from tools.lifecycle import image_digests as D
         bad = D.validate(images, ("pipeline",))
@@ -370,7 +393,15 @@ def check(version: str, commit: str, campaign: str | None, gh=None, gates=None, 
             bad.append(f"record is for {images.get('release')}, not {version}")
         if images.get("commit") != pinned:
             bad.append("record commit is not the candidate's commit")
+        ran = str((images.get("executor") or {}).get("commit"))
+        if head is not None and not (COMMIT.match(ran) and repo.is_ancestor(pinned, ran) and repo.is_ancestor(ran, head)):
+            bad.append("the publication's commit is not between the candidate's and the executing one")
         add("image digests", not bad, "; ".join(bad) or "pipeline digest recorded for this candidate and commit")
+        if gh is None:
+            add("image provenance", False, "signature not checked (offline)")
+        else:  # asked again of the verifier: a record is only a record (0.8-110)
+            wrong = ["not asked: the record is refused"] if bad else (verify_images or attestation.check_record)(images)
+            add("image provenance", not wrong, "; ".join(wrong) or "attestation verified: issuer, workflow, commit, run and digest")
     out = {"candidate": version, "commit": commit, "campaign": campaign,
            "ok": all(r["ok"] for r in results), "results": results}
     if head is not None:

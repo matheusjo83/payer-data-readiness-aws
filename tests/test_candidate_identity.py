@@ -18,8 +18,11 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
 
-from tests.test_candidate import APPROVED, GATES, LOCK, MODEL, REQ, FakeGitHub
+import digest_records
+
+from tests.test_candidate import APPROVED, GATES, MODEL, REQ, FakeGitHub, committed, verifier
 from tools.release import candidate as C
 from tools.release import gate
 
@@ -82,9 +85,9 @@ class Sequence(unittest.TestCase):
         return head
 
     def check(self, head: str, campaign="C1-smoke", images=None, commit=None):
-        with mock.patch.object(gate, "file_at", lambda c, p: LOCK if p == "upstream.lock" else None):
+        with mock.patch.object(gate, "file_at", committed), verifier():
             return C.check(V, commit or self.repo.tag(V) or self.pinned, campaign, FakeGitHub(), None, REQ, None,
-                           {"v0.7.0"}, images=images, model=MODEL, head=head, repo=self.repo)
+                           {"v0.7.0"}, images=images, model=MODEL, head=head, repo=self.repo, verify_images=lambda doc: [])
 
     def refused(self, head: str, **kw) -> dict:
         out = self.check(head, **kw)
@@ -103,22 +106,22 @@ class Sequence(unittest.TestCase):
         self.assertEqual(ids["authorization"]["approval_row"], "D-99")
         self.assertEqual(set(ids), {"code", "authorization", "workflow", "image", "execution"})
         # the publication's record, then O-3's activation: still records only
-        digests = {"schema": "pdr-image-digests/1", "release": V, "commit": self.pinned,
-                   "images": {"pipeline": {"repository": "pdr-images/pipeline", "digest": "sha256:" + "a" * 64}}}
+        digests = digest_records.record(V, self.pinned, executor=head)
         self.write({"images/digests.json": json.dumps(digests)})
         self.commit("digest record")
         self.write({".github/workflows/campaign.yml": TEMPLATES["infra/github/templates/campaign.yml"],
                     "infra/github/templates/approved-campaign.json": self.manifest(".github/workflows/campaign.yml"),
                     "docs/evidence/v0.8.0/o3-results.md": "# O-3\n"})
         head = self.commit("O-3: activate campaign.yml")
-        with mock.patch("tools.lifecycle.image_digests.validate", lambda doc, fam: []):
-            out = self.check(head, images=digests)
+        out = self.check(head, images=digests)
         self.assertTrue(out["ok"], out)
-        self.assertEqual(out["identities"]["image"]["pipeline"]["digest"], "sha256:" + "a" * 64)
+        self.assertEqual(out["identities"]["image"]["pipeline"]["digest"], digests["images"]["pipeline"]["digest"])
+        # published by a commit that is not between the candidate and this one
+        self.assertIn("image digests", self.refused(head, images=digest_records.record(V, self.pinned, executor="f" * 40)))
 
     def test_without_head_the_old_rule_still_refuses_self_reference(self):
         head = self.authorize()
-        with mock.patch.object(gate, "file_at", lambda c, p: LOCK if p == "upstream.lock" else None):
+        with mock.patch.object(gate, "file_at", committed), verifier():
             out = C.check(V, head, "C1-smoke", FakeGitHub(), json.loads((self.root / "release-gates.json").read_text()),
                           REQ, APPROVED, {"v0.7.0"}, model=MODEL, tag_of=lambda t: self.pinned)
         self.assertFalse(out["ok"])  # HEAD is not the pinned commit: no commit can pin itself

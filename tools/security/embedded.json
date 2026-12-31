@@ -1,0 +1,18 @@
+{
+ "schema": "pdr-embedded/1",
+ "about": "Versions of libraries compiled into a file that does not write them, and files that name nothing, explained by somebody. Each entry holds for one file, by SHA-256, and names its evidence; the version of the package that contains the library is never taken for the library's. A name without a version here, or a file explained by nobody, blocks.",
+ "components": [
+  {
+   "name": "brotli",
+   "version": "1.1.0",
+   "file_sha256": "cd857a08b9c56a9a253b475a3424383adf7a6d51e613e0db122c5760498e0b21",
+   "file": "duckdb 1.5.6, cp312, manylinux x86-64",
+   "identified_by": "file-hash",
+   "confidence": "high",
+   "evidence": [
+    "DuckDB's source at the tag v1.5.6, third_party/brotli: the decoder's file is the one of Brotli 1.1.0 (read 2026-12-24)"
+   ]
+  }
+ ],
+ "explained": []
+}

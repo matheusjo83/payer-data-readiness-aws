@@ -24,7 +24,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "lifecycle"))
+sys.path.insert(0, str(ROOT / "tests"))
 
+import digest_records
 from pdr_lifecycle import lease as L
 
 from tools.lifecycle import campaign as K
@@ -135,6 +137,17 @@ C1_SO_FAR = (("v0.8.0-rc.1", "retired", 0.01), ("v0.8.0-rc.2", "retired", 0.01),
              ("v0.8.0-rc.4", "retired", 0.25))
 
 class PureTest(unittest.TestCase):
+    def test_a_log_is_sanitized_before_it_is_cut(self):
+        """D-125: cut first, half of an ARN or endpoint stays, in a form that no pattern knows."""
+        endpoint = "pdr-made-up.c1a2b3c4d5e6.us-east-1.rds" + ".amazonaws.com"
+        line = f"host {endpoint} ready\n"
+        for shift in range(len(line)):
+            tail = "x" * (20000 - shift - 1) + "\n"
+            log = K.log_tail("start\n" * 10 + line + tail)
+            self.assertNotIn("amazonaws", log)
+            self.assertNotIn("us-east-1.rds", log)
+        self.assertEqual(K.log_tail("short\n"), "short\n")
+
     def test_deployment_id_fits_every_constraint(self):
         dep, exp = K.new_deployment_id("smoke", AT, "ab12")
         self.assertEqual((dep, exp), ("smoke-12111540-ab12", "12111540-ab12"))
@@ -559,26 +572,19 @@ class StageTest(unittest.TestCase):
     def test_deploy_with_the_persistent_registry_record(self):
         """A-81: the digest record resolves to pdr-images digests of the caller's account; Terraform gets
         the repository ARNs and the digest guard."""
-        from tools.lifecycle import image_digests as D
-        doc = {"schema": D.SCHEMA, "release": "v0.8.0", "commit": "c" * 40, "images": {"pipeline": {
-            "repository": "pdr-images/pipeline", "digest": "sha256:" + "a" * 64, "tag": "v0.8.0",
-            "scan": {"status": "COMPLETE", "critical": 0}, "sbom_sha256": "b" * 64, "provenance": "attested"}}}
+        doc = digest_records.record()
         self.images.write_text(json.dumps(doc))
         code, rec = self.deploy()
         self.assertEqual((code, rec["outcome"]), (0, "success"), rec.get("reason"))
         dep = rec["deployment_id"]
         tfvars = json.loads(self.s3.get_object(Bucket=STATE_BUCKET, Key=f"campaigns/{dep}.tfvars.json")["Body"].read())
         self.assertTrue(tfvars["require_persistent_images"])
-        self.assertTrue(tfvars["task_images"]["pipeline"].endswith("/pdr-images/pipeline@sha256:" + "a" * 64))
+        self.assertTrue(tfvars["task_images"]["pipeline"].endswith("/pdr-images/pipeline@" + doc["images"]["pipeline"]["digest"]))
         self.assertTrue(tfvars["image_repository_arns"]["pipeline"].endswith(":repository/pdr-images/pipeline"))
 
     def test_deploy_refuses_a_record_for_another_release_or_with_k6(self):
-        from tools.lifecycle import image_digests as D
-        img = {"repository": "pdr-images/pipeline", "digest": "sha256:" + "a" * 64, "tag": "v0.7.0",
-               "scan": {"status": "COMPLETE", "critical": 0}, "sbom_sha256": "b" * 64, "provenance": "attested"}
-        for doc in ({"schema": D.SCHEMA, "release": "v0.7.0", "commit": "c" * 40, "images": {"pipeline": img}},
-                    {"schema": D.SCHEMA, "release": "v0.8.0", "commit": "c" * 40, "images": {
-                        "pipeline": dict(img, tag="v0.8.0"), "k6": dict(img, repository="pdr-images/k6", tag="v0.8.0")}}):
+        for doc in (digest_records.record("v0.7.0"),
+                    digest_records.record(pipeline=digest_records.image("v0.8.0"), k6=digest_records.image("v0.8.0", "k6"))):
             self.images.write_text(json.dumps(doc))
             _code, rec = self.deploy()
             self.assertEqual(rec["outcome"], "refused")
@@ -587,9 +593,7 @@ class StageTest(unittest.TestCase):
     def test_b3_deploy_refuses_candidate_images_not_built_at_its_pinned_commit(self):
         # The repository's v0.8.0-rc.1 pins no commit yet (proposed): no digest record matches it.
         from tools.lifecycle import image_digests as D
-        doc = {"schema": D.SCHEMA, "release": "v0.8.0-rc.1", "commit": "c" * 40, "images": {"pipeline": {
-            "repository": "pdr-images/pipeline", "digest": "sha256:" + "a" * 64, "tag": "v0.8.0-rc.1",
-            "scan": {"status": "COMPLETE", "critical": 0}, "sbom_sha256": "b" * 64, "provenance": "attested"}}}
+        doc = digest_records.record("v0.8.0-rc.1")
         self.assertEqual(D.validate(doc), [])
         self.images.write_text(json.dumps(doc))
         _code, rec = self.deploy(release="v0.8.0-rc.1")

@@ -1,0 +1,141 @@
+{
+ "about": "Texts that only one library leaves in machine code and, where it writes its version too, how. The names are those of the original project's contract. cpe: vendor and product, for the scanner. A library that is not here is not found.",
+ "marks": {
+  "abseil": {
+   "text": "4absl",
+   "cpe": "abseil:common_libraries"
+  },
+  "aws-sdk-cpp": {
+   "text": "aws-sdk-cpp/",
+   "version": "aws-sdk-cpp/(\\d+\\.\\d+\\.\\d+)",
+   "cpe": "amazon:aws-sdk-cpp"
+  },
+  "azure-sdk-for-cpp": {
+   "text": "5Azure7Storage",
+   "cpe": "microsoft:azure_sdk_for_cpp"
+  },
+  "brotli": {
+   "text": "BrotliDecoder",
+   "cpe": "google:brotli"
+  },
+  "bzip2": {
+   "text": "bzip2/libbzip2",
+   "cpe": "bzip:bzip2"
+  },
+  "c-ares": {
+   "text": "ares_init_options",
+   "cpe": "c-ares:c-ares"
+  },
+  "cpp-httplib": {
+   "text": "cpp-httplib/",
+   "version": "cpp-httplib/(\\d+\\.\\d+\\.\\d+)",
+   "cpe": "yhirose:cpp-httplib"
+  },
+  "curl": {
+   "text": "libcurl/",
+   "version": "libcurl/(\\d+\\.\\d+\\.\\d+)",
+   "cpe": "haxx:curl"
+  },
+  "expat": {
+   "text": "expat_2.",
+   "version": "expat_(\\d+\\.\\d+\\.\\d+)",
+   "cpe": "libexpat_project:libexpat"
+  },
+  "google-cloud-cpp": {
+   "text": "6google5cloud",
+   "cpe": "google:google_cloud_cpp"
+  },
+  "grpc": {
+   "text": "grpc_core",
+   "cpe": "grpc:grpc"
+  },
+  "jemalloc": {
+   "text": "<jemalloc>",
+   "cpe": "jemalloc:jemalloc"
+  },
+  "krb5": {
+   "text": "krb5_init_context",
+   "cpe": "mit:kerberos_5"
+  },
+  "libffi": {
+   "text": "ffi_prep_cif",
+   "cpe": "libffi_project:libffi"
+  },
+  "libxml2": {
+   "text": "xmlParseDocument",
+   "cpe": "xmlsoft:libxml2"
+  },
+  "lz4": {
+   "text": "LZ4_versionString",
+   "cpe": "lz4_project:lz4"
+  },
+  "mbedtls": {
+   "text": "mbedtls_",
+   "version": "[mM]bed TLS (\\d+\\.\\d+\\.\\d+)",
+   "cpe": "arm:mbed_tls"
+  },
+  "miniz": {
+   "text": "duckdb_miniz",
+   "cpe": "miniz_project:miniz"
+  },
+  "openldap": {
+   "text": "ldap_initialize",
+   "cpe": "openldap:openldap"
+  },
+  "openssl": {
+   "text": "OpenSSL ",
+   "version": "OpenSSL (\\d+\\.\\d+\\.\\d+[a-z]{0,2})(?:-[a-z]+)? +(?:FIPS )?\\d{1,2} [A-Z][a-z]{2} \\d{4}",
+   "only_with_version": true,
+   "cpe": "openssl:openssl"
+  },
+  "orc": {
+   "text": "3orcL",
+   "cpe": "apache:orc"
+  },
+  "protobuf": {
+   "text": "6google8protobuf",
+   "cpe": "google:protobuf"
+  },
+  "re2": {
+   "text": "3re23RE2",
+   "cpe": "google:re2"
+  },
+  "s2n-tls": {
+   "text": "s2n_negotiate",
+   "cpe": "amazon:s2n"
+  },
+  "snappy": {
+   "text": "N6snappy",
+   "cpe": "google:snappy"
+  },
+  "sqlite3": {
+   "text": "SQLite format 3",
+   "cpe": "sqlite:sqlite"
+  },
+  "thrift": {
+   "text": "apache8thrift",
+   "cpe": "apache:thrift"
+  },
+  "utf8proc": {
+   "text": "utf8proc_",
+   "cpe": "juliastrings:utf8proc"
+  },
+  "xz-utils": {
+   "text": "lzma_stream_decoder",
+   "cpe": "tukaani:xz"
+  },
+  "yyjson": {
+   "text": "yyjson_",
+   "cpe": "ibireme:yyjson"
+  },
+  "zlib": {
+   "text": "inflate 1.",
+   "version": "inflate (\\d+\\.\\d+(?:\\.\\d+)*) Copyright",
+   "cpe": "zlib:zlib"
+  },
+  "zstd": {
+   "text": "ZSTD_versionString",
+   "cpe": "facebook:zstandard"
+  }
+ }
+}

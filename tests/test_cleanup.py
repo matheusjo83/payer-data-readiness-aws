@@ -858,19 +858,6 @@ class CleanupTest(unittest.TestCase):
         _code, _ = self.verify()
         self.assertNotEqual(self.report("verify")["verdict"], "clean")
 
-    # helpers
-    def fake_terraform(self) -> Path:
-        p = Path(self.tmp.name) / "terraform"
-        calls = Path(self.tmp.name) / "tf-calls"
-        calls.write_text("")
-        p.write_text(f"#!/bin/sh\necho \"$@\" >> {calls}\nexit 0\n")
-        p.chmod(0o755)
-        return p
-
-
-if __name__ == "__main__":
-    unittest.main()
-
     def policy(self, job):
         wf = yaml.safe_load((ROOT / "infra/github/templates/cleanup.yml").read_text())
         step = next(s for s in wf["jobs"][job]["steps"] if "configure-aws-credentials" in s.get("uses", ""))
@@ -893,6 +880,15 @@ if __name__ == "__main__":
                 self.assertEqual(sorted(a for a in calls if not allowed_by(pol, a)), [])
         self.assertIn("s3:PutObject", verify_calls, "verify writes the registry and the lease")
 
+    # helpers
+    def fake_terraform(self) -> Path:
+        p = Path(self.tmp.name) / "terraform"
+        calls = Path(self.tmp.name) / "tf-calls"
+        calls.write_text("")
+        p.write_text(f"#!/bin/sh\necho \"$@\" >> {calls}\nexit 0\n")
+        p.chmod(0o755)
+        return p
+
 
 SERVICE_PREFIX = {"stepfunctions": "states", "elbv2": "elasticloadbalancing", "resourcegroupstaggingapi": "tag"}
 S3_ACTION = {"list_buckets": "ListAllMyBuckets", "list_objects_v2": "ListBucket", "list_objects": "ListBucket",
@@ -912,3 +908,6 @@ def allowed_by(policy: dict, action: str) -> bool:
     return any(fnmatch.fnmatchcase(action, pattern) for st in policy["Statement"] if st["Effect"] == "Allow"
                for pattern in st["Action"])
 
+
+if __name__ == "__main__":
+    unittest.main()

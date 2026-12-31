@@ -4,8 +4,10 @@
 
 **Start here.** rc.8 is retired without a tag ([record](../evidence/v0.8.0/rc8-retirement.md)). `main` was `d4efbfe`, equal to GitHub, with no run in progress; five Dependabot pull requests (#126 to #130) are open and are not part of this work.
 
-- **D-125:** three pull requests, merged by the owner in this order: records (this one); security gate and CI (0.8-109, 0.8-110, 0.8-113); recovery on object storage and isolation (0.8-111).
-- **Pull request 3, `s3-recovery-d125`:** [document 30](../30-object-storage-recovery.md). Offline and simulated; nothing applied. Independent of pull request 2.
+- **D-125:** three pull requests, merged by the owner: security gate and CI (0.8-109, 0.8-110, 0.8-113, 0.8-115), which contains the records (0.8-109 to 0.8-114 registered); recovery on object storage and isolation (0.8-111).
+- **Pull request 2, `security-gate-d125`:** [document 29](../29-security-gate.md). It also holds the two gates of D-126 ([ADR 0017](../adr/0017-integration-and-operation-gates.md)), so it is merged **first** and brings the commits of pull request 1. `operational-security` and `images` stay red on `main` for real findings, until the baseline is replaced. Publication is disabled.
+- **#133 merged by the owner on 2026-12-30** (`main` = `7c5d36f`; same tree as the reviewed `dff08af`), and #131 with it (D-127). `publish.yml` is no longer in `main`. `operational-security`, `images` and `k6` are red on `main` on purpose: do not correct them before the new baseline.
+- **Pull request 3, `s3-recovery-d125`:** [document 30](../30-object-storage-recovery.md). Offline and simulated; nothing applied. After #133; judged by the gate of `main`.
 - **Waits for the original project's final release:** the pin, both patches, images, equivalence, a new C1 baseline, the next candidate. Its shared recipes (0.8-114) are authorized in that project's session.
 - **Waits for the owner:** the second reading of the bill of rc.5 to rc.7; the design of the next campaign, with the frozen Synthea dataset (0.8-112).
 - Never push the local branch `security-alignment-d123`. No AWS operation, tag, publication, candidate or campaign; watchdog and schedules disabled; NOT SHOWN EQUIVALENT; USD 0.00.

@@ -17,7 +17,9 @@ rm -rf "$PKG" && mkdir -p "$PKG/upstream/ingestion" "$PKG/pdr_adapters"
 cp "$ROOT/infra/lambda/slot_check/handler.py" "$PKG/"
 cp "$UP"/ingestion/*.py "$PKG/upstream/ingestion/"
 cp "$ROOT"/adapters/pdr_adapters/{__init__,common,environment}.py "$PKG/pdr_adapters/"
-mapfile -t pins < <(grep -E '^(duckdb|psycopg\[binary\])==' "$UP/requirements.txt")
+# Both, or nothing: a pin written in another form is not a package without it (0.8-111).
+mapfile -t pins < <(sed -nE 's/^((duckdb|psycopg\[binary\])==[^[:space:];#\\]+).*/\1/p' "$UP/requirements.txt")
+[[ ${#pins[@]} -eq 2 ]] || { echo "expected the pins of duckdb and psycopg[binary], found: ${pins[*]:-none}" >&2; exit 1; }
 python3 -m pip install --quiet --disable-pip-version-check --no-compile --target "$PKG" \
   --platform manylinux_2_28_aarch64 --platform manylinux2014_aarch64 --implementation cp --python-version 3.12 --only-binary=:all: "${pins[@]}"
 # Fixed timestamps and order, so the same inputs give the same archive.

@@ -1795,3 +1795,27 @@ Figures are measured unless marked as estimates.
 - Every writing step is checked against the catalog before and after; the change capture stops and asks for a new initial load; the dbt lock's connection is watched; no container keeps a Linux capability.
 - Validator of the frozen Synthea dataset; two modes kept apart; not adopted. Comparison tools read whole results (DuckDB 2).
 - All simulated: moto, local PostgreSQL and Docker. Not run: S3, Fargate, the image build, the C1 workload with the new isolation. No AWS, GCP or Azure operation. USD 0.00.
+
+## 2026-12-30 — Claude Code (D-125, pull request 2: security gate, offline)
+
+- Branch `security-gate-d125`, on top of pull request 1. [Document 29](../29-security-gate.md): inventory of what is inside the files, KEV over all of it, fail closed on Unknown and on empty answers, exceptions checked by a program, provenance verified before the release tag and before a campaign, x86-64 only in operation, the Synthea JAR disabled in campaigns.
+- Planted defects: 33 tests of the gate, 5 of the provenance, 21 new mutations, all detected. Two suites had tests that never ran; corrected.
+- The gate refuses the current baseline (PyArrow and DuckDB, CVE-2026-111497, in KEV). The active `publish.yml` was removed: its template changed.
+- Not run here: the image build (no `buildx` on this machine) and a real attestation. No AWS, GCP or Azure operation, tag or publication. USD 0.00.
+
+## 2026-12-30 — Claude Code (D-126, in pull request 2: merging and operating are two decisions)
+
+- [ADR 0017](../adr/0017-integration-and-operation-gates.md), document 29 sections 9 and 10. `security` compares a pull request with `main`, by occurrence; `operational-security` is the full gate, required by `gate.py` and `candidate.py` on the exact commit, whatever they list.
+- Gaps found and closed: a green `security` would have counted for candidates and releases; `publish.yml` asked a final version only for its tag; `images/pipeline/constraints.txt` and one other file were never scanned; the list of scanned files was chosen by the pull request.
+- Run for real: `images` on the branch (both architectures build and pass the smoke test; the gate refuses them, as expected); the attestation of rc.7, verified with another program. Our own verifier on a real image: **still pending, and required before the next publication**.
+- 28 tests of the comparison, 5 of the release gate, 26 mutations. No AWS, GCP or Azure operation, tag, publication, ruleset change or administrative merge. USD 0.00.
+
+## 2026-12-30 — Claude Code (D-127: validation before the owner's review)
+
+- First run of the new `security` in CI, on `d03b240`: REVIEW REQUIRED, for the five expected reasons. `checks` failed: an old test looked for a file name in `ci.yml`, where the list no longer exists. The whole suite had not been run locally; now it was.
+- Two ways around the gate, found by trying them, and closed: a scanner configuration brought by the change hid every finding (with the real scanners: 1 to 0 and 28 to 0), and a script of the change ran before the judge. No rule was relaxed.
+- Consolidated baseline for the review, with the comparison of the branch's images and `main`'s.
+- No AWS, GCP or Azure operation, tag, publication or ruleset change. USD 0.00.
+- A third way around, found while checking the origin of the judge's tools for the owner: `python3 -m venv` in the trusted `install.sh` imports from the current folder, the pull request's checkout. Reproduced (the planted code ran), corrected with `-I` and by leaving that folder.
+- Two regressions of this same change, hidden behind the red of `k6` that was already known: Grype refused the empty configuration (its name had no extension), and Python 3.12 refused the paths after the options. Both failed closed. Corrected and run with the real scanners.
+- `mutations` failed in CI: the manifest's comparison (0.8-110) also refuses a tag, so the older mutation `digests-tag-accepted` was no longer told apart. The test now asks for the message of its own rule; the control and the mutation are unchanged.

@@ -20,6 +20,7 @@ concurrency:
 permissions:
   contents: read
   actions: read  # read the CI runs, jobs and artifacts of the tagged commit
+  attestations: read  # gate.py verifies the provenance of the release's images (D-126)
 
 jobs:
   gate:

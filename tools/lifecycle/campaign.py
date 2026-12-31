@@ -389,10 +389,18 @@ def run_id() -> str:
 
 # --- Terraform ---------------------------------------------------------------------------------------
 
+def log_tail(text: str, limit: int = 20000) -> str:
+    """The end of an output, sanitized before it is cut: half a value no longer has the form the sanitizer knows (D-125)."""
+    text = Sanitizer(publication.live_values()).text(text)
+    if len(text) <= limit:
+        return text
+    return "[earlier output left out]\n" + text[-limit:].partition("\n")[2]
+
+
 def tf(ctx: Context, *args: str, log: str) -> subprocess.CompletedProcess:
     root = str(ROOT / "infra/terraform/roots/campaign")
     r = subprocess.run([ctx.terraform, f"-chdir={root}", *args], capture_output=True, text=True)
-    (ctx.out / log).write_text(r.stdout[-20000:] + r.stderr[-20000:])
+    (ctx.out / log).write_text(log_tail(r.stdout) + log_tail(r.stderr))
     return r
 
 
