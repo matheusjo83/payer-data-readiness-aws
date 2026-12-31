@@ -140,21 +140,21 @@ def compare_gold(ref_dir: Path, ada_dir: Path, excluded: dict, rows: dict | None
         rule = rows.get(name)
         keep = f" WHERE NOT ({rule['where']})" if rule else ""
         rsrc, asrc = f"(SELECT * FROM '{rp}'{keep})", f"(SELECT * FROM '{ap}'{keep})"
-        n = con.execute(f"SELECT count(*) FROM '{rp}'").fetchone()[0], con.execute(f"SELECT count(*) FROM '{ap}'").fetchone()[0]
-        only_ref = con.execute(f"SELECT count(*) FROM (SELECT {cols} FROM {rsrc} EXCEPT ALL SELECT {cols} FROM {asrc})").fetchone()[0]
-        only_ada = con.execute(f"SELECT count(*) FROM (SELECT {cols} FROM {asrc} EXCEPT ALL SELECT {cols} FROM {rsrc})").fetchone()[0]
+        n = con.execute(f"SELECT count(*) FROM '{rp}'").fetchall()[0][0], con.execute(f"SELECT count(*) FROM '{ap}'").fetchall()[0][0]
+        only_ref = con.execute(f"SELECT count(*) FROM (SELECT {cols} FROM {rsrc} EXCEPT ALL SELECT {cols} FROM {asrc})").fetchall()[0][0]
+        only_ada = con.execute(f"SELECT count(*) FROM (SELECT {cols} FROM {asrc} EXCEPT ALL SELECT {cols} FROM {rsrc})").fetchall()[0][0]
         entry = {"equal": only_ref == 0 and only_ada == 0, "rows": {"reference": n[0], "adapted": n[1]},
                  "only_in_reference": only_ref, "only_in_adapted": only_ada}
         if skip:
             entry["excluded_columns"] = skip
         if rule:
-            kept = (con.execute(f"SELECT count(*) FROM {rsrc}").fetchone()[0],
-                    con.execute(f"SELECT count(*) FROM {asrc}").fetchone()[0])
+            kept = (con.execute(f"SELECT count(*) FROM {rsrc}").fetchall()[0][0],
+                    con.execute(f"SELECT count(*) FROM {asrc}").fetchall()[0][0])
             entry["excluded_rows"] = {"reference": n[0] - kept[0], "adapted": n[1] - kept[1]}
         if not entry["equal"]:
             entry["differing_columns"] = [c for c in rcols if c not in skip and con.execute(
                 f'SELECT (SELECT count(*) FROM (SELECT "{c}" FROM {rsrc} EXCEPT ALL SELECT "{c}" FROM {asrc})) + '
-                f'(SELECT count(*) FROM (SELECT "{c}" FROM {asrc} EXCEPT ALL SELECT "{c}" FROM {rsrc}))').fetchone()[0]]
+                f'(SELECT count(*) FROM (SELECT "{c}" FROM {asrc} EXCEPT ALL SELECT "{c}" FROM {rsrc}))').fetchall()[0][0]]
             all_equal = False
         out[name] = entry
     return {"equal": all_equal, "relations": len(names), "tables": out}

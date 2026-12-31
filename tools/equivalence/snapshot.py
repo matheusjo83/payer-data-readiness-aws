@@ -238,7 +238,7 @@ def export(upstream: Path, out: Path) -> dict:
     for schema, name, kind in rows:
         q = f'lakehouse."{schema}"."{name}"'
         try:
-            counts[f"{schema}.{name}"] = con.execute(f"SELECT count(*) FROM {q}").fetchone()[0]
+            counts[f"{schema}.{name}"] = con.execute(f"SELECT count(*) FROM {q}").fetchall()[0][0]
             if schema == "gold":
                 con.execute(f"COPY (SELECT * FROM {q}) TO '{gold_dir / (name + '.parquet')}' (FORMAT parquet)")
         except Exception as exc:  # noqa: BLE001 - recorded, compared as a difference
@@ -316,7 +316,7 @@ def cdc_capture(con) -> dict:
             row = ", ".join(f'CAST("{c}" AS VARCHAR)' for c in keep)
             n, digest = con.execute(
                 f"SELECT count(*), md5(coalesce(string_agg(h, '' ORDER BY h), '')) FROM "
-                f"(SELECT md5(CAST(list_value({row}) AS VARCHAR)) AS h FROM lakehouse.bronze.{name})").fetchone()
+                f"(SELECT md5(CAST(list_value({row}) AS VARCHAR)) AS h FROM lakehouse.bronze.{name})").fetchall()[0]
             tables[name] = {"rows": n, "digest": digest, "columns": keep}
     except Exception as exc:  # noqa: BLE001
         out["changes_error"] = f"{type(exc).__name__}: {exc}"

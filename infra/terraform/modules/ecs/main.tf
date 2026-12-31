@@ -2,7 +2,8 @@
 # are started by Step Functions (0.2-10), not by long-running services. Every container stops
 # within 120 seconds of SIGTERM (the Fargate maximum), logs to its family's log group, runs with
 # a read-only root filesystem unless the family opts out, and writes scratch data to /scratch on
-# task ephemeral storage.
+# task ephemeral storage. No container has any Linux capability (D-125): every image runs as an
+# ordinary user, and none of its programs needs one, so a program that could gain some finds none.
 
 resource "aws_ecs_cluster" "this" {
   name = var.name_prefix
@@ -78,6 +79,7 @@ resource "aws_ecs_task_definition" "this" {
     stopTimeout            = 120
     readonlyRootFilesystem = each.value.read_only_root
     privileged             = false
+    linuxParameters        = local.no_capabilities
     mountPoints = concat([{ sourceVolume = "scratch", containerPath = "/scratch", readOnly = false }],
     [for d in lookup(local.key_dirs, each.key, []) : { sourceVolume = "smart-${d}", containerPath = "${local.smart.families[each.key].root}/${d}", readOnly = true }])
     environment = concat([{ name = "TMPDIR", value = "/scratch" }], lookup(local.smart_environment, each.key, []),
@@ -97,6 +99,8 @@ resource "aws_ecs_task_definition" "this" {
 }
 
 locals {
+  no_capabilities = { capabilities = { drop = ["ALL"], add = [] } }
+
   # A-58 (D-68): the SMART client keys, from infra/smart-keys.json. Only the families registered
   # here and only when the key secrets exist.
   smart         = jsondecode(file("${path.module}/../../../smart-keys.json"))
@@ -123,6 +127,7 @@ locals {
     user                   = "10001"
     readonlyRootFilesystem = true
     privileged             = false
+    linuxParameters        = local.no_capabilities
     entryPoint             = ["python", "-I", local.key_init_program[f]]
     command = flatten(concat(["--root", local.smart.families[f].root], [for k in local.smart.families[f].secrets :
       can(local.smart.secrets[k].file) ? ["--file", "${local.key_env[k]}=${local.smart.secrets[k].file}"] :
@@ -154,6 +159,7 @@ locals {
     user                   = "10001"
     readonlyRootFilesystem = true
     privileged             = false
+    linuxParameters        = local.no_capabilities
     command = ["python", "-I", "/opt/pdr/outage_proxy.py", "--listen", "127.0.0.1:8099",
     "--upstream", "127.0.0.1:8080", "--control", "/run/pdr-outage/control.sock"]
     portMappings = []

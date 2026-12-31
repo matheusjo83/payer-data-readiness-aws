@@ -24,6 +24,11 @@ run "task_definitions" {
     error_message = "containers must stop within 120 s, be unprivileged and log to CloudWatch"
   }
   assert {
+    condition = alltrue([for t in aws_ecs_task_definition.this : alltrue([for c in jsondecode(t.container_definitions) :
+    c.linuxParameters.capabilities.drop == ["ALL"] && length(c.linuxParameters.capabilities.add) == 0])])
+    error_message = "no container keeps a Linux capability (D-125)"
+  }
+  assert {
     condition     = jsondecode(aws_ecs_task_definition.this["pipeline"].container_definitions)[0].readonlyRootFilesystem == true
     error_message = "read-only root filesystem by default"
   }
@@ -63,6 +68,11 @@ run "test_profile_adds_the_proxy_to_api_only" {
   command = plan
   variables { test_profile = true }
 
+  assert {
+    condition = alltrue([for t in aws_ecs_task_definition.this : alltrue([for c in jsondecode(t.container_definitions) :
+    c.linuxParameters.capabilities.drop == ["ALL"]])])
+    error_message = "the added container keeps no Linux capability either (D-125)"
+  }
   assert {
     condition     = length(jsondecode(aws_ecs_task_definition.this["pipeline"].container_definitions)) == 1
     error_message = "only the api family gets the proxy"
@@ -139,6 +149,11 @@ run "key_families_init_container" {
   }
 
   # Only the init container receives secrets, and exactly its family's.
+  assert {
+    condition = alltrue([for t in aws_ecs_task_definition.this : alltrue([for c in jsondecode(t.container_definitions) :
+    c.linuxParameters.capabilities.drop == ["ALL"]])])
+    error_message = "the added container keeps no Linux capability either (D-125)"
+  }
   assert {
     condition = alltrue([for f, t in aws_ecs_task_definition.this : alltrue([for c in jsondecode(t.container_definitions) :
     length(try(c.secrets, [])) == 0 || c.name == "pdr-keys"])])

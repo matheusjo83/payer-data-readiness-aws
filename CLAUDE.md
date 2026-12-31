@@ -47,6 +47,8 @@ See [AGENTS.md](AGENTS.md) for the shared handoff and work-log protocol.
 - `python tools/contract/requirements.py` — what each C1 step needs against the rendered task definitions and policies (in the
   Terraform check); `python tools/contract/run.py --out DIR [--faults]` — the C1 workload in containers from that contract
   alone (R-1; needs Docker, moto and the local images; always a simulation, never AWS evidence). `tools/contract/c1-expected.json` is the approved C1 baseline (D-116): only a reviewed commit changes it.
+- `python -m pdr_adapters.lakehouse_check [--footers]` (with `PYTHONPATH=adapters` and a step's environment) — catalog against bucket, after a failure or by hand;
+  `pdr-step` runs it around every writing step (`docs/30-object-storage-recovery.md`). `python tools/inputs/frozen_dataset.py` — frozen Synthea dataset, not adopted.
 - `python tools/contract/compare_aws.py --out FILE RECORDS [RECORDS ...]` — a C1 run on AWS against that baseline, from the campaign's downloaded stage records (0.8-104).
 - `python tools/asl/harness.py infra/state-machines/NAME.asl.json --set key=value ...` — run a state
   machine locally (ECS tasks become `pdr-step`); tests in `tests/test_asl.py`.

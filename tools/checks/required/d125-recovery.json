@@ -1,0 +1,38 @@
+{
+  "group": "d125-recovery",
+  "decision": "D-125 (2026-12-30): recovery on object storage and isolation, developed offline (0.8-111, 0.8-112)",
+  "registered_at": "D-125, third pull request",
+  "required": {
+    "lease_mutations": [
+      "d125-changes-appended-after-a-loss",
+      "d125-check-result-ignored",
+      "d125-frozen-content-not-read",
+      "d125-frozen-extra-file",
+      "d125-frozen-manifest-not-reviewed",
+      "d125-lost-lock-at-the-end-ignored",
+      "d125-lost-lock-ignored",
+      "d125-missing-files-pass",
+      "d125-other-size-passes",
+      "d125-unchecked-change-tables"
+    ],
+    "unittest": [
+      "tests.test_frozen_dataset.FrozenDatasetTest.test_another_manifest_than_the_reviewed_one",
+      "tests.test_frozen_dataset.FrozenDatasetTest.test_content_that_the_hashes_would_accept",
+      "tests.test_frozen_dataset.FrozenDatasetTest.test_files_that_are_not_those_of_the_manifest",
+      "tests.test_frozen_dataset.FrozenDatasetTest.test_paths_outside_the_folder_and_wrong_totals",
+      "tests.test_frozen_dataset.FrozenDatasetTest.test_the_dataset_as_described",
+      "tests.test_frozen_dataset.FrozenDatasetTest.test_what_the_manifest_must_say",
+      "tests.test_lakehouse_check.CompareTest.test_keys_from_relative_and_absolute_paths",
+      "tests.test_lakehouse_check.CompareTest.test_only_steps_that_write_and_only_object_storage",
+      "tests.test_lakehouse_check.CompareTest.test_what_is_a_problem_and_what_is_only_reported",
+      "tests.test_lakehouse_check.DecisionTest.test_a_check_that_did_not_run_is_not_a_success",
+      "tests.test_lakehouse_check.DecisionTest.test_a_repair_stays_visible",
+      "tests.test_lakehouse_check.DecisionTest.test_changes_are_never_appended_to_tables_that_lost_files",
+      "tests.test_lakehouse_check.StepTest.test_a_lost_lock_stops_the_step",
+      "tests.test_lakehouse_check.StepTest.test_a_refused_step_does_not_start",
+      "tests.test_lakehouse_check.StepTest.test_the_exit_code_follows_the_check",
+      "tests.test_lakehouse_check.StepTest.test_the_module_runs_without_duckdb"
+    ]
+  },
+  "retired": []
+}
