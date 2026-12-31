@@ -5,8 +5,8 @@ agate==1.9.1
 annotated-types==0.8.0
 attrs==26.1.0
 babel==2.19.0
-boto3==1.45.0
-botocore==1.45.7
+boto3==1.45.8
+botocore==1.45.8
 certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
