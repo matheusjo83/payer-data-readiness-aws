@@ -18,6 +18,7 @@ p = lock["pinned"]
 print(lock["repository"], p["tag"], p["commit"])
 ' "$ROOT/upstream.lock")
 
+[[ "$REPO" =~ ^https://[A-Za-z0-9][A-Za-z0-9./_-]+$ && "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "upstream.lock: not an https repository and a tag" >&2; exit 1; }
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "upstream.lock: commit is not a full SHA" >&2; exit 1; }
 
 if [[ -d "$DEST/.git" ]]; then

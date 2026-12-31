@@ -1,5 +1,7 @@
 # rc.8: temporary acceptance of 12 vulnerabilities
 
+> **Ended on 2026-12-24** with the retirement of rc.8 (D-124, [record](rc8-retirement.md)). It covered only the executions of rc.8, none of which happened, and passes to no other candidate.
+
 **Approved by the owner on 2026-12-23 (D-120)**, on the [individual review](rc8-security-review.md). Image: `pipeline`, both architectures. This is a decision about risk, not a waiver of the scan
 gate: the gate blocks Critical findings and has no exception for this image.
 

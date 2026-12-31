@@ -1,0 +1,168 @@
+{
+ "kind": "deps",
+ "architecture": "any",
+ "asked_with": {
+  "scanner": {
+   "scanner": "osv-scanner",
+   "scanner_version": "2.7.1",
+   "source": "https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip",
+   "entries": 27521,
+   "newest_entry": "2026-12-30T22:00:04.101066914Z",
+   "checksum": "sha256:c4e459fbe7b3789662f720d2e2f3a4943552a77051cec738a87b88664c9c07d2"
+  },
+  "kev": {
+   "source": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
+   "retrieved_at": "2026-12-30T23:11:20Z",
+   "sha256": "5366a7d791b71dcb12d9b89432ff4c618ac70158e6c0521bcdf8cdcc527aa6fe",
+   "catalog_version": "2026.12.30",
+   "vulnerabilities": 1882
+  }
+ },
+ "error": null,
+ "ok": false,
+ "parts": {
+  "pinned requirements": {
+   "blocking": [
+    {
+     "source": ".upstream/requirements.txt",
+     "package": "pyarrow",
+     "version": "25.0.1",
+     "ids": [
+      "BIT-brotli-2026-111497",
+      "BIT-dotnet-2026-111497",
+      "BIT-dotnet-sdk-2026-111497",
+      "BIT-node-2026-111497",
+      "BIT-node-min-2026-111497",
+      "BIT-powershell-2026-111497",
+      "CVE-2026-111497",
+      "GHSA-9v8h-qqgm-4m35",
+      "GHSA-c9gr-gmg4-2vqv",
+      "GO-2026-6888",
+      "PYSEC-2026-4322",
+      "PYSEC-2026-4323"
+     ],
+     "cvss": 9.8,
+     "severity": "Critical",
+     "exploited": [
+      "CVE-2026-111497"
+     ],
+     "scope": "deps",
+     "why": "no exception"
+    },
+    {
+     "source": "images/pipeline/constraints.txt",
+     "package": "pyarrow",
+     "version": "25.0.1",
+     "ids": [
+      "BIT-brotli-2026-111497",
+      "BIT-dotnet-2026-111497",
+      "BIT-dotnet-sdk-2026-111497",
+      "BIT-node-2026-111497",
+      "BIT-node-min-2026-111497",
+      "BIT-powershell-2026-111497",
+      "CVE-2026-111497",
+      "GHSA-9v8h-qqgm-4m35",
+      "GHSA-c9gr-gmg4-2vqv",
+      "GO-2026-6888",
+      "PYSEC-2026-4322",
+      "PYSEC-2026-4323"
+     ],
+     "cvss": 9.8,
+     "severity": "Critical",
+     "exploited": [
+      "CVE-2026-111497"
+     ],
+     "scope": "deps",
+     "why": "no exception"
+    }
+   ],
+   "waived": [],
+   "invalid_exceptions": [],
+   "unused_waivers_in_scope": [],
+   "failures": [],
+   "ok": false,
+   "files": [
+    "images/pipeline/constraints.txt",
+    "images/pipeline/requirements.txt",
+    "tools/eef_report/requirements-png.txt",
+    "tools/requirements-aws.txt",
+    "tools/requirements-dev.txt",
+    "tools/security/requirements-lint.txt",
+    ".upstream/requirements.txt",
+    ".upstream/dashboard/requirements.txt"
+   ],
+   "counts": {
+    "Critical": 2,
+    "Medium": 2
+   },
+   "findings": [
+    {
+     "source": ".upstream/dashboard/requirements.txt",
+     "package": "streamlit",
+     "version": "1.48.1",
+     "ids": [
+      "CVE-2026-10804",
+      "GHSA-vqwp-45wm-r9r5",
+      "PYSEC-2026-212"
+     ],
+     "cvss": 4.7,
+     "severity": "Medium"
+    },
+    {
+     "source": ".upstream/dashboard/requirements.txt",
+     "package": "streamlit",
+     "version": "1.48.1",
+     "ids": [
+      "CVE-2026-33682",
+      "GHSA-7p48-42j8-8846",
+      "PYSEC-2026-2285"
+     ],
+     "cvss": 4.8,
+     "severity": "Medium"
+    },
+    {
+     "source": ".upstream/requirements.txt",
+     "package": "pyarrow",
+     "version": "25.0.1",
+     "ids": [
+      "BIT-brotli-2026-111497",
+      "BIT-dotnet-2026-111497",
+      "BIT-dotnet-sdk-2026-111497",
+      "BIT-node-2026-111497",
+      "BIT-node-min-2026-111497",
+      "BIT-powershell-2026-111497",
+      "CVE-2026-111497",
+      "GHSA-9v8h-qqgm-4m35",
+      "GHSA-c9gr-gmg4-2vqv",
+      "GO-2026-6888",
+      "PYSEC-2026-4322",
+      "PYSEC-2026-4323"
+     ],
+     "cvss": 9.8,
+     "severity": "Critical"
+    },
+    {
+     "source": "images/pipeline/constraints.txt",
+     "package": "pyarrow",
+     "version": "25.0.1",
+     "ids": [
+      "BIT-brotli-2026-111497",
+      "BIT-dotnet-2026-111497",
+      "BIT-dotnet-sdk-2026-111497",
+      "BIT-node-2026-111497",
+      "BIT-node-min-2026-111497",
+      "BIT-powershell-2026-111497",
+      "CVE-2026-111497",
+      "GHSA-9v8h-qqgm-4m35",
+      "GHSA-c9gr-gmg4-2vqv",
+      "GO-2026-6888",
+      "PYSEC-2026-4322",
+      "PYSEC-2026-4323"
+     ],
+     "cvss": 9.8,
+     "severity": "Critical"
+    }
+   ]
+  }
+ }
+}

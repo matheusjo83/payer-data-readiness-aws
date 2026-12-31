@@ -11,18 +11,25 @@ the account it deploys to, after its own identity check. Deploy refuses:
   pipeline);
 - k6 (its own security gate, C3 only: D-65);
 - a release tag other than a version or an experimental candidate (vX.Y.Z-rc.N, B3);
-- a scan with unwaived Critical findings, or a missing SBOM hash or provenance attestation.
+- a scan with unwaived Critical findings, or a missing SBOM hash;
+- an architecture not enabled for operation (tools/security/operational.json, D-125);
+- a manifest whose SHA-256 is not the digest, or a provenance that is not what the certificate must say
+  (0.8-110). The signature itself is verified by tools/release/attestation.py, before the release tag
+  and again by the candidate's check. Records of schema 1 only said "attested": they stay as history,
+  and deploy nothing.
 
 Standard library only.
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 
-from tools.release import versions
+from tools.release import attestation, versions
+from tools.security import exceptions
 
-SCHEMA = "pdr-image-digests/1"
+SCHEMA = "pdr-image-digests/2"
 REGION = "us-east-1"
 KNOWN = ("pipeline", "api")  # images the persistent registry may hold (modules/image-registry)
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -43,6 +50,10 @@ def validate(doc: object, needed: tuple[str, ...] = ("pipeline",)) -> list[str]:
         problems.append("digest record: release must be a version tag (vX.Y.Z or a candidate vX.Y.Z-rc.N)")
     if not COMMIT.match(str(doc.get("commit", ""))):
         problems.append("digest record: commit must be a full commit hash")
+    executor = doc.get("executor") if isinstance(doc.get("executor"), dict) else {}
+    if not COMMIT.match(str(executor.get("commit", ""))) or not re.fullmatch(r"[0-9]+", str(doc.get("run_id", ""))):
+        problems.append("digest record: the executing commit and run are missing")
+    architectures = exceptions.operational()["architectures"]
     images = doc.get("images")
     if not isinstance(images, dict) or not images:
         return problems + ["digest record: no images"]
@@ -68,8 +79,14 @@ def validate(doc: object, needed: tuple[str, ...] = ("pipeline",)) -> list[str]:
             problems.append(f"image {name}: the registry scan must be complete with no Critical finding")
         if not HEX64.match(str(img.get("sbom_sha256", ""))):
             problems.append(f"image {name}: SBOM hash missing")
-        if img.get("provenance") != "attested":
-            problems.append(f"image {name}: provenance attestation missing")
+        if img.get("architecture") not in architectures:
+            problems.append(f"image {name}: architecture {img.get('architecture')!r} is not enabled for operation")
+        manifest = img.get("manifest")
+        if not isinstance(manifest, str) or f"sha256:{hashlib.sha256(manifest.encode()).hexdigest()}" != img.get("digest"):
+            problems.append(f"image {name}: the manifest is not the one of the digest")
+        said = img.get("provenance")
+        want = attestation.expected(str(img.get("digest", "")), str(executor.get("commit")), str(doc.get("run_id")))
+        problems += [f"image {name}: {p}" for p in attestation.differences(said if isinstance(said, dict) else {}, want)]
     return problems
 
 

@@ -68,12 +68,13 @@ A publish role is needed: none of the existing roles should hold a push grant, a
 3. **Idempotent push:** an existing release tag is never pushed again, and its image must be the
    verified build.
 4. **Immutable push:** the push uses a candidate tag (`c-<commit>-<run>`). The registry's scan on
-   push must complete without Critical findings before the release tag is added to the same
-   digest. A rejected candidate is never tagged as a release and expires after 14 days.
+   push must complete without Critical findings, and the provenance (6) must be verified, before
+   the release tag is added to the same digest. A rejected candidate is never tagged as a release and expires after 14 days.
 5. The registry's configuration digest must equal the verified image ID.
 6. **Provenance:** a GitHub build provenance attestation of the digest. The subject is named
-   `pdr-images/<image>` without the registry host, and nothing is stored in the registry.
-7. **Evidence:** `digests.json` (schema `pdr-image-digests/1`):
+   `pdr-images/<image>` without the registry host, and nothing is stored in the registry. Since
+   D-125 its signature and certificate are verified ([document 29](29-security-gate.md#5-provenance)).
+7. **Evidence:** `digests.json` (schema `pdr-image-digests/2`; `/1` until rc.7):
    - repository, digest, tag, scan counts, SBOM and archive hashes, provenance;
    - **no account or host**;
    - the SBOM and the scans;

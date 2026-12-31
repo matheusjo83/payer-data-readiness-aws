@@ -259,7 +259,7 @@ MUTATIONS += [
     Mutation("digests-tag-accepted", IMAGE_DIGESTS, 'DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")',
              'DIGEST = re.compile(r"^.+$")', DIGEST_TESTS),
     Mutation("digests-critical-accepted", IMAGE_DIGESTS, 'or scan.get("critical") != 0:', ":", DIGEST_TESTS),
-    Mutation("digests-provenance-optional", IMAGE_DIGESTS, 'if img.get("provenance") != "attested":', "if False:",
+    Mutation("digests-provenance-optional", IMAGE_DIGESTS, "attestation.differences(said if isinstance(said, dict) else {}, want)", "()",
              DIGEST_TESTS),
     Mutation("digests-campaign-repository-accepted", IMAGE_DIGESTS,
              'if img.get("repository") != f"pdr-images/{name}":', "if False:", DIGEST_TESTS),
@@ -581,6 +581,74 @@ MUTATIONS += [
     Mutation("roles-left-ignored-by-campaign-destroy", CAMPAIGN,
              '    audit = {**audit, "residual": audit["residual"] + roles, "roles_left": roles}\n',
              '    audit = {**audit, "roles_left": roles}\n', ROLES_LEFT_CAMPAIGN, moto=True),
+]
+
+# D-125 (0.8-109, 0.8-110): what the security gate refuses, and who signed what is deployed.
+EXCEPTIONS, SCAN, SOURCES = "tools/security/exceptions.py", "tools/security/scan.py", "tools/security/sources.py"
+OBSERVE, ATTESTATION, CANDIDATE = "tools/security/observe.py", "tools/release/attestation.py", "tools/release/candidate.py"
+GATE_TESTS = ("tests.test_security_scan",)
+MUTATIONS += [
+    Mutation("d125-kev-ignored", SCAN, 'if not (f["exploited"] or blocking(f)):', "if not blocking(f):", GATE_TESTS),
+    Mutation("d125-unknown-severity-passes", SCAN, '("Negligible", "Low", "Medium", "High")', '("Negligible", "Low", "Medium", "High", "Unknown")', GATE_TESTS),
+    Mutation("d125-failed-scan-passes", SCAN, "not (blocked or bad or failures)", "not (blocked or bad)", GATE_TESTS),
+    Mutation("d125-library-without-version-passes", SCAN, "    return [{**c, \"files\": sorted(c[\"files\"])", "    gaps = []\n    return [{**c, \"files\": sorted(c[\"files\"])", GATE_TESTS),
+    Mutation("d125-unexplained-code-passes", SCAN, "    if silent:\n", "    if False:\n", GATE_TESTS),
+    Mutation("d125-silent-database-passes", SCAN, "gaps += without_data(", "_ = without_data(", GATE_TESTS),
+    Mutation("d125-database-swapped", SCAN, 'if S.database(raw, now) != asked["scanner"]:', "if False:", GATE_TESTS),
+    Mutation("d125-canary-ignored", SOURCES, "if not expected or missing:", "if not expected:", GATE_TESTS),
+    Mutation("d125-old-sources-accepted", SOURCES, "if age > MAX_AGE:", "if False:", GATE_TESTS),
+    Mutation("d125-kev-file-changed", SOURCES, 'if hashlib.sha256(data).hexdigest() != said["sha256"]:', "if False:", GATE_TESTS),
+    Mutation("d125-risk-accepted-in-operation", EXCEPTIONS, "if context == OPERATION and", "if False and", GATE_TESTS),
+    Mutation("d125-exception-without-limit", EXCEPTIONS, "if expires - approved > VALIDITY:", "if False:", GATE_TESTS),
+    Mutation("d125-exception-survives-kev", EXCEPTIONS, 'if finding.get("exploited") and', "if False and", GATE_TESTS),
+    Mutation("d125-replaced-file-hidden", OBSERVE, 'if debian.get(_bare(p)) == md5.get(p, "")', "if _bare(p) in debian", GATE_TESTS),
+    Mutation("d125-certificate-not-compared", ATTESTATION, "return best, differences(best, want)", "return best, []", ("tests.test_attestation",)),
+    Mutation("d125-verifier-refusal-ignored", ATTESTATION, "if r.returncode:", "if False:", ("tests.test_attestation",)),
+    Mutation("d125-manifest-not-the-digest", IMAGE_DIGESTS, 'if not isinstance(manifest, str) or f"sha256:', 'if False and f"sha256:', DIGEST_TESTS),
+    Mutation("d125-architecture-not-checked", IMAGE_DIGESTS, 'if img.get("architecture") not in architectures:', "if False:", DIGEST_TESTS),
+    Mutation("d125-provenance-not-asked-again", CANDIDATE, '(verify_images or attestation.check_record)(images)', "[]", ("tests.test_candidate.FullCheckTest",)),
+    Mutation("d125-disabled-input-admitted", CANDIDATE, 'add("operational artifacts", not bad,', 'add("operational artifacts", True,', ("tests.test_candidate.FullCheckTest",)),
+    Mutation("d125-log-cut-before-sanitizing", CAMPAIGN, "    text = Sanitizer(publication.live_values()).text(text)\n    if len(text) <= limit:\n        return text\n",
+             "    text = Sanitizer(publication.live_values()).text(text[-limit:])\n    if len(text) <= limit:\n        return text\n", ("tests.test_campaign.PureTest",)),
+]
+
+# D-126 (0.8-115): merging and operating are two decisions, and the first never stands for the second.
+INTEGRATION, GATE = "tools/security/integration.py", "tools/release/gate.py"
+MERGE, RELEASE = ("tests.test_security_integration",), ("tests.test_release_gate",)
+MUTATIONS += [
+    Mutation("d126-new-finding-merged", INTEGRATION, "        if k not in before:\n", "        if False:\n", MERGE),
+    Mutation("d126-unreviewed-finding-merged", INTEGRATION, "        elif k not in baseline:\n            out.append(f\"NOT REVIEWED",
+             "        elif k not in baseline:\n            continue\n            out.append(f\"NOT REVIEWED", MERGE),
+    Mutation("d126-worse-finding-merged", INTEGRATION, "elif why := worse(o, baseline[k]) or worse(o, before[k]):\n            out.append(f\"WORSE {what}",
+             "elif why := \"\":\n            out.append(f\"WORSE {what}", MERGE),
+    Mutation("d126-location-ignored", INTEGRATION, '"artifact", "architecture", "location")', '"artifact", "architecture")', MERGE),
+    Mutation("d126-wider-use-merged", INTEGRATION, "    reasons += expanded(uses(base, components), uses(head, components))\n", "", MERGE),
+    Mutation("d126-databases-not-compared", INTEGRATION, "or asked[0] != asked[1]:", "or False:", MERGE),
+    Mutation("d126-incomplete-inventory-merged", INTEGRATION, 'out += [f"{name}: incomplete inventory: {x}" for x in p["failures"]]', "pass", MERGE),
+    Mutation("d126-baseline-grows-alone", INTEGRATION, "    more = added(had, known)\n", "    more = []\n", MERGE),
+    Mutation("d126-evidence-not-hashed", INTEGRATION, 'if hashlib.sha256(data).hexdigest() != e["sha256"]:', "if False:", MERGE),
+    Mutation("d126-occurrence-without-evidence", INTEGRATION, "or k not in proven:\n", "or False:\n", MERGE),
+    Mutation("d126-anyones-review", INTEGRATION, 'r.get("login") == owner', "True", MERGE),
+    Mutation("d126-review-of-another-commit", INTEGRATION, 'if mine[-1].get("commit_id") != sha:', "if False:", MERGE),
+    Mutation("d126-controls-changed-quietly", INTEGRATION, "    if controls:\n", "    if False:\n", MERGE),
+    Mutation("d126-security-tests-removed-quietly", INTEGRATION, "    if gone:\n", "    if False:\n", MERGE),
+    Mutation("d126-review-beats-a-rejection", INTEGRATION, '"REJECTED" if reasons else "REVIEW REQUIRED" if missing', '"REVIEW REQUIRED" if missing', MERGE),
+    Mutation("d126-operation-called-clear", INTEGRATION, '"BLOCKED" if found or baseline or reasons', '"BLOCKED" if reasons', MERGE),
+    Mutation("d126-scanner-reads-a-configuration", SCAN, '"scan", "source", "--config", NO_CONFIG,', '"scan", "source",', MERGE),
+    Mutation("d126-grype-runs-in-the-repository", SCAN, "env=env, cwd=empty)", "env=env)", GATE_TESTS),
+    Mutation("d126-installer-imports-from-the-change", "tools/security/install.sh", "python3 -I -m venv", "python3 -m venv", MERGE),
+    Mutation("d126-grype-refuses-the-configuration", SCAN, '"none.yaml"', '"none"', GATE_TESTS),
+    Mutation("d126-paths-after-the-options", SCAN, "ap.parse_intermixed_args(argv)", "ap.parse_args(argv)", GATE_TESTS),
+    Mutation("d126-osv-canary-ignored", SCAN, "    if not any(OSV_CANARY[1] in f[\"ids\"]", "    if False and not any(OSV_CANARY[1] in f[\"ids\"]", MERGE),
+    Mutation("d126-unknown-manifest-ignored", SCAN, "if OTHER_MANIFEST.search(p)]:", "if False]:", MERGE),
+    Mutation("d126-merge-check-stands-for-operation", GATE, '("ci", "operational-security")', '("ci", "security")', MERGE),
+    Mutation("d126-operation-on-another-commit", GATE, "                and r[\"head_sha\"] == commit and", "                and", MERGE),
+    Mutation("d126-pull-request-run-counts", GATE, 'r["event"] in ("push", "workflow_dispatch")]', "True]", MERGE),
+    Mutation("d126-release-without-the-full-gate", GATE, 'add("operational security", *operational(gh, commit))', 'add("operational security", True, "")', RELEASE),
+    Mutation("d126-candidate-without-the-full-gate", CANDIDATE, 'add("operational security", *gate.operational(gh, commit))', 'add("operational security", True, "")', MERGE),
+    Mutation("d126-release-signature-not-asked", GATE, "(verify_images or attestation.check_record)(doc)", "[]", RELEASE),
+    Mutation("d126-release-with-other-images", GATE, 'mine[0].get("release") != version or mine[0].get("status") != "consumed"', "False", RELEASE),
+    Mutation("d126-simulated-validation-counts", ATTESTATION, 'said["accepted"] is True and said["simulated"] is False', 'said["accepted"] is True', RELEASE),
 ]
 
 

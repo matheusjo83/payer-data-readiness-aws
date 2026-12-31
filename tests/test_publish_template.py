@@ -94,6 +94,14 @@ class TemplateStructureTest(unittest.TestCase):
         self.assertEqual(self.wf["permissions"], {"contents": "read"})
         self.assertEqual(self.wf["concurrency"], {"group": "publish", "cancel-in-progress": False})
 
+    def test_both_kinds_of_version_pass_a_gate_before_the_build(self):
+        """D-126: a final version used to need only its tag."""
+        text = TEMPLATE.read_text()
+        guard = text[text.index("- name: Input guard"):text.index("- name: Fetch pinned upstream")]
+        self.assertIn('candidate.py "$RELEASE" --publish --from-tag', guard)
+        self.assertIn('gate.py "$RELEASE" --commit "$GITHUB_SHA" --publish', guard)
+        self.assertIn("set -euo pipefail", guard)
+
     def test_build_has_no_credentials(self):
         build = self.jobs["build"]
         # ADR 0011: actions: read only, for the candidate check's CI results; no token for the cloud
@@ -119,7 +127,10 @@ class TemplateStructureTest(unittest.TestCase):
         self.assertIn('git tag --points-at HEAD | grep -qx -- "$RELEASE"', text)  # release commit
         self.assertIn("images/smoke.sh", text)
         self.assertIn('[[ "$first" == "$second" ]]', text)  # reproducibility
-        self.assertIn("scan.py images", text)  # Grype gate
+        self.assertIn("scan.py images --kev out/kev.json --arch amd64", text)  # the gate of document 29
+        self.assertIn('scan.py artifact --name "$IMAGE-files"', text)  # and of the files themselves
+        self.assertIn('exit "$failed"', text)
+        self.assertIn('["architectures"]', text)  # D-125
         syft = next(s for s in self.steps("build") if "SYFT" in s.get("env", {}))
         self.assertRegex(syft["env"]["SYFT"], r"@sha256:[0-9a-f]{64}$")
 
@@ -137,10 +148,26 @@ class TemplateStructureTest(unittest.TestCase):
         self.assertIn("state=already-published", run)
         self.assertIn('candidate="c-', run)  # the push never uses the release tag
         self.assertNotIn(':$RELEASE"', run.split("put-image")[0])
-        self.assertLess(run.index("ecr_scan_wait.py"), run.index("put-image"))  # scan gates the release tag (ADR 0014 D3)
+        self.assertNotIn("put-image", run)  # the release tag comes later, after the provenance
+        self.assertIn('echo "${digest#sha256:}  out/manifest.json" | sha256sum --check --strict', run)
         self.assertIn('[[ "$critical" == 0 ]]', run)
         self.assertIn('[[ "$config" == "$WANT_ID" || "$digest" == "$WANT_ID" ]]', run)
         self.assertNotIn("batch-delete-image", run)
+
+    def test_the_release_tag_comes_after_a_verified_provenance(self):
+        """0.8-110: scan, attestation, verification and only then the tag; a failed step stops the job there."""
+        steps = self.jobs["publish"]["steps"]
+        at = lambda text: next(i for i, s in enumerate(steps) if text in s.get("run", "") + s.get("uses", ""))
+        order = [at("ecr_scan_wait.py"), at("attest-build-provenance"), at("tools/release/attestation.py"), at("aws ecr put-image")]
+        self.assertEqual(order, sorted(set(order)))
+        self.assertEqual(sum("put-image" in s.get("run", "") for s in steps), 1)
+        for i in order:
+            self.assertNotIn("continue-on-error", steps[i])
+            self.assertNotIn("always()", str(steps[i].get("if", "")))
+        verify = steps[order[2]]["run"]
+        self.assertIn('--revision "$GITHUB_SHA"', verify)
+        self.assertIn('--run-id "$GITHUB_RUN_ID"', verify)
+        self.assertNotIn("outcome", yaml.safe_dump(steps))  # a step's success is not the record of a provenance
 
     def test_provenance_without_host(self):
         attest = next(s for s in self.jobs["publish"]["steps"] if "attest-build-provenance" in s.get("uses", ""))

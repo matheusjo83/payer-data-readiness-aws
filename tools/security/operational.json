@@ -1,0 +1,32 @@
+{
+  "schema": "pdr-operational/1",
+  "about": "What may be used in operation (D-125): published to the registry, deployed, or run in a campaign. Read by candidate.py, image_digests.py and exceptions.py. Everything else is for CI and local use only. A change is reviewed like code; enabling an artifact needs the owner's approval, named in `decision`.",
+  "architectures": [
+    "amd64"
+  ],
+  "images": [
+    "pipeline",
+    "api"
+  ],
+  "disabled": [
+    {
+      "artifact": "synthea/synthea-with-dependencies-v4.0.0.jar",
+      "sha256": "ed43c20ad40ba5c3bc724503a5af032715fe3c491620b766148e7c2361e6ecc1",
+      "mode": "end-to-end generation",
+      "decision": "D-125",
+      "why": "Critical findings in its libraries, not approved in security. The capability stays for local and CI use; a campaign needs the frozen dataset, or an approval of the program."
+    },
+    {
+      "artifact": "lambda/slot_check.zip",
+      "architecture": "arm64",
+      "decision": "D-125",
+      "why": "The binary psycopg package for ARM64 carries an OpenSSL 1.1.1k whose corrections were not established. No campaign deploys this function today."
+    }
+  ],
+  "provenance_validation": {
+    "status": "pending",
+    "decision": "D-126",
+    "needed": "tools/release/attestation.py must accept the real attestation of a published image, from the bytes of its manifest, before the next publication; the record names its report and SHA-256",
+    "done_so_far": "2026-12-30: the public attestation of the v0.8.0-rc.7 pipeline image was verified with another program (sigstore 4.6.0: signature, certificate, transparency log, issuer, workflow, digest); the operational verifier was not run, because the manifest's bytes are only in the registry"
+  }
+}

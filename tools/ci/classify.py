@@ -63,7 +63,7 @@ RECORD_TESTS = (
     "tests.test_image_digests", "tests.test_campaign_template", "tests.test_eef_aws",
     "tests.test_evidence_collector", "tests.test_eef_report", "tests.test_check_repo", "tests.test_ci_classify",
     "tests.test_lifecycle.DestroyWrapperTest", "tests.test_lifecycle_simulation.PreflightUnitTest",
-    "tests.test_campaign.PureTest",
+    "tests.test_campaign.PureTest", "tests.test_security_integration",
 )
 
 # Markdown under docs/ that tools read as contracts or inputs: never editorial.

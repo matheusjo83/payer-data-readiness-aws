@@ -43,13 +43,39 @@
       "tests.test_sanitize.SanitizeTest.test_clean_text_unchanged",
       "tests.test_sanitize.SanitizeTest.test_directory_in_place_with_report",
       "tests.test_sanitize.SanitizeTest.test_every_detected_kind_has_a_replacement",
-      "tests.test_sanitize.SanitizeTest.test_planted_values_removed_and_counted",
-      "tests.test_security_scan.ScanTest.test_deps_threshold_and_unknown_score",
-      "tests.test_security_scan.ScanTest.test_expired_waiver_fails",
-      "tests.test_security_scan.ScanTest.test_image_critical_blocks_unless_waived_by_id",
-      "tests.test_security_scan.ScanTest.test_repository_waivers_are_complete",
-      "tests.test_security_scan.ScanTest.test_unused_waiver_reported"
+      "tests.test_sanitize.SanitizeTest.test_planted_values_removed_and_counted"
     ]
   },
-  "retired": []
+  "retired": [
+    {
+      "id": "tests.test_security_scan.ScanTest.test_deps_threshold_and_unknown_score",
+      "kind": "unittest",
+      "reason": "replaced by FindingsTest.test_deps_threshold_and_unknown_score: the gate judges more, and the old threshold, identifier, expiry and report cases are kept inside it",
+      "decision": "D-125"
+    },
+    {
+      "id": "tests.test_security_scan.ScanTest.test_expired_waiver_fails",
+      "kind": "unittest",
+      "reason": "replaced by ExceptionsTest.test_what_makes_one_not_count: the gate judges more, and the old threshold, identifier, expiry and report cases are kept inside it",
+      "decision": "D-125"
+    },
+    {
+      "id": "tests.test_security_scan.ScanTest.test_image_critical_blocks_unless_waived_by_id",
+      "kind": "unittest",
+      "reason": "replaced by FindingsTest.test_critical_blocks_unless_an_exception_covers_it: the gate judges more, and the old threshold, identifier, expiry and report cases are kept inside it",
+      "decision": "D-125"
+    },
+    {
+      "id": "tests.test_security_scan.ScanTest.test_repository_waivers_are_complete",
+      "kind": "unittest",
+      "reason": "replaced by ExceptionsTest.test_repository_exceptions_are_complete: the gate judges more, and the old threshold, identifier, expiry and report cases are kept inside it",
+      "decision": "D-125"
+    },
+    {
+      "id": "tests.test_security_scan.ScanTest.test_unused_waiver_reported",
+      "kind": "unittest",
+      "reason": "replaced by ExceptionsTest.test_one_that_nothing_uses_is_reported: the gate judges more, and the old threshold, identifier, expiry and report cases are kept inside it",
+      "decision": "D-125"
+    }
+  ]
 }

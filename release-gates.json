@@ -467,8 +467,8 @@
       "version": "v0.8.0-rc.8",
       "release": "v0.8.0",
       "kind": "experimental",
-      "status": "proposed",
-      "decision": "Proposed offline with the consolidated package (D-118, 2026-12-23): upstream v3.10.0 and the approved C1 baseline (D-116), two independent executions of one candidate; cap USD 2.98, cumulative with rc.1 to rc.7 (USD 1.02 booked) under the C1 allocation of USD 4.00 (D-102), lower if the bill of rc.5 to rc.7 is higher than booked; no IAM change; authorization, commit and tag only with the owner's consolidated authorization",
+      "status": "retired",
+      "decision": "Proposed offline with the consolidated package (D-118, 2026-12-23): upstream v3.10.0 and the approved C1 baseline (D-116), two independent executions of one candidate; cap USD 2.98, cumulative with rc.1 to rc.7 (USD 1.02 booked) under the C1 allocation of USD 4.00 (D-102), lower if the bill of rc.5 to rc.7 is higher than booked; no IAM change; authorization, commit and tag only with the owner's consolidated authorization; retired 2026-12-24 (D-124) before any tag, publication, authorization or execution: a later review of what the security checks cover, not a functional failure. Its reference commit d4efbfed37ab443639313e5402805e25d7c2a6e1 is preserved in the record of the retirement; recorded in main 2026-12-30 (D-125)",
       "campaigns": [
         "C1-smoke"
       ],

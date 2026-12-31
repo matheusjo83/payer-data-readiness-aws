@@ -1,0 +1,1437 @@
+{
+ "kind": "artifact",
+ "architecture": "amd64",
+ "asked_with": {
+  "kev": {
+   "source": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
+   "retrieved_at": "2026-12-30T23:07:32Z",
+   "sha256": "5366a7d791b71dcb12d9b89432ff4c618ac70158e6c0521bcdf8cdcc527aa6fe",
+   "catalog_version": "2026.12.30",
+   "vulnerabilities": 1882
+  },
+  "scanned_at": "2026-12-30T23:09:47Z",
+  "canaries_found": 4,
+  "scanner": {
+   "scanner": "grype",
+   "scanner_version": "0.122.1",
+   "schema": "v6.1.11",
+   "built": "2026-12-30T06:20:26Z",
+   "source": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.11_2026-12-30T00:19:51Z_1798611626.tar.zst",
+   "checksum": "sha256:6e65f39f5f7d065759e0740004276fe2db30208feae749baeb7a422c10e191df"
+  }
+ },
+ "error": null,
+ "ok": false,
+ "parts": {
+  "api-files": {
+   "blocking": [
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-120665"
+     ],
+     "severity": "Critical",
+     "fix": [
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ],
+     "exploited": [],
+     "scope": "artifact:api-files",
+     "why": "no exception"
+    }
+   ],
+   "waived": [],
+   "invalid_exceptions": [],
+   "unused_waivers_in_scope": [],
+   "failures": [
+    "krb5: compiled in, version not known (psycopg-binary==3.3.6)",
+    "libffi: compiled in, version not known (cffi==2.1.1, usr/local/lib/python3.12/lib-dynload/_ctypes.cpython-312-x86_64-linux-gnu.so)",
+    "openldap: compiled in, version not known (psycopg-binary==3.3.6)",
+    "xz-utils: compiled in, version not known (usr/local/lib/python3.12/lib-dynload/_lzma.cpython-312-x86_64-linux-gnu.so)",
+    "98 files in which nothing was recognized, not explained: native in no package (79), native in psycopg-binary==3.3.6 (13), native in pip==25.0.1 (6)"
+   ],
+   "ok": false,
+   "subject_sha256": "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a",
+   "components": 54,
+   "coverage": {
+    "files_read": 4802,
+    "files_to_explain": 107,
+    "files_unexplained": 98,
+    "java_classes": 0,
+    "gaps": [
+     "krb5: compiled in, version not known (psycopg-binary==3.3.6)",
+     "libffi: compiled in, version not known (cffi==2.1.1, usr/local/lib/python3.12/lib-dynload/_ctypes.cpython-312-x86_64-linux-gnu.so)",
+     "openldap: compiled in, version not known (psycopg-binary==3.3.6)",
+     "xz-utils: compiled in, version not known (usr/local/lib/python3.12/lib-dynload/_lzma.cpython-312-x86_64-linux-gnu.so)",
+     "98 files in which nothing was recognized, not explained: native in no package (79), native in psycopg-binary==3.3.6 (13), native in pip==25.0.1 (6)"
+    ]
+   },
+   "counts": {
+    "Critical": 1,
+    "High": 34,
+    "Low": 4,
+    "Medium": 21
+   },
+   "findings": [
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84782"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zs",
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-123780"
+     ],
+     "severity": "High",
+     "fix": [
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-137992"
+     ],
+     "severity": "High",
+     "fix": [],
+     "fix_state": "",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-75806"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-141595"
+     ],
+     "severity": "High",
+     "fix": [],
+     "fix_state": "",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-154165"
+     ],
+     "severity": "High",
+     "fix": [],
+     "fix_state": "",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-54873"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-141596"
+     ],
+     "severity": "High",
+     "fix": [],
+     "fix_state": "",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-120665"
+     ],
+     "severity": "Critical",
+     "fix": [
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-120664"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zu",
+      "1.1.1zl",
+      "3.0.25",
+      "3.5.11",
+      "4.0.5",
+      "4.1.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-120664"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zu",
+      "1.1.1zl",
+      "3.0.25",
+      "3.5.11",
+      "4.0.5",
+      "4.1.2"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84784"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84785"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84785"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-120667"
+     ],
+     "severity": "High",
+     "fix": [
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-121481"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-117610"
+     ],
+     "severity": "High",
+     "fix": [
+      "2.10.0"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-124709"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-124709"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107494"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107494"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-113351"
+     ],
+     "severity": "High",
+     "fix": [],
+     "fix_state": "",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-118370"
+     ],
+     "severity": "High",
+     "fix": [
+      "2.10.0"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-115506"
+     ],
+     "severity": "High",
+     "fix": [],
+     "fix_state": "",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-137951"
+     ],
+     "severity": "Medium",
+     "fix": [],
+     "fix_state": "",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-95692"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-95692"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-139881"
+     ],
+     "severity": "Medium",
+     "fix": [],
+     "fix_state": "",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107496"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107496"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-72897"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-75804"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-134703"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "2.11.0"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-88823"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-88823"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-42772"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-35191"
+     ],
+     "severity": "Low",
+     "fix": [
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-121482"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84786"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-121482"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-84786"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-120666"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-120666"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-95691"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-95691"
+     ],
+     "severity": "High",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-35189"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zs",
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-75805"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-95690"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-95690"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-124317"
+     ],
+     "severity": "Medium",
+     "fix": [],
+     "fix_state": "",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-88822"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-88822"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-54875"
+     ],
+     "severity": "Low",
+     "fix": [
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-54872"
+     ],
+     "severity": "Low",
+     "fix": [
+      "1.0.2zs",
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-77696"
+     ],
+     "severity": "Low",
+     "fix": [
+      "1.1.1zj",
+      "3.0.23",
+      "3.4.8",
+      "3.5.9",
+      "3.6.5",
+      "4.0.3"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-35190"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-35190"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "3.5.8",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107493"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ac767da23afff24a34a1a86e6464f65ff45c8e3374850c117c1cffbfcd879da0"
+     ],
+     "inside": [
+      "psycopg-binary==3.3.6"
+     ]
+    },
+    {
+     "package": "openssl",
+     "version": "4.0.3",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-107493"
+     ],
+     "severity": "High",
+     "fix": [
+      "1.0.2zt",
+      "1.1.1zk",
+      "3.0.24",
+      "3.5.10",
+      "4.0.4",
+      "4.1.1"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "1e5d23fa66915204b9b67202a46993844d81cda56f6ad52cead2def37617ee29",
+      "9c9a3fbf5a8f49d820b09846a830c4f3f8f4d9bf279d2d11c3c3713fc71e1d6a"
+     ],
+     "inside": [
+      "cryptography==50.0.2"
+     ]
+    },
+    {
+     "package": "expat",
+     "version": "2.9.0",
+     "type": "UnknownPackage",
+     "ids": [
+      "CVE-2026-128241"
+     ],
+     "severity": "Medium",
+     "fix": [
+      "2.11.0"
+     ],
+     "fix_state": "fixed",
+     "scanner_kev": [],
+     "files": [
+      "ef92c85860f3eb029ee2065937baba0712573742193dee43cfa62d82be20e901"
+     ],
+     "inside": [
+      "usr/local/lib/python3.12/lib-dynload/pyexpat.cpython-312-x86_64-linux-gnu.so"
+     ]
+    }
+   ]
+  }
+ }
+}
