@@ -45,7 +45,7 @@ pathspec==1.0.4
 protobuf==6.33.6
 psycopg==3.3.6
 psycopg-binary==3.3.6
-pyarrow==25.0.1
+pyarrow==27.0.0
 pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5
