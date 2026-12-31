@@ -42,7 +42,7 @@ orderly-set==5.5.0
 packaging==26.4
 parsedatetime==2.7
 pathspec==1.0.4
-protobuf==6.33.6
+protobuf==7.37.1
 psycopg==3.3.6
 psycopg-binary==3.3.6
 pyarrow==25.0.1
